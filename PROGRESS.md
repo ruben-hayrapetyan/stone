@@ -31,10 +31,20 @@
 7. **Page calls go through `Runtime.evaluate`, not `executeJavaScript`** (2026-11-30). The first build awaited a
    debugger command before the window had a renderer, which never answers; the window never loaded. Domains
    are now enabled on `dom-ready`.
+8. **A headless Stone is an accessory app from before launch finishes** (2026-11-30). Hiding the Dock icon once
+   ready left it bouncing in the Dock on every launch; `setActivationPolicy('accessory')` in
+   `will-finish-launching` means it never gets one (`tests/ui/dock.test.ts` watches the app's type through
+   `lsappinfo` during launch). A copy of the Electron bundle with `LSUIElement` was tried first and dropped:
+   macOS stalled launches and exits of the freshly copied bundle, leaving processes that held session locks.
+   Its clone may remain at `node_modules/.cache/stone-ctl` and can be deleted.
 
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
+
+The goal, in the user's words (2026-11-30): VS Code and apps like it have **navigation, tabs, files and the
+app itself** down, and Stone doesn't. The basics should feel finished before new features are added, so the
+log is grouped by those four areas, worst first.
 
 _Empty until the audit runs._
 

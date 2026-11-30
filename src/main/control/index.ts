@@ -26,6 +26,13 @@ if (controlMode) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
 }
 
+// Hiding the Dock icon once the app is ready is too late: macOS has shown it
+// and set it bouncing by then, on every launch. An accessory app never gets
+// one, as long as it says so before launching finishes.
+if (headless && process.platform === 'darwin') {
+  app.on('will-finish-launching', () => app.setActivationPolicy('accessory'))
+}
+
 export function controlVault(): string | null {
   return controlMode ? process.env.STONE_CONTROL_VAULT || null : null
 }
@@ -66,7 +73,6 @@ export function attachControl(win: BrowserWindow): void {
 }
 
 export function startControl(): void {
-  if (headless) app.dock?.hide()
   installStubs()
   startServer(dir)
 }
