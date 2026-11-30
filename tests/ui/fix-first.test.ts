@@ -47,3 +47,36 @@ describe('1. switching vaults', () => {
     await until(() => ok(dir, 'status').vault, (v) => v === fs.realpathSync(vault))
   })
 })
+
+describe('2. moving notes and renaming folders', () => {
+  it('keeps an open note on its new path when its folder is renamed, so edits reach the right file', async () => {
+    ok(dir, 'call', 'openNote', '"Projects/Website.md"')
+    ok(dir, 'click', 'css=.cm-content')
+    ok(dir, 'press', 'Mod+ArrowDown')
+    // Unsaved when the rename happens: the save still waiting must not re-create the old folder.
+    ok(dir, 'type', '\\nBefore the rename.', '--settle', '0')
+    ok(dir, 'click', 'css=.sidebar__list >> text=Projects', '--right')
+    ok(dir, 'click', 'text=Rename folder')
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', 'Work\\n')
+    expect(ok(dir, 'state').activeRelPath).toBe('Work/Website.md')
+
+    ok(dir, 'click', 'css=.cm-content')
+    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'type', '\\nAfter the rename.')
+    const content = await until(() => read(path.join(vault, 'Work/Website.md')) ?? '', (c) => c.includes('After the rename.'))
+    expect(content).toContain('Before the rename.')
+    expect(content).toContain('After the rename.')
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(fs.existsSync(path.join(vault, 'Projects'))).toBe(false)
+  })
+
+  it('moves the tab of a note moved while open in the background', async () => {
+    ok(dir, 'call', 'openNote', '"Archive/Old.md"', '{"newTab":true}')
+    ok(dir, 'call', 'openNote', '"Welcome.md"', '{"newTab":true}')
+    ok(dir, 'call', 'moveNote', '"Archive/Old.md"', '""')
+    const tabs = ok(dir, 'state').panes.flatMap((p: { tabs: { relPath: string }[] }) => p.tabs.map((t) => t.relPath))
+    expect(tabs).toContain('Old.md')
+    expect(tabs).not.toContain('Archive/Old.md')
+  })
+})

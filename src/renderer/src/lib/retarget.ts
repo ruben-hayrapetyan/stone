@@ -1,0 +1,38 @@
+/**
+ * Keeping what is open in step with a note or folder that moved on disk.
+ *
+ * A tab that still names the old path goes on saving there, so the next edit
+ * re-creates the old file and the note splits in two. Every tab, every tab's
+ * history and every open document follows the move instead, with unsaved text
+ * kept.
+ */
+import type { Doc, Pane } from '../store'
+
+export type Move = { kind: 'note' | 'folder'; from: string; to: string }
+
+/** Where a path ends up after a move: the moved note itself, or anything inside the moved folder. */
+export function movePath(move: Move): (relPath: string) => string {
+  if (move.kind === 'note') return (relPath) => (relPath === move.from ? move.to : relPath)
+  const prefix = `${move.from}/`
+  return (relPath) => (relPath.startsWith(prefix) ? `${move.to}/${relPath.slice(prefix.length)}` : relPath)
+}
+
+export interface OpenNotes {
+  panes: Pane[]
+  docs: Record<string, Doc>
+  activeRelPath: string | null
+}
+
+export function retargetOpenNotes(open: OpenNotes, move: (relPath: string) => string): OpenNotes {
+  const panes = open.panes.map((pane) => ({
+    ...pane,
+    tabs: pane.tabs.map((tab) => {
+      const relPath = move(tab.relPath)
+      const history = tab.history.map(move)
+      const changed = relPath !== tab.relPath || history.some((h, i) => h !== tab.history[i])
+      return changed ? { ...tab, relPath, history } : tab
+    })
+  }))
+  const docs = Object.fromEntries(Object.entries(open.docs).map(([relPath, doc]) => [move(relPath), doc]))
+  return { panes, docs, activeRelPath: open.activeRelPath === null ? null : move(open.activeRelPath) }
+}

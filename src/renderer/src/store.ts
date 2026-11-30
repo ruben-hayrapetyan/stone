@@ -22,6 +22,7 @@ import type {
 import { setFrontmatterKey } from '@shared/frontmatter'
 import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
+import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 
 export type View =
   | 'notes'
@@ -299,6 +300,7 @@ interface StoneState {
   deleteNote: (relPath: string) => Promise<void>
   renameNote: (relPath: string, title: string) => Promise<void>
   moveNote: (relPath: string, folder: string) => Promise<void>
+  renameFolder: (relPath: string, name: string) => Promise<void>
   duplicateNote: (relPath: string) => Promise<void>
   toggleFavorite: (relPath: string) => Promise<void>
   setNoteProperty: (relPath: string, key: string, value: string | null) => Promise<void>
@@ -507,6 +509,17 @@ function settle(
   const activePane = preferred !== -1 ? preferred : Math.max(0, Math.min(fallback, next.length - 1))
   const pane = next[activePane]
   return { panes: next, activePane, activeRelPath: pane?.tabs[pane.active]?.relPath ?? null }
+}
+
+/**
+ * Move a note or folder on disk and keep everything open pointing at it.
+ * Pending saves go first: one still waiting would write the old path back.
+ */
+async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath: string }>): Promise<string> {
+  await useStone.getState().flushSaves()
+  const { relPath: to } = await act()
+  useStone.setState((state) => retargetOpenNotes(state, movePath({ ...move, to })))
+  return to
 }
 
 export const useStone = create<StoneState>((set, get) => ({
@@ -1344,20 +1357,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async renameNote(relPath, title) {
     try {
-      const { relPath: next } = await window.stone.notes.rename(relPath, title)
-      set((state) => {
-        const docs = { ...state.docs }
-        delete docs[relPath]
-        const panes = state.panes.map((pane) => ({
-          ...pane,
-          tabs: pane.tabs.map((tab) =>
-            tab.relPath === relPath
-              ? { ...tab, relPath: next, history: tab.history.map((h) => (h === relPath ? next : h)) }
-              : tab
-          )
-        }))
-        return { docs, panes }
-      })
+      const next = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.rename(relPath, title))
       await get().refreshVault()
       await get().openNote(next)
     } catch (err) {
@@ -1367,10 +1367,19 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async moveNote(relPath, folder) {
     try {
-      const { relPath: next } = await window.stone.notes.move(relPath, folder)
+      const next = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.move(relPath, folder))
       await get().refreshVault()
       if (next !== relPath) await get().openNote(next)
       get().toast(`Moved to ${folder || 'the vault root'}.`, 'success')
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+    }
+  },
+
+  async renameFolder(relPath, name) {
+    try {
+      await movedOnDisk({ kind: 'folder', from: relPath }, () => window.stone.folders.rename(relPath, name))
+      await get().refreshVault()
     } catch (err) {
       get().toast(describeError(err), 'error')
     }

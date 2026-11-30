@@ -928,12 +928,7 @@ export function Sidebar() {
               confirmLabel: 'Rename'
             })
             if (!name) return
-            try {
-              await window.stone.folders.rename(path, name)
-              await refreshVault()
-            } catch (err) {
-              toast(describeError(err), 'error')
-            }
+            await useStone.getState().renameFolder(path, name)
           })()
         }
       },
