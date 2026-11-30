@@ -81,6 +81,7 @@ import {
   type ClipperHooks
 } from './clipper'
 import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
+import { flushRendererSaves } from './window-flush'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -341,6 +342,10 @@ export function registerIpc(): void {
   })
 
   handle('vault:open', async (vaultPath: string) => {
+    // A save still waiting in the window's autosave timer would otherwise land
+    // in the new vault, under the old note's path.
+    const win = currentWindow()
+    if (win) await flushRendererSaves([win])
     await vault.open(vaultPath)
     // Plugins live inside the vault, so opening one is what makes them exist.
     // A failure here is the plugin's problem, not the vault's — it is reported

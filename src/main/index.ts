@@ -25,6 +25,7 @@ import { endAllSessions } from './code-session'
 import { registerSpellingMenu } from './spelling'
 import { buildAppMenu, type MenuCommand } from './menu'
 import { checkForUpdates, registerUpdater, updateState } from './updater'
+import { flushRendererSaves } from './window-flush'
 
 const isDev = !app.isPackaged
 
@@ -403,21 +404,7 @@ app.on('before-quit', (event) => {
   if (!flushed && windows.length > 0) {
     event.preventDefault()
     flushed = true
-    const done = Promise.all(
-      windows.map(
-        (win) =>
-          new Promise<void>((resolve) => {
-            const listener = (event: Electron.IpcMainEvent): void => {
-              if (event.sender.id !== win.webContents.id) return
-              ipcMain.removeListener('app:flushed', listener)
-              resolve()
-            }
-            ipcMain.on('app:flushed', listener)
-            win.webContents.send('app:flush')
-          })
-      )
-    )
-    void Promise.race([done, new Promise((r) => setTimeout(r, 1500))]).then(() => app.quit())
+    void flushRendererSaves(windows).then(() => app.quit())
     return
   }
 

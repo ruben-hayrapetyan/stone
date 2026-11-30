@@ -17,7 +17,8 @@ export const FULLY_COVERED = [
   'src/main/control/events.ts',
   'scripts/lib/failure.mjs',
   'scripts/lib/reply.mjs',
-  'scripts/lib/processes.mjs'
+  'scripts/lib/processes.mjs',
+  'src/main/flush.ts'
 ]
 
 export default defineConfig({
