@@ -1,3 +1,5 @@
+// First, so a controlled app has moved its settings folder before anything reads it.
+import { attachControl, controlMode, controlVault, controlWindowOptions, revealControlWindow, startControl } from './control'
 import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs/promises'
@@ -152,7 +154,7 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
 
   const windowSession = session.fromPartition(`stone-vault-${++windowSeq}`)
 
-  const win = new BrowserWindow({
+  const options: Electron.BrowserWindowConstructorOptions = {
     icon,
     width: state.width,
     height: state.height,
@@ -177,7 +179,9 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
       nodeIntegration: false,
       spellcheck: true
     }
-  })
+  }
+  const win = new BrowserWindow(controlMode ? controlWindowOptions(options) : options)
+  if (controlMode) attachControl(win)
 
   const winVault = createWindowVault(win)
   registerProtocolHandler(windowSession, winVault, () => peekSettings().libraryFolders.map((f) => f.path))
@@ -206,7 +210,8 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   const reveal = (): void => {
     if (shown || win.isDestroyed()) return
     shown = true
-    win.show()
+    if (controlMode) revealControlWindow(win)
+    else win.show()
   }
   win.once('ready-to-show', reveal)
   setTimeout(reveal, 4000)
@@ -350,20 +355,26 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('update:state', () => updateState())
 
-  registerCapture(
-    {
-      // Capture has to work with the window closed, which on macOS is the
-      // normal state of a running app — so this creates one when there is none
-      // rather than dropping the keystroke. It opens blank, same as any other
-      // fresh window — see the note below.
-      ensureWindow: async () => activeWindow() ?? (await createWindow(null))
-    },
-    { shortcut: settings.captureShortcut, tray: settings.trayEnabled }
-  )
+  if (controlMode) {
+    // A controlled app must not claim the user's `stone://` links, capture
+    // shortcut or menu-bar icon from their own copy of Stone.
+    startControl()
+  } else {
+    registerCapture(
+      {
+        // Capture has to work with the window closed, which on macOS is the
+        // normal state of a running app — so this creates one when there is none
+        // rather than dropping the keystroke. It opens blank, same as any other
+        // fresh window — see the note below.
+        ensureWindow: async () => activeWindow() ?? (await createWindow(null))
+      },
+      { shortcut: settings.captureShortcut, tray: settings.trayEnabled }
+    )
+  }
 
   // Every window starts blank rather than reopening the last vault — Welcome,
   // not a silent jump back into whatever was open when the app last quit.
-  await createWindow(null)
+  await createWindow(controlVault())
 
   app.on('activate', () => {
     if (windowCount() === 0) void createWindow(null)

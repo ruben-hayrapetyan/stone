@@ -48,6 +48,8 @@ async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
 export type CloudTargetWithAdvice = CloudTarget & { advice: string[] }
 
 const api = {
+  /** True only in a window opened for `stone-ctl`, which then installs its control bridge. */
+  control: process.argv.includes('--stone-control'),
   settings: {
     get: () => call<Settings>('settings:get'),
     set: (patch: Partial<Settings>) => call<Settings>('settings:set', patch)

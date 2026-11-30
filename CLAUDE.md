@@ -14,8 +14,18 @@ npm install
 npm run dev          # development, with hot reload
 npm run build        # bundle main, preload and renderer into out/
 npm run typecheck    # tsc over main, preload and renderer
-npm run check        # typecheck and token check; must be green before a commit
+npm test             # unit tests (Vitest, tests/unit)
+npm run test:ui      # scenarios that drive the real app headless (tests/ui)
+npm run check        # typecheck, token check and unit tests; must be green before a commit
+npm run ctl -- help  # stone-ctl: drive a headless copy of Stone from the terminal
 ```
+
+`stone-ctl launch` starts Stone with a throwaway settings folder and vault, invisible and click-through, so
+it never meets the user's own Stone. `snapshot` lists what is on screen with references (`e12`); `click`,
+`type`, `press` and `drag` send real input; `run` and `call` go through the command registry and the store;
+`shot` saves a PNG. Every action reports the toasts, errors and dialogs it caused. Use it for UI scenarios
+and for checking a UI change by hand. The code is `src/main/control/`, `src/renderer/src/control/` and
+`scripts/stone-ctl.mjs`.
 
 ## How we work
 

@@ -1,0 +1,135 @@
+/**
+ * The page's half of terminal control: what main asks the renderer through
+ * `executeJavaScript`. Installed only when the window was opened for
+ * `stone-ctl`, and every call returns a plain result rather than throwing,
+ * because a rejection loses its message on the way back to main.
+ */
+import { useStone } from '../store'
+import { COMMANDS } from '../commands'
+import { activeEditor } from '../editor/insert'
+import { parseTargetChain, TargetError } from './target'
+import { boxOf, resolve, snapshot } from './snapshot'
+
+type Reply = { ok: true; value: unknown } | { ok: false; error: string; kind: 'target' | 'app' }
+
+const state = (): ReturnType<typeof useStone.getState> => useStone.getState()
+
+/** Drop functions and anything else JSON can't carry. */
+function plain(value: unknown): unknown {
+  return value === undefined ? null : JSON.parse(JSON.stringify(value) ?? 'null')
+}
+
+function summary(): Record<string, unknown> {
+  const s = state()
+  return {
+    ready: s.ready,
+    vaultPath: s.vaultPath,
+    view: s.view,
+    activeRelPath: s.activeRelPath,
+    activePane: s.activePane,
+    panes: s.panes.map((pane) => ({
+      active: pane.active,
+      tabs: pane.tabs.map((tab) => ({ relPath: tab.relPath, preview: tab.preview }))
+    })),
+    sidebarOpen: s.sidebarOpen,
+    panelOpen: s.panelOpen,
+    sidePanel: s.sidePanel,
+    paletteOpen: s.paletteOpen,
+    settingsOpen: s.settingsOpen,
+    claudeOpen: s.claudeOpen,
+    quickOpen: s.quickOpen,
+    textRequest: s.textRequest ? { title: s.textRequest.title, value: s.textRequest.value ?? '' } : null,
+    toasts: s.toasts.map(({ message, tone, count }) => ({ message, tone, count })),
+    dirty: Object.entries(s.docs).filter(([, doc]) => doc.dirty).map(([relPath]) => relPath),
+    notes: s.notes.length,
+    folders: s.folders
+  }
+}
+
+const handlers: Record<string, (...args: any[]) => unknown> = {
+  ready: () => ({ ready: state().ready, vaultPath: state().vaultPath }),
+
+  snapshot: (options: { interactiveOnly?: boolean; root?: string }) =>
+    snapshot({
+      interactiveOnly: Boolean(options.interactiveOnly),
+      root: options.root ? resolve(parseTargetChain(options.root)) : undefined
+    }),
+
+  locate: (target: string) => {
+    const el = resolve(parseTargetChain(target))
+    return { box: boxOf(el), ref: el.dataset.ctl ?? null }
+  },
+
+  text: (target: string) => resolve(parseTargetChain(target)).innerText,
+
+  state: (keys: string[]) => {
+    if (keys.length === 0) return summary()
+    const s = state() as unknown as Record<string, unknown>
+    return Object.fromEntries(keys.map((key) => [key, plain(s[key])]))
+  },
+
+  doc: (relPath: string | null) => {
+    const path = relPath ?? state().activeRelPath
+    if (!path) return null
+    const doc = state().docs[path]
+    const view = activeEditor()
+    const selection = view ? view.state.selection.main : null
+    return {
+      relPath: path,
+      content: doc?.content ?? null,
+      dirty: doc?.dirty ?? false,
+      selection: selection
+        ? { from: selection.from, to: selection.to, line: view!.state.doc.lineAt(selection.head).number }
+        : null
+    }
+  },
+
+  commands: () => {
+    const bindings = state().settings?.keybindings ?? {}
+    return COMMANDS.map((command) => ({
+      id: command.id,
+      label: typeof command.label === 'function' ? command.label({ query: '' }) : command.label,
+      group: command.group,
+      keys: bindings[command.id] ?? command.defaultKeys,
+      paletteHidden: Boolean(command.paletteHidden)
+    }))
+  },
+
+  run: (id: string, query: string) => {
+    const command = COMMANDS.find((c) => c.id === id)
+    if (!command) throw new TargetError(`No command "${id}"; \`stone-ctl commands\` lists them`)
+    command.run({ query })
+    return { id }
+  },
+
+  call: async (action: string, args: unknown[]) => {
+    const fn = (state() as unknown as Record<string, unknown>)[action]
+    if (typeof fn !== 'function') throw new TargetError(`The store has no action "${action}"`)
+    return plain(await (fn as (...a: unknown[]) => unknown)(...args))
+  },
+
+  toastsSince: (lastId: number) =>
+    state()
+      .toasts.filter((toast) => toast.id > lastId)
+      .map(({ id, message, tone }) => ({ id, message, tone })),
+
+  lastToastId: () => state().toasts.reduce((max, toast) => Math.max(max, toast.id), 0),
+
+  settle: () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))
+}
+
+async function invoke(name: string, args: unknown[]): Promise<Reply> {
+  const handler = handlers[name]
+  if (!handler) return { ok: false, error: `No control function "${name}"`, kind: 'app' }
+  try {
+    return { ok: true, value: await handler(...args) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const kind = error instanceof TargetError ? 'target' : 'app'
+    return { ok: false, error: message, kind }
+  }
+}
+
+export function installControlBridge(): void {
+  ;(window as unknown as { __stoneControl: unknown }).__stoneControl = { invoke }
+}

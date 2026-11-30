@@ -20,6 +20,27 @@ npm run build        # bundle main, preload, and renderer
 npm run typecheck    # tsc over both projects
 ```
 
+Tests and terminal control:
+
+```bash
+npm test             # unit tests
+npm run test:ui      # scenarios that drive the real app, headless
+npm run ctl -- help  # stone-ctl: drive a headless copy of Stone from the terminal
+```
+
+`stone-ctl` runs its own copy of Stone, with its own settings and vault,
+invisible unless `--visible`:
+
+```bash
+npm run ctl -- launch --vault ~/scratch-vault
+npm run ctl -- snapshot                        # what is on screen, with references
+npm run ctl -- click "css=.sidebar__list >> text=Welcome"
+npm run ctl -- type "Hello"
+npm run ctl -- drag e16 e14                    # move a note into a folder
+npm run ctl -- shot ~/Desktop/stone.png
+npm run ctl -- quit
+```
+
 Packaging:
 
 ```bash

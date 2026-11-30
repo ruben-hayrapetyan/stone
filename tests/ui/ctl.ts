@@ -1,0 +1,68 @@
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+const ROOT = path.resolve(__dirname, '../..')
+const CLI = path.join(ROOT, 'scripts/stone-ctl.mjs')
+
+export interface CtlResult {
+  code: number
+  json: any
+  stdout: string
+  stderr: string
+}
+
+/** A control session of its own, so a test never meets the user's app or another test's. */
+export function newSession(): { dir: string; vault: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-ui-'))
+  const vault = path.join(dir, 'vault')
+  writeVault(vault, {
+    'Welcome.md': '# Welcome\n\nFirst line.\n',
+    'Projects/Website.md': '# Website\n',
+    'Archive/Old.md': '# Old\n'
+  })
+  return { dir, vault }
+}
+
+export function writeVault(vault: string, files: Record<string, string>): void {
+  for (const [rel, content] of Object.entries(files)) {
+    const file = path.join(vault, rel)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, content)
+  }
+}
+
+export function ctl(session: string, ...args: string[]): CtlResult {
+  const run = spawnSync(process.execPath, [CLI, ...args, '--json'], {
+    env: { ...process.env, STONE_CTL_DIR: session },
+    encoding: 'utf8',
+    timeout: 90_000
+  })
+  let json: any = null
+  try {
+    json = JSON.parse(run.stdout)
+  } catch {
+    // Left null: the test then reports stdout and stderr, which say more than a parse error.
+  }
+  return { code: run.status ?? -1, json, stdout: run.stdout, stderr: run.stderr }
+}
+
+/** Run a command that must succeed, and hand back its result. */
+export function ok(session: string, ...args: string[]): any {
+  const result = ctl(session, ...args)
+  if (result.code !== 0) {
+    throw new Error(`stone-ctl ${args.join(' ')} exited ${result.code}\n${result.stdout}\n${result.stderr}`)
+  }
+  return result.json
+}
+
+export async function until<T>(read: () => T, accept: (value: T) => boolean, timeoutMs = 5000): Promise<T> {
+  const deadline = Date.now() + timeoutMs
+  let value = read()
+  while (!accept(value) && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 100))
+    value = read()
+  }
+  return value
+}
