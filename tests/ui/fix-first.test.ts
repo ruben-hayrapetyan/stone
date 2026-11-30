@@ -129,3 +129,44 @@ describe('3. deleting a folder', () => {
     expect(read(path.join(vault, 'Scratch.md'))).toBe('# Scratch\n')
   })
 })
+
+describe('4. a typo in settings.json', () => {
+  /** A copy of Stone whose settings file was hand-edited before it launched. */
+  function launchWithSettingsFile(text: string): { dir: string; file: string } {
+    const session = newSession()
+    const file = path.join(session.dir, 'user-data', 'settings.json')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, text)
+    ok(session.dir, 'launch', '--vault', session.vault)
+    return { dir: session.dir, file }
+  }
+
+  it('keeps every setting around a stray comma, says where it is, and keeps them on the next change', () => {
+    const { dir: session, file } = launchWithSettingsFile(
+      '{\n  "vimMode": false,,\n  "editorFontSize": 20,\n  "keybindings": {"view-trash": ["Mod+Shift+T"]}\n}'
+    )
+    try {
+      const state = ok(session, 'state')
+      expect(ok(session, 'state', 'settings').settings).toMatchObject({ editorFontSize: 20, keybindings: { 'view-trash': ['Mod+Shift+T'] } })
+      expect(state.toasts).toContainEqual(expect.objectContaining({ tone: 'error', message: expect.stringMatching(/settings\.json has an error at line 2/) }))
+      ok(session, 'call', 'updateSettings', '{"vimMode": true}')
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+      expect(saved).toMatchObject({ vimMode: true, editorFontSize: 20, keybindings: { 'view-trash': ['Mod+Shift+T'] } })
+    } finally {
+      ctl(session, 'quit')
+    }
+  }, 120_000)
+
+  it('leaves a file it cannot read untouched, and says why a change was not saved', () => {
+    const broken = '{\n  "editorFontSize": 20,\n  "keybindings": {"view-trash": ["Mod+Shift+T"]}\n'
+    const { dir: session, file } = launchWithSettingsFile(broken)
+    try {
+      expect(ok(session, 'state').toasts).toContainEqual(expect.objectContaining({ tone: 'error', message: expect.stringMatching(/won't change the file/) }))
+      const result = ok(session, 'call', 'updateSettings', '{"vimMode": true}')
+      expect(result.events.toasts).toContainEqual(expect.objectContaining({ tone: 'error', message: expect.stringMatching(/won't overwrite/) }))
+      expect(fs.readFileSync(file, 'utf8')).toBe(broken)
+    } finally {
+      ctl(session, 'quit')
+    }
+  }, 120_000)
+})

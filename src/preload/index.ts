@@ -52,7 +52,9 @@ const api = {
   control: process.argv.includes('--stone-control'),
   settings: {
     get: () => call<Settings>('settings:get'),
-    set: (patch: Partial<Settings>) => call<Settings>('settings:set', patch)
+    set: (patch: Partial<Settings>) => call<Settings>('settings:set', patch),
+    /** What was wrong with settings.json when it was read, or null. */
+    problem: () => call<string | null>('settings:problem')
   },
 
   vault: {

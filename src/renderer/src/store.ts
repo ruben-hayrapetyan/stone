@@ -597,6 +597,8 @@ export const useStone = create<StoneState>((set, get) => ({
     applyEditorSize(settings.editorFontSize)
     document.documentElement.dataset.vim = settings.vimMode ? 'on' : 'off'
     set({ settings })
+    // A hand-edited settings.json that did not read cleanly is said once, here, rather than silently replaced.
+    void window.stone.settings.problem().then((message) => message && get().toast(message, 'error'))
 
     // While the theme is `system`, main tells us when the OS crosses over.
     window.stone.theme.onChange((resolved) => {
@@ -1699,7 +1701,13 @@ export const useStone = create<StoneState>((set, get) => ({
   // --------------------------------------------------------------- settings
 
   async updateSettings(patch) {
-    const settings = await window.stone.settings.set(patch)
+    let settings: Settings
+    try {
+      settings = await window.stone.settings.set(patch)
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+      return
+    }
     if (patch.theme) applyThemeAttribute(settings.theme)
     if (patch.editorFontSize !== undefined) applyEditorSize(settings.editorFontSize)
     if (patch.vimMode !== undefined) {

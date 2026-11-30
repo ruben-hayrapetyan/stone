@@ -25,7 +25,7 @@ import {
 import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
-import { loadSettings, peekSettings, saveSettings } from './settings'
+import { loadSettings, peekSettings, saveSettings, settingsProblem } from './settings'
 import { toAbsPath } from './vault/fs'
 import {
   configureExport,
@@ -300,6 +300,10 @@ export function registerIpc(): void {
   // ------------------------------------------------------------- settings
 
   handle('settings:get', () => loadSettings())
+  handle('settings:problem', async () => {
+    await loadSettings()
+    return settingsProblem()?.message ?? null
+  })
   handle('settings:set', async (patch: Partial<Settings>) => {
     const next = await saveSettings(patch)
     if (patch.snapshotsEnabled !== undefined) {
