@@ -1,0 +1,100 @@
+# Features to add
+
+What VS Code has that Stone doesn't, and that would suit Stone, ordered by how
+well each one fits a notes app where code runs inside the notes.
+
+Already covered, so not listed: the command palette, quick open, rebindable
+keys, Vim mode, splits, preview tabs, outline, vault-wide search and replace
+with regex, themes, plugins, version history, renaming a note with its links,
+backlinks, notebook sessions and folder breadcrumbs.
+
+## Tier 1: big wins that fit Stone well
+
+- [ ] **Multiple cursors.** `allowMultipleSelections` is never turned on in
+  `Editor.tsx`, so Cmd+D, Alt+click, Cmd+Shift+L and box selection all fall
+  back to a single cursor. Probably the cheapest high-value fix on the list.
+- [ ] **Problems panel and squiggles.** Broken `[[links]]`, embeds whose
+  `#Heading` or `^block` no longer exists, bad frontmatter (such as unquoted
+  `17:00`), unparseable task dates and failing query blocks. Show them as
+  underlines in the editor, plus a panel listing all of them across the vault.
+- [ ] **Hover previews.** Hovering a `[[wikilink]]` shows the note in a small
+  popup; hovering a heading link shows that section.
+- [ ] **Rich output from code blocks.** Output is text only today. Images
+  (matplotlib), HTML, tables and SVG would make notebooks really useful.
+- [ ] **Input for running programs.** stdin is closed in `run-code.ts`, so
+  anything that calls `input()` or `Scanner` can't be used.
+- [ ] **A built-in terminal.** A panel that opens in the vault folder, or in
+  the note's folder.
+- [ ] **Git.** The `.git` folder is ignored. Changed-line markers, a source
+  control panel, commit, push and pull, and blame.
+- [ ] **Diff view.** The Versions panel lists old versions but can't compare
+  them. Add "compare with current", restoring part of a version, and comparing
+  any two notes.
+- [ ] **Richer plugins.** Plugins can't draw any interface. Let them add
+  sidebar panels, status bar items, editor highlights, custom code-block
+  renderers and settings pages, plus a place to browse and install plugins.
+
+## Tier 2: editor features people will notice are missing
+
+- [ ] **Go to a heading**, Cmd+Shift+O style, plus heading search across the
+  whole vault like Cmd+T. Quick open doesn't support the `@`, `#` or `:`
+  prefixes.
+- [ ] **Editor commands in the palette.** Go to line, toggle comment,
+  duplicate line and similar keys exist in CodeMirror but can't be found in the
+  palette. Sort lines, join lines and change case aren't there at all.
+- [ ] **Your own snippets**: a short prefix that expands into text with
+  `$1`/`$2` tab stops. Note templates only work for whole notes.
+- [ ] **Sticky scroll.** Keep the current heading, or the header of the code
+  block you're in, pinned at the top while scrolling.
+- [ ] **A scrollbar overview or minimap** showing search hits, headings and
+  problems.
+- [ ] **A status bar** with word count, cursor position, reading time, Vim
+  mode, whether a code session is running, and the git branch.
+- [ ] **Fold and unfold everything**, and folding for code blocks and list
+  items, not only headings.
+- [ ] **Better split layouts.** Today it's at most 3 panes side by side
+  (`MAX_PANES = 3`). Add top and bottom splits, grids and more panes.
+- [ ] **Tab conveniences**: reopen a closed tab (Cmd+Shift+T), Ctrl+Tab to
+  switch to recent tabs, pinned tabs, and an "open editors" list.
+- [ ] **Zen mode**: hide everything except the text, full screen.
+- [ ] **Recent vaults**: a list for switching between vaults. Today there's
+  only "Open folder…".
+- [ ] **Searchable settings**, a settings file you can edit as text, and
+  settings per vault versus for the whole app.
+- [ ] **Better replace**: preview each match and replace them one at a time.
+  Today it's only "Replace all".
+- [ ] **Recently used commands first** in the command palette.
+
+## Tier 3: code-block features
+
+- [ ] **Real language servers for code blocks**: completion based on types,
+  docs on hover, function signature help and real errors. The current
+  suggestions just read names off the source.
+- [ ] **Formatting code blocks** with a command you configure (prettier,
+  black, gofmt), like the runner commands.
+- [ ] **A variables panel** showing what the notebook session holds right now:
+  names, types and values.
+- [ ] **Opening and editing non-markdown files** such as `.py`, `.json`,
+  `.csv` and `.txt` in the vault. Right now only `.md` files are indexed.
+- [ ] **AI suggestions as you type**: Copilot-style grey suggestion text, and
+  editing a selection in place with Claude without opening the dialog.
+- [ ] **Coloured bracket pairs and indent guides** inside code blocks.
+- [ ] **A debugger** that steps through a code block with breakpoints. A big
+  job, and less needed given the `algo` figures.
+- [ ] **Running code on another machine** over SSH.
+
+## Tier 4: nice but lower priority
+
+- [ ] Syncing settings and keybindings between machines (for example, stored
+  in the vault), and profiles.
+- [ ] Previewing a theme before choosing it, and a high-contrast theme.
+- [ ] A screen-reader mode and other accessibility work.
+- [ ] A list of past notifications (toasts disappear).
+- [ ] Find inside a selection, and replacing while keeping capitalisation.
+- [ ] Editing a note with someone else live (like VS Code's Live Share).
+- [ ] Other interface languages.
+
+## Left out on purpose
+
+Remote containers, test runners, port forwarding, Emmet and run
+configurations. They suit VS Code and don't fit Stone.
