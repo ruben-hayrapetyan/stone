@@ -50,6 +50,12 @@ Keep reports short: decisions and surprises, not routine code.
 - Vault and file operations are tested against a temporary folder, never a real vault.
 - UI flows run against a throwaway vault and a throwaway settings folder, never the user's own.
 - No network in tests. Use fakes and recorded responses.
+- Tests are meant to be bulletproof: expected and edge cases, plus random suites with fast-check
+  (`*.property.test.ts`, or a `describe('…, for any …')` block). Modules listed in `FULLY_COVERED` in
+  `vitest.config.ts` must stay at 100% coverage, and `npm run check` enforces it. The example tests alone must
+  reach that coverage; random suites add breadth.
+- Put logic in a pure module on that list, and keep Electron-only code a thin layer that `tests/ui` scenarios
+  cover.
 - Run the full suite before saying something is done.
 
 ## Style

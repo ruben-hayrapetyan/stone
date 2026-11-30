@@ -6,7 +6,8 @@
 | --- | --- |
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
-| Fixes from the friction log | Waiting for the user to pick |
+| stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
+| The twelve "fix first" items | Next, in order |
 
 ## Decisions
 
@@ -38,6 +39,28 @@
    `lsappinfo` during launch). A copy of the Electron bundle with `LSUIElement` was tried first and dropped:
    macOS stalled launches and exits of the freshly copied bundle, leaving processes that held session locks.
    Its clone may remain at `node_modules/.cache/stone-ctl` and can be deleted.
+
+9. **The testing standard: bulletproof** (2026-11-30, the user). Tests cover expected and edge cases, include
+   random suites, and reach 100% coverage while testing deeply. In practice:
+   - Logic lives in pure modules listed in `FULLY_COVERED` in `vitest.config.ts`. `npm run check` fails if any
+     of them drops below 100% of lines, branches, functions or statements, file by file.
+   - The example tests alone reach that coverage; the random suites (fast-check) add breadth and must never be
+     the only thing reaching a branch, or the gate turns flaky. That happened once, with `keys.ts`.
+   - Code that only runs inside Electron stays thin wiring over those modules and is covered by `tests/ui`
+     scenarios, which coverage can't measure.
+   - Recorded messages from the real app are fixtures (`tests/unit/fixtures/`), with personal paths removed.
+   - New dev dependencies for this, taken as approved by the request: `fast-check` and `@vitest/coverage-v8`.
+10. **Order of work** (2026-11-30, the user): the stone-ctl problems first, then the twelve "fix first" items in
+    order, then stop and propose the next batch. The instruction to work through the list stands in for an OK on
+    each plan; each still starts with failing tests.
+11. **stone-ctl clicks where a person's pointer would land** (2026-11-30). Before any pointer action it scrolls
+    the element into view within every clipping ancestor and checks with `elementFromPoint` that the element
+    itself receives the point, trying each line box of a wrapped link first. If something covers the element, it
+    stops with exit 1 and names what covers it, rather than clicking the cover and reporting `ok`.
+12. **Menu roles are performed by stone-ctl, not handed to macOS** (2026-11-30). Electron leaves roles (Close
+    Window, Select All, Zoom) to the OS, which sends them to the key window, and a controlled window never is
+    one, so they did nothing and reported `ok`. `roleAction` maps each to the window, page or app method; roles
+    that are panels of the OS are refused with exit 1.
 
 ## Friction log
 
@@ -167,19 +190,27 @@ Data loss, then the basics most often hit. Each starts as a failing test.
 
 ### stone-ctl problems found by the audit
 
-- `type '\n'` types a backslash and an n; the help says it presses Enter
-- `doc` fails when no note is open; `status` fails when the window is closed (after Mod+W)
-- `click` on a sidebar row scrolled out of view does nothing; on an element under the sticky header it hits the
-  header; on a link wrapping two lines it misses
-- `menu` paths need the `&` mnemonic (`&File > …`)
-- Refs are renumbered by every snapshot
-- `logs` often shows only "error: Error"
-- `launch` can fail while leaving a process running; `quit` can return before the process has exited;
-  `launch --restart` can't clear a window-less leftover
-- A crash mid-command prints a raw stack trace instead of saying the app crashed; actions that reload or close
-  the window report errors even when they worked
-- No middle or triple click; `drag` takes no `--mods`; `eval` shares one global scope between calls
-- Under heavy load (four apps at once) quitting took up to 20 s; alone it takes 0.3 s
+All fixed on 2026-11-30, each with a scenario in `tests/ui/ctl-fixes.test.ts`:
+- `type` reads `\n`, `\t` and `\\`.
+- `doc` with no note open exits 1 and says so, and `status` works with no window.
+- `click` scrolls an element clipped by its list into view, never clicks a sticky header instead, and tries
+  each line of a wrapped link. A covered element exits 1, naming the cover.
+- `menu` paths need no `&`, and menu roles now act (decision 12).
+- Refs stay with their element.
+- `logs` prints messages, objects and positions.
+- `quit` returns once the app has exited, escalating to SIGTERM and SIGKILL, and finds a copy that lost its
+  control file through Chromium's lock. A failed `launch` stops what it started; `launch --timeout` sets the
+  wait.
+- A crash mid-command reads as one.
+- A reload or a closed window is reported in `events.window` instead of as an error.
+- `click --middle`, `--triple` and `--count N`, and `drag --mods`.
+- `eval` declarations no longer collide between calls.
+- `popup` says where page menus are.
+
+Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
+
+Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
+`Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.
 
 ## Open questions
 

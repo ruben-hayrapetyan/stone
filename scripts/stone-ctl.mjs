@@ -15,26 +15,22 @@ import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { EXIT, Failure } from './lib/failure.mjs'
+import { lockOwnerPid, realSystem, stopProcess } from './lib/processes.mjs'
+import { readReply } from './lib/reply.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SESSION = path.resolve(process.env.STONE_CTL_DIR || path.join(os.tmpdir(), 'stone-ctl'))
 const CONTROL_FILE = path.join(SESSION, 'control.json')
 const LOG_FILE = path.join(SESSION, 'app.log')
 
-const EXIT = { ok: 0, input: 1, notRunning: 2, app: 3 }
-
-class Failure extends Error {
-  constructor(message, code) {
-    super(message)
-    this.code = code
-  }
-}
+const USER_DATA = path.join(SESSION, 'user-data')
 
 const HELP = `stone-ctl: drive Stone from a terminal
 
 Start and stop
-  launch [--vault DIR] [--visible] [--size 1280x820] [--settings JSON] [--fresh] [--restart] [--no-build]
-  quit
+  launch [--vault DIR] [--visible] [--size 1280x820] [--settings JSON] [--fresh] [--restart] [--no-build] [--timeout SECONDS]
+  quit                                       returns once the app has exited, forcing it if it must
   status
 
 Look
@@ -47,11 +43,12 @@ Look
   logs [--clear] | dialogs [--answer JSON]... [--clear] | external
 
 Act as a person would
-  click TARGET [--right] [--double] [--mods Shift,Mod] [--at top|bottom|left|right]
+  click TARGET [--right|--middle] [--double|--triple|--count N] [--mods Shift,Mod] [--at top|bottom|left|right]
+                                             lands where the element really is, or says what covers it
   hover TARGET
-  type TEXT [--into TARGET]                  \\n presses Enter
+  type TEXT [--into TARGET]                  \\n presses Enter, \\t presses Tab, \\\\ types a backslash
   press CHORD [--repeat N]                   Mod+K, Shift+Tab, Escape, Mod+Shift+ArrowUp
-  drag FROM TO [--at top|bottom] [--steps N]
+  drag FROM TO [--at top|bottom] [--steps N] [--mods Alt]
   drop-files TARGET FILE...                  as if dragged in from Finder
   scroll TARGET DY [--dx DX]
   wait TARGET [--gone] [--timeout MS]
@@ -66,7 +63,7 @@ Act through the app
   resize 1440x900
 
 Targets
-  e12                       a reference from the last snapshot
+  e12                       a reference from a snapshot; it stays with its element while that is shown
   text=Exact words          has=part of the words     a bare word means text=
   css=.selector             label=aria-label, title or tooltip
   120,340                   a point in the window
@@ -77,7 +74,9 @@ outside effects they caused. The session lives in $STONE_CTL_DIR
 (default ${path.join(os.tmpdir(), 'stone-ctl')}).`
 
 /** Flags that take no value, so they must not swallow the word after them. */
-const BOOLEAN_FLAGS = new Set(['json', 'visible', 'fresh', 'restart', 'no-build', 'interactive', 'right', 'double', 'clear', 'gone', 'help'])
+const BOOLEAN_FLAGS = new Set([
+  'json', 'visible', 'fresh', 'restart', 'no-build', 'interactive', 'right', 'middle', 'double', 'triple', 'clear', 'gone', 'help'
+])
 
 function parseArgv(argv) {
   const positional = []
@@ -145,20 +144,36 @@ function send(verb, args = {}, timeoutMs = 90_000) {
     })
     socket.on('end', () => {
       clearTimeout(timer)
-      const reply = JSON.parse(buffer)
-      if (reply.ok) resolve(reply.result)
-      else reject(new Failure(reply.error, reply.kind === 'input' ? EXIT.input : EXIT.app))
+      try {
+        resolve(readReply(buffer, verb))
+      } catch (failure) {
+        reject(failure)
+      }
     })
   })
 }
 
-function isAlive(pid) {
+const isAlive = (pid) => realSystem.isAlive(pid)
+
+/**
+ * The live process holding this session's settings folder, found from
+ * Chromium's lock rather than control.json, which a copy that failed to start
+ * or lost its socket may never have written.
+ */
+function lockOwner() {
   try {
-    process.kill(pid, 0)
-    return true
+    const pid = lockOwnerPid(fs.readlinkSync(path.join(USER_DATA, 'SingletonLock')))
+    return pid !== null && isAlive(pid) ? pid : null
   } catch {
-    return false
+    return null
   }
+}
+
+/** Stop a process for certain, giving it `graceMs` to exit by itself first. */
+async function stop(pid, graceMs) {
+  const how = await stopProcess(pid, realSystem, { graceMs, termMs: 5000, killMs: 3000, pollMs: 100 })
+  if (how === 'stuck') throw new Failure(`Stone (pid ${pid}) did not stop even when killed`, EXIT.app)
+  return how
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -195,18 +210,18 @@ function tail(file, lines = 30) {
 
 async function launch(flags) {
   const running = readControl()
-  if (running && isAlive(running.pid)) {
-    if (!flags.restart) throw new Failure(`Stone is already running here (pid ${running.pid}); use --restart`, EXIT.input)
+  const runningPid = running && isAlive(running.pid) ? running.pid : lockOwner()
+  if (runningPid !== null) {
+    if (!flags.restart) throw new Failure(`Stone is already running here (pid ${runningPid}); use --restart`, EXIT.input)
     await quit()
   }
   fs.mkdirSync(SESSION, { recursive: true })
   fs.rmSync(CONTROL_FILE, { force: true })
-  const userData = path.join(SESSION, 'user-data')
-  if (flags.fresh) fs.rmSync(userData, { recursive: true, force: true })
-  fs.mkdirSync(userData, { recursive: true })
+  if (flags.fresh) fs.rmSync(USER_DATA, { recursive: true, force: true })
+  fs.mkdirSync(USER_DATA, { recursive: true })
 
   if (flags.settings) {
-    const file = path.join(userData, 'settings.json')
+    const file = path.join(USER_DATA, 'settings.json')
     const existing = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
     fs.writeFileSync(file, JSON.stringify({ ...existing, ...parseJson(flags.settings, '--settings') }, null, 2))
   }
@@ -226,29 +241,55 @@ async function launch(flags) {
   if (flags.size) env.STONE_CONTROL_SIZE = flags.size
   delete env.ELECTRON_RUN_AS_NODE
 
+  const timeoutSeconds = flags.timeout === undefined ? 60 : Number(flags.timeout)
+  if (!(timeoutSeconds > 0)) throw new Failure('--timeout is a number of seconds above 0', EXIT.input)
+
   const log = fs.openSync(LOG_FILE, 'w')
   const child = spawn(electron, [ROOT], { cwd: ROOT, env, detached: true, stdio: ['ignore', log, log] })
+  let exit = null
+  child.on('exit', (code, signal) => (exit = signal ?? `exit code ${code}`))
   child.unref()
 
-  const deadline = Date.now() + 60_000
+  // A launch that gives up must not leave its app running, holding the session's lock.
+  const giveUp = async (reason) => {
+    if (isAlive(child.pid)) await stop(child.pid, 0).catch(() => undefined)
+    fs.rmSync(CONTROL_FILE, { force: true })
+    const logText = tail(LOG_FILE)
+    return new Failure(`${reason}. ${logText ? `Its log:\n${logText}` : 'Its log is empty.'}`, EXIT.app)
+  }
+
+  const deadline = Date.now() + timeoutSeconds * 1000
   while (Date.now() < deadline) {
-    if (!isAlive(child.pid)) throw new Failure(`Stone exited while starting. Its log:\n${tail(LOG_FILE)}`, EXIT.app)
+    if (!isAlive(child.pid)) throw await giveUp(`Stone exited while starting (${exit ?? 'no exit code'})`)
     const status = await send('status', {}, 5000).catch(() => null)
     if (status?.ready && status.vault) return { ...status, session: SESSION, log: LOG_FILE }
-    await sleep(250)
+    await sleep(Math.min(250, Math.max(0, deadline - Date.now())))
   }
-  throw new Failure(`Stone did not become ready within 60s. Its log:\n${tail(LOG_FILE)}`, EXIT.app)
+  throw await giveUp(`Stone did not become ready within ${timeoutSeconds}s`)
 }
 
+/** Quit, and return only once the app has exited; a copy without its control file is stopped by its lock. */
 async function quit() {
   const control = readControl()
-  if (!control) throw new Failure('Stone is not running', EXIT.notRunning)
-  await send('quit').catch(() => undefined)
-  const deadline = Date.now() + 10_000
-  while (isAlive(control.pid) && Date.now() < deadline) await sleep(100)
-  if (isAlive(control.pid)) process.kill(control.pid, 'SIGTERM')
+  const pid = control && isAlive(control.pid) ? control.pid : lockOwner()
+  if (pid === null) {
+    fs.rmSync(CONTROL_FILE, { force: true })
+    throw new Failure('Stone is not running', EXIT.notRunning)
+  }
+  const asked = control?.pid === pid && (await send('quit', {}, 5000).then(() => true, () => false))
+  const how = await stop(pid, asked ? 10_000 : 0)
   fs.rmSync(CONTROL_FILE, { force: true })
-  return { quit: true, pid: control.pid }
+  return { quit: true, pid, how }
+}
+
+async function status() {
+  if (!readControl()) {
+    const orphan = lockOwner()
+    if (orphan !== null) {
+      throw new Failure(`Stone is running here without its control file (pid ${orphan}); \`stone-ctl quit\` stops it`, EXIT.notRunning)
+    }
+  }
+  return send('status')
 }
 
 function walkVault(root, dir = root) {
@@ -277,6 +318,7 @@ async function dispatch(verb, positional, flags) {
       return { vault: status.vault, files: walkVault(status.vault) }
     }
     case 'status':
+      return status()
     case 'external':
       return send(verb)
     case 'snapshot':
@@ -302,8 +344,8 @@ async function dispatch(verb, positional, flags) {
       return send('click', {
         ...common,
         target: need(positional[0], 'a target'),
-        button: flags.right ? 'right' : 'left',
-        count: flags.double ? 2 : 1,
+        button: flags.right ? 'right' : flags.middle ? 'middle' : 'left',
+        count: flags.count !== undefined ? number(flags.count) : flags.triple ? 3 : flags.double ? 2 : 1,
         mods: flags.mods,
         at: flags.at
       })
@@ -319,7 +361,8 @@ async function dispatch(verb, positional, flags) {
         from: need(positional[0], 'where to drag from'),
         to: need(positional[1], 'where to drop'),
         at: flags.at,
-        steps: number(flags.steps)
+        steps: number(flags.steps),
+        mods: flags.mods
       })
     case 'drop-files':
       return send('dropFiles', { ...common, target: need(positional[0], 'a target'), files: positional.slice(1), at: flags.at })
@@ -358,6 +401,7 @@ async function dispatch(verb, positional, flags) {
 
 function printEvents(events) {
   if (!events) return
+  if (events.window) console.log(`  window ${events.window}`)
   for (const toast of events.toasts) console.log(`  toast (${toast.tone}): ${toast.message}`)
   for (const error of events.errors) console.log(`  error: ${error}`)
   for (const dialog of events.dialogs) {
@@ -385,6 +429,12 @@ function printHuman(verb, result) {
     case 'logs':
       for (const entry of result.logs) console.log(`${entry.level}: ${entry.text}`)
       return
+    case 'popup':
+      if (result.items === null) {
+        console.log("No native menu is open. Stone's own menus are part of the page: `stone-ctl snapshot` shows them.")
+        return
+      }
+      break
     case 'menu':
       if (result.items) {
         for (const item of result.items) console.log(`${item.path}${item.enabled ? '' : ' (disabled)'}`)

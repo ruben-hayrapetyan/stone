@@ -1,6 +1,25 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
+/**
+ * Modules whose logic is pure and must be covered completely by unit tests.
+ * Code that only runs inside Electron is covered by the scenarios in tests/ui
+ * instead, which coverage can't see; logic is moved out of it into these.
+ */
+export const FULLY_COVERED = [
+  'src/main/control/keys.ts',
+  'src/shared/control-geometry.ts',
+  'src/renderer/src/control/target.ts',
+  'src/renderer/src/control/format.ts',
+  'src/main/control/menu.ts',
+  'src/main/control/mouse.ts',
+  'src/main/control/log-text.ts',
+  'src/main/control/events.ts',
+  'scripts/lib/failure.mjs',
+  'scripts/lib/reply.mjs',
+  'scripts/lib/processes.mjs'
+]
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -9,6 +28,12 @@ export default defineConfig({
     }
   },
   test: {
-    include: ['tests/unit/**/*.test.ts']
+    include: ['tests/unit/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: FULLY_COVERED,
+      reporter: ['text'],
+      thresholds: { lines: 100, branches: 100, functions: 100, statements: 100, perFile: true }
+    }
   }
 })

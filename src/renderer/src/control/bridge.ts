@@ -7,8 +7,10 @@
 import { useStone } from '../store'
 import { COMMANDS } from '../commands'
 import { activeEditor } from '../editor/insert'
+import type { Aim } from '@shared/control-geometry'
+import { hitPoint } from './hit'
 import { parseTargetChain, TargetError } from './target'
-import { boxOf, resolve, snapshot } from './snapshot'
+import { boxOf, describeElement, resolve, snapshot } from './snapshot'
 
 type Reply = { ok: true; value: unknown } | { ok: false; error: string; kind: 'target' | 'app' }
 
@@ -55,9 +57,27 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
       root: options.root ? resolve(parseTargetChain(options.root)) : undefined
     }),
 
-  locate: (target: string) => {
+  locate: (target: string, options: { aim?: Aim; hit?: boolean } = {}) => {
     const el = resolve(parseTargetChain(target))
-    return { box: boxOf(el), ref: el.dataset.ctl ?? null }
+    const box = boxOf(el)
+    if (!options.hit) return { box, point: null }
+    const aim = options.aim ?? 'center'
+    let aimed = hitPoint(el, aim)
+    if (!aimed.point) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      aimed = hitPoint(el, aim)
+    }
+    if (aimed.point) return { box: boxOf(el), point: aimed.point }
+    const what = describeElement(el).trim()
+    if (aimed.coveredBy instanceof HTMLElement) {
+      throw new TargetError(`${what} is covered by ${describeElement(aimed.coveredBy).trim()}, so a click would land there`)
+    }
+    throw new TargetError(`${what} can't be seen: it is clipped, scrolled away or has no size`)
+  },
+
+  exists: (target: string) => {
+    resolve(parseTargetChain(target))
+    return true
   },
 
   text: (target: string) => resolve(parseTargetChain(target)).innerText,
@@ -70,7 +90,7 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
 
   doc: (relPath: string | null) => {
     const path = relPath ?? state().activeRelPath
-    if (!path) return null
+    if (!path) throw new TargetError('No note is open; open one, or name it: stone-ctl doc PATH')
     const doc = state().docs[path]
     const view = activeEditor()
     const selection = view ? view.state.selection.main : null

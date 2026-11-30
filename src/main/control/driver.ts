@@ -8,13 +8,10 @@
  * the page would believe it had lost focus.
  */
 import type { BrowserWindow } from 'electron'
+import { pointIn, type Aim, type Rect } from '@shared/control-geometry'
 import { keyEvents, parseChord, typingStrokes } from './keys'
-import { pointIn, type Aim, type Rect } from './points'
-
-export interface LogEntry {
-  level: 'log' | 'info' | 'warning' | 'error'
-  text: string
-}
+import { logEntry, type LogEntry } from './log-text'
+import { clickEvents, dragMoves, straightPath, DRAG_NUDGE, type Button, type MouseEvent } from './mouse'
 
 export class ControlError extends Error {
   constructor(
@@ -27,6 +24,12 @@ export class ControlError extends Error {
 
 export const consoleLog: LogEntry[] = []
 const dragData = new Map<number, unknown>()
+const loadCounts = new Map<number, number>()
+
+/** How many documents have loaded in the window, so a command can tell that it reloaded. */
+export function loadCount(win: BrowserWindow): number {
+  return loadCounts.get(win.id) ?? 0
+}
 
 function cdp(win: BrowserWindow, method: string, params: Record<string, unknown> = {}): Promise<any> {
   return win.webContents.debugger.sendCommand(method, params)
@@ -37,27 +40,19 @@ function remember(entry: LogEntry): void {
   if (consoleLog.length > 500) consoleLog.splice(0, consoleLog.length - 500)
 }
 
-function previewArgs(args: { value?: unknown; description?: string }[]): string {
-  return args.map((a) => (a.value !== undefined ? String(a.value) : (a.description ?? ''))).join(' ')
-}
-
 export function attachDriver(win: BrowserWindow): void {
   const dbg = win.webContents.debugger
   dbg.attach('1.3')
+  const id = win.id
   dbg.on('message', (_event, method, params) => {
-    if (method === 'Runtime.consoleAPICalled') {
-      const level = params.type === 'error' ? 'error' : params.type === 'warning' ? 'warning' : 'log'
-      remember({ level, text: previewArgs(params.args) })
-    } else if (method === 'Runtime.exceptionThrown') {
-      const details = params.exceptionDetails
-      remember({ level: 'error', text: details.exception?.description ?? details.text })
-    } else if (method === 'Input.dragIntercepted') {
-      dragData.set(win.id, params.data)
-    }
+    if (method === 'Input.dragIntercepted') dragData.set(id, params.data)
+    const entry = logEntry(method, params)
+    if (entry) remember(entry)
   })
   // A command sent before the page has a renderer is never answered, so the
   // domains are switched on once the document exists, and again after a reload.
   win.webContents.on('dom-ready', () => {
+    loadCounts.set(id, (loadCounts.get(id) ?? 0) + 1)
     void cdp(win, 'Runtime.enable').catch(() => undefined)
     void cdp(win, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined)
   })
@@ -68,8 +63,15 @@ export function attachDriver(win: BrowserWindow): void {
  * debugger rather than `executeJavaScript`, which waits for the page to finish
  * loading and so never answers while anything is still loading.
  */
-export async function evaluate(win: BrowserWindow, expression: string): Promise<unknown> {
-  const reply = await cdp(win, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true })
+export async function evaluate(win: BrowserWindow, expression: string, options: { repl?: boolean } = {}): Promise<unknown> {
+  // REPL mode is what the DevTools console uses: each call may declare names again.
+  const reply = await cdp(win, 'Runtime.evaluate', {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true,
+    replMode: options.repl ?? false
+  })
   if (reply.exceptionDetails) {
     const details = reply.exceptionDetails
     throw new ControlError(details.exception?.description ?? details.text, 'app')
@@ -89,18 +91,40 @@ export async function page<T>(win: BrowserWindow, name: string, ...args: unknown
   return reply.value as T
 }
 
-export async function locate(win: BrowserWindow, target: string): Promise<Rect> {
-  const point = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/.exec(target.trim())
-  if (point) return { x: Number(point[1]), y: Number(point[2]), width: 0, height: 0 }
-  const { box } = await page<{ box: Rect }>(win, 'locate', target)
-  return box
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/** Wait for a page that reloaded to answer again, or for its window to close. */
+export async function waitForBridge(win: BrowserWindow, timeoutMs = 15_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (!win.isDestroyed()) {
+    const ready = await page(win, 'ready').then(() => true, () => false)
+    if (ready) return
+    if (Date.now() > deadline) throw new ControlError('The window did not finish loading', 'app')
+    await wait(100)
+  }
 }
 
-const BUTTON_BITS = { left: 1, right: 2, middle: 4 } as const
-type Button = keyof typeof BUTTON_BITS
+export interface Located {
+  box: Rect
+  point: { x: number; y: number }
+}
 
-async function mouse(win: BrowserWindow, type: string, x: number, y: number, extra: Record<string, unknown> = {}): Promise<void> {
-  await cdp(win, 'Input.dispatchMouseEvent', { type, x, y, ...extra })
+/**
+ * Find a target. With `hit`, the point is one where a click really reaches the
+ * element, after scrolling it into view; without, it is the box's own point.
+ */
+export async function locate(win: BrowserWindow, target: string, options: { aim?: Aim; hit?: boolean } = {}): Promise<Located> {
+  const point = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/.exec(target.trim())
+  if (point) {
+    const at = { x: Number(point[1]), y: Number(point[2]) }
+    return { box: { ...at, width: 0, height: 0 }, point: at }
+  }
+  const found = await page<{ box: Rect; point: { x: number; y: number } | null }>(win, 'locate', target, options)
+  return { box: found.box, point: found.point ?? pointIn(found.box, options.aim ?? 'center') }
+}
+
+async function mouse(win: BrowserWindow, event: MouseEvent): Promise<void> {
+  await cdp(win, 'Input.dispatchMouseEvent', event as unknown as Record<string, unknown>)
 }
 
 export async function click(
@@ -108,23 +132,15 @@ export async function click(
   at: { x: number; y: number },
   options: { button?: Button; count?: number; modifiers?: number } = {}
 ): Promise<void> {
-  const button = options.button ?? 'left'
-  const count = options.count ?? 1
-  const modifiers = options.modifiers ?? 0
-  await mouse(win, 'mouseMoved', at.x, at.y, { modifiers })
-  for (let n = 1; n <= count; n++) {
-    const press = { button, buttons: BUTTON_BITS[button], clickCount: n, modifiers }
-    await mouse(win, 'mousePressed', at.x, at.y, press)
-    await mouse(win, 'mouseReleased', at.x, at.y, { ...press, buttons: 0 })
-  }
+  for (const event of clickEvents(at, options)) await mouse(win, event)
 }
 
 export async function hover(win: BrowserWindow, at: { x: number; y: number }): Promise<void> {
-  await mouse(win, 'mouseMoved', at.x, at.y)
+  await mouse(win, { type: 'mouseMoved', ...at, modifiers: 0 })
 }
 
 export async function scroll(win: BrowserWindow, at: { x: number; y: number }, deltaX: number, deltaY: number): Promise<void> {
-  await mouse(win, 'mouseWheel', at.x, at.y, { deltaX, deltaY })
+  await cdp(win, 'Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX, deltaY })
 }
 
 export async function press(win: BrowserWindow, chord: string): Promise<void> {
@@ -145,15 +161,6 @@ export async function type(win: BrowserWindow, text: string): Promise<void> {
   }
 }
 
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-
-function along(from: { x: number; y: number }, to: { x: number; y: number }, steps: number): { x: number; y: number }[] {
-  return Array.from({ length: steps }, (_, i) => ({
-    x: Math.round(from.x + ((to.x - from.x) * (i + 1)) / steps),
-    y: Math.round(from.y + ((to.y - from.y) * (i + 1)) / steps)
-  }))
-}
-
 /**
  * Drag from one point to another. An HTML drag is caught as it starts and
  * replayed as drag events, since Chromium's own drag session would hand the
@@ -164,33 +171,31 @@ export async function drag(
   win: BrowserWindow,
   from: { x: number; y: number },
   to: { x: number; y: number },
-  steps = 8
+  steps = 8,
+  modifiers = 0
 ): Promise<{ html: boolean }> {
+  const moves = dragMoves(from, to, steps, modifiers)
+  const [hover, press, nudge] = moves
   dragData.delete(win.id)
   await cdp(win, 'Input.setInterceptDrags', { enabled: true })
   try {
-    await mouse(win, 'mouseMoved', from.x, from.y)
-    await mouse(win, 'mousePressed', from.x, from.y, { button: 'left', buttons: 1, clickCount: 1 })
-    const start = { x: from.x + 6, y: from.y + 6 }
-    await mouse(win, 'mouseMoved', start.x, start.y, { button: 'left', buttons: 1 })
+    for (const event of [hover, press, nudge]) await mouse(win, event)
     await wait(60)
 
     const data = dragData.get(win.id)
     if (data) {
-      const path = along(start, to, steps)
-      await cdp(win, 'Input.dispatchDragEvent', { type: 'dragEnter', x: path[0].x, y: path[0].y, data })
-      for (const point of path) {
-        await cdp(win, 'Input.dispatchDragEvent', { type: 'dragOver', x: point.x, y: point.y, data })
-      }
-      await cdp(win, 'Input.dispatchDragEvent', { type: 'drop', x: to.x, y: to.y, data })
-      await mouse(win, 'mouseReleased', to.x, to.y, { button: 'left', buttons: 0, clickCount: 1 })
+      const start = { x: from.x + DRAG_NUDGE, y: from.y + DRAG_NUDGE }
+      const path = straightPath(start, to, steps)
+      const event = (type: string, p: { x: number; y: number }) =>
+        cdp(win, 'Input.dispatchDragEvent', { type, x: p.x, y: p.y, data, modifiers })
+      await event('dragEnter', path[0])
+      for (const point of path) await event('dragOver', point)
+      await event('drop', to)
+      await mouse(win, moves[moves.length - 1])
       return { html: true }
     }
 
-    for (const point of along(start, to, steps)) {
-      await mouse(win, 'mouseMoved', point.x, point.y, { button: 'left', buttons: 1 })
-    }
-    await mouse(win, 'mouseReleased', to.x, to.y, { button: 'left', buttons: 0, clickCount: 1 })
+    for (const event of moves.slice(3)) await mouse(win, event)
     return { html: false }
   } finally {
     dragData.delete(win.id)
@@ -214,9 +219,6 @@ export async function screenshot(win: BrowserWindow, rect?: Rect): Promise<Buffe
   return image.toPNG()
 }
 
-export function aimAt(rect: Rect, aim: Aim = 'center'): { x: number; y: number } {
-  return pointIn(rect, aim)
-}
 
 /** Two frames and a pause, so the page has drawn what the last input did. */
 export async function settle(win: BrowserWindow, ms: number): Promise<void> {

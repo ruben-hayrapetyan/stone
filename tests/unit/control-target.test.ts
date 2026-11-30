@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseTarget, parseTargetChain } from '../../src/renderer/src/control/target'
 import { formatNode } from '../../src/renderer/src/control/format'
-import { pointIn } from '../../src/main/control/points'
+import { pointIn } from '../../src/shared/control-geometry'
 
 describe('parseTarget', () => {
   it('reads a snapshot reference', () => {

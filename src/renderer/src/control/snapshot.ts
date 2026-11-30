@@ -8,6 +8,7 @@
  * used instead.
  */
 import { formatNode, type SnapshotNode } from './format'
+import { isScrolledAway } from './hit'
 import { TargetError, type Target } from './target'
 
 const INTERACTIVE_ROLES = new Set([
@@ -142,8 +143,7 @@ function statesOf(el: HTMLElement, role: string): string[] {
   if (tip && tip !== nameOf(el, role)) states.push(`tip: ${JSON.stringify(tip)}`)
   if (role === 'textbox' && 'value' in el) states.push(`value: ${JSON.stringify((el as HTMLInputElement).value)}`)
   if (role === 'editor') states.push(`${el.querySelectorAll('.cm-line').length} lines`)
-  const rect = el.getBoundingClientRect()
-  if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) states.push('offscreen')
+  if (isScrolledAway(el)) states.push('offscreen')
   return states
 }
 
@@ -151,7 +151,19 @@ interface WalkOptions {
   interactiveOnly: boolean
 }
 
+/**
+ * Never reset while the page lives, so an element keeps its reference across
+ * snapshots and a reference is never handed to a different element.
+ */
 let refCount = 0
+
+function refFor(el: HTMLElement): string {
+  const ref = el.dataset.ctl ?? `e${++refCount}`
+  el.setAttribute('data-ctl', ref)
+  return ref
+}
+
+let emitted = new Set<Element>()
 
 function walk(el: HTMLElement, depth: number, insideControl: boolean, options: WalkOptions, out: SnapshotNode[]): boolean {
   if (!isDisplayed(el)) return false
@@ -175,18 +187,20 @@ function walk(el: HTMLElement, depth: number, insideControl: boolean, options: W
   if (!emit) return emittedInside
 
   const node = out[index]
-  node.ref = `e${++refCount}`
-  el.setAttribute('data-ctl', node.ref)
+  node.ref = refFor(el)
+  emitted.add(el)
   node.name = isText ? text : nameOf(el, node.role)
   node.states = isText ? [] : statesOf(el, node.role)
   return true
 }
 
 export function snapshot(options: WalkOptions & { root?: Element }): string {
-  for (const el of document.querySelectorAll('[data-ctl]')) el.removeAttribute('data-ctl')
-  refCount = 0
+  const root = (options.root ?? document.body) as HTMLElement
+  emitted = new Set()
   const out: SnapshotNode[] = []
-  walk((options.root ?? document.body) as HTMLElement, 0, false, options, out)
+  walk(root, 0, false, options, out)
+  // What this snapshot no longer shows loses its reference, so an old one can't reach a hidden element.
+  for (const el of root.querySelectorAll('[data-ctl]')) if (!emitted.has(el)) el.removeAttribute('data-ctl')
   return out.map(formatNode).join('\n')
 }
 
@@ -222,10 +236,11 @@ function find(scope: ParentNode, target: Target): HTMLElement[] {
   }
 }
 
-function describe(el: HTMLElement): string {
-  if (!el.dataset.ctl) el.setAttribute('data-ctl', `e${++refCount}`)
+/** One snapshot line for an element, giving it a reference if it has none. */
+export function describeElement(el: HTMLElement): string {
+  const ref = refFor(el)
   const role = roleOf(el) ?? el.tagName.toLowerCase()
-  return formatNode({ ref: el.dataset.ctl, role, name: nameOf(el, role), states: [], depth: 1 })
+  return formatNode({ ref, role, name: nameOf(el, role), states: [], depth: 1 })
 }
 
 /** Resolve a chain of targets to exactly one element, or say why not. */
@@ -239,7 +254,7 @@ export function resolve(chain: Target[]): HTMLElement {
   const label = chain.map((t) => JSON.stringify(t)).join(' >> ')
   if (found.length === 0) throw new TargetError(`No element matches ${label}`)
   if (found.length > 1) {
-    const listed = found.slice(0, 8).map(describe).join('\n')
+    const listed = found.slice(0, 8).map(describeElement).join('\n')
     throw new TargetError(`The target matches ${found.length} elements; name one by its reference:\n${listed}`)
   }
   return found[0]

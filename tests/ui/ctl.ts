@@ -66,3 +66,13 @@ export async function until<T>(read: () => T, accept: (value: T) => boolean, tim
   }
   return value
 }
+
+/** Run a command for its human output, as a person at a terminal sees it. */
+export function ctlText(session: string, ...args: string[]): { code: number; stdout: string; stderr: string } {
+  const run = spawnSync(process.execPath, [CLI, ...args], {
+    env: { ...process.env, STONE_CTL_DIR: session },
+    encoding: 'utf8',
+    timeout: 90_000
+  })
+  return { code: run.status ?? -1, stdout: run.stdout, stderr: run.stderr }
+}

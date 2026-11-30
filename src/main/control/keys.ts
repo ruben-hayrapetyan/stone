@@ -138,7 +138,7 @@ const MAC_COMMANDS: Record<string, string> = {
 }
 
 function keyInfo(name: string, shifted: boolean): KeyInfo | null {
-  const named = NAMED[name.toLowerCase()]
+  const named = lookup(NAMED, name.toLowerCase())
   if (named) return named
 
   if (/^[a-z]$/i.test(name)) {
@@ -170,20 +170,35 @@ function commandKey(modifiers: number, code: string): string {
   return [...parts, code].join('+')
 }
 
-/** Read a chord such as `Mod+Shift+K`, `Enter` or `Mod++`. */
+/** A table entry, ignoring names such as `constructor` that every object inherits. */
+function lookup<T>(table: Record<string, T>, name: string): T | undefined {
+  return Object.hasOwn(table, name) ? table[name] : undefined
+}
+
+/** Split a chord into its parts, reading a trailing `+` as the plus key itself. */
+function chordParts(chord: string): string[] {
+  const trimmed = chord.trim()
+  if (trimmed === '+') return ['+']
+  const parts = trimmed.endsWith('++') ? [...trimmed.slice(0, -2).split('+'), '+'] : trimmed.split('+')
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
+/** Read a chord such as `Mod+Shift+K`, `Enter` or `Mod++`. Modifiers come first, then one key. */
 export function parseChord(chord: string, platform: NodeJS.Platform): KeyStroke {
-  const parts = chord.endsWith('++') ? [...chord.slice(0, -2).split('+'), '+'] : chord.split('+')
+  const parts = chordParts(chord)
   let modifiers = 0
   let keyName: string | null = null
 
-  for (const part of parts.map((p) => p.trim()).filter(Boolean)) {
-    const modifier = MODIFIER_NAMES[part.toLowerCase()]
-    if (modifier === undefined) {
+  parts.forEach((part, index) => {
+    const modifier = lookup(MODIFIER_NAMES, part.toLowerCase())
+    if (modifier !== undefined) {
+      modifiers |= modifier === 'mod' ? (platform === 'darwin' ? META : CTRL) : modifier
+    } else if (index === parts.length - 1) {
       keyName = part
     } else {
-      modifiers |= modifier === 'mod' ? (platform === 'darwin' ? META : CTRL) : modifier
+      throw new Error(`Unknown modifier "${part}" in "${chord}"`)
     }
-  }
+  })
   if (keyName === null) throw new Error(`The chord "${chord}" has no key, only modifiers`)
 
   const info = keyInfo(keyName, Boolean(modifiers & SHIFT))
@@ -194,7 +209,7 @@ export function parseChord(chord: string, platform: NodeJS.Platform): KeyStroke 
   if (info.text !== undefined && !(modifiers & (META | CTRL))) stroke.text = info.text
 
   if (platform === 'darwin') {
-    const command = MAC_COMMANDS[commandKey(modifiers, info.code)]
+    const command = lookup(MAC_COMMANDS, commandKey(modifiers, info.code))
     if (command) stroke.commands = [command]
   }
   return stroke
@@ -233,4 +248,12 @@ export function typingStrokes(text: string, platform: NodeJS.Platform): (KeyStro
       text: char
     }
   })
+}
+
+/**
+ * Read `\n` and `\t` typed on a command line as Enter and Tab, and `\\` as one
+ * backslash. Any other backslash is kept, so paths and patterns type as written.
+ */
+export function unescapeTyping(text: string): string {
+  return text.replace(/\\([\\nt])/g, (_, char: string) => (char === 'n' ? '\n' : char === 't' ? '\t' : '\\'))
 }
