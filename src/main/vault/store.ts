@@ -30,7 +30,6 @@ import { parseNote, countWords, type ParsedNote } from './parse'
 import {
   appendLine,
   assertInsideVault,
-  emptyTrash,
   ensureDir,
   exists,
   hashContent,
@@ -38,24 +37,21 @@ import {
   listBackups,
   listFolders,
   listSnapshots,
-  listTrash,
   movePath,
   readBackup,
   readNote,
   readSnapshot,
-  removeFolder,
-  restoreFromTrash,
   sanitizeFilename,
   saveAttachment,
   toAbsPath,
   toRelPath,
-  trashNote,
   uniquePath,
   walkMarkdown,
   writeBackup,
   writeNoteAtomic,
   writeSnapshot
 } from './fs'
+import { emptyTrash, listTrash, restoreFromTrash, trashFolder, trashNote } from './trash'
 
 interface IndexedDoc {
   id: string
@@ -828,15 +824,15 @@ export class Vault extends EventEmitter {
     return { relPath: toRelPath(this.vaultPath, absPath) }
   }
 
-  async deleteNote(relPath: string): Promise<{ ok: boolean }> {
+  async deleteNote(relPath: string): Promise<{ ok: boolean; trashed?: string }> {
     if (!this.vaultPath) return { ok: false }
     const absPath = toAbsPath(this.vaultPath, relPath)
     assertInsideVault(this.vaultPath, absPath)
-    await trashNote(this.vaultPath, absPath)
+    const trashed = await trashNote(this.vaultPath, absPath)
     this.forget(relPath)
     this.rebuildBacklinks()
     this.emitEvent({ type: 'note-removed', relPath })
-    return { ok: true }
+    return { ok: true, trashed }
   }
 
   /** Rename a note and repoint every `[[wikilink]]` that referenced it. */
@@ -1173,13 +1169,13 @@ export class Vault extends EventEmitter {
     return this.movePath(relPath, parent ? `${parent}/${clean}` : clean)
   }
 
-  async deleteFolder(relPath: string): Promise<{ ok: boolean; error?: string }> {
+  async deleteFolder(relPath: string): Promise<{ ok: boolean; error?: string; trashed?: string }> {
     if (!this.vaultPath) return { ok: false, error: 'No vault is open.' }
     try {
-      await removeFolder(this.vaultPath, relPath)
+      const trashed = await trashFolder(this.vaultPath, relPath)
       await this.reindex()
       await this.refreshFolders()
-      return { ok: true }
+      return { ok: true, trashed }
     } catch (err) {
       return { ok: false, error: (err as Error).message }
     }
@@ -1204,7 +1200,12 @@ export class Vault extends EventEmitter {
     if (!this.vaultPath) return { error: 'No vault is open.' }
     try {
       const relPath = await restoreFromTrash(this.vaultPath, trashRelPath, fallbackFolder)
-      await this.reloadFile(toAbsPath(this.vaultPath, relPath))
+      // A restored folder brings many notes back at once, so the index is rebuilt rather than patched.
+      if (relPath.toLowerCase().endsWith('.md')) await this.reloadFile(toAbsPath(this.vaultPath, relPath))
+      else {
+        await this.reindex()
+        await this.refreshFolders()
+      }
       return { relPath }
     } catch (err) {
       return { error: (err as Error).message }

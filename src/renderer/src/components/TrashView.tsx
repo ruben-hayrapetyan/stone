@@ -80,6 +80,7 @@ export function TrashView() {
               <div className="trashrow__main">
                 <b className="truncate">{entry.title}</b>
                 <span>
+                  {entry.kind === 'folder' && `folder · ${entry.notes} note${entry.notes === 1 ? '' : 's'} · `}
                   deleted {relativeDay(toISODate(new Date(entry.deletedAt)))} ·{' '}
                   {(entry.size / 1024).toFixed(1)} kB
                 </span>

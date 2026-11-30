@@ -92,6 +92,18 @@ export function Toasts() {
               ×{toast.count}
             </span>
           )}
+          {toast.action && (
+            <button
+              type="button"
+              className="toast__action"
+              onClick={() => {
+                toast.action?.run()
+                dismissToast(toast.id)
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
           {toast.tone === 'error' && (
             <button
               type="button"

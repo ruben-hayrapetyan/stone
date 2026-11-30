@@ -1,0 +1,153 @@
+/**
+ * The vault's own trash, `.trash` at its root: deletes move there instead of
+ * being unlinked, so they can be undone. Notes and whole folders both go in,
+ * each named after what it was plus the moment it was deleted, with a sidecar
+ * file recording where it came from so a restore puts it back there.
+ */
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { assertInsideVault, assertNotBackup, ensureDir, exists, toAbsPath, toRelPath, uniquePath } from './fs'
+
+export interface TrashedItem {
+  /** Path inside `.trash`, relative to the vault. */
+  relPath: string
+  /** The note's or folder's name before deletion. */
+  title: string
+  kind: 'note' | 'folder'
+  /** How many notes it holds: 1 for a note. */
+  notes: number
+  deletedAt: number
+  size: number
+}
+
+const STAMP = /^(.*) (\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})(?: \d+)?$/
+const ORIGIN = '.origin'
+
+export function trashStamp(now: Date): string {
+  return now.toISOString().replace(/[:.]/g, '-').slice(0, 19)
+}
+
+function withoutNoteExtension(name: string): string {
+  return name.replace(/\.md$/i, '')
+}
+
+/** When an entry was deleted, read from its name; a rename keeps the file's own times. */
+export function deletedAtOf(name: string): number | null {
+  const match = STAMP.exec(withoutNoteExtension(name))
+  return match ? Date.parse(`${match[2]}T${match[3]}:${match[4]}:${match[5]}Z`) : null
+}
+
+function titleOf(name: string): string {
+  const bare = withoutNoteExtension(name)
+  return STAMP.exec(bare)?.[1] ?? bare
+}
+
+/** A name for a new entry; a second entry of the same name in the same second is numbered, never written over the first. */
+export function trashEntryName(base: string, stamp: string, extension: '' | '.md', taken: (name: string) => boolean): string {
+  let candidate = `${base} ${stamp}${extension}`
+  for (let n = 2; taken(candidate); n++) candidate = `${base} ${stamp} ${n}${extension}`
+  return candidate
+}
+
+async function moveIntoTrash(vaultPath: string, absPath: string, extension: '' | '.md', now: Date): Promise<string> {
+  const trashDir = path.join(vaultPath, '.trash')
+  await ensureDir(trashDir)
+  const existing = new Set(await fs.readdir(trashDir))
+  const name = trashEntryName(path.basename(absPath, extension), trashStamp(now), extension, (n) => existing.has(n))
+  const target = path.join(trashDir, name)
+  await fs.rename(absPath, target)
+  // Without the record a restore falls back to the inbox, which is not worth failing the delete over.
+  await fs.writeFile(`${target}${ORIGIN}`, toRelPath(vaultPath, absPath), 'utf8').catch(() => undefined)
+  return toRelPath(vaultPath, target)
+}
+
+export async function trashNote(vaultPath: string, absPath: string, now = new Date()): Promise<string> {
+  assertNotBackup(absPath)
+  return moveIntoTrash(vaultPath, absPath, '.md', now)
+}
+
+export async function trashFolder(vaultPath: string, relPath: string, now = new Date()): Promise<string> {
+  const abs = toAbsPath(vaultPath, relPath)
+  assertInsideVault(vaultPath, abs)
+  assertNotBackup(abs)
+  if (path.resolve(abs) === path.resolve(vaultPath)) throw new Error('The vault root cannot be deleted.')
+  return moveIntoTrash(vaultPath, abs, '', now)
+}
+
+/** The notes in a folder and the bytes of everything in it, at any depth. */
+async function measure(dir: string): Promise<{ notes: number; size: number }> {
+  let notes = 0
+  let size = 0
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      const inner = await measure(full)
+      notes += inner.notes
+      size += inner.size
+    } else {
+      size += (await fs.stat(full)).size
+      if (entry.name.toLowerCase().endsWith('.md')) notes++
+    }
+  }
+  return { notes, size }
+}
+
+export async function listTrash(vaultPath: string): Promise<TrashedItem[]> {
+  const trashDir = path.join(vaultPath, '.trash')
+  if (!(await exists(trashDir))) return []
+  const out: TrashedItem[] = []
+  for (const entry of await fs.readdir(trashDir, { withFileTypes: true })) {
+    const full = path.join(trashDir, entry.name)
+    const isNote = entry.isFile() && entry.name.toLowerCase().endsWith('.md')
+    if (!isNote && !entry.isDirectory()) continue
+    const stat = await fs.stat(full)
+    const measured = isNote ? { notes: 1, size: stat.size } : await measure(full)
+    out.push({
+      relPath: `.trash/${entry.name}`,
+      title: titleOf(entry.name),
+      kind: isNote ? 'note' : 'folder',
+      ...measured,
+      deletedAt: deletedAtOf(entry.name) ?? stat.mtimeMs
+    })
+  }
+  return out.sort((a, b) => b.deletedAt - a.deletedAt)
+}
+
+async function uniqueFolder(parent: string, base: string): Promise<string> {
+  let candidate = path.join(parent, base)
+  for (let n = 2; await exists(candidate); n++) candidate = path.join(parent, `${base} ${n}`)
+  return candidate
+}
+
+/** Put a trashed note or folder back where it came from, beside anything that has taken its place. */
+export async function restoreFromTrash(vaultPath: string, trashRelPath: string, fallbackFolder: string): Promise<string> {
+  const source = toAbsPath(vaultPath, trashRelPath)
+  assertInsideVault(vaultPath, source)
+  const origin = (await fs.readFile(`${source}${ORIGIN}`, 'utf8').catch(() => '')).trim()
+  const isFolder = (await fs.stat(source)).isDirectory()
+  const base = origin ? path.basename(origin, isFolder ? '' : '.md') : titleOf(path.basename(trashRelPath))
+  const parent = origin ? path.dirname(toAbsPath(vaultPath, origin)) : toAbsPath(vaultPath, fallbackFolder)
+
+  await ensureDir(parent)
+  const target = isFolder ? await uniqueFolder(parent, base) : await uniquePath(parent, base)
+  assertInsideVault(vaultPath, target)
+  await fs.rename(source, target)
+  await fs.rm(`${source}${ORIGIN}`, { force: true })
+  return toRelPath(vaultPath, target)
+}
+
+/** Delete everything in the trash for good; returns how many notes and folders went. */
+export async function emptyTrash(vaultPath: string): Promise<number> {
+  const trashDir = path.join(vaultPath, '.trash')
+  if (!(await exists(trashDir))) return 0
+  let removed = 0
+  for (const entry of await fs.readdir(trashDir, { withFileTypes: true })) {
+    try {
+      await fs.rm(path.join(trashDir, entry.name), { force: true, recursive: true })
+      if (entry.isDirectory() || entry.name.toLowerCase().endsWith('.md')) removed++
+    } catch {
+      // Locked, or not ours to delete: leave it and empty the rest.
+    }
+  }
+  return removed
+}

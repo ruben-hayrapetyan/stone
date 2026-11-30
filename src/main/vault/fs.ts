@@ -176,114 +176,6 @@ export async function writeNoteAtomic(
   return { ok: true, mtime: st.mtimeMs, conflictBackup }
 }
 
-/**
- * Move to the vault's `.trash` rather than unlinking, so deletes stay
- * recoverable. The note's original vault-relative path is recorded in a
- * sidecar so a restore can put it back where it came from rather than dumping
- * everything at the root.
- */
-export async function trashNote(vaultPath: string, absPath: string): Promise<string> {
-  assertNotBackup(absPath)
-  const trashDir = path.join(vaultPath, '.trash')
-  await ensureDir(trashDir)
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  const target = path.join(trashDir, `${path.basename(absPath, '.md')} ${stamp}.md`)
-  const origin = toRelPath(vaultPath, absPath)
-  await fs.rename(absPath, target)
-  try {
-    await fs.writeFile(`${target}.origin`, origin, 'utf8')
-  } catch {
-    // Without the sidecar a restore falls back to the inbox; not worth failing over.
-  }
-  return target
-}
-
-export interface TrashedFile {
-  relPath: string
-  title: string
-  deletedAt: number
-  size: number
-}
-
-export async function listTrash(vaultPath: string): Promise<TrashedFile[]> {
-  const trashDir = path.join(vaultPath, '.trash')
-  let entries: fsSync.Dirent[]
-  try {
-    entries = await fs.readdir(trashDir, { withFileTypes: true })
-  } catch {
-    return []
-  }
-
-  const out: TrashedFile[] = []
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.md')) continue
-    try {
-      const st = await fs.stat(path.join(trashDir, entry.name))
-      out.push({
-        relPath: `.trash/${entry.name}`,
-        // Strip the ` 2026-08-07T12-30-00` stamp the trash filename carries.
-        title: entry.name.replace(/\.md$/i, '').replace(/\s\d{4}-\d{2}-\d{2}T[\d-]+$/, ''),
-        deletedAt: st.mtimeMs,
-        size: st.size
-      })
-    } catch {
-      // Vanished between readdir and stat.
-    }
-  }
-  return out.sort((a, b) => b.deletedAt - a.deletedAt)
-}
-
-/** Put a trashed note back, preferring its recorded origin path. */
-export async function restoreFromTrash(
-  vaultPath: string,
-  trashRelPath: string,
-  fallbackFolder: string
-): Promise<string> {
-  const source = toAbsPath(vaultPath, trashRelPath)
-  assertInsideVault(vaultPath, source)
-
-  let origin: string | null = null
-  try {
-    origin = (await fs.readFile(`${source}.origin`, 'utf8')).trim() || null
-  } catch {
-    origin = null
-  }
-
-  const base = origin
-    ? path.basename(origin, '.md')
-    : path.basename(trashRelPath, '.md').replace(/\s\d{4}-\d{2}-\d{2}T[\d-]+$/, '')
-  const dir = origin
-    ? path.dirname(toAbsPath(vaultPath, origin))
-    : path.join(vaultPath, ...fallbackFolder.split('/').filter(Boolean))
-
-  await ensureDir(dir)
-  const target = await uniquePath(dir, base)
-  assertInsideVault(vaultPath, target)
-  await fs.rename(source, target)
-  await fs.rm(`${source}.origin`, { force: true })
-  return toRelPath(vaultPath, target)
-}
-
-export async function emptyTrash(vaultPath: string): Promise<number> {
-  const trashDir = path.join(vaultPath, '.trash')
-  let entries: string[]
-  try {
-    entries = await fs.readdir(trashDir)
-  } catch {
-    return 0
-  }
-  let removed = 0
-  for (const name of entries) {
-    try {
-      await fs.rm(path.join(trashDir, name), { force: true, recursive: true })
-      if (name.toLowerCase().endsWith('.md')) removed++
-    } catch {
-      // Locked by another process; leave it and keep going.
-    }
-  }
-  return removed
-}
-
 // -------------------------------------------------------------- attachments
 
 const IMAGE_EXT: Record<string, string> = {
@@ -573,19 +465,6 @@ export async function movePath(
   }
   await fs.rename(from, to)
   return toRelPath(vaultPath, to)
-}
-
-export async function removeFolder(vaultPath: string, relPath: string): Promise<void> {
-  const abs = toAbsPath(vaultPath, relPath)
-  assertInsideVault(vaultPath, abs)
-  assertNotBackup(abs)
-  if (path.resolve(abs) === path.resolve(vaultPath)) {
-    throw new Error('The vault root cannot be deleted.')
-  }
-  const trashDir = path.join(vaultPath, '.trash')
-  await ensureDir(trashDir)
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  await fs.rename(abs, path.join(trashDir, `${path.basename(relPath)} ${stamp}`))
 }
 
 export async function readBinary(absPath: string): Promise<Buffer> {

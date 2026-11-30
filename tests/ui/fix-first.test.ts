@@ -80,3 +80,52 @@ describe('2. moving notes and renaming folders', () => {
     expect(tabs).not.toContain('Archive/Old.md')
   })
 })
+
+describe('3. deleting a folder', () => {
+  const archive = () => path.join(vault, 'Archive')
+  const deleteArchive = (answer: number | null) => {
+    if (answer !== null) ok(dir, 'dialogs', '--answer', String(answer))
+    ok(dir, 'click', 'css=.sidebar__list >> text=Archive', '--right')
+    return ok(dir, 'click', 'text=Move folder to trash')
+  }
+
+  it('asks first, and keeps the folder when the answer is Cancel', () => {
+    writeVault(vault, { 'Archive/Old.md': '# Old\n', 'Archive/Older.md': '# Older\n' })
+    ok(dir, 'call', 'refreshVault')
+    const result = deleteArchive(null)
+    expect(result.events.dialogs[0]).toMatchObject({ kind: 'showMessageBox', answered: false })
+    expect(result.events.dialogs[0].message).toMatch(/Archive/)
+    expect(fs.existsSync(path.join(archive(), 'Old.md'))).toBe(true)
+  })
+
+  it('moves it to the trash when confirmed, and Undo brings it back whole', async () => {
+    const result = deleteArchive(0)
+    expect(fs.existsSync(archive())).toBe(false)
+    expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
+    ok(dir, 'click', 'css=.toasts >> text=Undo')
+    await until(() => fs.existsSync(path.join(archive(), 'Older.md')), Boolean)
+    expect(read(path.join(archive(), 'Old.md'))).toBe('# Old\n')
+  })
+
+  it('lists a trashed folder in Trash, and restores it from there', async () => {
+    deleteArchive(0)
+    ok(dir, 'run', 'view-trash')
+    const trash = ok(dir, 'text', 'css=.tasks').text as string
+    expect(trash).toMatch(/Archive/)
+    expect(trash).toMatch(/folder · 2 notes/)
+    ok(dir, 'click', 'css=.trashrow >> text=Restore')
+    await until(() => fs.existsSync(path.join(archive(), 'Old.md')), Boolean)
+    expect(fs.existsSync(path.join(archive(), 'Older.md'))).toBe(true)
+  })
+
+  it('offers Undo after deleting a single note too', async () => {
+    writeVault(vault, { 'Scratch.md': '# Scratch\n' })
+    ok(dir, 'call', 'refreshVault')
+    const result = ok(dir, 'call', 'deleteNote', '"Scratch.md"')
+    expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
+    // Each delete keeps its own Undo, so the newest toast's is the one for this note.
+    ok(dir, 'click', 'css=.toasts > .toast:last-child >> text=Undo')
+    await until(() => fs.existsSync(path.join(vault, 'Scratch.md')), Boolean)
+    expect(read(path.join(vault, 'Scratch.md'))).toBe('# Scratch\n')
+  })
+})

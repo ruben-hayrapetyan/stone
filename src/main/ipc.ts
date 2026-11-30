@@ -485,12 +485,27 @@ export function registerIpc(): void {
   handle('folders:delete', async (relPath: string) => {
     const result = await vault.deleteFolder(relPath)
     if (!result.ok) throw new Error(result.error ?? 'That folder could not be moved to the trash.')
-    return true
+    return { trashed: result.trashed ?? null }
   })
 
   // ----------------------------------------------------------------- trash
 
   handle('trash:list', () => vault.trash())
+
+  /** A yes-or-no question before something hard to take back, asked the way the OS asks it. */
+  handle('dialog:confirm', async (options: { message: string; detail?: string; confirmLabel: string }) => {
+    const win = currentWindow()
+    const box: Electron.MessageBoxOptions = {
+      type: 'warning',
+      message: options.message,
+      detail: options.detail,
+      buttons: [options.confirmLabel, 'Cancel'],
+      defaultId: 0,
+      cancelId: 1
+    }
+    const { response } = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box)
+    return response === 0
+  })
 
   handle('trash:restore', async (relPath: string) => {
     const settings = await loadSettings()

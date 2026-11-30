@@ -938,13 +938,7 @@ export function Sidebar() {
         icon: <IconTrash size={13} />,
         danger: true,
         separated: true,
-        run: () => {
-          void window.stone.folders
-            .remove(path)
-            .then(() => refreshVault())
-            .then(() => toast('Folder moved to the vault trash.', 'success'))
-            .catch((err: Error) => toast(err.message, 'error'))
-        }
+        run: () => void useStone.getState().deleteFolder(path)
       }
     ]
     openMenu(event, items)

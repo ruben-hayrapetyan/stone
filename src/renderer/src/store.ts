@@ -48,6 +48,13 @@ export interface Toast {
   tone: 'info' | 'success' | 'error'
   /** Identical messages collapse into one row carrying how many arrived. */
   count: number
+  /** A button on the toast, such as Undo. */
+  action?: ToastAction
+}
+
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 /**
@@ -251,7 +258,7 @@ interface StoneState {
   running: { id: string; label: string }[]
   /** Run `work` with a visible indicator; returns whatever `work` returns. */
   withTask: <T>(id: string, label: string, work: () => Promise<T>) => Promise<T>
-  toast: (message: string, tone?: Toast['tone']) => void
+  toast: (message: string, tone?: Toast['tone'], action?: ToastAction) => void
   dismissToast: (id: number) => void
   dismissAllToasts: () => void
   holdToasts: (held: boolean) => void
@@ -298,6 +305,8 @@ interface StoneState {
   /** Open the note that defines a folder, writing a starter one if needed. */
   openFolderNote: (folderRel: string, opts?: OpenOpts) => Promise<void>
   deleteNote: (relPath: string) => Promise<void>
+  /** Ask, then move a folder and everything in it to the vault trash, with Undo. */
+  deleteFolder: (relPath: string) => Promise<void>
   renameNote: (relPath: string, title: string) => Promise<void>
   moveNote: (relPath: string, folder: string) => Promise<void>
   renameFolder: (relPath: string, name: string) => Promise<void>
@@ -511,6 +520,12 @@ function settle(
   return { panes: next, activePane, activeRelPath: pane?.tabs[pane.active]?.relPath ?? null }
 }
 
+/** An Undo button for something just moved to the trash, or none when the trash did not say where it went. */
+function undoTrash(trashed: string | null): ToastAction | undefined {
+  if (!trashed) return undefined
+  return { label: 'Undo', run: () => void useStone.getState().restoreFromTrash(trashed) }
+}
+
 /**
  * Move a note or folder on disk and keep everything open pointing at it.
  * Pending saves go first: one still waiting would write the old path back.
@@ -701,12 +716,13 @@ export const useStone = create<StoneState>((set, get) => ({
     )
   },
 
-  toast(message, tone = 'info') {
+  toast(message, tone = 'info', action) {
     // A failure that repeats — a watcher on a folder that went away, a sync
     // loop — used to stack an unbounded column of identical rows, each needing
     // its own click, because errors deliberately never expire. Collapsing to a
     // count keeps that decision without the pile.
-    const existing = get().toasts.find((t) => t.message === message && t.tone === tone)
+    // A toast with a button never collapses: each Undo must undo its own delete.
+    const existing = action ? undefined : get().toasts.find((t) => t.message === message && t.tone === tone && !t.action)
     if (existing) {
       set((state) => ({
         toasts: state.toasts.map((t) =>
@@ -720,7 +736,7 @@ export const useStone = create<StoneState>((set, get) => ({
     const id = ++toastSeq
     set((state) => ({
       // Oldest first out. Four is what fits without the stack becoming the UI.
-      toasts: [...state.toasts, { id, message, tone, count: 1 }].slice(-MAX_TOASTS)
+      toasts: [...state.toasts, { id, message, tone, count: 1, ...(action ? { action } : {}) }].slice(-MAX_TOASTS)
     }))
     scheduleToastDismiss(id, get)
   },
@@ -1341,7 +1357,7 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   async deleteNote(relPath) {
-    await window.stone.notes.remove(relPath)
+    const { trashed } = await window.stone.notes.remove(relPath)
     set((state) => {
       const docs = { ...state.docs }
       delete docs[relPath]
@@ -1352,7 +1368,34 @@ export const useStone = create<StoneState>((set, get) => ({
       return { docs, ...settle(panes, state.panes[state.activePane]?.id, state.activePane) }
     })
     await get().refreshVault()
-    get().toast('Moved to the vault trash.', 'success')
+    get().toast('Moved to the vault trash.', 'success', undoTrash(trashed ?? null))
+  },
+
+  async deleteFolder(relPath) {
+    const notes = get().notes.filter((note) => note.relPath.startsWith(`${relPath}/`)).length
+    const confirmed = await window.stone.dialog.confirm({
+      message: `Move “${relPath.split('/').pop()}” and everything in it to the trash?`,
+      detail: `${notes} note${notes === 1 ? '' : 's'} inside. You can restore it from Trash, or with Undo.`,
+      confirmLabel: 'Move to Trash'
+    })
+    if (!confirmed) return
+    try {
+      await get().flushSaves()
+      const { trashed } = await window.stone.folders.remove(relPath)
+      set((state) => {
+        const inside = (path: string): boolean => path.startsWith(`${relPath}/`)
+        const docs = Object.fromEntries(Object.entries(state.docs).filter(([path]) => !inside(path)))
+        const panes = state.panes.map((pane) => {
+          const tabs = pane.tabs.filter((tab) => !inside(tab.relPath))
+          return { ...pane, tabs, active: Math.max(0, Math.min(pane.active, tabs.length - 1)) }
+        })
+        return { docs, ...settle(panes, state.panes[state.activePane]?.id, state.activePane) }
+      })
+      await get().refreshVault()
+      get().toast('Folder moved to the vault trash.', 'success', undoTrash(trashed))
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+    }
   },
 
   async renameNote(relPath, title) {

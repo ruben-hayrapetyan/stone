@@ -93,7 +93,7 @@ const api = {
       call<{ hash: string }>('notes:save', relPath, content, expectedHash),
     create: (folder: string, title: string, content?: string) =>
       call<{ relPath: string }>('notes:create', folder, title, content),
-    remove: (relPath: string) => call<{ ok: boolean }>('notes:delete', relPath),
+    remove: (relPath: string) => call<{ ok: boolean; trashed?: string }>('notes:delete', relPath),
     rename: (relPath: string, title: string) => call<{ relPath: string }>('notes:rename', relPath, title),
     backlinks: (relPath: string) => call<NoteMeta[]>('notes:backlinks', relPath),
     mentions: (relPath: string) => call<Mention[]>('notes:mentions', relPath),
@@ -119,7 +119,7 @@ const api = {
       call<{ relPath: string }>('folders:rename', relPath, name),
     move: (fromRel: string, toRel: string) =>
       call<{ relPath: string }>('folders:move', fromRel, toRel),
-    remove: (relPath: string) => call<boolean>('folders:delete', relPath),
+    remove: (relPath: string) => call<{ trashed: string | null }>('folders:delete', relPath),
     /** Open the note that defines a folder, creating it if there is none yet. */
     note: (relPath: string) => call<{ relPath: string }>('folders:note', relPath)
   },
@@ -403,6 +403,11 @@ const api = {
         ipcRenderer.removeListener('menu:invoke', listener)
       }
     }
+  },
+
+  dialog: {
+    /** Ask before something hard to take back; true when the person confirmed. */
+    confirm: (options: { message: string; detail?: string; confirmLabel: string }) => call<boolean>('dialog:confirm', options)
   },
 
   app: {

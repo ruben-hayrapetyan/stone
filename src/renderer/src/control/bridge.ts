@@ -131,7 +131,7 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
   toastsSince: (lastId: number) =>
     state()
       .toasts.filter((toast) => toast.id > lastId)
-      .map(({ id, message, tone }) => ({ id, message, tone })),
+      .map(({ id, message, tone, action }) => ({ id, message, tone, ...(action ? { action: action.label } : {}) })),
 
   lastToastId: () => state().toasts.reduce((max, toast) => Math.max(max, toast.id), 0),
 
