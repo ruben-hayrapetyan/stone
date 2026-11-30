@@ -656,7 +656,18 @@ export function Editor({
         icons: false,
         closeOnBlur: true
       }),
-      markdown({ base: markdownLanguage, codeLanguages: fenceHighlighter, addKeymap: false }),
+      markdown({
+        base: markdownLanguage,
+        codeLanguages: fenceHighlighter,
+        addKeymap: false,
+        // Setext headings (`Heading` underlined with `===`/`---`) reclassify the
+        // paragraph above the moment the underline is typed. A `-` on a fresh
+        // line under a paragraph is briefly a Setext underline until the next
+        // keystroke disambiguates it — a horizontal rule, a list item, a table
+        // separator — so the paragraph above flickers up to heading size and
+        // back on every one of those. ATX headings (`#`) are unaffected.
+        extensions: { remove: ['SetextHeading'] }
+      }),
       syntaxHighlighting(codeHighlight),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),

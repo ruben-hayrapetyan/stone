@@ -20,7 +20,7 @@ import type {
   VaultStats
 } from '@shared/types'
 import { setFrontmatterKey } from '@shared/frontmatter'
-import { folderNotePath } from '@shared/folder-note'
+import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 
 export type View =
@@ -364,7 +364,7 @@ let toastSeq = 0
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 const MAX_TOASTS = 4
-const TOAST_MS = 3600
+const TOAST_MS = 10_000
 const toastTimers = new Map<number, ReturnType<typeof setTimeout>>()
 let toastsHeld = false
 
@@ -700,7 +700,7 @@ export const useStone = create<StoneState>((set, get) => ({
           t.id === existing.id ? { ...t, count: t.count + 1 } : t
         )
       }))
-      if (tone !== 'error') scheduleToastDismiss(existing.id, get)
+      scheduleToastDismiss(existing.id, get)
       return
     }
 
@@ -709,10 +709,7 @@ export const useStone = create<StoneState>((set, get) => ({
       // Oldest first out. Four is what fits without the stack becoming the UI.
       toasts: [...state.toasts, { id, message, tone, count: 1 }].slice(-MAX_TOASTS)
     }))
-    // Errors stay until dismissed. An error worth showing is one the user may
-    // need to read twice, quote in a bug report, or act on — and a message that
-    // deletes itself after eight seconds is one they cannot copy.
-    if (tone !== 'error') scheduleToastDismiss(id, get)
+    scheduleToastDismiss(id, get)
   },
 
   /** Hold the timer while the pointer is over the stack, so a message being read stays. */
@@ -723,9 +720,7 @@ export const useStone = create<StoneState>((set, get) => ({
       toastTimers.clear()
       return
     }
-    for (const toast of get().toasts) {
-      if (toast.tone !== 'error') scheduleToastDismiss(toast.id, get)
-    }
+    for (const toast of get().toasts) scheduleToastDismiss(toast.id, get)
   },
 
   dismissToast(id) {
@@ -1284,7 +1279,11 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async createNote(title, folder, opts = {}) {
     const settings = get().settings
-    const target = folder ?? settings?.inboxFolder ?? 'Notes'
+    // No explicit target: land the note next to whatever is open, not in a
+    // separate inbox folder the sidebar gave no sign of. Only an empty vault,
+    // with nothing open yet, falls back to the inbox setting.
+    const active = get().activeRelPath
+    const target = folder ?? (active !== null ? parentFolder(active) : (settings?.inboxFolder ?? 'Notes'))
     try {
       // Empty body: the filename is the title, so an H1 would just duplicate it.
       const { relPath } = await window.stone.notes.create(target, title, '')

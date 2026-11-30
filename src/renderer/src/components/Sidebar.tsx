@@ -669,6 +669,7 @@ export function Sidebar() {
   const deleteNote = useStone((s) => s.deleteNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
   const moveNote = useStone((s) => s.moveNote)
+  const renameNote = useStone((s) => s.renameNote)
   const toggleFavorite = useStone((s) => s.toggleFavorite)
   const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
@@ -817,6 +818,21 @@ export function Sidebar() {
         label: 'Duplicate',
         icon: <IconCopy size={13} />,
         run: () => void duplicateNote(note.relPath)
+      },
+      {
+        id: 'rename',
+        label: 'Rename',
+        run: () => {
+          void (async () => {
+            const name = await askText({
+              title: 'Rename note',
+              value: note.relPath.split('/').pop()?.replace(/\.md$/i, '') ?? '',
+              confirmLabel: 'Rename'
+            })
+            if (!name) return
+            await renameNote(note.relPath, name)
+          })()
+        }
       },
       {
         id: 'move',
