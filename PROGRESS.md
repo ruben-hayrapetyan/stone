@@ -5,7 +5,8 @@
 | Item | State |
 | --- | --- |
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
-| Usability audit against VS Code | Next |
+| Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
+| Fixes from the friction log | Waiting for the user to pick |
 
 ## Decisions
 
@@ -46,7 +47,139 @@ The goal, in the user's words (2026-11-30): VS Code and apps like it have **navi
 app itself** down, and Stone doesn't. The basics should feel finished before new features are added, so the
 log is grouped by those four areas, worst first.
 
-_Empty until the audit runs._
+From the audit of 2026-11-30: 98 findings, de-duplicated here to 91. The detail, with the `stone-ctl`
+commands that reproduce each one, is in `docs/audit/2026-11-30/` (the number after each entry is its place in
+that file). H, M and L are high, medium and low.
+
+### Fix first
+
+Data loss, then the basics most often hit. Each starts as a failing test.
+
+1. **Switching vaults writes an unsaved edit into the other vault** (app 1). `openFolderHere` opens the new
+   vault before the pending save flushes (`store.ts:1661`).
+2. **Renaming a folder or moving a note leaves open tabs on the old path; typing re-creates the old file**
+   (files 4). The note is split in two.
+3. **Deleting a folder: no confirmation, no undo, and Trash can't restore it** (files 5).
+4. **One typo in settings.json silently resets every setting, and the next change erases the file** (app 2).
+5. **Enter in the Mod+K palette creates a note named after the query** instead of running the match: `settings`
+   + Enter makes `settings.md` (nav 1, app 5; `commands.ts:189`).
+6. **Mod+W closes the whole window**; no key closes, reopens or switches tabs (nav 2 and 7, app 4).
+7. **New notes are never named**: every entry point writes `Untitled.md` at once and the next keystrokes are
+   lost (files 1).
+8. **Clicking a folder's name writes `Folder/Folder.md` instead of expanding it**; New folder writes one too
+   (files 2, app 21).
+9. **The tree shows each note's H1, not its filename**, so renames look like they failed and duplicates look
+   identical (files 3).
+10. **"Replace all" confirms 4 matches and rewrites 160, with no undo** (nav 3).
+11. **Any web address in a note turns live preview off for the whole note** (editor 1). `URL_RE` has no capture
+    group but `scan` reads group 1 (`live-preview.ts:108`).
+12. **Typing into a field with suggestions (`<datalist>`) crashes the window with no recovery** (app 3). Seen
+    every time with stone-ctl input; confirm once by hand.
+
+### Files
+
+- H No inline naming for new notes; keystrokes after creating are lost (files 1)
+- H Folder click and New folder write a folder note into the vault (files 2)
+- H Tree labels are H1s, not filenames (files 3)
+- H Rename or move leaves tabs on the old path; edits re-create the old file (files 4)
+- H Folder delete: no confirmation, no undo, not restorable (files 5)
+- H Drag and drop only covers a note onto a folder row: not to the root, not folders, no hover-expand (files 6)
+- H No keyboard file operations (F2, Delete), no undo, no palette commands for files (files 7)
+- M Title-field rename: Escape saves, Enter shows a false error (files 8)
+- M New and moved items are never revealed or selected; no Reveal active file, no Collapse all (files 9)
+- M Where a new note lands is surprising (files 10)
+- M Bad or duplicate names are changed silently ("Site" to "Site 2", "x:y" to "xy") (files 11)
+- M Path-style links are not updated on rename or move (files 12)
+- M Rename, move and duplicate take you away from the note you were reading (files 13)
+- M No multi-select, so no bulk move or delete (files 14)
+- M "Move to" is a flat list of every folder (files 15)
+- M A note sharing its folder's name disappears from the tree (files 16)
+- M A vault with folders but no notes shows no folders (files 22)
+- L Right-clicked row not highlighted; sort not numeric-aware; no indent guides; breadcrumb drops the path;
+  folder rows announce only a count to screen readers (files 17–21)
+
+### Tabs
+
+- H Mod+W closes the window, and the tab menu advertises Mod+W for Close (nav 2, app 4)
+- H Closing a background tab to the left of the active one switches notes (nav 4)
+- H "Close others" and "Close to the right" leave the closed note active (nav 5)
+- H A newly opened note inherits the previous note's scroll; `NoteView` has no `key` (nav 6)
+- M No keys to switch tabs or panes, close a tab or reopen one (nav 7)
+- M Overflowing tabs are hidden and the wheel can't reach them (nav 9)
+- M Tabs and splits are not restored on relaunch (nav 17, app 11)
+- L Active pane not shown; same-name tabs identical; splitting at 3 panes does nothing silently; narrow panes
+  clip headers (nav 18, 19, 21, 22)
+
+### Navigation
+
+- H Palette Enter creates a note (nav 1, app 5)
+- H Replace all miscounts and can't be undone; search shows at most 4 lines per note (nav 3, 12)
+- M Focus is lost after opening from quick open, so typing goes nowhere (nav 8)
+- M Mod+Shift+P exports a PDF instead of opening the palette (nav 10)
+- M Palette shows 5 commands, substring-only, hides Back and Close tab (nav 11)
+- M Quick open Shift+Enter copies the current tab into the split too (nav 13)
+- M Quick open: no space-separated words, no `@` `:` `#`, no recent ordering, no go-to-line (nav 14)
+- M Back and Forward skip jumps within a note (nav 15)
+- M Mod+click on a link doesn't open a new tab or side pane (nav 16)
+- L Backlinks open at line 1, not at the mention; a link preview card got stuck once (nav 20, 23, 24)
+
+### The app
+
+- H Switching vaults moves an unsaved edit into the other vault (app 1)
+- H A settings.json typo resets everything, then erases the file (app 2)
+- H Typing in a datalist field crashes the window (app 3)
+- M Escape doesn't close Settings (app 6)
+- M Keybinding editor: silent conflicts, no two-step chords, no search by key (app 7)
+- M Settings can't be searched or edited as text; hand edits are ignored then overwritten (app 8)
+- M All settings are global, so favourites leak between vaults (app 9)
+- M No recent vaults; New window opens the first-run screen (app 10)
+- M Save conflicts: misleading "another device" message, no compare, copy titled like the original (app 12)
+- M A note deleted on disk shows no sign; typing recreates it (app 13)
+- M Errors vanish after 10 s with no history; success toasts push errors out (app 14)
+- M Trash is reachable only from the palette and is hard to leave (app 15)
+- M Minimum window 940×620; layout breaks below about 1100 px with a split and side panel (app 16)
+- M Vault errors swallowed or shown as "empty" (app 17)
+- M Invalid frontmatter gets no warning (app 18)
+- M Side panel rail is icon-only and most panels have no command or key (app 19)
+- M Version history can't compare versions (app 20)
+- L No way to jump between regions by keyboard; confusing UI text; theme is a blind cycle; unsaved state barely
+  visible; first launch on an empty folder says "go elsewhere" (app 22–26)
+
+### The editor
+
+- H A URL turns live preview off for the whole note (editor 1)
+- H Code-block output is lost at random; failures often show only "Exit 1" (editor 2; `run-code.ts:277`)
+- H No multi-cursor at all (editor 3)
+- H Escape arms a trap: the next Tab, however much later, leaves the editor and typing is lost (editor 4;
+  `Editor.tsx:756`)
+- M Formatted lines reflow under the mouse, so clicks land wrong; code blocks jump on their fence line
+  (editor 5, 6)
+- M Wikilink completion leaves the caret inside `]]`; Tab indents instead of accepting (editor 7, 8)
+- M Python auto-indent uses 2 spaces in a 4-space block (editor 9)
+- M Mod+Enter in a code block makes the line a task; Mod+Shift+E inserts `$$` and splits (editor 10, 11)
+- M No delete-line key, Mod+L does nothing (editor 12)
+- M Stock find panel: no count, no find in selection, not seeded from the word (editor 13)
+- M A failed save reads "Saving" forever, names a temp file and never retries (editor 14)
+- M No line numbers; go to line hidden at Mod+Alt+G; code wraps with no hanging indent (editor 15, 16)
+- L Undo is time-based; `*` over a selection replaces it; stray space after leaving a list; large notes slow;
+  one click on a wikilink follows it; Tab in prose indents the line; unresolved links look resolved; disk
+  changes lose to local edits silently; heading gap; run bar repeats the language (editor 17–26)
+
+### stone-ctl problems found by the audit
+
+- `type '\n'` types a backslash and an n; the help says it presses Enter
+- `doc` fails when no note is open; `status` fails when the window is closed (after Mod+W)
+- `click` on a sidebar row scrolled out of view does nothing; on an element under the sticky header it hits the
+  header; on a link wrapping two lines it misses
+- `menu` paths need the `&` mnemonic (`&File > …`)
+- Refs are renumbered by every snapshot
+- `logs` often shows only "error: Error"
+- `launch` can fail while leaving a process running; `quit` can return before the process has exited;
+  `launch --restart` can't clear a window-less leftover
+- A crash mid-command prints a raw stack trace instead of saying the app crashed; actions that reload or close
+  the window report errors even when they worked
+- No middle or triple click; `drag` takes no `--mods`; `eval` shares one global scope between calls
+- Under heavy load (four apps at once) quitting took up to 20 s; alone it takes 0.3 s
 
 ## Open questions
 
