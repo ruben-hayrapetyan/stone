@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 6 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -174,6 +174,12 @@
     Recent tab, a search). Found on the way: closing a context menu always gave focus back to where it was
     opened, taking it from whatever the chosen item had just focused; it now does so only when nothing else
     took focus.
+31. **A bare web address ends where GitHub's autolinks end** (2026-12-01). Punctuation at its end (`?!.,:;*_~`
+    and quotes) belongs to the sentence, an HTML entity at its end goes as a whole, and a closing round bracket
+    belongs to the address only when it closes one opened inside it, so `(see https://w.org/Foo_(bar)).`
+    links `https://w.org/Foo_(bar)`. Round brackets used to end an address, which cut Wikipedia's off; square
+    and angle brackets still do. One rule, `shared/autolink.ts`, serves the live preview and the HTML and PDF
+    export, so the page and the paper link the same text. A scheme with nothing after it is no link.
 
 ## Friction log
 
@@ -226,7 +232,7 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18). Fixed; see decisions 23
    and 29.
 6. **No inline naming in the tree** (files 1, decision 17). Fixed; see decisions 23 and 30.
-7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.
+7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot. Fixed; see decision 31.
 
 Found on the way: typing into a note opened again after its pane's editor closed was saved into another
 note. Fixed; see decision 26.
@@ -342,6 +348,11 @@ All fixed on 2026-11-30, each with a scenario in `tests/ui/ctl-fixes.test.ts`:
 Added 2026-12-01: `press` sends each modifier key down before the key and up after it, as a keyboard does, so
 a page that acts when Control is let go (Ctrl+Tab's list) sees it. `press --hold` keeps the modifiers down
 for the presses that follow, and `release` lets go of them.
+
+Found 2026-12-01: in the invisible window, a row loses `:hover` when a note changes on disk, though the pointer
+has not moved and the row is the same element; the next `hover` gives it back. A button shown only on hover
+can therefore vanish between `hover` and `click` ("No element matches"). Scenarios that use one hover until
+it shows, as a person moves the mouse again.
 
 Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
 

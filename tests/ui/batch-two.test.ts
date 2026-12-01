@@ -368,8 +368,15 @@ describe('6. naming new notes and folders in the tree', () => {
     ).value
 
   /** The + on the Plants row, which shows while the row is hovered. */
-  const plantsPlus = (): void => {
-    ok(dir, 'hover', 'css=.treerow--folder >> text=Plants')
+  // A change on disk can take the hover away from a resting pointer (PROGRESS, stone-ctl), so hover until the + shows.
+  const plantsPlus = async (): Promise<void> => {
+    await until(
+      () => {
+        ok(dir, 'hover', 'css=.treerow--folder >> text=Plants')
+        return ok(dir, 'eval', `Boolean(document.querySelector('[aria-label="New note in Plants"]')?.checkVisibility())`).value
+      },
+      (shown) => shown === true
+    )
     ok(dir, 'click', 'label=New note in Plants')
   }
 
@@ -381,7 +388,7 @@ describe('6. naming new notes and folders in the tree', () => {
 
   it('names a note in a box inside the folder from its +, without a dialog, and opens it ready to type', async () => {
     await garden()
-    plantsPlus()
+    await plantsPlus()
     expect(ok(dir, 'state').textRequest).toBeNull()
     expect(naming()).toEqual({ folder: 'Plants', value: '', error: null, focused: true })
     ok(dir, 'type', 'Tulips')
@@ -394,7 +401,7 @@ describe('6. naming new notes and folders in the tree', () => {
 
   it('writes nothing when Escape leaves the box', async () => {
     await garden()
-    plantsPlus()
+    await plantsPlus()
     ok(dir, 'type', 'Daisies')
     ok(dir, 'press', 'Escape')
     expect(naming()).toBeNull()
@@ -403,7 +410,7 @@ describe('6. naming new notes and folders in the tree', () => {
 
   it('says under the box why a name is taken, keeps it, and creates once it is changed', async () => {
     await garden()
-    plantsPlus()
+    await plantsPlus()
     ok(dir, 'type', 'roses')
     expect(naming()?.error).toBe('There’s already a note called “Roses” here.')
     ok(dir, 'press', 'Enter')
@@ -416,10 +423,10 @@ describe('6. naming new notes and folders in the tree', () => {
 
   it('creates a good name when focus leaves the box, and nothing for an empty one', async () => {
     await garden()
-    plantsPlus()
+    await plantsPlus()
     ok(dir, 'eval', 'document.activeElement.blur()')
     expect(naming()).toBeNull()
-    plantsPlus()
+    await plantsPlus()
     ok(dir, 'type', 'Lilies')
     ok(dir, 'eval', 'document.activeElement.blur()')
     await until(() => exists('Plants/Lilies.md'), (made) => made)
@@ -480,5 +487,27 @@ describe('6. naming new notes and folders in the tree', () => {
     expect(ok(dir, 'state').textRequest).toMatchObject({ title: 'New note' })
     expect(naming()).toBeNull()
     ok(dir, 'press', 'Escape')
+  })
+})
+
+describe('7. punctuation after a web address', () => {
+  /** Each linked address, and the text marked as its link. */
+  const links = (): string[] =>
+    ok(
+      dir,
+      'eval',
+      "[...document.querySelectorAll('.cm-content .tok-link')].map((el) => el.getAttribute('data-url') + ' | ' + el.textContent)"
+    ).value
+
+  it('is left out of the link, and a bracket that belongs to the address is kept', async () => {
+    ok(dir, 'press', 'Escape')
+    await addNotes({ 'Links7/Prose.md': '# Prose\n\nSee https://x.org/a. And (https://en.wikipedia.org/wiki/Foo_(bar)), then "https://y.org/b".\n' })
+    ok(dir, 'call', 'openNote', '"Links7/Prose.md"')
+    await until(() => links(), (found) => found.length === 3)
+    expect(links()).toEqual([
+      'https://x.org/a | https://x.org/a',
+      'https://en.wikipedia.org/wiki/Foo_(bar) | https://en.wikipedia.org/wiki/Foo_(bar)',
+      'https://y.org/b | https://y.org/b'
+    ])
   })
 })

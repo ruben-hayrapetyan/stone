@@ -57,7 +57,7 @@ import {
   embedWidget,
   focusCell
 } from './widgets'
-import { URL_RE, scanTokens } from './token-scan'
+import { scanTokens, webAddresses } from './token-scan'
 
 /**
  * Live preview.
@@ -998,11 +998,14 @@ function buildDecorations(
       scan(TAG_RE, (value) =>
         Decoration.mark({ class: 'tok-tag', attributes: { 'data-tag': value.slice(1) } })
       )
-      scan(
-        URL_RE,
-        (value) => Decoration.mark({ class: 'tok-link', attributes: { 'data-url': value } }),
-        0
-      )
+      for (const address of webAddresses(text)) {
+        pushMark(
+          state,
+          base + address.from,
+          base + address.to,
+          Decoration.mark({ class: 'tok-link', attributes: { 'data-url': address.value } })
+        )
+      }
 
       // `^block-id` — an anchor, not prose. Dimmed, and hidden when idle.
       const blockId = BLOCK_ID_RE.exec(text)

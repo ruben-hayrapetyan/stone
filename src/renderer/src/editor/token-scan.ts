@@ -6,9 +6,13 @@
  * switched the whole preview off. The group is now a required argument, and a
  * group the match does not have is skipped rather than read.
  */
+import { bareAddress } from '@shared/autolink'
 
-/** A bare web address. Brackets end it, so the target of `[text](https://…)` is found without the `)`. */
-export const URL_RE = /https?:\/\/[^\s<>()[\]]+/g
+/**
+ * What may be a bare web address: up to a space, an angle bracket or a square
+ * bracket. Round brackets are allowed, and `webAddresses` decides which belong.
+ */
+export const URL_RE = /https?:\/\/[^\s<>[\]]+/g
 
 export interface Token {
   from: number
@@ -28,6 +32,14 @@ function indexed(re: RegExp): RegExp {
     withIndices.set(re, found)
   }
   return found
+}
+
+/** The web addresses in a line, without the punctuation or brackets of the prose around them. */
+export function webAddresses(text: string): Token[] {
+  return scanTokens(text, URL_RE, 0).flatMap((token) => {
+    const value = bareAddress(token.value)
+    return value === null ? [] : [{ from: token.from, to: token.from + value.length, value }]
+  })
 }
 
 /** Every non-empty match of `group` in the text, in order, with positions in the text. */

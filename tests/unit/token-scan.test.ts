@@ -1,16 +1,12 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { URL_RE, scanTokens } from '../../src/renderer/src/editor/token-scan'
+import { URL_RE, scanTokens, webAddresses } from '../../src/renderer/src/editor/token-scan'
 
 describe('scanTokens', () => {
   it('finds a web address, which has no group of its own', () => {
     expect(scanTokens('See https://example.org/a?b=1 now.', URL_RE, 0)).toEqual([
       { from: 4, to: 29, value: 'https://example.org/a?b=1' }
     ])
-  })
-
-  it('finds the address inside a markdown link and stops at the bracket', () => {
-    expect(scanTokens('[docs](https://example.org)', URL_RE, 0)).toEqual([{ from: 7, to: 26, value: 'https://example.org' }])
   })
 
   it('marks only the group, not the space before it', () => {
@@ -61,7 +57,7 @@ const PATTERNS: [RegExp, number][] = [
   [/a*/g, 0]
 ]
 const line = fc
-  .array(fc.oneof(fc.constantFrom('https://x.org/p', ' ', '#tag', '@2026-11-30', '[^1]', '(', ')', 'z', 'a', 'é'), fc.string({ maxLength: 4 })), {
+  .array(fc.oneof(fc.constantFrom('https://x.org/p', 'https://', '.', ',', ' ', '#tag', '@2026-11-30', '[^1]', '(', ')', 'z', 'a', 'é'), fc.string({ maxLength: 4 })), {
     maxLength: 20
   })
   .map((parts) => parts.join(''))
@@ -89,6 +85,47 @@ describe('scanning, for any line and pattern', () => {
         const words = hosts.map((host, i) => (asUrl[i] ? `https://${host}.org/${i}` : host))
         const found = scanTokens(words.join(' '), URL_RE, 0).map((token) => token.value)
         expect(found).toEqual(words.filter((_, i) => asUrl[i]))
+      })
+    )
+  })
+})
+
+describe('webAddresses', () => {
+  it('leaves the full stop that ends a sentence out of the link', () => {
+    expect(webAddresses('See https://x.org.')).toEqual([{ from: 4, to: 17, value: 'https://x.org' }])
+  })
+
+  it('finds the address inside a markdown link and stops at the bracket', () => {
+    expect(webAddresses('[docs](https://example.org)')).toEqual([{ from: 7, to: 26, value: 'https://example.org' }])
+  })
+
+  it('keeps a bracket that belongs to the address, and drops the one around it', () => {
+    const text = '(see https://en.wikipedia.org/wiki/Foo_(bar)).'
+    expect(webAddresses(text).map((t) => t.value)).toEqual(['https://en.wikipedia.org/wiki/Foo_(bar)'])
+  })
+
+  it('stops at a square bracket, so a link whose text is an address is two addresses', () => {
+    expect(webAddresses('[https://a.org](https://b.org)').map((t) => t.value)).toEqual(['https://a.org', 'https://b.org'])
+  })
+
+  it('finds no address in a scheme with nothing after it', () => {
+    expect(webAddresses('https://. and http://')).toEqual([])
+  })
+
+  it('finds several in one line', () => {
+    expect(webAddresses('https://a.org, https://b.org; done').map((t) => t.value)).toEqual(['https://a.org', 'https://b.org'])
+  })
+})
+
+describe('webAddresses, for any line', () => {
+  it('gives slices of the line that start with the scheme and end in no punctuation', () => {
+    fc.assert(
+      fc.property(line, (text) => {
+        for (const token of webAddresses(text)) {
+          expect(text.slice(token.from, token.to)).toBe(token.value)
+          expect(token.value).toMatch(/^https?:\/\/[^\s]/)
+          expect(token.value).not.toMatch(/[?!.,:;*_~'"]$/)
+        }
       })
     )
   })

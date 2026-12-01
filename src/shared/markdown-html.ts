@@ -25,6 +25,7 @@ import { sectionLabel, sliceSection, splitTarget } from './sections'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
+import { bareAddress } from './autolink'
 
 export interface Heading {
   level: number
@@ -269,8 +270,11 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(/&lt;(u|sup|sub)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag: string, body: string) =>
       `<${tag.toLowerCase()}>${body}</${tag.toLowerCase()}>`
     )
-    // A bare URL still deserves to be a link on paper.
-    .replace(/(^|\s)(https?:\/\/[^\s<]+)/g, '$1<a href="$2">$2</a>')
+    // A bare URL still deserves to be a link on paper, without the full stop after it.
+    .replace(/(^|\s|\()(https?:\/\/[^\s<]+)/g, (_, before: string, candidate: string) => {
+      const url = bareAddress(candidate)
+      return url === null ? before + candidate : `${before}<a href="${url}">${url}</a>${candidate.slice(url.length)}`
+    })
     // The escape has done its job of keeping the maths pattern away; the
     // backslash itself is not something the reader should ever see.
     .replace(/\\\$/g, '$')
