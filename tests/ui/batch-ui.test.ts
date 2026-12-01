@@ -278,3 +278,63 @@ describe('7. context menus', () => {
     ok(dir, 'press', 'Escape')
   })
 })
+
+describe('8. settings', () => {
+  const navItems = (): string[] => evalIn("[...document.querySelectorAll('.settings__navitem')].map((item) => item.textContent)")
+  const shownRows = (): string[] =>
+    evalIn("[...document.querySelectorAll('.settings__pane .row')].filter((row) => row.checkVisibility()).map((row) => row.querySelector('b')?.textContent ?? '')")
+  const shownSections = (): string[] =>
+    evalIn("[...document.querySelectorAll('.settings__pane section')].filter((s) => s.checkVisibility()).map((s) => s.querySelector('.eyebrow').textContent)")
+  const openSettings = async (): Promise<void> => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+,')
+    await until(() => navItems().length, (n) => n > 0)
+  }
+
+  it('lists its sections beside the settings, and starts in the search field', async () => {
+    await openSettings()
+    expect(navItems()).toEqual(expect.arrayContaining(['Vault', 'Appearance', 'Keyboard', 'Claude', 'Code', 'PDF export', 'Editing', 'Documents']))
+    expect(evalIn("document.activeElement?.classList.contains('settings__search')")).toBe(true)
+  })
+
+  it('goes to a section when its name is clicked, and marks it as the one in view', async () => {
+    ok(dir, 'click', 'css=.settings__nav >> text=Claude')
+    await until(
+      () => evalIn<number>(`(() => {
+        const pane = document.querySelector('.settings__pane')
+        const section = [...pane.querySelectorAll('section')].find((s) => s.querySelector('.eyebrow').textContent === 'Claude')
+        return Math.round(Math.abs(section.getBoundingClientRect().top - pane.getBoundingClientRect().top))
+      })()`),
+      (gap) => gap <= 24
+    )
+    await until(() => evalIn("document.querySelector('.settings__navitem[aria-current=true]')?.textContent"), (name) => name === 'Claude')
+  })
+
+  it('shows only the settings that match a search, and says so when none do', async () => {
+    ok(dir, 'click', 'css=.settings__search')
+    ok(dir, 'type', 'typeface')
+    await until(() => shownRows(), (rows) => rows.length === 1)
+    expect(shownRows()).toEqual(['Editor typeface'])
+    expect(shownSections()).toEqual(['Appearance'])
+    ok(dir, 'type', 'zzq')
+    await until(() => evalIn<boolean>("Boolean(document.querySelector('.settings__empty')?.checkVisibility())"), (shown) => shown)
+  })
+
+  it('clears the search with Escape before closing on the next', async () => {
+    ok(dir, 'press', 'Escape')
+    expect(evalIn("document.querySelector('.settings__search').value")).toBe('')
+    expect(shownRows().length).toBeGreaterThan(10)
+    ok(dir, 'press', 'Escape')
+    await until(() => navItems().length, (n) => n === 0)
+  })
+
+  it('puts the vault folder’s two buttons side by side, the same size', async () => {
+    await openSettings()
+    const boxes = evalIn<{ top: number; height: number }[]>(`[...[...document.querySelectorAll('.settings__pane .row')]
+      .find((row) => row.querySelector('b')?.textContent === 'Folder').querySelectorAll('button')]
+      .map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), height: Math.round(r.height) } })`)
+    expect(boxes).toHaveLength(2)
+    expect(boxes[0]).toEqual(boxes[1])
+    ok(dir, 'press', 'Escape')
+  })
+})

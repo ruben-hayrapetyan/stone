@@ -668,6 +668,79 @@
   gap: var(--sp-5);
 }
 
+/* Settings is a list of sections beside the settings, with a fixed height so a search does not resize it. */
+.modal--settings {
+  width: min(880px, 94vw);
+  height: 86vh;
+}
+
+.settings {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 184px 1fr;
+}
+
+.settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--sp-3);
+  border-right: 1px solid var(--border-hair);
+  overflow-y: auto;
+}
+
+.settings__search {
+  width: 100%;
+  margin-bottom: var(--sp-3);
+}
+
+.settings__navitem {
+  padding: 5px var(--sp-2);
+  border-radius: var(--r-sm);
+  text-align: left;
+  color: var(--text-muted);
+  font-size: var(--t-sm);
+}
+
+.settings__navitem:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.settings__navitem[aria-current='true'] {
+  background: var(--bg-hover);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.settings__empty {
+  padding: var(--sp-2);
+  color: var(--text-faint);
+  font-size: var(--t-sm);
+}
+
+/* Positioned, so each section's offsetTop is measured from the top of the scrolled list. */
+.settings__pane {
+  position: relative;
+}
+
+/* Rows and sections are display: flex or block by class, which would win over the hidden attribute. */
+.settings__pane [hidden],
+.settings__nav [hidden] {
+  display: none !important;
+}
+
+.settings__pane[data-searching] .divider {
+  display: none;
+}
+
+.settings__actions {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+}
+
 /* The one-line prompt: a modal with one field, sized to it rather than to a
    settings screen. */
 .modal--prompt {

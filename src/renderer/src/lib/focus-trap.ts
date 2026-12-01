@@ -40,10 +40,11 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     const restoreTo = document.activeElement as HTMLElement | null
 
     // Something inside has to hold focus, or the first Tab starts from the page
-    // behind. Dialogs that focus their own input win this by getting there first.
+    // behind. A field marked data-autofocus is focused here rather than with
+    // autoFocus, which would move focus before restoreTo could record where it was.
     if (!root.contains(document.activeElement)) {
       const [first] = focusable(root)
-      ;(first ?? root).focus()
+      ;(root.querySelector<HTMLElement>('[data-autofocus]') ?? first ?? root).focus()
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {

@@ -9,7 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | In progress: 7 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | In progress: 8 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -219,6 +219,15 @@
 39. **Menu labels start in one column, and menus offer only what applies** (2026-12-01). A menu where any item
     has an icon gives every item an icon column, so labels line up as in VS Code and macOS menus; a menu with no
     icons has no column. A folder's menu offers "Open folder note in a new tab" only when it has a folder note.
+40. **Settings has a list of sections and a search** (2026-12-01). A column beside the settings lists the
+    sections, read from the page itself, so a new section needs no entry; clicking one scrolls to it and the one
+    in view is marked. The search, focused on opening, hides every row that does not mention each word typed
+    (word starts, any case), searching a row together with its section's name, as VS Code does; Escape clears a
+    search before it closes Settings (`lib/settings-search.ts`). The vault folder's two buttons are the same size
+    on one line. The new note dialog's Create was already the primary button, drawn faded only while the name is
+    empty, so it was left alone. The search is focused by the focus trap (`data-autofocus`), not by `autoFocus`:
+    focusing it first made the trap record the search field as where focus came from, so closing Settings left
+    focus nowhere instead of in the note (caught by batch two's Escape scenario).
 
 ## Friction log
 
@@ -301,7 +310,7 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 7. M **Context menus don't line up**: items without an icon start where the icons are. A folder with no folder
    note still offers "Open folder note in a new tab". Fixed; see decision 39.
 8. M **Settings is one long page** with no list of sections or search (app 8); in the Folder row the two buttons
-   don't line up; the new note dialog's Create isn't drawn as the main button, while Settings' Done is.
+   don't line up; the new note dialog's Create isn't drawn as the main button, while Settings' Done is. Fixed; see decision 40.
 9. L The side rail is nine icons with no labels until hovered; a rail button keeps its focus ring after its panel
    is closed.
 10. L An error toast can show raw IPC text ("Error processing argument at index 0, conversion failure from

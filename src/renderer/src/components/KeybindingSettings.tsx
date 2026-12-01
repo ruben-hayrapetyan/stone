@@ -92,7 +92,7 @@ export function KeybindingSettings() {
         const rows = visible.filter((c) => c.group === group)
         if (rows.length === 0) return null
         return (
-          <div key={group} style={{ marginTop: 'var(--sp-4)' }}>
+          <div key={group} data-settings-group style={{ marginTop: 'var(--sp-4)' }}>
             <div className="eyebrow" style={{ opacity: 0.6, marginBottom: 'var(--sp-2)' }}>
               {group}
             </div>

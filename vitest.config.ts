@@ -40,7 +40,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/heading-mark.ts',
   'src/shared/note-excerpt.ts',
   'scripts/lib/install-app.mjs',
-  'src/main/update-feed.ts'
+  'src/main/update-feed.ts',
+  'src/renderer/src/lib/settings-search.ts'
 ]
 
 export default defineConfig({

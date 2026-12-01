@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStone } from '../store'
 import { KeybindingSettings } from './KeybindingSettings'
 import { CaptureSettings } from './CaptureSettings'
@@ -6,6 +6,7 @@ import { ExtensionSettings } from './ExtensionSettings'
 import { ClaudeSettings } from './ClaudeSettings'
 import { CodeSettings } from './CodeSettings'
 import { PdfSettings } from './PdfSettings'
+import { SettingsNav } from './SettingsNav'
 import { IconPlus, IconTrash, IconX } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 
@@ -58,6 +59,13 @@ export function SettingsModal() {
   const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
   const dialog = useRef<HTMLDivElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
+  const [query, setQuery] = useState('')
+
+  // Each opening starts from the whole list, not from the last search.
+  useEffect(() => {
+    if (open) setQuery('')
+  }, [open])
 
   useFocusTrap(dialog, open)
 
@@ -80,7 +88,7 @@ export function SettingsModal() {
   return (
     <div className="overlay overlay--center" onMouseDown={() => setOpen(false)} role="presentation">
       <div
-        className="modal"
+        className="modal modal--settings"
         ref={dialog}
         role="dialog"
         aria-modal="true"
@@ -100,7 +108,9 @@ export function SettingsModal() {
           </button>
         </header>
 
-        <div className="modal__body">
+        <div className="settings">
+        <SettingsNav pane={pane} query={query} onQuery={setQuery} />
+        <div className="modal__body settings__pane" ref={pane}>
           {/* ---------------------------------------------------------- vault */}
           <section>
             <div className="eyebrow" style={{ marginBottom: 'var(--sp-3)' }}>
@@ -111,11 +121,11 @@ export function SettingsModal() {
                 <b>Folder</b>
                 <span className="mono truncate">{vaultPath ?? 'No vault chosen'}</span>
               </div>
-              <div className="chips" style={{ justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => void openFolderInNewWindow()}>
+              <div className="settings__actions">
+                <button type="button" className="btn btn--sm" onClick={() => void openFolderInNewWindow()}>
                   Open in new window…
                 </button>
-                <button type="button" className="btn" onClick={() => void openFolderHere()}>
+                <button type="button" className="btn btn--sm" onClick={() => void openFolderHere()}>
                   Change
                 </button>
               </div>
@@ -553,6 +563,7 @@ export function SettingsModal() {
             )}
           </section>
 
+        </div>
         </div>
 
         <footer className="modal__foot">
