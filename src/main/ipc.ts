@@ -83,6 +83,7 @@ import {
 } from './clipper'
 import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
 import { flushRendererSaves } from './window-flush'
+import { takeCrashNotice } from './crash-recovery'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -301,6 +302,8 @@ export function registerIpc(): void {
   // ------------------------------------------------------------- settings
 
   handle('settings:get', () => loadSettings())
+  handle('app:takeCrashNotice', () => takeCrashNotice(currentWindow()))
+
   handle('settings:problem', async () => {
     await loadSettings()
     return settingsProblem()?.message ?? null

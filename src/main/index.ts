@@ -26,6 +26,7 @@ import { registerSpellingMenu } from './spelling'
 import { buildAppMenu, type MenuCommand } from './menu'
 import { checkForUpdates, registerUpdater, updateState } from './updater'
 import { flushRendererSaves } from './window-flush'
+import { recoverFromCrashes } from './crash-recovery'
 
 const isDev = !app.isPackaged
 
@@ -222,9 +223,7 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
     reveal()
   })
 
-  win.webContents.on('render-process-gone', (_e, details) => {
-    console.error(`[stone] renderer process gone: ${details.reason}`)
-  })
+  recoverFromCrashes(win)
 
   win.webContents.on('console-message', (_e, level, message, line, sourceId) => {
     if (level >= 2) console.error(`[renderer] ${message} (${sourceId}:${line})`)

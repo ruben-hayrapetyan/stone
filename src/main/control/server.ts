@@ -197,6 +197,11 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
 
   eval: async (args) => ({ value: await evaluate(target(), args.js, { repl: true }) }),
 
+  async crash() {
+    target().webContents.forcefullyCrashRenderer()
+    return { crashed: true }
+  },
+
   async resize(args) {
     target().setContentSize(args.width, args.height)
     return { width: args.width, height: args.height }

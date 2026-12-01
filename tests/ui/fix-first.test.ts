@@ -502,3 +502,50 @@ describe('11. web addresses in a note', () => {
     expect(crashes()).toBe(false)
   })
 })
+
+describe('12. fields with suggestions', () => {
+  const suggestions = (): string[] =>
+    ok(dir, 'eval', "[...document.querySelectorAll('.suggest [role=option]')].map((el) => el.textContent)").value
+
+  it('suggest models as you type in Settings, and the window lives', async () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+,')
+    ok(dir, 'click', 'label=Claude model')
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', 'o')
+    await until(() => suggestions(), (shown) => shown.length > 0)
+    expect(suggestions()).toEqual(['opus', 'sonnet'])
+    ok(dir, 'press', 'ArrowDown')
+    ok(dir, 'press', 'ArrowDown')
+    ok(dir, 'press', 'Enter')
+    await until(() => ok(dir, 'state', 'settings').settings.claudeModel, (model) => model === 'sonnet')
+    expect(suggestions()).toEqual([])
+    // Escape does not close Settings (noted for the next batch), so the store does.
+    ok(dir, 'call', 'setSettingsOpen', 'false')
+  })
+
+  it('suggest the vault’s property names when adding one, and pick with a click', async () => {
+    await addNotes({ 'Props/Known.md': '---\nstatus: draft\nsource: web\n---\n# Known\n', 'Props/Bare.md': '# Bare\n' })
+    ok(dir, 'call', 'openNote', '"Props/Bare.md"')
+    ok(dir, 'run', 'properties')
+    ok(dir, 'click', 'text=Add a property')
+    ok(dir, 'type', 's')
+    await until(() => suggestions(), (shown) => shown.includes('status'))
+    expect(suggestions()).toEqual(expect.arrayContaining(['status', 'source']))
+    ok(dir, 'click', 'css=.suggest >> text=source')
+    ok(dir, 'press', 'Enter')
+    await until(() => fs.readFileSync(path.join(vault, 'Props/Bare.md'), 'utf8'), (text) => /^source:/m.test(text))
+  })
+
+  it('reload a window whose page crashed, and say so', async () => {
+    ok(dir, 'crash')
+    await until(
+      () => {
+        const reply = ctl(dir, 'state', 'toasts')
+        return reply.code === 0 ? reply.json.toasts : []
+      },
+      (toasts: { message: string }[]) => toasts.some((t) => /^The window .+ and was reloaded\. /.test(t.message)),
+      30_000
+    )
+  })
+})

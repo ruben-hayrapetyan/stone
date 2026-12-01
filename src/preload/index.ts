@@ -424,6 +424,8 @@ const api = {
         ipcRenderer.removeListener('app:flush', listener)
       }
     },
+    /** Why this page was reloaded, if it was brought back after a crash; asked once at boot. */
+    takeCrashNotice: () => call<string | null>('app:takeCrashNotice'),
     /** A new window, independent of this one — blank, or straight to a folder. */
     newWindow: (vaultPath: string | null) => call<boolean>('app:newWindow', vaultPath)
   },

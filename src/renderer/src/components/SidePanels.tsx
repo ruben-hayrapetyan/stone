@@ -29,6 +29,7 @@ import {
   IconX
 } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { SuggestInput } from './SuggestInput'
 
 /**
  * The right-hand inspector.
@@ -344,7 +345,7 @@ function PropertiesPanel() {
     setDoc(relPath, setFrontmatterList(content, key, values))
   }
 
-  const unused = schema.filter((p) => !keys.includes(p.key)).slice(0, 12)
+  const unusedKeys = schema.filter((p) => !keys.includes(p.key)).map((p) => p.key)
 
   return (
     <>
@@ -385,12 +386,12 @@ function PropertiesPanel() {
                   onChange={(e) => setList(key, e.target.value.split(','))}
                 />
               ) : type === 'select' && def && def.options.length > 0 ? (
-                <input
+                <SuggestInput
                   id={`prop-${key}`}
                   className="field props__value"
-                  list={`prop-options-${key}`}
+                  options={def.options}
                   value={readFrontmatterKey(content, key) ?? ''}
-                  onChange={(e) => setScalar(key, e.target.value || null)}
+                  onValueChange={(next) => setScalar(key, next || null)}
                 />
               ) : (
                 <input
@@ -400,14 +401,6 @@ function PropertiesPanel() {
                   value={readFrontmatterKey(content, key) ?? ''}
                   onChange={(e) => setScalar(key, e.target.value || null)}
                 />
-              )}
-
-              {type === 'select' && def && (
-                <datalist id={`prop-options-${key}`}>
-                  {def.options.map((option) => (
-                    <option key={option} value={option} />
-                  ))}
-                </datalist>
               )}
 
               <button
@@ -425,13 +418,13 @@ function PropertiesPanel() {
 
       {adding ? (
         <div className="props__add">
-          <input
+          <SuggestInput
             className="field"
             autoFocus
             placeholder="Property name"
             value={newKey}
-            list="prop-known-keys"
-            onChange={(e) => setNewKey(e.target.value)}
+            options={unusedKeys}
+            onValueChange={setNewKey}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && newKey.trim()) {
                 setScalar(newKey.trim().replace(/\s+/g, '-'), '')
@@ -444,13 +437,6 @@ function PropertiesPanel() {
               }
             }}
           />
-          <datalist id="prop-known-keys">
-            {unused.map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.type}
-              </option>
-            ))}
-          </datalist>
         </div>
       ) : (
         <button type="button" className="btn btn--sm panel__add" onClick={() => setAdding(true)}>

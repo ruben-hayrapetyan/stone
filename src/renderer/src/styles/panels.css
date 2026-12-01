@@ -2154,3 +2154,39 @@ body.is-resizing .colresizer {
   font-size: var(--t-2xs);
   color: var(--text-ghost);
 }
+
+/* Suggestions under a text field (SuggestInput), in place of the native datalist popup. */
+.suggest-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.suggest {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--sp-1);
+  list-style: none;
+  border-radius: var(--r-md);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-md);
+}
+
+.suggest__item {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+
+.suggest__item:hover,
+.suggest__item--active {
+  background: var(--bg-hover);
+}

@@ -61,6 +61,7 @@ Act through the app
   menu ["File > New note"]                   list the menu bar, or click an item
   eval JS                                    run JavaScript in the page
   resize 1440x900
+  crash                                      crash the page, to see that Stone reloads it and says so
 
 Targets
   e12                       a reference from a snapshot; it stays with its element while that is shown
@@ -403,6 +404,8 @@ async function dispatch(verb, positional, flags) {
       return send('menu', { ...common, path: positional[0] })
     case 'eval':
       return send('eval', { js: need(positional[0], 'JavaScript to run') })
+    case 'crash':
+      return send('crash', {})
     case 'resize': {
       const match = /^(\d+)x(\d+)$/.exec(need(positional[0], 'a size such as 1440x900'))
       if (!match) throw new Failure('A size looks like 1440x900', EXIT.input)

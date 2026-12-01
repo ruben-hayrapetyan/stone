@@ -660,6 +660,7 @@ export const useStone = create<StoneState>((set, get) => ({
     set({ settings })
     // A hand-edited settings.json that did not read cleanly is said once, here, rather than silently replaced.
     void window.stone.settings.problem().then((message) => message && get().toast(message, 'error'))
+    void window.stone.app.takeCrashNotice().then((message) => message && get().toast(message, 'error'))
 
     // While the theme is `system`, main tells us when the OS crosses over.
     window.stone.theme.onChange((resolved) => {

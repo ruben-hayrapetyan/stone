@@ -19,6 +19,7 @@ export const FULLY_COVERED = [
   'scripts/lib/reply.mjs',
   'scripts/lib/processes.mjs',
   'src/main/flush.ts',
+  'src/main/crash-policy.ts',
   'src/main/vault/replace.ts',
   'src/renderer/src/editor/token-scan.ts',
   'src/renderer/src/lib/retarget.ts',
@@ -28,7 +29,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/save-queue.ts',
   'src/renderer/src/lib/tab-moves.ts',
   'src/renderer/src/lib/note-name.ts',
-  'src/renderer/src/lib/tree-label.ts'
+  'src/renderer/src/lib/tree-label.ts',
+  'src/renderer/src/lib/suggest.ts'
 ]
 
 export default defineConfig({

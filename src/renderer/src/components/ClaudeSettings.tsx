@@ -3,6 +3,7 @@ import type { ClaudeStatus, ClaudeTools } from '@shared/types'
 import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
+import { SuggestInput } from './SuggestInput'
 
 const MODELS = ['sonnet', 'opus', 'fable', 'haiku']
 
@@ -79,19 +80,14 @@ export function ClaudeSettings() {
           <b>Model</b>
           <span>An alias like sonnet, or a full model id.</span>
         </div>
-        <input
+        <SuggestInput
           className="field"
           style={{ width: 200 }}
-          list="claude-models"
+          options={MODELS}
           value={settings.claudeModel}
           aria-label="Claude model"
-          onChange={(e) => void updateSettings({ claudeModel: e.target.value })}
+          onValueChange={(model) => void updateSettings({ claudeModel: model })}
         />
-        <datalist id="claude-models">
-          {MODELS.map((model) => (
-            <option key={model} value={model} />
-          ))}
-        </datalist>
       </div>
 
       <div className="eyebrow" style={{ margin: 'var(--sp-5) 0 var(--sp-3)' }}>
