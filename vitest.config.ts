@@ -38,7 +38,9 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/title-line.ts',
   'src/renderer/src/editor/live-lines.ts',
   'src/renderer/src/editor/heading-mark.ts',
-  'src/shared/note-excerpt.ts'
+  'src/shared/note-excerpt.ts',
+  'scripts/lib/install-app.mjs',
+  'src/main/update-feed.ts'
 ]
 
 export default defineConfig({

@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron'
 import pkg from 'electron-updater'
+import { hasUpdateFeed } from './update-feed'
 
 /**
  * Keeping Stone up to date.
@@ -58,6 +59,10 @@ export function checkForUpdates(manual = false): void {
     if (manual) set({ status: 'error', message: 'Updates only apply to an installed build.' })
     return
   }
+  if (!hasUpdateFeed(process.resourcesPath)) {
+    if (manual) set({ status: 'error', message: 'This copy was installed from your own code. Run npm run install:mac to update it.' })
+    return
+  }
   if (state.status === 'downloading' || state.status === 'ready') return
   set({ status: 'checking' })
   void autoUpdater.checkForUpdates().catch((err: Error) => {
@@ -66,7 +71,7 @@ export function checkForUpdates(manual = false): void {
 }
 
 export function registerUpdater(): void {
-  if (!app.isPackaged) return
+  if (!app.isPackaged || !hasUpdateFeed(process.resourcesPath)) return
 
   // Downloading is fine unattended; installing is not, so it waits for a quit.
   autoUpdater.autoDownload = true

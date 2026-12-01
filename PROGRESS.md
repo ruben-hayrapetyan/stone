@@ -207,6 +207,15 @@
     rows put the folder beside the name, as VS Code does (55 px rows become 34 px). A note's excerpt leaves out
     a first heading that only repeats its name (`shared/note-excerpt.ts`, moved out of the vault parser with
     tests it never had); the editor's hidden title uses the same rule for matching a name.
+38. **`npm run install:mac` keeps /Applications/Stone.app in step with this code** (2026-12-01). Asked for by the
+    user, who chose a local install over releases on the fork. It builds a plain .app for this Mac's chip (no
+    DMG, no universal binary), signs it with the Developer ID so calendar access survives the next install,
+    checks the signature, quits Stone the normal way if it is open, and swaps the new app in; the old one goes
+    to the Trash as `Stone <date>.app`. The copy is made beside the old app first, so a failed build or copy
+    leaves the installed one as it was. These copies carry no update feed, and the updater stays quiet without
+    one; the release feed now names this fork, so nothing built here follows upstream's releases. The copy is
+    not notarized: `spctl` rejects it, but a locally built app has no quarantine flag and opens. Automatic
+    installs after each commit would need a git hook the user adds; commit-drip's rewrites may fire it again.
 
 ## Friction log
 
