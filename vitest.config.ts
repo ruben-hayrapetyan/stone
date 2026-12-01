@@ -21,7 +21,9 @@ export const FULLY_COVERED = [
   'src/main/flush.ts',
   'src/renderer/src/lib/retarget.ts',
   'src/main/vault/trash.ts',
-  'src/main/settings-file.ts'
+  'src/main/settings-file.ts',
+  'src/renderer/src/lib/palette-rank.ts',
+  'src/renderer/src/lib/save-queue.ts'
 ]
 
 export default defineConfig({

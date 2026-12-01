@@ -57,10 +57,12 @@ export function ok(session: string, ...args: string[]): any {
   return result.json
 }
 
+/** Poll until a value is accepted; fails the test on timeout, so a scenario that waits has also checked. */
 export async function until<T>(read: () => T, accept: (value: T) => boolean, timeoutMs = 5000): Promise<T> {
   const deadline = Date.now() + timeoutMs
   let value = read()
-  while (!accept(value) && Date.now() < deadline) {
+  while (!accept(value)) {
+    if (Date.now() >= deadline) throw new Error(`Waited ${timeoutMs} ms; the last value was ${JSON.stringify(value)}`)
     await new Promise((r) => setTimeout(r, 100))
     value = read()
   }

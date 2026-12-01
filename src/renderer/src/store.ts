@@ -23,6 +23,7 @@ import { setFrontmatterKey } from '@shared/frontmatter'
 import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
+import { createSaveQueue } from './lib/save-queue'
 
 export type View =
   | 'notes'
@@ -372,7 +373,24 @@ interface StoneState {
 }
 
 let toastSeq = 0
-const saveTimers = new Map<string, ReturnType<typeof setTimeout>>()
+/** Writes each open note after a pause in typing; see save-queue.ts for why saves of one note never overlap. */
+const saves = createSaveQueue((relPath) => writeDoc(relPath), 900)
+
+async function writeDoc(relPath: string): Promise<void> {
+  // Read at write time, so a save queued behind another writes the newest text.
+  const doc = useStone.getState().docs[relPath]
+  if (!doc) return
+  try {
+    const result = await window.stone.notes.save(relPath, doc.content, doc.hash ?? undefined)
+    useStone.setState((state) => ({
+      docs: state.docs[relPath]
+        ? { ...state.docs, [relPath]: { ...state.docs[relPath], dirty: false, hash: result.hash } }
+        : state.docs
+    }))
+  } catch (err) {
+    useStone.getState().toast(describeError(err), 'error')
+  }
+}
 
 const MAX_TOASTS = 4
 const TOAST_MS = 10_000
@@ -1255,47 +1273,24 @@ export const useStone = create<StoneState>((set, get) => ({
     // open it, so it stops being a preview the moment it is edited.
     get().keepOpen(relPath)
 
-    const existing = saveTimers.get(relPath)
-    if (existing) clearTimeout(existing)
-    saveTimers.set(
-      relPath,
-      setTimeout(() => void get().saveDoc(relPath), 900)
-    )
+    saves.schedule(relPath)
   },
 
-  async saveDoc(relPath) {
-    const doc = get().docs[relPath]
-    if (!doc) return
-    const timer = saveTimers.get(relPath)
-    if (timer) {
-      clearTimeout(timer)
-      saveTimers.delete(relPath)
-    }
-    try {
-      const result = await window.stone.notes.save(relPath, doc.content, doc.hash ?? undefined)
-      set((state) => ({
-        docs: state.docs[relPath]
-          ? { ...state.docs, [relPath]: { ...state.docs[relPath], dirty: false, hash: result.hash } }
-          : state.docs
-      }))
-    } catch (err) {
-      get().toast(describeError(err), 'error')
-    }
+  saveDoc(relPath) {
+    return saves.saveNow(relPath)
   },
 
   /**
-   * Write everything that is still sitting in a debounce timer.
+   * Write everything that is still sitting in a debounce timer, and wait for
+   * saves already on their way, so nothing writes after a move or a quit.
    *
    * `setDoc` waits 900ms before saving, which is right while the app is running
    * and wrong at the moment it stops: a sentence typed and then quit on was
    * simply lost. Called from `beforeunload`, and by main before it lets the
    * quit proceed.
    */
-  async flushSaves() {
-    const pending = [...saveTimers.keys()]
-    for (const timer of saveTimers.values()) clearTimeout(timer)
-    saveTimers.clear()
-    await Promise.all(pending.map((relPath) => get().saveDoc(relPath)))
+  flushSaves() {
+    return saves.flush()
   },
 
   consumeReveal(relPath) {

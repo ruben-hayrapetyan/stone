@@ -67,6 +67,8 @@ export interface CommandDef {
   defaultKeys: string[]
   /** Hidden from the palette — bindings only, for things it makes no sense to click. */
   paletteHidden?: boolean
+  /** Acts on whatever is typed, so it matches any query and is listed after real matches. */
+  usesQuery?: boolean
   run: (ctx: CommandContext) => void
 }
 
@@ -190,6 +192,7 @@ export const COMMANDS: CommandDef[] = [
     label: (ctx) => (ctx.query.trim() ? `Create note "${ctx.query.trim()}"` : 'Create a note'),
     group: 'Create',
     icon: IconPlus,
+    usesQuery: true,
     defaultKeys: ['Mod+N'],
     run: (ctx) => void s().createNote(ctx.query.trim() || 'Untitled')
   },
@@ -199,6 +202,7 @@ export const COMMANDS: CommandDef[] = [
       ctx.query.trim() ? `Ask Claude to draw "${ctx.query.trim()}"` : 'Ask Claude for a diagram',
     group: 'Create',
     icon: IconSparkle,
+    usesQuery: true,
     // ⌘⇧A, next to nothing else: the editor owns ⌘⇧K, M and H, and this has to
     // work from inside a note, which is the only place its answer can land.
     defaultKeys: ['Mod+Shift+A'],
@@ -212,6 +216,7 @@ export const COMMANDS: CommandDef[] = [
         : 'Animate an algorithm with Claude',
     group: 'Create',
     icon: IconPlay,
+    usesQuery: true,
     // No chord of its own. It is a slow, deliberate thing to ask for — once a
     // page, not once a paragraph — and the palette is where it belongs.
     defaultKeys: [],

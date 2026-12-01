@@ -170,3 +170,36 @@ describe('4. a typo in settings.json', () => {
     }
   }, 120_000)
 })
+
+describe('5. Enter in the palette', () => {
+  const search = (query: string) => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+K')
+    // Typed and entered at once, faster than the full-text search answers.
+    ok(dir, 'type', query, '--settle', '0')
+    return ok(dir, 'press', 'Enter')
+  }
+
+  it('runs the command that matches, instead of creating a note named after the query', async () => {
+    writeVault(vault, { 'reference/Glossary.md': '# Glossary\n' })
+    ok(dir, 'call', 'refreshVault')
+    ok(dir, 'call', 'openNote', '"Welcome.md"')
+    const panesBefore = ok(dir, 'state').panes.length
+    search('split')
+    await until(() => ok(dir, 'state').panes.length, (n) => n === panesBefore + 1)
+    expect(fs.existsSync(path.join(vault, 'split.md'))).toBe(false)
+    ok(dir, 'call', 'closePane', '1')
+  })
+
+  it('opens the note named as typed, instead of creating a duplicate', async () => {
+    search('Glossary')
+    await until(() => ok(dir, 'state').activeRelPath, (p) => p === 'reference/Glossary.md')
+    expect(fs.existsSync(path.join(vault, 'Glossary.md'))).toBe(false)
+  })
+
+  it('still creates a note when nothing matches', async () => {
+    search('Zebra quokka')
+    // A new note lands beside the open one, so look anywhere in the vault.
+    await until(() => fs.readdirSync(vault, { recursive: true }).some((f) => String(f).endsWith('Zebra quokka.md')), Boolean)
+  })
+})

@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | Next, in order |
+| The twelve "fix first" items | In progress: 1 to 5 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -61,6 +61,19 @@
     Window, Select All, Zoom) to the OS, which sends them to the key window, and a controlled window never is
     one, so they did nothing and reported `ok`. `roleAction` maps each to the window, page or app method; roles
     that are panels of the OS are refused with exit 1.
+13. **The palette's Enter runs the best real match** (2026-11-30). Commands that act on the query (Create note,
+    Ask Claude, Animate) are marked `usesQuery` and listed last, under "Create". Above them: a note named exactly
+    as typed ("Best match"), then commands, documents and notes, each ranked by how well it matches. Notes are
+    matched by name at once; an Enter pressed before full-text search answers waits for it. With nothing else
+    matching, Enter still creates the note.
+14. **Saves of one note never overlap, and a flush waits for saves already running** (2026-11-30). Found while
+    looking into a rare failure of the item 2 scenario, in which the renamed folder came back. `flushSaves`
+    waited only for saves still on their timer, so a save whose timer had just fired could land after a folder
+    rename and re-create the old folder, and two saves of one note could finish out of order. The unit tests show
+    both. Whether that race caused the scenario failure is not confirmed: it happened on a machine with a load
+    average above 100, where launches and reloads also timed out. `lib/save-queue.ts` now owns the timers. The
+    scenario helper `until` also fails on timeout now instead of returning the last value, so every wait is a
+    check.
 
 ## Friction log
 
@@ -79,13 +92,15 @@ that file). H, M and L are high, medium and low.
 Data loss, then the basics most often hit. Each starts as a failing test.
 
 1. **Switching vaults writes an unsaved edit into the other vault** (app 1). `openFolderHere` opens the new
-   vault before the pending save flushes (`store.ts:1661`).
+   vault before the pending save flushes (`store.ts:1661`). Fixed in af61ec8.
 2. **Renaming a folder or moving a note leaves open tabs on the old path; typing re-creates the old file**
-   (files 4). The note is split in two.
-3. **Deleting a folder: no confirmation, no undo, and Trash can't restore it** (files 5).
+   (files 4). The note is split in two. Fixed in cf5d6c5; a rarer form of it (a save already on its way when the
+   rename ran) is closed with item 5, see decision 14.
+3. **Deleting a folder: no confirmation, no undo, and Trash can't restore it** (files 5). Fixed in 6183f40.
 4. **One typo in settings.json silently resets every setting, and the next change erases the file** (app 2).
+   Fixed in 0e91143.
 5. **Enter in the Mod+K palette creates a note named after the query** instead of running the match: `settings`
-   + Enter makes `settings.md` (nav 1, app 5; `commands.ts:189`).
+   + Enter makes `settings.md` (nav 1, app 5; `commands.ts:189`). Fixed; see decision 13.
 6. **Mod+W closes the whole window**; no key closes, reopens or switches tabs (nav 2 and 7, app 4).
 7. **New notes are never named**: every entry point writes `Untitled.md` at once and the next keystrokes are
    lost (files 1).

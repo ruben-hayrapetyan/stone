@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SearchHit } from '@shared/types'
 import { useStone } from '../store'
 import { COMMANDS, commandLabel, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { IconFolder, IconNote, IconPuzzle, IconSearch } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { rankPalette } from '../lib/palette-rank'
 
 interface Command {
   id: string
   label: string
   hint?: string
   icon: ReactNode
+  usesQuery?: boolean
   run: () => void
 }
 
@@ -26,6 +28,9 @@ export function CommandPalette() {
 
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[]>([])
+  /** The query the hits answer; Enter waits while it lags behind what is typed. */
+  const [searchedFor, setSearchedFor] = useState('')
+  const enterPending = useRef(false)
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -37,6 +42,7 @@ export function CommandPalette() {
     if (open) {
       setQuery('')
       setCursor(0)
+      enterPending.current = false
       // Focus after the rise animation starts so the caret does not jump.
       requestAnimationFrame(() => inputRef.current?.focus())
     }
@@ -46,15 +52,22 @@ export function CommandPalette() {
   useEffect(() => {
     if (!open) return
     const trimmed = query.trim()
+    // A new query puts the cursor back on its best match.
+    setCursor(0)
     if (!trimmed) {
       setHits([])
+      setSearchedFor('')
       return
     }
     const timer = setTimeout(() => {
+      const answer = (found: SearchHit[]): void => {
+        setHits(found)
+        setSearchedFor(trimmed)
+      }
       void window.stone.search
         .query(trimmed, { limit: 30 })
-        .then(setHits)
-        .catch(() => setHits([]))
+        .then(answer)
+        .catch(() => answer([]))
     }, 90)
     return () => clearTimeout(timer)
   }, [query, open])
@@ -70,6 +83,7 @@ export function CommandPalette() {
         label: commandLabel(command, ctx),
         hint: chord ? formatChord(chord) : undefined,
         icon: <Icon size={15} />,
+        usesQuery: command.usesQuery,
         run: () => command.run(ctx)
       }
     })
@@ -87,45 +101,24 @@ export function CommandPalette() {
     ]
   }, [query, settings, pluginCommands])
 
-  const filteredCommands = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return commands.slice(0, 5)
-    return commands.filter((c) => c.label.toLowerCase().includes(q)).slice(0, 6)
-  }, [commands, query])
-
-  const noteResults = useMemo(() => {
-    if (query.trim()) return hits
-    return notes.slice(0, 8).map<SearchHit>((n) => ({
-      relPath: n.relPath,
-      title: n.title,
-      score: 0,
-      excerpt: n.excerpt,
-      matchedTerms: [],
-      matches: []
-    }))
-  }, [hits, notes, query])
-
-  /**
-   * Documents rank alongside notes rather than in a section of their own.
-   * Searching for a thing should not require knowing what kind of file it is.
-   */
-  const documentResults = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return []
-    return documents
-      .filter((d) => d.name.toLowerCase().includes(q))
-      .slice(0, 5)
-  }, [documents, query])
-
-  const rows = useMemo(
-    () => [
-      ...filteredCommands.map((c) => ({ kind: 'command' as const, command: c })),
-      ...documentResults.map((d) => ({ kind: 'doc' as const, doc: d })),
-      ...noteResults.map((h) => ({ kind: 'note' as const, hit: h }))
-    ],
-    [filteredCommands, documentResults, noteResults]
+  const allNotes = useMemo(
+    () =>
+      notes.map<SearchHit>((n) => ({
+        relPath: n.relPath,
+        title: n.title,
+        score: 0,
+        excerpt: n.excerpt,
+        matchedTerms: [],
+        matches: []
+      })),
+    [notes]
   )
 
+  // Documents rank alongside notes: searching for a thing should not require knowing what kind of file it is.
+  const rows = useMemo(
+    () => rankPalette({ query, commands, documents, notes: allNotes, hits: query.trim() === searchedFor ? hits : [] }),
+    [query, commands, documents, allNotes, hits, searchedFor]
+  )
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(rows.length - 1, 0)))
   }, [rows.length])
@@ -134,16 +127,25 @@ export function CommandPalette() {
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
 
-  if (!open) return null
-
   const activate = (index: number): void => {
     const row = rows[index]
     if (!row) return
     setPalette(false)
     if (row.kind === 'command') row.command.run()
     else if (row.kind === 'doc') openDocument(row.doc.path)
-    else void openNote(row.hit.relPath)
+    else void openNote(row.note.relPath)
   }
+
+  const searching = query.trim() !== '' && query.trim() !== searchedFor
+
+  // Enter pressed before the search answered runs once it has, on the rows it ranks.
+  useEffect(() => {
+    if (!enterPending.current || searching) return
+    enterPending.current = false
+    activate(cursor)
+  })
+
+  if (!open) return null
 
   return (
     <div className="overlay overlay--top" onMouseDown={() => setPalette(false)} role="presentation">
@@ -170,7 +172,8 @@ export function CommandPalette() {
               setCursor((c) => Math.max(c - 1, 0))
             } else if (e.key === 'Enter') {
               e.preventDefault()
-              activate(cursor)
+              if (searching) enterPending.current = true
+              else activate(cursor)
             } else if (e.key === 'Escape') {
               e.preventDefault()
               setPalette(false)
@@ -183,82 +186,58 @@ export function CommandPalette() {
             <p className="palette__empty">No notes match “{query.trim()}”.</p>
           )}
 
-          {filteredCommands.length > 0 && <div className="palette__group eyebrow">Commands</div>}
-          {rows.map((row, index) => {
-            if (row.kind !== 'command') return null
-            return (
+          {rows.map((row, index) => (
+            <Fragment key={row.kind === 'command' ? row.command.id : row.kind === 'doc' ? `doc:${row.doc.id}` : row.note.relPath}>
+              {rows[index - 1]?.section !== row.section && (
+                <div className="palette__group eyebrow">{row.section}</div>
+              )}
               <button
-                key={row.command.id}
                 type="button"
                 className="palette__row"
                 data-active={index === cursor}
                 onMouseEnter={() => setCursor(index)}
                 onClick={() => activate(index)}
               >
-                <span className="palette__icon">{row.command.icon}</span>
-                <span className="palette__label truncate">{row.command.label}</span>
-                {row.command.hint && <span className="palette__kbd">{row.command.hint}</span>}
-              </button>
-            )
-          })}
-
-          {documentResults.length > 0 && <div className="palette__group eyebrow">Documents</div>}
-          {rows.map((row, index) => {
-            if (row.kind !== 'doc') return null
-            return (
-              <button
-                key={row.doc.id}
-                type="button"
-                className="palette__row"
-                data-active={index === cursor}
-                onMouseEnter={() => setCursor(index)}
-                onClick={() => activate(index)}
-              >
-                <span className="palette__icon">
-                  <IconFolder size={15} />
-                </span>
-                <span className="palette__label truncate">
-                  {row.doc.name}
-                  <span className="palette__sub" style={{ display: 'block' }}>
-                    {row.doc.kind.toUpperCase()}
-                    {row.doc.pageCount ? ` · ${row.doc.pageCount} pages` : ''}
-                    {row.doc.evicted ? ' · not downloaded' : ''}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-
-          {noteResults.length > 0 && (
-            <div className="palette__group eyebrow">
-              {query.trim() ? 'Matching notes' : 'Recent notes'}
-            </div>
-          )}
-          {rows.map((row, index) => {
-            if (row.kind !== 'note') return null
-            return (
-              <button
-                key={row.hit.relPath}
-                type="button"
-                className="palette__row"
-                data-active={index === cursor}
-                onMouseEnter={() => setCursor(index)}
-                onClick={() => activate(index)}
-              >
-                <span className="palette__icon">
-                  {query.trim() ? <IconSearch size={15} /> : <IconNote size={15} />}
-                </span>
-                <span className="palette__label truncate">
-                  {row.hit.title}
-                  {row.hit.excerpt && (
-                    <span className="palette__sub" style={{ display: 'block' }}>
-                      {row.hit.excerpt.slice(0, 90)}
+                {row.kind === 'command' && (
+                  <>
+                    <span className="palette__icon">{row.command.icon}</span>
+                    <span className="palette__label truncate">{row.command.label}</span>
+                    {row.command.hint && <span className="palette__kbd">{row.command.hint}</span>}
+                  </>
+                )}
+                {row.kind === 'doc' && (
+                  <>
+                    <span className="palette__icon">
+                      <IconFolder size={15} />
                     </span>
-                  )}
-                </span>
+                    <span className="palette__label truncate">
+                      {row.doc.name}
+                      <span className="palette__sub" style={{ display: 'block' }}>
+                        {row.doc.kind.toUpperCase()}
+                        {row.doc.pageCount ? ` · ${row.doc.pageCount} pages` : ''}
+                        {row.doc.evicted ? ' · not downloaded' : ''}
+                      </span>
+                    </span>
+                  </>
+                )}
+                {row.kind === 'note' && (
+                  <>
+                    <span className="palette__icon">
+                      {query.trim() ? <IconSearch size={15} /> : <IconNote size={15} />}
+                    </span>
+                    <span className="palette__label truncate">
+                      {row.note.title}
+                      {row.note.excerpt && (
+                        <span className="palette__sub" style={{ display: 'block' }}>
+                          {row.note.excerpt.slice(0, 90)}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                )}
               </button>
-            )
-          })}
+            </Fragment>
+          ))}
         </div>
       </div>
     </div>

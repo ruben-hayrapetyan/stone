@@ -1,0 +1,178 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { matchScore, rankPalette, type PaletteRow } from '../../src/renderer/src/lib/palette-rank'
+
+interface Cmd { id: string; label: string; usesQuery?: boolean }
+interface Doc { id: string; name: string }
+interface Hit { relPath: string; title: string }
+
+const cmd = (id: string, label: string, usesQuery = false): Cmd => ({ id, label, ...(usesQuery ? { usesQuery } : {}) })
+
+/** The palette's commands as they read while something is typed. */
+function commandsFor(query: string): Cmd[] {
+  return [
+    cmd('new-note', `Create note "${query}"`, true),
+    cmd('claude', `Ask Claude to draw "${query}"`, true),
+    cmd('open-folder', 'Open folder…'),
+    cmd('settings', 'Open settings'),
+    cmd('split', 'Split the editor'),
+    cmd('view-trash', 'Show trash'),
+    cmd('close-split', 'Close split')
+  ]
+}
+
+const NOTES: Hit[] = [
+  { relPath: 'Welcome.md', title: 'Welcome' },
+  { relPath: 'reference/Glossary.md', title: 'Glossary' },
+  { relPath: 'Glossary of splits.md', title: 'Glossary of splits' }
+]
+
+const ids = (rows: PaletteRow<Cmd, Doc, Hit>[]): string[] =>
+  rows.map((row) => (row.kind === 'command' ? row.command.id : row.kind === 'doc' ? `doc:${row.doc.id}` : `note:${row.note.relPath}`))
+
+function rank(query: string, extra: Partial<{ documents: Doc[]; hits: Hit[]; notes: Hit[] }> = {}) {
+  return rankPalette({ query, commands: commandsFor(query), documents: [], notes: NOTES, hits: [], ...extra })
+}
+
+describe('matchScore', () => {
+  it('ranks an exact match over a prefix, a word start, a substring, and scattered words', () => {
+    expect(matchScore('Split', 'split')).toBe(4)
+    expect(matchScore('Split the editor', 'split')).toBe(3)
+    expect(matchScore('Close split', 'split')).toBe(2)
+    expect(matchScore('Resplit', 'split')).toBe(1)
+    expect(matchScore('Split the editor', 'editor split')).toBe(0)
+  })
+
+  it('does not match when any word is missing', () => {
+    expect(matchScore('Split the editor', 'split tab')).toBeNull()
+  })
+
+  it('ignores case and surrounding space', () => {
+    expect(matchScore('GLOSSARY', '  glossary ')).toBe(4)
+  })
+})
+
+describe('rankPalette, with nothing typed', () => {
+  it('lists the first commands, then recent notes', () => {
+    const rows = rankPalette({ query: ' ', commands: commandsFor(''), documents: [{ id: 'd', name: 'Doc' }], notes: NOTES, hits: [] })
+    expect(ids(rows)).toEqual([
+      'new-note', 'claude', 'open-folder', 'settings', 'split',
+      'note:Welcome.md', 'note:reference/Glossary.md', 'note:Glossary of splits.md'
+    ])
+    expect(rows.map((r) => r.section)).toEqual([...Array(5).fill('Commands'), ...Array(3).fill('Recent notes')])
+  })
+})
+
+describe('rankPalette, with something typed', () => {
+  it('puts the command that matches first, not one that only repeats what was typed', () => {
+    const rows = rank('split')
+    expect(ids(rows)[0]).toBe('split')
+    expect(ids(rows).slice(-2)).toEqual(['new-note', 'claude'])
+    expect(rows.at(-1)?.section).toBe('Create')
+  })
+
+  it('opens a note whose name is exactly what was typed, before anything else', () => {
+    const rows = rank('glossary')
+    expect(ids(rows)[0]).toBe('note:reference/Glossary.md')
+    expect(rows[0].section).toBe('Best match')
+  })
+
+  it('finds notes by name before the full-text search has answered', () => {
+    expect(ids(rank('splits'))).toContain('note:Glossary of splits.md')
+  })
+
+  it('orders commands by how well they match, then documents, then notes', () => {
+    const rows = rank('split', {
+      documents: [{ id: 'a', name: 'split.pdf' }, { id: 'b', name: 'Other.pdf' }],
+      hits: [{ relPath: 'Welcome.md', title: 'Welcome' }]
+    })
+    expect(ids(rows)).toEqual([
+      'split', 'close-split', 'doc:a', 'note:Glossary of splits.md', 'note:Welcome.md', 'new-note', 'claude'
+    ])
+    expect(rows.map((r) => r.section)).toEqual([
+      'Commands', 'Commands', 'Documents', 'Matching notes', 'Matching notes', 'Create', 'Create'
+    ])
+  })
+
+  it('lists a note once when its name and its text both match', () => {
+    const rows = rank('glossary', { hits: [{ relPath: 'reference/Glossary.md', title: 'Glossary' }] })
+    expect(ids(rows).filter((id) => id === 'note:reference/Glossary.md')).toHaveLength(1)
+  })
+
+  it('offers to create when nothing else matches', () => {
+    expect(ids(rank('zebra quokka'))).toEqual(['new-note', 'claude'])
+  })
+
+  it('keeps at most six commands, five documents and thirty notes', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ id: `${i}`, name: `x ${i}`, relPath: `x${i}.md`, title: `x ${i}`, label: `x ${i}` }))
+    const rows = rankPalette({ query: 'x', commands: many, documents: many, notes: many, hits: [] })
+    expect(rows.filter((r) => r.kind === 'command')).toHaveLength(6)
+    expect(rows.filter((r) => r.kind === 'doc')).toHaveLength(5)
+    expect(rows.filter((r) => r.kind === 'note')).toHaveLength(30)
+  })
+})
+
+const word = fc.constantFrom('split', 'note', 'glossary', 'open', 'trash', 'the', 'x')
+const text = fc.array(word, { minLength: 1, maxLength: 3 }).map((w) => w.join(' '))
+const queryArb = fc.oneof(text, word.map((w) => w.toUpperCase()), fc.constant('  '))
+
+describe('rankPalette, for any query, commands, documents and notes', () => {
+  const inputs = fc.record({
+    query: queryArb,
+    commands: fc.array(fc.record({ id: fc.uuid(), label: text, usesQuery: fc.boolean() }), { maxLength: 12 }),
+    documents: fc.array(fc.record({ id: fc.uuid(), name: text }), { maxLength: 8 }),
+    notes: fc.uniqueArray(fc.record({ relPath: fc.uuid(), title: text }), { maxLength: 12, selector: (n) => n.relPath }),
+    hits: fc.uniqueArray(fc.record({ relPath: fc.uuid(), title: text }), { maxLength: 12, selector: (n) => n.relPath })
+  })
+
+  it('never puts a command that only repeats the query above a real match', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        if (!input.query.trim()) return
+        const rows = rankPalette(input)
+        const firstCreate = rows.findIndex((r) => r.kind === 'command' && r.command.usesQuery)
+        if (firstCreate < 0) return
+        expect(rows.slice(firstCreate).every((r) => r.kind === 'command' && r.command.usesQuery)).toBe(true)
+      })
+    )
+  })
+
+  it('puts a note named exactly as typed first', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const q = input.query.trim().toLowerCase()
+        const rows = rankPalette(input)
+        if (!q || !input.notes.some((n) => n.title.toLowerCase() === q)) return
+        expect(rows[0].kind === 'note' && rows[0].note.title.toLowerCase()).toBe(q)
+      })
+    )
+  })
+
+  it('shows only matching commands and documents, each section in one run, and each note once', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const rows = rankPalette(input)
+        const q = input.query.trim()
+        for (const row of rows) {
+          if (q && row.kind === 'command' && !row.command.usesQuery) expect(matchScore(row.command.label, q)).not.toBeNull()
+          if (row.kind === 'doc') expect(matchScore(row.doc.name, q)).not.toBeNull()
+        }
+        const runs = rows.map((r) => r.section).filter((s, i, all) => i === 0 || all[i - 1] !== s)
+        expect(new Set(runs).size).toBe(runs.length)
+        const notes = rows.flatMap((r) => (r.kind === 'note' ? [r.note.relPath] : []))
+        expect(new Set(notes).size).toBe(notes.length)
+      })
+    )
+  })
+
+  it('ranks the commands it shows from the best match down', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const q = input.query.trim()
+        if (!q) return
+        const scores = rankPalette(input).flatMap((r) => (r.kind === 'command' && !r.command.usesQuery ? [matchScore(r.command.label, q)!] : []))
+        expect(scores).toEqual([...scores].sort((a, b) => b - a))
+      })
+    )
+  })
+})
