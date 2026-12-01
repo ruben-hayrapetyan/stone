@@ -490,3 +490,36 @@ describe('7. typing goes into the note quick open opened', () => {
     ok(dir, 'call', 'closePane', '1')
   })
 })
+
+describe('8. more tabs than fit', () => {
+  const strip = (): { left: number; room: number; width: number; fadeLeft: string | null; fadeRight: string | null } =>
+    evalIn(`(() => {
+      const s = document.querySelector('.tabstrip__tabs')
+      return { left: s.scrollLeft, room: s.clientWidth, width: s.scrollWidth, fadeLeft: s.getAttribute('data-hidden-left'), fadeRight: s.getAttribute('data-hidden-right') }
+    })()`)
+
+  it('scrolls along the strip with the mouse wheel, fading only the ends that hide tabs', async () => {
+    const names = Array.from({ length: 18 }, (_, i) => `Strip/Tab ${String(i + 1).padStart(2, '0')} with a long name.md`)
+    await addNotes(Object.fromEntries(names.map((n) => [n, 'tab\n'])))
+    closeAllTabs()
+    await openTabs(names)
+    await until(() => strip(), (s) => s.width > s.room + 200)
+    evalIn("document.querySelector('.tabstrip__tabs').scrollLeft = 0")
+    await until(() => strip(), (s) => s.left === 0 && s.fadeLeft === 'false' && s.fadeRight === 'true')
+
+    ok(dir, 'scroll', 'css=.tabstrip__tabs', '300')
+    await until(() => strip(), (s) => s.left > 0 && s.fadeLeft === 'true' && s.fadeRight === 'true')
+
+    for (let i = 0; i < 30; i++) ok(dir, 'scroll', 'css=.tabstrip__tabs', '400')
+    await until(() => strip(), (s) => s.left + s.room >= s.width - 1 && s.fadeLeft === 'true' && s.fadeRight === 'false')
+
+    ok(dir, 'scroll', 'css=.tabstrip__tabs', '-300')
+    await until(() => strip(), (s) => s.fadeRight === 'true')
+  })
+
+  it('fades neither end when every tab fits', async () => {
+    closeAllTabs()
+    await openTabs(['Strip/Tab 01 with a long name.md'])
+    await until(() => strip(), (s) => s.fadeLeft === 'false' && s.fadeRight === 'false')
+  })
+})

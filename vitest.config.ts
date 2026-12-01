@@ -47,6 +47,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/tree-requests.ts',
   'src/renderer/src/lib/tree-drop.ts',
   'src/renderer/src/lib/tree-folders.ts',
+  'src/renderer/src/lib/tab-strip.ts',
   'src/renderer/src/lib/pointer-moved.ts'
 ]
 

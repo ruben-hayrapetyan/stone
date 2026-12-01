@@ -15,6 +15,7 @@ import { DocumentPane } from './DocumentPane'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { Tip } from '../ui/Tip'
 import { IconCopy, IconFolder, IconGrip, IconPlus, IconSplit, IconX } from '../ui/icons'
+import { useTabStrip } from './use-tab-strip'
 
 /**
  * Tabs and split panes.
@@ -151,6 +152,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [pane?.active, pane?.tabs.length])
+  useTabStrip(strip, pane?.tabs.length ?? 0)
 
   if (!pane) return null
 

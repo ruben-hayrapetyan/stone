@@ -168,18 +168,27 @@ body.is-resizing * {
   overflow-x: auto;
   scrollbar-width: none;
   /*
-   * With more tabs than fit, the strip scrolled with no scrollbar and no other
-   * sign that there was more — so the fade is the only thing saying so. It is
-   * applied to both ends unconditionally; a strip that does not overflow has
-   * nothing under the fade to dim.
+   * With more tabs than fit, the strip scrolls with no scrollbar, so a fade at
+   * an end is what says more tabs are hidden past it. Each end fades only
+   * while it does (use-tab-strip.ts), so a faded end means something.
    */
+  --fade-left: 0px;
+  --fade-right: 0px;
   mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 12px,
-    #000 calc(100% - 12px),
+    #000 var(--fade-left),
+    #000 calc(100% - var(--fade-right)),
     transparent 100%
   );
+}
+
+.tabstrip__tabs[data-hidden-left='true'] {
+  --fade-left: 24px;
+}
+
+.tabstrip__tabs[data-hidden-right='true'] {
+  --fade-right: 24px;
 }
 
 .tabstrip__tabs::-webkit-scrollbar {

@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 7 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 8 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -290,6 +290,12 @@
     the highlighted first row. The palette and quick open now follow the pointer only once it really moves
     (`lib/pointer-moved.ts`, `components/use-pointer-rows.ts`). A scenario rests the pointer where the second
     row will be and checks Enter opens the first; another checks a moving pointer still takes a row.
+48. **More tabs than fit can be reached with the wheel, and the fade says which end hides them** (2026-12-01).
+    The tab strip scrolls sideways with no scrollbar, and a mouse wheel only moves up and down, so tabs past
+    the edge could be reached only with a trackpad. As in VS Code, an up-and-down wheel over the strip now moves
+    along it (lines and pages counted in pixels); a sideways swipe is left to the browser, which already
+    handles it. The fade was drawn at both ends always; now each end fades only while tabs are hidden past it
+    (`lib/tab-strip.ts`, `components/use-tab-strip.ts`). The active tab was already scrolled into view.
 
 ## Friction log
 
