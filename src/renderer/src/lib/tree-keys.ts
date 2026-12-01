@@ -35,7 +35,10 @@ function twistyOf(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>('.treerow__twist--btn')
 }
 
-export function useTreeKeyboard(ref: RefObject<HTMLElement | null>) {
+/** What F2 and Delete (or Mod+Backspace) ask of the focused row, as in VS Code's explorer. */
+export type RowAction = 'rename' | 'trash'
+
+export function useTreeKeyboard(ref: RefObject<HTMLElement | null>, onRowAction: (row: HTMLElement, action: RowAction) => void) {
   return useCallback(
     (event: React.KeyboardEvent) => {
       const root = ref.current
@@ -103,11 +106,21 @@ export function useTreeKeyboard(ref: RefObject<HTMLElement | null>) {
           return
         }
 
+        case 'F2':
+        case 'Delete':
+        case 'Backspace': {
+          // Backspace alone is too easy to press while thinking the focus is somewhere it isn't.
+          if (!current || (event.key === 'Backspace' && !event.metaKey && !event.ctrlKey)) return
+          event.preventDefault()
+          onRowAction(current, event.key === 'F2' ? 'rename' : 'trash')
+          return
+        }
+
         default:
           return
       }
     },
-    [ref]
+    [ref, onRowAction]
   )
 }
 

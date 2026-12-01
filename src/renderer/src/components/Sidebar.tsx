@@ -24,6 +24,7 @@ import { describeError } from '../lib/errors'
 import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem } from '../lib/note-name'
 import { InlineName } from './InlineName'
 import { seedTreeTabStop, useTreeKeyboard } from '../lib/tree-keys'
+import { useTreeRename, type RenameTarget } from './tree-rename'
 
 type Tab = 'pages' | 'recent' | 'tags' | 'docs'
 
@@ -109,6 +110,8 @@ function NoteRow({
       type="button"
       className="treerow"
       data-treerow
+      data-path={note.relPath}
+      data-kind="note"
       role="treeitem"
       tabIndex={-1}
       aria-current={active}
@@ -157,7 +160,9 @@ function FolderRows({
   onDropNote,
   onNewNote,
   naming,
-  renderNaming
+  renderNaming,
+  renaming,
+  renderRenaming
 }: {
   folder: NoteFolder<NoteMeta>
   depth: number
@@ -172,6 +177,8 @@ function FolderRows({
   onNewNote: (path: string) => void
   naming: Naming | null
   renderNaming: (depth: number) => ReactNode
+  renaming: RenameTarget | null
+  renderRenaming: (depth: number) => ReactNode
 }) {
   const [dropTarget, setDropTarget] = useState<string | null>(null)
 
@@ -183,9 +190,14 @@ function FolderRows({
         const count = notesBeneath(child)
         return (
           <div key={child.path}>
+            {renaming?.kind === 'folder' && renaming.path === child.path ? (
+              renderRenaming(depth)
+            ) : (
             <div
               className="treerow treerow--folder"
               data-treerow
+              data-path={child.path}
+              data-kind="folder"
               role="treeitem"
               tabIndex={-1}
               aria-expanded={!isCollapsed}
@@ -251,6 +263,7 @@ function FolderRows({
                 {count}
               </span>
             </div>
+            )}
             {!isCollapsed && (
               <FolderRows
                 folder={child}
@@ -266,12 +279,17 @@ function FolderRows({
                 onNewNote={onNewNote}
                 naming={naming}
                 renderNaming={renderNaming}
+                renaming={renaming}
+                renderRenaming={renderRenaming}
               />
             )}
           </div>
         )
       })}
-      {folder.notes.map((note) => (
+      {folder.notes.map((note) =>
+        renaming?.kind === 'note' && renaming.path === note.relPath ? (
+          <div key={note.relPath}>{renderRenaming(depth)}</div>
+        ) : (
         <NoteRow
           key={note.relPath}
           note={note}
@@ -281,7 +299,8 @@ function FolderRows({
           onOpen={onOpen}
           onMenu={onNoteMenu}
         />
-      ))}
+        )
+      )}
     </>
   )
 }
@@ -608,7 +627,6 @@ export function Sidebar() {
   const deleteNote = useStone((s) => s.deleteNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
   const moveNote = useStone((s) => s.moveNote)
-  const renameNote = useStone((s) => s.renameNote)
   const toggleFavorite = useStone((s) => s.toggleFavorite)
   const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
@@ -620,7 +638,6 @@ export function Sidebar() {
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
   const treeRef = useRef<HTMLDivElement>(null)
-  const onTreeKeyDown = useTreeKeyboard(treeRef)
 
   // One row has to be in the tab order or the tree is unreachable by keyboard;
   // after that the roving tabindex in the handler takes over.
@@ -716,6 +733,17 @@ export function Sidebar() {
   const tagTree = useMemo(() => buildTagTree(tags), [tags])
   const recent = useMemo(() => filtered.slice(0, 100), [filtered])
   const searching = filter.trim().length > 0
+
+  // Open a folder and every folder above it, so a row inside can be seen.
+  const reveal = (folder: string): void => {
+    const opened = folder ? folder.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')) : []
+    setCollapsed((prev) => new Set([...prev].filter((p) => !opened.includes(p))))
+  }
+  const { renaming, startRenaming, renderRenaming, onRowAction } = useTreeRename({
+    inTree: tab === 'pages' && !searching && filtered.length > 0,
+    reveal
+  })
+  const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
   const favoriteNotes = useMemo(
     () => favorites.map((f) => notes.find((n) => n.relPath === f)).filter((n): n is NoteMeta => Boolean(n)),
     [favorites, notes]
@@ -751,17 +779,8 @@ export function Sidebar() {
       {
         id: 'rename',
         label: 'Rename',
-        run: () => {
-          void (async () => {
-            const name = await askText({
-              title: 'Rename note',
-              value: note.relPath.split('/').pop()?.replace(/\.md$/i, '') ?? '',
-              confirmLabel: 'Rename'
-            })
-            if (!name) return
-            await renameNote(note.relPath, name)
-          })()
-        }
+        keys: 'F2',
+        run: () => startRenaming({ kind: 'note', path: note.relPath })
       },
       {
         id: 'move',
@@ -836,8 +855,7 @@ export function Sidebar() {
       return
     }
     // The box has to be seen: open the folder and every folder above it.
-    const opened = next.folder.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/'))
-    setCollapsed((prev) => new Set([...prev].filter((p) => !opened.includes(p))))
+    reveal(next.folder)
     setNaming(next)
   }
 
@@ -906,17 +924,8 @@ export function Sidebar() {
       {
         id: 'rename',
         label: 'Rename folder',
-        run: () => {
-          void (async () => {
-            const name = await askText({
-              title: 'Rename folder',
-              value: path.split('/').pop() ?? '',
-              confirmLabel: 'Rename'
-            })
-            if (!name) return
-            await useStone.getState().renameFolder(path, name)
-          })()
-        }
+        keys: 'F2',
+        run: () => startRenaming({ kind: 'folder', path })
       },
       {
         id: 'delete',
@@ -1121,6 +1130,8 @@ export function Sidebar() {
                     onNewNote={(path) => startNaming({ kind: 'note', folder: path })}
                     naming={naming}
                     renderNaming={renderNaming}
+                    renaming={renaming}
+                    renderRenaming={renderRenaming}
                   />
                 )}
           </div>

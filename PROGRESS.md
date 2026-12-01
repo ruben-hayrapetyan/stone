@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 3 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 4 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -251,6 +251,15 @@
     scroller, which never moves. So a new note opened at the last one's scroll, and a note returned to lost its
     place. The editor now remembers and restores the page's scroll per note, and sets it to the top for a note
     it does not resume. No `key` on NoteView was needed.
+44. **F2 renames in the row, Delete trashes, and the palette has the open note's file commands** (2026-12-01).
+    As in VS Code's explorer: F2 on a focused tree row turns it into a name box holding its name, selected to
+    type over; Enter renames, Escape leaves it, a taken name says so and keeps the box, and focus goes back to
+    the row. The menus' Rename and Rename folder use the same box instead of a dialog (`components/tree-rename.tsx`,
+    `renameOutcome` and `takenBesides` in `lib/note-name.ts`). Delete, or Mod+Backspace, moves the focused note
+    to the trash with Undo, and asks first for a folder; Backspace alone does nothing, being too easy to press
+    by mistake. The palette gains Rename this note (in the tree when it is showing, through `lib/tree-requests.ts`,
+    else in the dialog), Duplicate this note and Move this note to the trash. Undo for a rename is not part of
+    this; the trash's Undo covers deleting.
 
 ## Friction log
 

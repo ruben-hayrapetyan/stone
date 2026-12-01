@@ -14,7 +14,7 @@
 
 import type { ReactElement } from 'react'
 import type { Settings } from '@shared/types'
-import { useStone } from './store'
+import { isDocTarget, useStone } from './store'
 import { exportNoteToPdf } from './export-note'
 import { describeError } from './lib/errors'
 import { askForAnimation } from './editor/animate'
@@ -26,6 +26,8 @@ import { IS_MAC, normaliseChord } from './lib/keys'
 import { focusPaneEditor } from './lib/pane-focus'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
+import { requestRename } from './lib/tree-requests'
+import { cleanNoteName } from './lib/note-name'
 import {
   IconBoard,
   IconBook,
@@ -79,6 +81,12 @@ export interface CommandDef {
 }
 
 const s = (): ReturnType<typeof useStone.getState> => useStone.getState()
+
+/** The note in front, for the commands that act on a note; a PDF or book in front is not one. */
+const noteInFront = (): string | null => {
+  const relPath = s().activeRelPath
+  return relPath && !isDocTarget(relPath) ? relPath : null
+}
 
 const THEME_NAME = { system: 'system', light: 'light', dark: 'dark', tango: 'Tango' } as const
 
@@ -355,6 +363,44 @@ export const COMMANDS: CommandDef[] = [
     icon: IconRestore,
     defaultKeys: ['Mod+Shift+T'],
     run: () => s().reopenClosedTab()
+  },
+  {
+    id: 'rename-note',
+    label: 'Rename this note',
+    group: 'Note',
+    icon: IconNote,
+    defaultKeys: [],
+    run: () => {
+      const relPath = noteInFront()
+      // In its row of the tree when the tree is there to show it, else in a dialog.
+      if (!relPath || requestRename(relPath)) return
+      void (async () => {
+        const name = await s().askText({ title: 'Rename note', value: relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, ''), confirmLabel: 'Rename' })
+        if (name) await s().renameNote(relPath, cleanNoteName(name))
+      })()
+    }
+  },
+  {
+    id: 'duplicate-note',
+    label: 'Duplicate this note',
+    group: 'Note',
+    icon: IconNote,
+    defaultKeys: [],
+    run: () => {
+      const relPath = noteInFront()
+      if (relPath) void s().duplicateNote(relPath)
+    }
+  },
+  {
+    id: 'trash-note',
+    label: 'Move this note to the trash',
+    group: 'Note',
+    icon: IconTrash,
+    defaultKeys: [],
+    run: () => {
+      const relPath = noteInFront()
+      if (relPath) void s().deleteNote(relPath)
+    }
   },
   {
     id: 'next-tab',

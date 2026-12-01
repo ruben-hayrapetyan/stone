@@ -52,6 +52,18 @@ export function inlineOutcome(raw: string, problem: string | null, how: 'enter' 
   return how === 'enter' ? 'stay' : 'cancel'
 }
 
+/** The same for renaming in the tree, where leaving the name as it was is not a rename. */
+export function renameOutcome(raw: string, current: string, problem: string | null, how: 'enter' | 'leave'): 'rename' | 'stay' | 'cancel' {
+  if (raw.trim() === current.trim()) return 'cancel'
+  const outcome = inlineOutcome(raw, problem, how)
+  return outcome === 'create' ? 'rename' : outcome
+}
+
+/** The names taken in a folder, besides the one being renamed: keeping it, or changing its case, is no clash. */
+export function takenBesides(taken: string[], current: string): string[] {
+  return taken.filter((name) => name !== current)
+}
+
 /** The folders directly inside a folder ('' for the vault root), by name. */
 export function foldersIn(folderPaths: string[], parent: string): string[] {
   const prefix = parent === '' ? '' : `${parent}/`

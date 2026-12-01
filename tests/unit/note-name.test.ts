@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { cleanNoteName, folderNameProblem, foldersIn, inlineOutcome, namesInFolder, noteNameProblem } from '../../src/renderer/src/lib/note-name'
+import { cleanNoteName, folderNameProblem, foldersIn, inlineOutcome, renameOutcome, takenBesides, namesInFolder, noteNameProblem } from '../../src/renderer/src/lib/note-name'
 
 describe('cleanNoteName', () => {
   it('trims space and a typed .md, since the extension is added for you', () => {
@@ -107,6 +107,39 @@ describe('inlineOutcome', () => {
   })
 })
 
+describe('renameOutcome', () => {
+  it('renames to a good new name, on Enter or on leaving the box', () => {
+    expect(renameOutcome('Plan B', 'Plan', null, 'enter')).toBe('rename')
+    expect(renameOutcome('Plan B', 'Plan', null, 'leave')).toBe('rename')
+  })
+
+  it('does nothing when the name is left as it was, spaces aside', () => {
+    expect(renameOutcome('Plan', 'Plan', null, 'enter')).toBe('cancel')
+    expect(renameOutcome('  Plan ', 'Plan', null, 'leave')).toBe('cancel')
+  })
+
+  it('renames a change of case alone', () => {
+    expect(renameOutcome('plan', 'Plan', null, 'enter')).toBe('rename')
+  })
+
+  it('keeps asking on Enter for a name that can’t be used, and drops it on leaving', () => {
+    expect(renameOutcome('a/b', 'Plan', 'A name can’t contain / or \\.', 'enter')).toBe('stay')
+    expect(renameOutcome('a/b', 'Plan', 'A name can’t contain / or \\.', 'leave')).toBe('cancel')
+  })
+
+  it('gives up on an emptied box', () => {
+    expect(renameOutcome('  ', 'Plan', 'A note needs a name.', 'enter')).toBe('cancel')
+  })
+})
+
+describe('takenBesides', () => {
+  it('leaves out the name being changed, so keeping it or changing its case is not a clash', () => {
+    expect(takenBesides(['Plan', 'Notes', 'plan b'], 'Plan')).toEqual(['Notes', 'plan b'])
+    expect(noteNameProblem('PLAN', takenBesides(['Plan', 'Notes'], 'Plan'))).toBeNull()
+    expect(noteNameProblem('notes', takenBesides(['Plan', 'Notes'], 'Plan'))).toBe('There’s already a note called “Notes” here.')
+  })
+})
+
 describe('note names, for any text typed', () => {
   it('never throw, and an accepted name is clean, non-empty and free of what a file name can’t hold', () => {
     fc.assert(
@@ -158,6 +191,18 @@ describe('note names, for any text typed', () => {
         if (outcome === 'create') expect(problem).toBeNull()
         if (how === 'leave') expect(outcome).not.toBe('stay')
         if (raw.trim() === '') expect(outcome).toBe('cancel')
+      })
+    )
+  })
+})
+
+describe('renameOutcome, for any name typed', () => {
+  it('never renames to the same name, and otherwise does what naming a new item does', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 20 }), fc.string({ minLength: 1, maxLength: 20 }), fc.option(fc.constant('bad'), { nil: null }), fc.constantFrom('enter' as const, 'leave' as const), (raw, current, problem, how) => {
+        const outcome = renameOutcome(raw, current, problem, how)
+        if (raw.trim() === current.trim()) expect(outcome).toBe('cancel')
+        else expect(outcome).toBe({ create: 'rename', stay: 'stay', cancel: 'cancel' }[inlineOutcome(raw, problem, how)])
       })
     )
   })

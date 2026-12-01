@@ -43,7 +43,8 @@ export const FULLY_COVERED = [
   'src/main/update-feed.ts',
   'src/renderer/src/lib/settings-search.ts',
   'src/renderer/src/lib/errors.ts',
-  'src/shared/error-text.ts'
+  'src/shared/error-text.ts',
+  'src/renderer/src/lib/tree-requests.ts'
 ]
 
 export default defineConfig({

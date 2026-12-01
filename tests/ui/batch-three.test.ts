@@ -2,6 +2,8 @@
  * The third batch: tabs, navigation and files, driven against the real app.
  * The numbers match the batch's list in PROGRESS.md.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
 
@@ -147,5 +149,116 @@ describe('3. where a note opens on the page', () => {
     ok(dir, 'click', 'css=[data-tab] >> text=First')
     await until(() => state().activeRelPath, (p) => p === 'Scroll/First.md')
     await until(() => scrollTop(), (t) => Math.abs(t - 1200) < 30)
+  })
+})
+
+describe('4. renaming and deleting from the keyboard', () => {
+  const exists = (rel: string): boolean => fs.existsSync(path.join(vault, rel))
+  /** Put keyboard focus on a tree row by its label, as arrowing to it would. */
+  const focusRow = async (label: string): Promise<void> => {
+    await until(
+      () =>
+        evalIn<boolean>(`(() => {
+          const row = [...document.querySelectorAll('.sidebar__list [data-treerow]')].find((r) => r.querySelector('.treerow__label')?.textContent === ${JSON.stringify(label)})
+          row?.focus()
+          return document.activeElement === row
+        })()`),
+      (focused) => focused
+    )
+  }
+  const box = (): { value: string; start: number; end: number; focused: boolean } | null =>
+    evalIn("(() => { const i = document.querySelector('.sidebar__list .treerow__input'); return i && { value: i.value, start: i.selectionStart, end: i.selectionEnd, focused: document.activeElement === i } })()")
+  const labels = (): string[] => evalIn("[...document.querySelectorAll('.sidebar__list .treerow__label')].map((l) => l.textContent)")
+
+  it('renames a note in place with F2, its name selected to type over', async () => {
+    await addNotes({ 'Keys/Draft.md': 'draft body\n', 'Keys/Second.md': 'second\n' })
+    ok(dir, 'press', 'Escape')
+    await until(() => labels(), (l) => l.includes('Keys'))
+    if (!labels().includes('Draft')) ok(dir, 'click', 'css=.treerow--folder >> text=Keys')
+    await focusRow('Draft')
+    ok(dir, 'press', 'F2')
+    expect(box()).toEqual({ value: 'Draft', start: 0, end: 5, focused: true })
+    ok(dir, 'type', 'Final')
+    ok(dir, 'press', 'Enter')
+    await until(() => exists('Keys/Final.md'), (made) => made)
+    expect(exists('Keys/Draft.md')).toBe(false)
+    expect(fs.readFileSync(path.join(vault, 'Keys/Final.md'), 'utf8')).toBe('draft body\n')
+    await until(() => labels(), (l) => l.includes('Final') && !l.includes('Draft'))
+    expect(box()).toBeNull()
+  })
+
+  it('leaves the name as it was when Escape leaves the box', async () => {
+    await focusRow('Final')
+    ok(dir, 'press', 'F2')
+    ok(dir, 'type', 'Something else')
+    ok(dir, 'press', 'Escape')
+    expect(box()).toBeNull()
+    expect(labels()).toContain('Final')
+    expect(exists('Keys/Final.md')).toBe(true)
+  })
+
+  it('says why a name is taken, and keeps the box until it is changed', async () => {
+    await focusRow('Final')
+    ok(dir, 'press', 'F2')
+    ok(dir, 'type', 'Second')
+    expect(evalIn("document.querySelector('.sidebar__list .treerow__error')?.textContent")).toBe('There’s already a note called “Second” here.')
+    ok(dir, 'press', 'Enter')
+    expect(box()?.value).toBe('Second')
+    ok(dir, 'press', 'Escape')
+    expect(exists('Keys/Final.md')).toBe(true)
+  })
+
+  it('renames a folder in place with F2', async () => {
+    await addNotes({ 'Box/Inside.md': 'x\n' })
+    await until(() => labels(), (l) => l.includes('Box'))
+    await focusRow('Box')
+    ok(dir, 'press', 'F2')
+    expect(box()).toMatchObject({ value: 'Box', start: 0, end: 3, focused: true })
+    ok(dir, 'type', 'Crate')
+    ok(dir, 'press', 'Enter')
+    await until(() => exists('Crate/Inside.md'), (moved) => moved)
+    expect(exists('Box')).toBe(false)
+  })
+
+  it('moves a note to the trash with Delete, and offers Undo', async () => {
+    await focusRow('Final')
+    const result = ok(dir, 'press', 'Delete')
+    await until(() => exists('Keys/Final.md'), (there) => !there)
+    expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
+  })
+
+  it('moves a note to the trash with Mod+Backspace too', async () => {
+    await focusRow('Second')
+    ok(dir, 'press', 'Mod+Backspace')
+    await until(() => exists('Keys/Second.md'), (there) => !there)
+  })
+
+  it('asks before a folder goes to the trash with Delete', async () => {
+    await focusRow('Crate')
+    const result = ok(dir, 'press', 'Delete')
+    expect(result.events.dialogs[0]).toMatchObject({ kind: 'showMessageBox', answered: false })
+    expect(exists('Crate/Inside.md')).toBe(true)
+  })
+
+  it('renames, duplicates and trashes the open note from the palette', async () => {
+    await addNotes({ 'Keys/Palette.md': 'palette body\n' })
+    ok(dir, 'call', 'openNote', '"Keys/Palette.md"')
+    await until(() => state().activeRelPath, (p) => p === 'Keys/Palette.md')
+
+    ok(dir, 'run', 'duplicate-note')
+    await until(() => exists('Keys/Palette copy.md') || exists('Keys/Palette 2.md'), (made) => made)
+
+    // Duplicating opens the copy, so the original is brought back to the front first.
+    ok(dir, 'call', 'openNote', '"Keys/Palette.md"')
+    await until(() => state().activeRelPath, (p) => p === 'Keys/Palette.md')
+    ok(dir, 'run', 'rename-note')
+    await until(() => box(), (b) => b !== null)
+    expect(box()).toMatchObject({ value: 'Palette', focused: true })
+    ok(dir, 'press', 'Escape')
+
+    ok(dir, 'call', 'openNote', '"Keys/Palette.md"')
+    const result = ok(dir, 'run', 'trash-note')
+    await until(() => exists('Keys/Palette.md'), (there) => !there)
+    expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
   })
 })
