@@ -2,13 +2,14 @@
  * A last sweep after every scenario has run. A test file whose worker is torn
  * down (a hook timeout, a crash) never reaches its afterAll, and the headless
  * copy it launched runs on unseen. Any copy still running in a session this
- * run created is stopped here, and the run fails naming it.
+ * run created, and only this run, is stopped here, and the run fails naming it.
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { lockOwnerPid } from '../../scripts/lib/processes.mjs'
+import { RUN_ENV, sessionsOfRun } from './sessions'
 
 const CLI = path.resolve(__dirname, '../../scripts/stone-ctl.mjs')
 
@@ -24,13 +25,11 @@ function runningCopy(session: string): number | null {
 }
 
 export default function setup(): () => void {
-  const started = Date.now()
+  const run = `${process.pid}-${Date.now()}`
+  process.env[RUN_ENV] = run
   return () => {
     const leaked: string[] = []
-    for (const name of fs.readdirSync(os.tmpdir())) {
-      if (!name.startsWith('stone-ui-')) continue
-      const session = path.join(os.tmpdir(), name)
-      if (fs.statSync(session).mtimeMs < started) continue
+    for (const session of sessionsOfRun(os.tmpdir(), run)) {
       const pid = runningCopy(session)
       if (pid === null) continue
       spawnSync(process.execPath, [CLI, 'quit'], { env: { ...process.env, STONE_CTL_DIR: session }, timeout: 30_000 })

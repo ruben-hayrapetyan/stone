@@ -79,7 +79,9 @@
     harness's own timeout), it exited and left the detached app running. `launch` now says which pid it started,
     and on SIGINT, SIGTERM or SIGHUP stops that app before exiting with 128 plus the signal number. A global
     teardown in `tests/ui/global-setup.ts` stops any copy still running in a session the run created, and fails
-    the run naming it, so a leak can't pass unnoticed.
+    the run naming it, so a leak can't pass unnoticed. Each session records its run (`tests/ui/sessions.ts`), and
+    the sweep touches only its own: at first it took every recent session, and two runs at once stopped each
+    other's apps mid-test.
 
 ## Friction log
 

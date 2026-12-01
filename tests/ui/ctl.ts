@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { RUN_ENV, markSession } from './sessions'
 
 const ROOT = path.resolve(__dirname, '../..')
 export const CLI = path.join(ROOT, 'scripts/stone-ctl.mjs')
@@ -16,6 +17,8 @@ export interface CtlResult {
 /** A control session of its own, so a test never meets the user's app or another test's. */
 export function newSession(): { dir: string; vault: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-ui-'))
+  const run = process.env[RUN_ENV]
+  if (run) markSession(dir, run)
   const vault = path.join(dir, 'vault')
   writeVault(vault, {
     'Welcome.md': '# Welcome\n\nFirst line.\n',
