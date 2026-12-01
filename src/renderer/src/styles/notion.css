@@ -627,3 +627,30 @@
 .cm-line.tok-line-callout:hover .cm-fold {
   opacity: 1;
 }
+
+/* A new note or folder being named in place. */
+.treerow__input {
+  flex: 1;
+  min-width: 0;
+  padding: 1px var(--sp-1);
+  font: inherit;
+  color: var(--text-strong);
+  background: var(--bg-page);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  outline: none;
+}
+
+.treerow__input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.treerow__error {
+  margin: 2px var(--sp-2) var(--sp-1) 0;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--t-sm);
+  color: var(--red);
+  background: var(--bg-page);
+  border: 1px solid var(--red);
+  border-radius: var(--r-sm);
+}

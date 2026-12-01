@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { cleanNoteName, namesInFolder, noteNameProblem } from '../../src/renderer/src/lib/note-name'
+import { cleanNoteName, folderNameProblem, foldersIn, inlineOutcome, namesInFolder, noteNameProblem } from '../../src/renderer/src/lib/note-name'
 
 describe('cleanNoteName', () => {
   it('trims space and a typed .md, since the extension is added for you', () => {
@@ -58,6 +58,55 @@ describe('namesInFolder', () => {
   })
 })
 
+describe('folderNameProblem', () => {
+  it('accepts an ordinary name, with spaces and dots inside', () => {
+    expect(folderNameProblem('Q3 plans v1.2', [])).toBeNull()
+  })
+
+  it('takes a name ending in .md as it is, since a folder gets no extension', () => {
+    expect(folderNameProblem('notes.md', [])).toBeNull()
+  })
+
+  it('refuses an empty name, a slash, a leading dot and characters files can’t hold', () => {
+    expect(folderNameProblem('   ', [])).toBe('A folder needs a name.')
+    expect(folderNameProblem('a/b', [])).toBe('A name can’t contain / or \\.')
+    expect(folderNameProblem('.hidden', [])).toBe('A name can’t start with a dot: the folder would be hidden.')
+    expect(folderNameProblem('a:b', [])).toBe('A name can’t contain :')
+    expect(folderNameProblem('a\u0007b', [])).toBe('A name can’t contain control characters.')
+    expect(folderNameProblem('x'.repeat(201), [])).toBe('That name is too long; keep it under 200 characters.')
+  })
+
+  it('refuses a folder already there, whatever its case, naming it as it is', () => {
+    expect(folderNameProblem(' garden ', ['Garden'])).toBe('There’s already a folder called “Garden” here.')
+  })
+})
+
+describe('foldersIn', () => {
+  it('lists the folders directly inside a folder, or at the root', () => {
+    const all = ['Garden', 'Garden/Bulbs', 'Garden/Bulbs/Tulips', 'Archive', 'Gardening']
+    expect(foldersIn(all, 'Garden')).toEqual(['Bulbs'])
+    expect(foldersIn(all, '')).toEqual(['Garden', 'Archive', 'Gardening'])
+    expect(foldersIn(all, 'Garden/Bulbs/Tulips')).toEqual([])
+  })
+})
+
+describe('inlineOutcome', () => {
+  it('creates on Enter with a good name, and keeps asking while the name has a problem', () => {
+    expect(inlineOutcome('Tulips', null, 'enter')).toBe('create')
+    expect(inlineOutcome('Roses', 'There’s already a note called “Roses” here.', 'enter')).toBe('stay')
+  })
+
+  it('cancels Enter on an empty box, as dismissing would', () => {
+    expect(inlineOutcome('  ', 'A note needs a name.', 'enter')).toBe('cancel')
+  })
+
+  it('creates when focus leaves a good name, as VS Code does, and otherwise leaves nothing behind', () => {
+    expect(inlineOutcome('Tulips', null, 'leave')).toBe('create')
+    expect(inlineOutcome('Roses', 'taken', 'leave')).toBe('cancel')
+    expect(inlineOutcome('', 'A note needs a name.', 'leave')).toBe('cancel')
+  })
+})
+
 describe('note names, for any text typed', () => {
   it('never throw, and an accepted name is clean, non-empty and free of what a file name can’t hold', () => {
     fc.assert(
@@ -82,6 +131,33 @@ describe('note names, for any text typed', () => {
         const name = cleanNoteName(raw)
         const existing = upper ? name.toUpperCase() : name.toLowerCase()
         expect(noteNameProblem(raw, [existing])).toMatch(/already a note/)
+      })
+    )
+  })
+
+  it('judges folder names by the note rules, except that .md is part of a folder’s name', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 30 }), fc.array(fc.string({ maxLength: 8 }), { maxLength: 5 }), (raw, taken) => {
+        const problem = folderNameProblem(raw, taken)
+        const name = raw.trim()
+        if (problem === null) {
+          expect(name).not.toBe('')
+          expect(name).not.toMatch(/[\\/<>:"|?*\u0000-\u001f\u007f]/)
+          expect(name.startsWith('.')).toBe(false)
+          expect(taken.some((t) => t.toLowerCase() === name.toLowerCase())).toBe(false)
+        }
+        if (name !== '' && taken.some((t) => t.toLowerCase() === name.toLowerCase())) expect(problem).not.toBeNull()
+      })
+    )
+  })
+
+  it('creates only a good name, and never stays put once focus has left', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 12 }), fc.option(fc.string(), { nil: null }), fc.constantFrom<'enter' | 'leave'>('enter', 'leave'), (raw, problem, how) => {
+        const outcome = inlineOutcome(raw, problem, how)
+        if (outcome === 'create') expect(problem).toBeNull()
+        if (how === 'leave') expect(outcome).not.toBe('stay')
+        if (raw.trim() === '') expect(outcome).toBe('cancel')
       })
     )
   })

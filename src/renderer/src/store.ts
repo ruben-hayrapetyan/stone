@@ -562,7 +562,7 @@ function settle(
  * in a separate inbox folder the sidebar gave no sign of. Only an empty vault,
  * with nothing open yet, falls back to the inbox setting.
  */
-function newNoteFolder(): string {
+export function newNoteFolder(): string {
   const { activeRelPath, settings } = useStone.getState()
   return activeRelPath !== null ? parentFolder(activeRelPath) : (settings?.inboxFolder ?? 'Notes')
 }

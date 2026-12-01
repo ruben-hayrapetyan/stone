@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, useRef} from 'react'
+import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react'
 import type { LibraryDoc, NoteMeta } from '@shared/types'
-import { docTarget, useStone, type OpenOpts } from '../store'
+import { docTarget, newNoteFolder, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
 import { treeLabel } from '../lib/tree-label'
 import { buildNoteTree, definingNotes as findDefiningNotes, type NoteFolder } from '../lib/note-tree'
@@ -20,9 +20,19 @@ import {
 } from '../ui/icons'
 import { PageIcon } from './PageDressing'
 import { describeError } from '../lib/errors'
+import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem } from '../lib/note-name'
+import { InlineName } from './InlineName'
 import { seedTreeTabStop, useTreeKeyboard } from '../lib/tree-keys'
 
 type Tab = 'pages' | 'recent' | 'tags' | 'docs'
+
+/** A note or folder being named in a box in the tree, and where it goes. */
+interface Naming {
+  kind: 'note' | 'folder'
+  folder: string
+  /** The template a new note starts from. */
+  template?: string
+}
 
 const COLLAPSED_KEY = 'stone.collapsedFolders'
 const COLLAPSED_TAGS_KEY = 'stone.collapsedTags'
@@ -139,7 +149,9 @@ function FolderRows({
   onNoteMenu,
   onFolderMenu,
   onDropNote,
-  onNewNote
+  onNewNote,
+  naming,
+  renderNaming
 }: {
   folder: NoteFolder<NoteMeta>
   depth: number
@@ -152,11 +164,14 @@ function FolderRows({
   onFolderMenu: (event: React.MouseEvent, path: string) => void
   onDropNote: (relPath: string, folder: string) => void
   onNewNote: (path: string) => void
+  naming: Naming | null
+  renderNaming: (depth: number) => ReactNode
 }) {
   const [dropTarget, setDropTarget] = useState<string | null>(null)
 
   return (
     <>
+      {naming?.folder === folder.path && renderNaming(depth)}
       {folder.folders.map((child) => {
         const isCollapsed = collapsed.has(child.path)
         const count = child.notes.length + child.folders.length
@@ -241,6 +256,8 @@ function FolderRows({
                 onFolderMenu={onFolderMenu}
                 onDropNote={onDropNote}
                 onNewNote={onNewNote}
+                naming={naming}
+                renderNaming={renderNaming}
               />
             )}
           </div>
@@ -577,6 +594,8 @@ export function Sidebar() {
   const openNote = useStone((s) => s.openNote)
   const newNote = useStone((s) => s.newNote)
   const newNoteFromTemplate = useStone((s) => s.newNoteFromTemplate)
+  const createNote = useStone((s) => s.createNote)
+  const createFromTemplate = useStone((s) => s.createFromTemplate)
   const openFolderNote = useStone((s) => s.openFolderNote)
   const deleteNote = useStone((s) => s.deleteNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
@@ -588,6 +607,7 @@ export function Sidebar() {
   const askText = useStone((s) => s.askText)
 
   const [tab, setTab] = useState<Tab>('pages')
+  const [naming, setNaming] = useState<Naming | null>(null)
   const [filter, setFilter] = useState('')
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
@@ -793,6 +813,59 @@ export function Sidebar() {
     }
   }
 
+  /**
+   * Name a new note or folder in a box where it will appear, as VS Code does.
+   * When the tree isn't on screen (the Recent tab, a search) or the folder
+   * isn't in it yet, there is no row to put the box on, so the dialog asks.
+   */
+  const startNaming = (next: Naming): void => {
+    const inTree =
+      next.folder === '' || folderList.includes(next.folder) || notes.some((n) => n.relPath.startsWith(`${next.folder}/`))
+    if (tab !== 'pages' || searching || filtered.length === 0 || !inTree) {
+      if (next.kind === 'folder') void newFolder(next.folder)
+      else if (next.template) void newNoteFromTemplate(next.template)
+      else void newNote(next.folder)
+      return
+    }
+    // The box has to be seen: open the folder and every folder above it.
+    const opened = next.folder.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/'))
+    setCollapsed((prev) => new Set([...prev].filter((p) => !opened.includes(p))))
+    setNaming(next)
+  }
+
+  const namingProblem = (current: Naming, raw: string): string | null =>
+    current.kind === 'note'
+      ? noteNameProblem(raw, namesInFolder(notes.map((n) => n.relPath), current.folder))
+      : folderNameProblem(raw, foldersIn(folderList, current.folder))
+
+  const finishNaming = async (current: Naming, name: string | null): Promise<void> => {
+    setNaming(null)
+    if (name === null) return
+    if (current.kind === 'note') {
+      if (current.template) await createFromTemplate(cleanNoteName(name), current.template, current.folder)
+      else await createNote(cleanNoteName(name), current.folder)
+      return
+    }
+    try {
+      await window.stone.folders.create(current.folder ? `${current.folder}/${name.trim()}` : name.trim())
+      await refreshVault()
+    } catch (err) {
+      toast(describeError(err), 'error')
+    }
+  }
+
+  const renderNaming = (depth: number): ReactNode =>
+    naming && (
+      <InlineName
+        key={`${naming.kind}:${naming.folder}`}
+        kind={naming.kind}
+        folder={naming.folder}
+        depth={depth}
+        problemFor={(raw) => namingProblem(naming, raw)}
+        onDone={(name) => void finishNaming(naming, name)}
+      />
+    )
+
   const folderMenu = (event: React.MouseEvent, path: string): void => {
     const items: MenuItem[] = [
       {
@@ -810,13 +883,13 @@ export function Sidebar() {
         id: 'new-note',
         label: 'New note here',
         icon: <IconPlus size={13} />,
-        run: () => void newNote(path)
+        run: () => startNaming({ kind: 'note', folder: path })
       },
       {
         id: 'new-folder',
         label: 'New folder inside',
         icon: <IconFolder size={13} />,
-        run: () => void newFolder(path)
+        run: () => startNaming({ kind: 'folder', folder: path })
       },
       {
         id: 'rename',
@@ -883,16 +956,17 @@ export function Sidebar() {
   }
 
   const newNoteMenu = (event: React.MouseEvent): void => {
+    const folder = newNoteFolder()
     if (templates.length === 0) {
-      void newNote()
+      startNaming({ kind: 'note', folder })
       return
     }
     openMenu(event, [
-      { id: 'blank', label: 'Blank note', run: () => void newNote() },
+      { id: 'blank', label: 'Blank note', run: () => startNaming({ kind: 'note', folder }) },
       ...templates.map((template) => ({
         id: template.relPath,
         label: `${template.icon ? `${template.icon} ` : ''}${template.title}`,
-        run: () => void newNoteFromTemplate(template.relPath)
+        run: () => startNaming({ kind: 'note', folder, template: template.relPath })
       }))
     ])
   }
@@ -1032,7 +1106,9 @@ export function Sidebar() {
                     onNoteMenu={noteMenu}
                     onFolderMenu={folderMenu}
                     onDropNote={(relPath, folder) => void moveNote(relPath, folder)}
-                    onNewNote={(path) => void newNote(path)}
+                    onNewNote={(path) => startNaming({ kind: 'note', folder: path })}
+                    naming={naming}
+                    renderNaming={renderNaming}
                   />
                 )}
           </div>
@@ -1053,7 +1129,7 @@ export function Sidebar() {
             className="btn btn--sm btn--icon"
             aria-label="New folder"
             data-tip="New folder at the top of the vault"
-            onClick={() => void newFolder('')}
+            onClick={() => startNaming({ kind: 'folder', folder: '' })}
           >
             <IconFolder size={13} />
           </button>

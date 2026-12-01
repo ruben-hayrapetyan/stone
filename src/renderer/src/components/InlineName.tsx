@@ -1,0 +1,79 @@
+import { useRef, useState } from 'react'
+import { inlineOutcome } from '../lib/note-name'
+import { IconFolder, IconNote } from '../ui/icons'
+
+/**
+ * A name box on a new row of the tree, where the note or folder will appear.
+ *
+ * The tree's own buttons asked for a name in a dialog over the whole window,
+ * away from where the new item lands. As in VS Code, the name is now typed in
+ * place. A name that can't be used says why under the box as it is typed;
+ * Enter creates, Escape leaves nothing behind, and leaving the box creates a
+ * good name and drops anything else.
+ */
+export function InlineName({
+  kind,
+  folder,
+  depth,
+  problemFor,
+  onDone
+}: {
+  kind: 'note' | 'folder'
+  /** The folder it goes in, '' for the vault root. */
+  folder: string
+  depth: number
+  problemFor: (raw: string) => string | null
+  /** The name typed, or null when nothing should be made. */
+  onDone: (name: string | null) => void
+}) {
+  const [value, setValue] = useState('')
+  const finished = useRef(false)
+  // Shown while typing, but an empty box is not yet a mistake.
+  const problem = value.trim() === '' ? null : problemFor(value)
+
+  const finish = (how: 'enter' | 'leave'): void => {
+    if (finished.current) return
+    const outcome = inlineOutcome(value, problemFor(value), how)
+    if (outcome === 'stay') return
+    // Enter unmounts the box, and the blur that follows must not finish it twice.
+    finished.current = true
+    onDone(outcome === 'create' ? value : null)
+  }
+
+  return (
+    <div data-folder-path={folder}>
+      <div className="treerow treerow--naming" style={{ paddingLeft: 6 + depth * 14 }}>
+        <span className="treerow__twist" />
+        <span className="treerow__icon">{kind === 'note' ? <IconNote size={15} /> : <IconFolder size={14} />}</span>
+        <input
+          className="treerow__input"
+          aria-label={kind === 'note' ? 'Name of the new note' : 'Name of the new folder'}
+          aria-invalid={problem ? true : undefined}
+          autoFocus
+          spellCheck={false}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={() => finish('leave')}
+          onKeyDown={(event) => {
+            // The tree moves between rows on arrows, Home and End; here they move the caret.
+            if (!event.metaKey && !event.ctrlKey) event.stopPropagation()
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              finish('enter')
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              finished.current = true
+              onDone(null)
+            }
+          }}
+        />
+      </div>
+      {problem && (
+        <p className="treerow__error" role="alert" style={{ marginLeft: 6 + depth * 14 + 18 }}>
+          {problem}
+        </p>
+      )}
+    </div>
+  )
+}

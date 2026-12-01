@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 5 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | In progress: 6 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -164,6 +164,16 @@
     be hidden, so it couldn't be clicked or dragged, the count was one short, and a folder holding only its
     folder note looked empty (files 16). The folder row keeps the note's icon. The tree is built by
     `lib/note-tree.ts`, moved out of `Sidebar.tsx`.
+30. **The tree's buttons name new items in place** (2026-12-01, the user's choice; closes the open question of
+    decision 17). A folder's +, its menu's New note here and New folder inside, and the sidebar's New page (blank
+    or from a template) and New folder put a name box on a new row where the item will go, opening the folders
+    above it. A name that can't be used says why under the box as it is typed (`folderNameProblem` joins
+    `noteNameProblem`); Enter creates, Escape leaves nothing, and leaving the box creates a good name and drops
+    anything else (`inlineOutcome`, as VS Code). A new note opens with the caret in its body. Mod+N, the palette,
+    the tab strip's + and the empty states keep the dialog, as does the tree when it isn't on screen (the
+    Recent tab, a search). Found on the way: closing a context menu always gave focus back to where it was
+    opened, taking it from whatever the chosen item had just focused; it now does so only when nothing else
+    took focus.
 
 ## Friction log
 
@@ -215,7 +225,7 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 4. **The palette and quick open list notes by heading, not filename** (decision 19). Fixed; see decision 28.
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18). Fixed; see decisions 23
    and 29.
-6. **No inline naming in the tree** (files 1, decision 17); see decision 23.
+6. **No inline naming in the tree** (files 1, decision 17). Fixed; see decisions 23 and 30.
 7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.
 
 Found on the way: typing into a note opened again after its pane's editor closed was saved into another

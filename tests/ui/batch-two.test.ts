@@ -347,3 +347,138 @@ describe('5. folder notes in the tree', () => {
     expect(ok(dir, 'eval', "document.querySelector('.treerow--folder[aria-current=true]')").value).toBeNull()
   })
 })
+
+describe('6. naming new notes and folders in the tree', () => {
+  const exists = (rel: string): boolean => fs.existsSync(path.join(vault, rel))
+  const naming = (): { folder: string | null; value: string; error: string | null; focused: boolean } | null =>
+    ok(
+      dir,
+      'eval',
+      `(() => {
+        const row = document.querySelector('.treerow--naming')
+        if (!row) return null
+        const input = row.querySelector('input')
+        return {
+          folder: row.closest('[data-folder-path]')?.getAttribute('data-folder-path') ?? null,
+          value: input.value,
+          error: row.parentElement.querySelector('.treerow__error')?.textContent ?? null,
+          focused: document.activeElement === input
+        }
+      })()`
+    ).value
+
+  /** The + on the Plants row, which shows while the row is hovered. */
+  const plantsPlus = (): void => {
+    ok(dir, 'hover', 'css=.treerow--folder >> text=Plants')
+    ok(dir, 'click', 'label=New note in Plants')
+  }
+
+  async function garden(): Promise<void> {
+    ok(dir, 'press', 'Escape')
+    await addNotes({ 'Plants/Roses.md': '# Roses\n' })
+    ok(dir, 'call', 'openNote', '"Plants/Roses.md"')
+  }
+
+  it('names a note in a box inside the folder from its +, without a dialog, and opens it ready to type', async () => {
+    await garden()
+    plantsPlus()
+    expect(ok(dir, 'state').textRequest).toBeNull()
+    expect(naming()).toEqual({ folder: 'Plants', value: '', error: null, focused: true })
+    ok(dir, 'type', 'Tulips')
+    ok(dir, 'press', 'Enter')
+    await until(() => ok(dir, 'state').activeRelPath, (active) => active === 'Plants/Tulips.md')
+    expect(naming()).toBeNull()
+    ok(dir, 'type', 'first words')
+    await until(() => ok(dir, 'doc', 'Plants/Tulips.md').content, (text: string) => text.includes('first words'))
+  })
+
+  it('writes nothing when Escape leaves the box', async () => {
+    await garden()
+    plantsPlus()
+    ok(dir, 'type', 'Daisies')
+    ok(dir, 'press', 'Escape')
+    expect(naming()).toBeNull()
+    expect(exists('Plants/Daisies.md')).toBe(false)
+  })
+
+  it('says under the box why a name is taken, keeps it, and creates once it is changed', async () => {
+    await garden()
+    plantsPlus()
+    ok(dir, 'type', 'roses')
+    expect(naming()?.error).toBe('There’s already a note called “Roses” here.')
+    ok(dir, 'press', 'Enter')
+    expect(naming()).toMatchObject({ value: 'roses', error: 'There’s already a note called “Roses” here.', focused: true })
+    ok(dir, 'type', ' 2')
+    expect(naming()?.error).toBeNull()
+    ok(dir, 'press', 'Enter')
+    await until(() => exists('Plants/roses 2.md'), (made) => made)
+  })
+
+  it('creates a good name when focus leaves the box, and nothing for an empty one', async () => {
+    await garden()
+    plantsPlus()
+    ok(dir, 'eval', 'document.activeElement.blur()')
+    expect(naming()).toBeNull()
+    plantsPlus()
+    ok(dir, 'type', 'Lilies')
+    ok(dir, 'eval', 'document.activeElement.blur()')
+    await until(() => exists('Plants/Lilies.md'), (made) => made)
+  })
+
+  it('names a note from the folder’s menu the same way', async () => {
+    await garden()
+    ok(dir, 'click', 'css=.treerow--folder >> text=Plants', '--right')
+    ok(dir, 'click', 'text=New note here')
+    expect(naming()).toMatchObject({ folder: 'Plants', focused: true })
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('names a folder inside another from its menu, and shows it there', async () => {
+    await garden()
+    ok(dir, 'click', 'css=.treerow--folder >> text=Plants', '--right')
+    ok(dir, 'click', 'text=New folder inside')
+    expect(naming()).toMatchObject({ folder: 'Plants', focused: true })
+    ok(dir, 'type', 'Bulbs')
+    ok(dir, 'press', 'Enter')
+    await until(() => exists('Plants/Bulbs'), (made) => made)
+    await until(() => ok(dir, 'state').folders as string[], (folders) => folders.includes('Plants/Bulbs'))
+    expect(exists('Plants/Bulbs/Bulbs.md')).toBe(false)
+  })
+
+  it('refuses a folder name already used there', async () => {
+    await garden()
+    ok(dir, 'click', 'css=.treerow--folder >> text=Plants', '--right')
+    ok(dir, 'click', 'text=New folder inside')
+    ok(dir, 'type', 'bulbs')
+    expect(naming()?.error).toBe('There’s already a folder called “Bulbs” here.')
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('names a new page beside the open note from the sidebar’s New page, and a top folder from its button', async () => {
+    await garden()
+    ok(dir, 'click', 'css=.sidebar__new')
+    expect(naming()).toMatchObject({ folder: 'Plants', focused: true })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'click', 'label=New folder')
+    expect(naming()).toMatchObject({ folder: '', focused: true })
+    ok(dir, 'type', 'Seeds')
+    ok(dir, 'press', 'Enter')
+    await until(() => exists('Seeds'), (made) => made)
+  })
+
+  it('gives focus back to the folder row when its menu closes with nothing chosen', async () => {
+    await garden()
+    ok(dir, 'click', 'css=.treerow--folder >> text=Plants', '--right')
+    ok(dir, 'press', 'Escape')
+    const focused = ok(dir, 'eval', "document.activeElement.closest('.treerow--folder')?.querySelector('.treerow__label')?.textContent ?? null").value
+    expect(focused).toBe('Plants')
+  })
+
+  it('still asks in the dialog for Mod+N, which has no row in the tree', async () => {
+    await garden()
+    ok(dir, 'press', 'Mod+N')
+    expect(ok(dir, 'state').textRequest).toMatchObject({ title: 'New note' })
+    expect(naming()).toBeNull()
+    ok(dir, 'press', 'Escape')
+  })
+})

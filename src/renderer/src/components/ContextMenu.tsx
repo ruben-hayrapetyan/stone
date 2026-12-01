@@ -65,11 +65,16 @@ export function ContextMenu({ state, onClose }: { state: MenuState; onClose: () 
   }, [state.x, state.y, state.items])
 
   // Move focus in, so the arrow keys have somewhere to move from.
+  // Only when focus is still with the menu, or lost with it: an item that moved
+  // focus on purpose, such as a name box in the tree, keeps it.
   useEffect(() => {
-    menu.current?.focus()
+    const el = menu.current
+    el?.focus()
     const previous = restoreTo.current
     return () => {
-      if (previous?.isConnected) previous.focus()
+      const now = document.activeElement
+      const stillHere = now === null || now === document.body || Boolean(el?.contains(now))
+      if (stillHere && previous?.isConnected) previous.focus()
     }
   }, [])
 

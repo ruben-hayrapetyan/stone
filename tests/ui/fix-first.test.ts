@@ -314,7 +314,7 @@ describe('7. naming a new note', () => {
     expect(notesNamed('Groceries')).toHaveLength(1)
   })
 
-  it('asks the same way from the sidebar’s New page and the tab strip’s +, where a space used to press the button again', () => {
+  it('names the note first from the sidebar’s New page (in the tree) and the tab strip’s + (in the dialog), where a space used to press the button again', () => {
     ok(dir, 'click', 'label=New page')
     ok(dir, 'type', 'Meeting notes\\n')
     expect(notesNamed('Meeting notes')).toHaveLength(1)
@@ -326,13 +326,14 @@ describe('7. naming a new note', () => {
 })
 
 describe('7. naming a new note, from a template', () => {
-  it('asks for the name before writing, and puts the note beside the open one', async () => {
+  it('asks for the name before writing, in the tree since the second batch, and puts the note beside the open one', async () => {
     await addNotes({ 'Templates/Meeting.md': '## Agenda\n', 'Tabs/One.md': '# One\n' })
     ok(dir, 'call', 'openNote', '"Tabs/One.md"')
     // With a template in the vault, New page offers it.
     ok(dir, 'click', 'css=.sidebar__new')
     ok(dir, 'click', 'css=[role=menuitem] >> text=Meeting')
-    expect(ok(dir, 'state').textRequest).toMatchObject({ title: 'New note' })
+    expect(ok(dir, 'state').textRequest).toBeNull()
+    expect(ok(dir, 'eval', "document.querySelector('.treerow--naming')?.closest('[data-folder-path]')?.dataset.folderPath ?? null").value).toBe('Tabs')
     ok(dir, 'type', 'Standup\\n')
     const made = await until(() => read(path.join(vault, 'Tabs/Standup.md')), (c) => c !== null)
     expect(made).toContain('## Agenda')
