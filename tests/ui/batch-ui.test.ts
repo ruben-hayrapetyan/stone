@@ -184,3 +184,60 @@ describe('4. the page’s lines line up', () => {
     expect(evalIn("document.querySelector('.cm-content .cm-line').textContent")).not.toContain('**')
   })
 })
+
+describe('5. code blocks', () => {
+  const headerLineHeight = (): number =>
+    evalIn("Math.round(document.querySelector('.cm-codehead').closest('.cm-line').getBoundingClientRect().height)")
+
+  it('draws the language bar as one short row', async () => {
+    await addNotes({ 'Code/Block.md': 'Before\n\n```python\nprint(1)\n```\n\nAfter\n' })
+    ok(dir, 'call', 'openNote', '"Code/Block.md"')
+    await until(() => evalIn<boolean>("Boolean(document.querySelector('.cm-codehead'))"), (shown) => shown)
+    ok(dir, 'eval', 'document.activeElement?.blur()')
+    expect(headerLineHeight()).toBeLessThanOrEqual(36)
+  })
+
+  it('ends the block just under its last line of code while the closing fence is hidden', () => {
+    expect(evalIn("Math.round(document.querySelector('.cm-line.tok-line-code-last').getBoundingClientRect().height)")).toBeLessThanOrEqual(20)
+  })
+
+  it('names the language once, in the bar at the top, not again by Run', async () => {
+    await until(() => evalIn<boolean>("Boolean(document.querySelector('.cm-run__bar'))"), (shown) => shown)
+    expect(evalIn("document.querySelector('.cm-codehead__lang').textContent")).toBe('Python')
+    expect(evalIn("document.querySelectorAll('.cm-run__lang').length")).toBe(0)
+  })
+
+  it('shows Copy plainly without the pointer over the block', () => {
+    expect(evalIn("getComputedStyle(document.querySelector('.cm-codehead__copy')).opacity")).toBe('1')
+  })
+})
+
+describe('6. quick open and the palette', () => {
+  it('lists each note in quick open on one line, with its folder beside its name', async () => {
+    await addNotes({ 'Quick/Alpha.md': '# Alpha\n', 'Quick/Beta.md': '# Beta\n' })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+P')
+    await until(() => evalIn<number>("document.querySelectorAll('.palette .palette__row').length"), (n) => n > 2)
+    const rows = evalIn<{ height: number; sameLine: boolean }[]>(`[...document.querySelectorAll('.palette .palette__row')].map((row) => {
+      const name = row.querySelector('.palette__label').getBoundingClientRect()
+      const folder = row.querySelector('.palette__sub').getBoundingClientRect()
+      return { height: Math.round(row.getBoundingClientRect().height), sameLine: Math.abs(folder.bottom - name.bottom) < 4 && folder.left > name.left }
+    })`)
+    for (const row of rows) {
+      expect(row.height).toBeLessThanOrEqual(36)
+      expect(row.sameLine).toBe(true)
+    }
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('starts a note’s excerpt in the palette after a heading that only repeats its name', async () => {
+    await addNotes({ 'Excerpts/Launch day.md': '# Launch day\n\nThe site goes live.\n' })
+    ok(dir, 'press', 'Mod+K')
+    ok(dir, 'type', 'launch day')
+    const sub = (): string | null =>
+      evalIn("[...document.querySelectorAll('.palette .palette__row')].find((r) => r.textContent.startsWith('Launch day'))?.querySelector('.palette__sub')?.textContent ?? null")
+    await until(() => sub(), (text) => text !== null)
+    expect(sub()).toBe('Excerpts · The site goes live.')
+    ok(dir, 'press', 'Escape')
+  })
+})

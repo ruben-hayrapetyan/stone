@@ -574,6 +574,12 @@
   border-radius: 0 0 var(--r-sm) var(--r-sm);
 }
 
+/* A closing fence that is hidden keeps only the plate's bottom padding, not a line of nothing above it. */
+.cm-line.tok-line-code-shut {
+  font-size: 0;
+  line-height: 0;
+}
+
 /*
  * The header bar, standing in for the ```` ```lang ```` line.
  *
@@ -589,8 +595,10 @@
  * band of empty plate — so `line-height: 1` here, and through `font: inherit`
  * on the button, makes the row as tall as what is written on it.
  */
+/* Inline: as a block between the editor's inline buffers it made the line three rows tall. */
 .cm-codehead {
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
   align-items: center;
   justify-content: space-between;
   width: 100%;
@@ -618,22 +626,14 @@
 
 .cm-codehead__copy {
   padding: 2px var(--sp-2);
-  border: 1px solid var(--border-hair);
+  border: 1px solid var(--border);
   border-radius: var(--r-xs);
   background: none;
   font: inherit;
   font-size: var(--t-2xs);
-  color: var(--text-faint);
+  /* Plain rather than faded until hovered: the top line of a block is not somewhere the pointer goes. */
+  color: var(--text-muted);
   cursor: pointer;
-  /* Quiet rather than hidden: a control nobody can see is a control nobody
-     finds, and the block's own top line is not somewhere the pointer goes. */
-  opacity: 0.45;
-  transition: opacity var(--dur-base) var(--ease-out);
-}
-
-.cm-line.tok-line-code-first:hover .cm-codehead__copy,
-.cm-codehead__copy:focus-visible {
-  opacity: 1;
 }
 
 .cm-codehead__copy:hover {

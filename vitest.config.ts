@@ -37,7 +37,8 @@ export const FULLY_COVERED = [
   'src/shared/autolink.ts',
   'src/renderer/src/editor/title-line.ts',
   'src/renderer/src/editor/live-lines.ts',
-  'src/renderer/src/editor/heading-mark.ts'
+  'src/renderer/src/editor/heading-mark.ts',
+  'src/shared/note-excerpt.ts'
 ]
 
 export default defineConfig({

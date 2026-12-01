@@ -578,6 +578,11 @@
   font-weight: 400;
 }
 
+/* Quick open names a file and its folder on one line, as VS Code does, so a window shows twice the files. */
+.palette__sub--beside {
+  margin-left: var(--sp-2);
+}
+
 .palette__kbd {
   font-size: var(--t-xs);
   color: var(--text-ghost);

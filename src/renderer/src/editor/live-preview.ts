@@ -1358,6 +1358,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
 
   // Fences must be tracked from the top of the document, not the viewport,
   // or a scrolled-into-view code block would lose its plate.
+  const live = caretLines(view.state)
   for (let n = 1; n <= doc.lines; n++) {
     const line = doc.line(n)
     const isFence = /^\s*(```|~~~)/.test(line.text)
@@ -1371,6 +1372,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
         fenceState.open = false
         add(n, 'tok-line-code')
         add(n, 'tok-line-code-last')
+        if (!live.has(n)) add(n, 'tok-line-code-shut')
       }
       continue
     }

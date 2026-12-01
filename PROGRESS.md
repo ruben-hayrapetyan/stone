@@ -9,7 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | In progress: 4 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | In progress: 6 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -199,6 +199,14 @@
     space after it, so headings start where paragraphs do; and a checkbox's tick, dot or dash no longer sets
     its baseline, so done, doing and cancelled tasks sit level with open ones. The gap under a heading is the
     blank line the markdown has, as tall as any other blank line, and is left as it is.
+36. **A code block is a label, the code, and Run** (2026-12-01). Its language bar was a block-level box between
+    the editor's inline buffers, which made its line three rows (66 px) tall; it is inline now, one row. The run
+    bar no longer names the language a second time. Copy is drawn plainly in the muted text colour instead of
+    faded until hovered. A hidden closing fence keeps only the plate's bottom padding, not an empty line.
+37. **Quick open lists a file per line, and the palette's excerpt skips the title** (2026-12-01). Quick open's
+    rows put the folder beside the name, as VS Code does (55 px rows become 34 px). A note's excerpt leaves out
+    a first heading that only repeats its name (`shared/note-excerpt.ts`, moved out of the vault parser with
+    tests it never had); the editor's hidden title uses the same rule for matching a name.
 
 ## Friction log
 
@@ -275,9 +283,9 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
    markdown even while the editor isn't focused, so a note opens with its first line of body as markdown.
    Fixed; see decision 35.
 5. M **Code blocks name the language twice** (header and run bar, editor 26), have a Copy button that can hardly
-   be seen, and a deep empty band above the code.
+   be seen, and a deep empty band above the code. Fixed; see decision 36.
 6. M **Quick open fits seven notes in a full window**: each row takes two lines where VS Code takes one, with the
-   folder dimmed beside the name. The palette's note rows repeat the title in the excerpt.
+   folder dimmed beside the name. The palette's note rows repeat the title in the excerpt. Fixed; see decision 37.
 7. M **Context menus don't line up**: items without an icon start where the icons are. A folder with no folder
    note still offers "Open folder note in a new tab".
 8. M **Settings is one long page** with no list of sections or search (app 8); in the Folder row the two buttons
@@ -410,7 +418,8 @@ Open, 2026-12-01: twice in about ten full runs of the UI suite, one command got 
 `eval` killed by the test's 150 s limit, and a `press Ctrl+2` that hit stone-ctl's 90 s limit); the app then
 answered the next command as usual. Both were in the Ctrl+Tab scenarios, once while the load average was 15.
 Six repeated runs of those scenarios didn't reproduce it. Each action waits two animation frames to settle,
-so a window that stops drawing for a while would look like this; not yet confirmed.
+so a window that stops drawing for a while would look like this; not yet confirmed. Seen again in the UI batch's
+full runs: a `release` (425 s) and the item 3 scenario of `batch-ui` (146 s), each once, and not in the reruns.
 
 Open, 2026-12-01: `batch-two` item 4's first scenario fails whenever it runs on its own (`-t "^4\."`), on the
 committed code too: for five seconds `eval` gives no value, and the palette it opened is still there for the

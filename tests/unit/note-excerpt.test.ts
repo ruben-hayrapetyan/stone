@@ -1,0 +1,79 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { headingNamesNote, noteExcerpt } from '../../src/shared/note-excerpt'
+
+const excerpt = (body: string, relPath = 'Projects/Launch plan.md'): string => noteExcerpt(body, relPath)
+
+describe('noteExcerpt', () => {
+  it('leaves out a first heading that only repeats the note’s name', () => {
+    expect(excerpt('# Launch plan\n\nThe site goes live.')).toBe('The site goes live.')
+  })
+
+  it('keeps a first heading that says something else, as text', () => {
+    expect(excerpt('# Things to try\n\nBody')).toBe('Things to try Body')
+  })
+
+  it('keeps a heading with the note’s name that is not the first line', () => {
+    expect(excerpt('Intro\n# Launch plan\nBody')).toBe('Intro Launch plan Body')
+  })
+
+  it('looks past frontmatter for the heading', () => {
+    expect(excerpt('---\ntags: [a]\n---\n# Launch plan\nBody')).toBe('Body')
+  })
+
+  it('drops frontmatter and code, and the marks of headings, emphasis, quotes and tasks', () => {
+    expect(excerpt('---\na: 1\n---\n## Part\n**bold** _it_ `code` > quote\n```js\nx()\n```\n- [ ] task\n- [x] done', 'Other.md')).toBe(
+      'Part bold it code quote task done'
+    )
+  })
+
+  it('reads links as their text', () => {
+    expect(excerpt('See [[Target]], [[Target|alias]], ![[Pic.png]], [site](https://x.org) and ![img](a.png).', 'Other.md')).toBe(
+      'See Target, alias, Pic.png, site and img.'
+    )
+  })
+
+  it('keeps 220 characters at most', () => {
+    expect(excerpt('word '.repeat(100), 'Other.md')).toHaveLength(220)
+  })
+
+  it('is empty for an empty note, or one that is only its title', () => {
+    expect(excerpt('')).toBe('')
+    expect(excerpt('# Launch plan\n')).toBe('')
+  })
+})
+
+describe('headingNamesNote', () => {
+  it('matches the name whatever the case and spacing', () => {
+    expect(headingNamesNote('  launch   PLAN ', 'Launch plan')).toBe(true)
+  })
+
+  it('does not match other words, or an empty heading', () => {
+    expect(headingNamesNote('Launch plans', 'Launch plan')).toBe(false)
+    expect(headingNamesNote('  ', '')).toBe(false)
+  })
+})
+
+describe('noteExcerpt, for any note', () => {
+  const word = fc.constantFrom('alpha', 'beta', 'Gamma', 'd3lta')
+  const words = fc.array(word, { minLength: 1, maxLength: 6 }).map((w) => w.join(' '))
+
+  it('never starts with the name when the note begins with it as a heading, and keeps the body', () => {
+    fc.assert(
+      fc.property(words, words, (name, body) => {
+        expect(noteExcerpt(`# ${name}\n\n${body}\n`, `Folder/${name}.md`)).toBe(body)
+      })
+    )
+  })
+
+  it('is plain text of at most 220 characters, whatever the markdown', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 400 }), (body) => {
+        const out = noteExcerpt(body, 'Any.md')
+        expect(out.length).toBeLessThanOrEqual(220)
+        expect(out).toBe(out.trim())
+        expect(out).not.toMatch(/\s{2}/)
+      })
+    )
+  })
+})

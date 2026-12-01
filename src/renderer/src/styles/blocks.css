@@ -784,12 +784,6 @@
   color: var(--text);
 }
 
-.cm-run__lang {
-  color: var(--text-faint);
-  font-size: var(--t-2xs);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-}
 
 /*
  * The run's number in the note's session — `[3]`. It is the one thing on the

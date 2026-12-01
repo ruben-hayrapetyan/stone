@@ -8,6 +8,7 @@
  * and a heading that says anything else is the note's own and stays.
  */
 import { Text } from '@codemirror/state'
+import { headingNamesNote } from '@shared/note-excerpt'
 import { noteFileName, treeLabel } from '../lib/tree-label'
 
 /** The part of a CodeMirror document these functions read, so tests can build one from lines. */
@@ -28,8 +29,6 @@ function frontmatterEnd(doc: Lines): number {
   return 0
 }
 
-const sameWords = (a: string, b: string): boolean =>
-  a.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === b.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 
 /**
  * The lines to hide: a first heading that says the note's name (its file name,
@@ -40,8 +39,8 @@ export function repeatedTitle(doc: Lines, relPath: string): { fromLine: number; 
   const fromLine = frontmatterEnd(doc) + 1
   if (fromLine >= doc.lines) return null
   const heading = HEADING.exec(doc.line(fromLine).text)
-  if (!heading || heading[1].trim() === '') return null
-  if (!sameWords(heading[1], noteFileName(relPath)) && !sameWords(heading[1], treeLabel(relPath))) return null
+  if (!heading) return null
+  if (!headingNamesNote(heading[1], noteFileName(relPath)) && !headingNamesNote(heading[1], treeLabel(relPath))) return null
   let toLine = fromLine
   while (toLine + 1 < doc.lines && doc.line(toLine + 1).text.trim() === '') toLine++
   return { fromLine, toLine }

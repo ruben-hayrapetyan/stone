@@ -757,10 +757,7 @@ class RunWidget extends WidgetType {
         )
       }
 
-      const lang = document.createElement('span')
-      lang.className = 'cm-run__lang'
-      lang.textContent = this.fence.language.label
-      bar.appendChild(lang)
+      // The language is not named here: the bar at the top of the block already says it.
 
       // The count is the notebook's one piece of essential bookkeeping: it says
       // this block has been through the session, and in what order relative to

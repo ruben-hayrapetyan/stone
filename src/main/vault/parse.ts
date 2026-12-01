@@ -2,6 +2,7 @@ import matter from 'gray-matter'
 import path from 'node:path'
 import type { BlockAnchor, Heading, NoteMeta, Task } from '@shared/types'
 import { parseTaskLine } from '@shared/task-syntax'
+import { noteExcerpt } from '@shared/note-excerpt'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -70,20 +71,6 @@ function firstHeadingOrName(body: string, relPath: string): string {
     if (h && h[1].length === 1) return h[2].trim()
   }
   return path.basename(relPath, '.md')
-}
-
-function buildExcerpt(body: string): string {
-  const cleaned = body
-    .replace(/^---[\s\S]*?---/, '')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_`>]/g, '')
-    .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias || target)
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*[-*+]\s+\[[ xX/\-]\]\s*/gm, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return cleaned.slice(0, 220)
 }
 
 /**
@@ -207,7 +194,7 @@ export function parseNote(
     aliases: asStringArray(frontmatter.aliases ?? frontmatter.alias),
     taskCount: tasks.length,
     doneCount: tasks.filter((t) => t.status === 'done').length,
-    excerpt: buildExcerpt(body),
+    excerpt: noteExcerpt(body, relPath),
     date: resolveDate(frontmatter, relPath),
     icon: resolveIcon(frontmatter.icon),
     cover: typeof frontmatter.cover === 'string' ? frontmatter.cover.trim() || null : null,

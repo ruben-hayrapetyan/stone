@@ -190,9 +190,7 @@ export function QuickOpen() {
                     <span key={i}>{chunk.text}</span>
                   )
                 )}
-                <span className="palette__sub" style={{ display: 'block' }}>
-                  {row.where}
-                </span>
+                <span className="palette__sub palette__sub--beside">{row.where}</span>
               </span>
             </button>
           ))}
