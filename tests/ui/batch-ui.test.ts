@@ -241,3 +241,40 @@ describe('6. quick open and the palette', () => {
     ok(dir, 'press', 'Escape')
   })
 })
+
+describe('7. context menus', () => {
+  const menuLabels = (): string[] => evalIn("[...document.querySelectorAll('.ctx > .ctx__item, .ctx > .ctx__item--parent')].map((item) => item.querySelector('.truncate').textContent)")
+  const openFolderMenu = async (name: string): Promise<void> => {
+    await addNotes({ [`${name}/Loose.md`]: 'x\n' })
+    ok(dir, 'press', 'Escape')
+    await until(() => evalIn<boolean>(`[...document.querySelectorAll('.treerow--folder .treerow__label')].some((l) => l.textContent === ${JSON.stringify(name)})`), (shown) => shown)
+    ok(dir, 'click', `css=.treerow--folder >> text=${name}`, '--right')
+    await until(() => menuLabels().length, (n) => n > 0)
+  }
+
+  it('starts every item’s label at the same place, with or without an icon', async () => {
+    await openFolderMenu('Menus')
+    const lefts = evalIn<number[]>("[...document.querySelectorAll('.ctx > .ctx__item .truncate, .ctx > .ctx__item--parent .truncate')].map((el) => Math.round(el.getBoundingClientRect().left))")
+    expect(lefts.length).toBeGreaterThan(3)
+    expect(new Set(lefts).size).toBe(1)
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('offers a folder note in a new tab only when the folder has one', async () => {
+    await openFolderMenu('Menus')
+    expect(menuLabels()).toContain('Add a folder note')
+    expect(menuLabels()).not.toContain('Open folder note in a new tab')
+    ok(dir, 'press', 'Escape')
+
+    await addNotes({ 'Menus/Menus.md': '# Menus\n' })
+    await until(() => {
+      ok(dir, 'click', 'css=.treerow--folder >> text=Menus', '--right')
+      const labels = menuLabels()
+      ok(dir, 'press', 'Escape')
+      return labels
+    }, (labels) => labels.includes('Open folder note'))
+    await openFolderMenu('Menus')
+    expect(menuLabels()).toContain('Open folder note in a new tab')
+    ok(dir, 'press', 'Escape')
+  })
+})

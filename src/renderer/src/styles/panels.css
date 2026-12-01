@@ -803,6 +803,13 @@ body.is-resizing * {
   position: relative;
 }
 
+.ctx__icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 15px;
+}
+
 .ctx__arrow {
   margin-left: auto;
   color: var(--text-ghost);

@@ -9,7 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | In progress: 6 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | In progress: 7 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -216,6 +216,9 @@
     one; the release feed now names this fork, so nothing built here follows upstream's releases. The copy is
     not notarized: `spctl` rejects it, but a locally built app has no quarantine flag and opens. Automatic
     installs after each commit would need a git hook the user adds; commit-drip's rewrites may fire it again.
+39. **Menu labels start in one column, and menus offer only what applies** (2026-12-01). A menu where any item
+    has an icon gives every item an icon column, so labels line up as in VS Code and macOS menus; a menu with no
+    icons has no column. A folder's menu offers "Open folder note in a new tab" only when it has a folder note.
 
 ## Friction log
 
@@ -296,7 +299,7 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 6. M **Quick open fits seven notes in a full window**: each row takes two lines where VS Code takes one, with the
    folder dimmed beside the name. The palette's note rows repeat the title in the excerpt. Fixed; see decision 37.
 7. M **Context menus don't line up**: items without an icon start where the icons are. A folder with no folder
-   note still offers "Open folder note in a new tab".
+   note still offers "Open folder note in a new tab". Fixed; see decision 39.
 8. M **Settings is one long page** with no list of sections or search (app 8); in the Folder row the two buttons
    don't line up; the new note dialog's Create isn't drawn as the main button, while Settings' Done is.
 9. L The side rail is nine icons with no labels until hovered; a rail button keeps its focus ring after its panel
@@ -433,7 +436,10 @@ full runs: a `release` (425 s) and the item 3 scenario of `batch-ui` (146 s), ea
 Open, 2026-12-01: `batch-two` item 4's first scenario fails whenever it runs on its own (`-t "^4\."`), on the
 committed code too: for five seconds `eval` gives no value, and the palette it opened is still there for the
 scenarios after it. In one full run the same scenario failed (Enter didn't open the note) and every scenario
-after it in the file failed in turn; two runs of the file just after were green. Not yet understood.
+after it in the file failed in turn; two runs of the file just after were green. Seen again in a full run after UI item 7 (1 of 4 runs of the
+file): the palette's first row was "Plain name", Enter was pressed, and the open note stayed what it was. That
+could be a real race (Enter pressed as results land), not only the test's; to be looked at with nav item 8, focus
+after quick open. Not yet understood.
 
 Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.

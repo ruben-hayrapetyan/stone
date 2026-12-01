@@ -882,11 +882,15 @@ export function Sidebar() {
         icon: <IconNote size={13} />,
         run: () => void openFolderNote(path)
       },
-      {
-        id: 'folder-note-tab',
-        label: 'Open folder note in a new tab',
-        run: () => void openFolderNote(path, { newTab: true })
-      },
+      ...(definingNotes.has(path)
+        ? [
+            {
+              id: 'folder-note-tab',
+              label: 'Open folder note in a new tab',
+              run: () => void openFolderNote(path, { newTab: true })
+            }
+          ]
+        : []),
       {
         id: 'new-note',
         label: 'New note here',

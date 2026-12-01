@@ -146,6 +146,9 @@ export function ContextMenu({ state, onClose }: { state: MenuState; onClose: () 
     }
   }
 
+  // One item with an icon gives every item the column, so labels start in one place.
+  const iconColumn = state.items.some((item) => item.icon)
+
   return (
     <div className="ctx__scrim" onMouseDown={close} onContextMenu={(e) => e.preventDefault()}>
       <div
@@ -174,7 +177,11 @@ export function ContextMenu({ state, onClose }: { state: MenuState; onClose: () 
               }}
               onMouseLeave={() => setSubmenu(null)}
             >
-              {item.icon}
+              {iconColumn && (
+                <span className="ctx__icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+              )}
               <span className="truncate">{item.label}</span>
               <span className="ctx__arrow" aria-hidden="true">
                 ›
@@ -220,7 +227,11 @@ export function ContextMenu({ state, onClose }: { state: MenuState; onClose: () 
                 close()
               }}
             >
-              {item.icon}
+              {iconColumn && (
+                <span className="ctx__icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+              )}
               <span className="truncate">{item.label}</span>
               {/* Showing the chord here is also how people learn the chord. */}
               {item.keys && <span className="ctx__keys">{formatChord(item.keys)}</span>}
