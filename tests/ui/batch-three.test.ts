@@ -384,3 +384,109 @@ describe('6. the tree follows the open note, and collapses', () => {
     await until(() => open(), (folders) => folders.Dest === true && 'Dest/Mover' in folders)
   })
 })
+
+describe('7. typing goes into the note quick open opened', () => {
+  /** The note whose editor has the keyboard, by its doc key, or null. */
+  const typingInto = (): string | null =>
+    evalIn(`document.activeElement?.closest('.cm-host')?.getAttribute('data-doc-key') ?? null`)
+  const onDisk = (rel: string): string => fs.readFileSync(path.join(vault, rel), 'utf8')
+  const quickOpen = async (query: string, label: string): Promise<void> => {
+    ok(dir, 'press', 'Mod+P')
+    await until(() => evalIn<boolean>("document.activeElement?.closest('.palette') !== null"), (inside) => inside)
+    ok(dir, 'type', query)
+    await until(
+      () => evalIn<string[]>("[...document.querySelectorAll('.palette__row')].map((r) => r.textContent)"),
+      (rows) => rows.length > 0 && rows[0].startsWith(label)
+    )
+  }
+  const startIn = async (rel: string): Promise<void> => {
+    ok(dir, 'press', 'Escape')
+    closeAllTabs()
+    ok(dir, 'call', 'openNote', JSON.stringify(rel))
+    await until(() => state().activeRelPath, (p) => p === rel)
+    ok(dir, 'click', 'css=.cm-content')
+    await until(() => typingInto(), (key) => key === rel)
+  }
+
+  it('puts the keyboard in the note opened with Enter, so typing lands in it', async () => {
+    await addNotes({ 'Quick/Start.md': 'start\n', 'Quick/Chosen one.md': 'chosen\n' })
+    await startIn('Quick/Start.md')
+    await quickOpen('chosen one', 'Chosen one')
+    ok(dir, 'press', 'Enter')
+    await until(() => typingInto(), (key) => key === 'Quick/Chosen one.md')
+    ok(dir, 'type', 'typed here ')
+    await until(() => onDisk('Quick/Chosen one.md'), (text) => text.includes('typed here'))
+    expect(onDisk('Quick/Start.md')).toBe('start\n')
+  })
+
+  it('puts the keyboard in a note opened from the command palette too', async () => {
+    await addNotes({ 'Quick/From palette.md': 'from palette\n' })
+    await startIn('Quick/Start.md')
+    ok(dir, 'press', 'Mod+K')
+    await until(() => evalIn<boolean>("document.activeElement?.closest('.palette') !== null"), (inside) => inside)
+    ok(dir, 'type', 'from palette')
+    await until(
+      () => evalIn<string[]>("[...document.querySelectorAll('.palette__row .palette__label')].map((r) => r.textContent)"),
+      (rows) => rows.length > 0 && rows[0].startsWith('From palette')
+    )
+    ok(dir, 'press', 'Enter')
+    await until(() => typingInto(), (key) => key === 'Quick/From palette.md')
+  })
+
+  it('opens the row the keyboard is on, not one that came to rest under a still pointer', async () => {
+    await addNotes({ 'Quick/Start.md': 'start\n', 'Still/Pointer first.md': 'first\n', 'Still/Pointer second.md': 'second\n' })
+    await startIn('Quick/Start.md')
+    const labels = (): string[] => evalIn("[...document.querySelectorAll('.palette__row .palette__label')].map((r) => r.textContent)")
+    const openPalette = async (): Promise<void> => {
+      ok(dir, 'press', 'Mod+K')
+      await until(() => evalIn<boolean>("document.activeElement?.closest('.palette') !== null"), (inside) => inside)
+      ok(dir, 'type', 'pointer first')
+      await until(() => labels(), (rows) => rows.length > 1 && rows[0].startsWith('Pointer first'))
+    }
+    await openPalette()
+    const second = evalIn<string>(`(() => {
+      const box = document.querySelectorAll('.palette__row')[1].getBoundingClientRect()
+      return Math.round(box.left + box.width / 2) + ',' + Math.round(box.top + box.height / 2)
+    })()`)
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'hover', second)
+    await openPalette()
+    await new Promise((r) => setTimeout(r, 300))
+    ok(dir, 'press', 'Enter')
+    await until(() => state().activeRelPath, (p) => p !== 'Quick/Start.md')
+    expect(state().activeRelPath).toBe('Still/Pointer first.md')
+  })
+
+  it('still moves the cursor to a row the pointer moves onto', async () => {
+    await addNotes({ 'Quick/Start.md': 'start\n', 'Still/Pointer first.md': 'first\n', 'Still/Pointer second.md': 'second\n' })
+    await startIn('Quick/Start.md')
+    ok(dir, 'press', 'Mod+K')
+    ok(dir, 'type', 'pointer first')
+    await until(() => evalIn<number>("document.querySelectorAll('.palette__row').length"), (n) => n > 1)
+    const [x, y] = evalIn<number[]>(`(() => {
+      const box = document.querySelectorAll('.palette__row')[1].getBoundingClientRect()
+      return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)]
+    })()`)
+    for (const dx of [-20, -10, 0]) ok(dir, 'hover', `${x + dx},${y}`)
+    await until(() => evalIn<number>("[...document.querySelectorAll('.palette__row')].findIndex((r) => r.dataset.active === 'true')"), (i) => i === 1)
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('puts the keyboard in the new tab opened with Mod+Enter', async () => {
+    await addNotes({ 'Quick/In a tab.md': 'tab\n' })
+    await startIn('Quick/Start.md')
+    await quickOpen('in a tab', 'In a tab')
+    ok(dir, 'press', 'Mod+Enter')
+    await until(() => typingInto(), (key) => key === 'Quick/In a tab.md')
+  })
+
+  it('puts the keyboard in the split opened with Shift+Enter', async () => {
+    await addNotes({ 'Quick/Beside.md': 'beside\n' })
+    await startIn('Quick/Start.md')
+    await quickOpen('beside', 'Beside')
+    ok(dir, 'press', 'Shift+Enter')
+    await until(() => evalIn<string | null>(`document.activeElement?.closest('[data-pane-index]')?.getAttribute('data-pane-index') ?? null`), (pane) => pane === '1')
+    expect(typingInto()).toBe('Quick/Beside.md')
+    ok(dir, 'call', 'closePane', '1')
+  })
+})

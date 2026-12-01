@@ -5,6 +5,8 @@ import { COMMANDS, commandLabel, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { IconFolder, IconNote, IconPuzzle, IconSearch } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { focusPaneEditor } from '../lib/pane-focus'
+import { usePointerRows } from './use-pointer-rows'
 import { rankPalette } from '../lib/palette-rank'
 import { folderOf, treeLabel } from '../lib/tree-label'
 
@@ -38,6 +40,7 @@ export function CommandPalette() {
   const dialog = useRef<HTMLDivElement>(null)
 
   useFocusTrap(dialog, open)
+  const followPointer = usePointerRows(open, setCursor)
 
   useEffect(() => {
     if (open) {
@@ -135,7 +138,12 @@ export function CommandPalette() {
     setPalette(false)
     if (row.kind === 'command') row.command.run()
     else if (row.kind === 'doc') openDocument(row.doc.path)
-    else void openNote(row.note.relPath)
+    else {
+      void openNote(row.note.relPath)
+      // As in quick open: closing hands focus back to the editor the note replaced.
+      const pane = useStone.getState().activePane
+      requestAnimationFrame(() => focusPaneEditor(pane, row.note.relPath))
+    }
   }
 
   const searching = query.trim() !== '' && query.trim() !== searchedFor
@@ -197,7 +205,7 @@ export function CommandPalette() {
                 type="button"
                 className="palette__row"
                 data-active={index === cursor}
-                onMouseEnter={() => setCursor(index)}
+                onMouseMove={followPointer(index)}
                 onClick={() => activate(index)}
               >
                 {row.kind === 'command' && (

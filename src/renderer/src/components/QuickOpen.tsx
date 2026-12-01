@@ -4,6 +4,8 @@ import { fuzzyMatch, highlight } from '../lib/fuzzy'
 import { folderOf, treeLabel } from '../lib/tree-label'
 import { IconFolder, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { focusPaneEditor } from '../lib/pane-focus'
+import { usePointerRows } from './use-pointer-rows'
 
 /**
  * Go to file.
@@ -48,6 +50,7 @@ export function QuickOpen() {
   const dialog = useRef<HTMLDivElement>(null)
 
   useFocusTrap(dialog, open)
+  const followPointer = usePointerRows(open, setCursor)
 
   useEffect(() => {
     if (!open) return
@@ -61,12 +64,17 @@ export function QuickOpen() {
    * that, which is how you get a note beside the one you were reading without
    * a second gesture.
    */
-  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void): void => {
+  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string): void => {
     const pane = paneIndex ?? 0
     setQuickOpen(null)
     useStone.getState().focusPane(pane)
     if (mode === 'split') useStone.getState().splitPane()
-    into(mode === 'split' ? useStone.getState().activePane : pane, mode === 'tab')
+    const target = mode === 'split' ? useStone.getState().activePane : pane
+    into(target, mode === 'tab')
+    // Closing the dialog hands focus back to where it was, the editor the
+    // chosen note just replaced, so typing went nowhere. Asked a frame later,
+    // after that hand-back.
+    if (note) requestAnimationFrame(() => focusPaneEditor(target, note))
   }
 
   const rows = useMemo<Row[]>(() => {
@@ -93,7 +101,7 @@ export function QuickOpen() {
         // Recency only ever breaks ties; it must not outrank a better match.
         recency: note.mtime,
         open: (mode: Mode) =>
-          send(mode, (pane, newTab) => void openNote(note.relPath, { pane, newTab }))
+          send(mode, (pane, newTab) => void openNote(note.relPath, { pane, newTab }), note.relPath)
       }
     })
 
@@ -174,7 +182,7 @@ export function QuickOpen() {
               type="button"
               className="palette__row"
               data-active={index === cursor}
-              onMouseEnter={() => setCursor(index)}
+              onMouseMove={followPointer(index)}
               onClick={(e) => row.open(e.metaKey || e.ctrlKey ? 'tab' : e.shiftKey ? 'split' : 'here')}
             >
               <span className="palette__icon">

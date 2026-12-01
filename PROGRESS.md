@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 6 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 7 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -279,6 +279,17 @@
     of `Sidebar.tsx` into `components/tree-collapse.ts`, the following into `components/tree-follow.ts`, and the
     path arithmetic into `lib/tree-folders.ts`. Tree requests from the palette are now per kind (rename, reveal,
     collapse all), since two parts of the tree listen.
+47. **Typing goes into the note that quick open or the palette opened** (2026-12-01). Closing either dialog
+    handed focus back to where it had been, the editor that the chosen note had just replaced, so the keyboard
+    went nowhere; after Shift+Enter it stayed in the old pane. Both now put focus in the chosen note's editor
+    in its pane once it is drawn (`focusPaneEditor`, as the tab switcher does), a frame after the hand-back.
+    Covered for Enter, Mod+Enter (new tab), Shift+Enter (split) and the command palette.
+    **Enter opened the row under a resting pointer, not the one the keyboard was on.** Found through the
+    palette flake in the friction log: when the palette opened, or its rows changed, under a pointer at rest,
+    the row beneath took the cursor from a mouse event the user never made, so Enter opened another note than
+    the highlighted first row. The palette and quick open now follow the pointer only once it really moves
+    (`lib/pointer-moved.ts`, `components/use-pointer-rows.ts`). A scenario rests the pointer where the second
+    row will be and checks Enter opens the first; another checks a moving pointer still takes a row.
 
 ## Friction log
 
@@ -502,7 +513,10 @@ scenarios after it. In one full run the same scenario failed (Enter didn't open 
 after it in the file failed in turn; two runs of the file just after were green. Seen again in a full run after UI item 7 (1 of 4 runs of the
 file): the palette's first row was "Plain name", Enter was pressed, and the open note stayed what it was. That
 could be a real race (Enter pressed as results land), not only the test's; to be looked at with nav item 8, focus
-after quick open. Not yet understood.
+after quick open. Not yet understood. Looked at with that item (2026-12-01): 40 rounds of the same steps
+on a quiet machine, half pressing Enter before any row showed, all opened the note; the pending-Enter logic in
+`CommandPalette.tsx` reads as sound. Then found in a full run, with state captured: the row under the pointer, left resting where an earlier
+click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.
