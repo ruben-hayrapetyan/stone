@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, useRef} from 'react'
 import type { LibraryDoc, NoteMeta } from '@shared/types'
 import { folderDefinedBy } from '@shared/folder-note'
 import { docTarget, useStone, type OpenOpts } from '../store'
-import { MONTHS, relativeDay, toISODate } from '../lib/dates'
+import { relativeDay, toISODate } from '../lib/dates'
+import { compareTreeNotes, treeLabel } from '../lib/tree-label'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
 import {
@@ -23,18 +24,9 @@ import { seedTreeTabStop, useTreeKeyboard } from '../lib/tree-keys'
 
 type Tab = 'pages' | 'recent' | 'tags' | 'docs'
 
-const DATE_TITLE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const COLLAPSED_KEY = 'stone.collapsedFolders'
 const COLLAPSED_TAGS_KEY = 'stone.collapsedTags'
 const COLLAPSED_DOCS_KEY = 'stone.collapsedDocFolders'
-
-/** Daily notes are named by date; the raw ISO string reads as a filename. */
-function displayTitle(note: NoteMeta): string {
-  const m = DATE_TITLE_RE.exec(note.title)
-  if (!m) return note.title
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-  return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${m[1]}`
-}
 
 function matches(note: NoteMeta, needle: string): boolean {
   if (!needle) return true
@@ -106,7 +98,7 @@ function buildTree(
 
   const sort = (folder: Folder): void => {
     folder.folders.sort((a, b) => a.name.localeCompare(b.name))
-    folder.notes.sort((a, b) => displayTitle(a).localeCompare(displayTitle(b)))
+    folder.notes.sort((a, b) => compareTreeNotes(a.relPath, b.relPath))
     folder.folders.forEach(sort)
   }
   sort(root)
@@ -176,7 +168,7 @@ function NoteRow({
       aria-current={active}
       draggable
       style={{ paddingLeft: 6 + depth * 14 }}
-      data-tip={`${note.title} · edited ${relativeDay(toISODate(new Date(note.mtime)))}`}
+      data-tip={`${note.relPath} · edited ${relativeDay(toISODate(new Date(note.mtime)))}`}
       onClick={(e) => onOpen(note.relPath, { newTab: e.metaKey || e.ctrlKey })}
       // One click previews, two keep it: the second click is what says this is
       // where you are working rather than something you were looking through.
@@ -194,7 +186,7 @@ function NoteRow({
       <span className="treerow__icon">
         {note.icon ? <PageIcon icon={note.icon} className="treerow__emoji" /> : <IconNote size={15} />}
       </span>
-      <span className="treerow__label truncate">{displayTitle(note)}</span>
+      <span className="treerow__label truncate">{treeLabel(note.relPath)}</span>
       {favorited && <IconStar size={11} className="treerow__star" />}
       {open > 0 && <span className="treerow__count">{open}</span>}
     </button>

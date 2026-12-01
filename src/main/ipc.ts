@@ -426,7 +426,9 @@ export function registerIpc(): void {
     const note = await vault.getNote(relPath)
     if (!note) throw new Error('That note is no longer in the vault.')
     const folder = relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : ''
-    const result = await vault.createNote(folder, `${note.title} copy`, note.content)
+    // Named after the file, as the tree shows it; the heading can say anything.
+    const name = relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
+    const result = await vault.createNote(folder, `${name} copy`, note.content)
     if ('error' in result) throw new Error(result.error)
     return result
   })

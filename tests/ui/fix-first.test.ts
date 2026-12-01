@@ -397,3 +397,31 @@ describe('8. clicking a folder', () => {
     expect(ok(dir, 'state').activeRelPath).toBe('Shelf/Shelf.md')
   })
 })
+
+describe('9. the tree shows filenames', () => {
+  /** The labels of the notes in the Names folder, top to bottom. */
+  const labels = (): string[] =>
+    ok(dir, 'eval', "[...document.querySelectorAll('.sidebar__list .treerow[data-tip^=\"Names/\"] .treerow__label')].map((el) => el.textContent)").value
+
+  it('labels a note by its filename, not its heading', async () => {
+    await addNotes({ 'Names/Site.md': '# Website\n', 'Names/Middle.md': '# Aaa\n' })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'run', 'view-notes')
+    expect(labels()).toEqual(['Middle', 'Site'])
+  })
+
+  it('moves a renamed note to its new name and place', async () => {
+    ok(dir, 'call', 'renameNote', '"Names/Site.md"', '"Alpha"')
+    await until(() => labels(), (shown) => shown.includes('Alpha'))
+    expect(labels()).toEqual(['Alpha', 'Middle'])
+  })
+
+  it('names a duplicate after the file, not the heading', async () => {
+    ok(dir, 'click', 'css=.sidebar__list .treerow >> text=Alpha', '--right')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Duplicate')
+    await until(() => fs.existsSync(path.join(vault, 'Names/Alpha copy.md')), Boolean)
+    expect(fs.existsSync(path.join(vault, 'Names/Website copy.md'))).toBe(false)
+    await until(() => labels(), (shown) => shown.includes('Alpha copy'))
+    expect(labels()).toEqual(['Alpha', 'Alpha copy', 'Middle'])
+  })
+})
