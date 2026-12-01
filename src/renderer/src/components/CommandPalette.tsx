@@ -6,6 +6,7 @@ import { formatChord } from '../lib/keys'
 import { IconFolder, IconNote, IconPuzzle, IconSearch } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { rankPalette } from '../lib/palette-rank'
+import { folderOf, treeLabel } from '../lib/tree-label'
 
 interface Command {
   id: string
@@ -227,12 +228,10 @@ export function CommandPalette() {
                       {query.trim() ? <IconSearch size={15} /> : <IconNote size={15} />}
                     </span>
                     <span className="palette__label truncate">
-                      {row.note.title}
-                      {row.note.excerpt && (
-                        <span className="palette__sub" style={{ display: 'block' }}>
-                          {row.note.excerpt.slice(0, 90)}
-                        </span>
-                      )}
+                      {treeLabel(row.note.relPath)}
+                      <span className="palette__sub" style={{ display: 'block' }}>
+                        {[folderOf(row.note.relPath), row.note.excerpt?.slice(0, 90)].filter(Boolean).join(' · ')}
+                      </span>
                     </span>
                   </>
                 )}

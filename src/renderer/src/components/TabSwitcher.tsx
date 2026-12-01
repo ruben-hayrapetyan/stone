@@ -4,6 +4,7 @@ import { isDocTarget, useStone } from '../store'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { cycleIndex } from '../lib/tab-moves'
 import { byRecency, firstHighlight, touchRecent } from '../lib/tab-recency'
+import { folderOf } from '../lib/tree-label'
 import { tabLabel } from './Panes'
 
 interface Switch {
@@ -105,7 +106,7 @@ export function TabSwitcher() {
     <div className="overlay overlay--top" role="presentation" onMouseDown={close}>
       <ul className="palette tabswitch" role="listbox" aria-label="Recently used tabs">
         {open.tabs.map((tab, index) => {
-          const folder = !isDocTarget(tab.relPath) && tab.relPath.includes('/') ? tab.relPath.slice(0, tab.relPath.lastIndexOf('/')) : ''
+          const folder = isDocTarget(tab.relPath) ? '' : folderOf(tab.relPath)
           return (
             <li
               key={tab.id}

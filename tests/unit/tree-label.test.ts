@@ -1,12 +1,23 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { compareTreeNotes, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
+import { compareTreeNotes, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
 
 describe('noteFileName', () => {
   it('is the file’s own name, without its folder or .md', () => {
     expect(noteFileName('Projects/Site.md')).toBe('Site')
     expect(noteFileName('Root.MD')).toBe('Root')
     expect(noteFileName('a/b/v1.2 notes.md')).toBe('v1.2 notes')
+  })
+})
+
+describe('folderOf', () => {
+  it('is the folder path a note is in, without a trailing slash', () => {
+    expect(folderOf('Projects/Site.md')).toBe('Projects')
+    expect(folderOf('a/b/c/Deep.md')).toBe('a/b/c')
+  })
+
+  it('is empty for a note at the vault’s root', () => {
+    expect(folderOf('Root.md')).toBe('')
   })
 })
 
@@ -80,6 +91,17 @@ describe('tree labels and order, for any notes', () => {
         // Summed rather than negated: -0 and 0 differ to toBe, and a path compared with itself gives 0 both ways.
         expect(Math.sign(compareTreeNotes(a, b)) + Math.sign(compareTreeNotes(b, a))).toBe(0)
         if (a !== b) expect(compareTreeNotes(a, b)).not.toBe(0)
+      })
+    )
+  })
+
+  it('splits a path into its folder and file name with nothing lost', () => {
+    fc.assert(
+      fc.property(fc.array(fc.stringMatching(/^[^/]+$/), { minLength: 1, maxLength: 4 }), (parts) => {
+        const relPath = `${parts.join('/')}.md`
+        const folder = folderOf(relPath)
+        expect(folder).toBe(parts.slice(0, -1).join('/'))
+        expect(`${folder ? `${folder}/` : ''}${noteFileName(relPath)}.md`).toBe(relPath)
       })
     )
   })

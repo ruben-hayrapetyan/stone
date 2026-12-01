@@ -7,7 +7,11 @@
  * and typing an existing note's name created a duplicate of it. They now come
  * last, so Enter opens or runs the best real match and creates only when
  * nothing else matches.
+ *
+ * Notes match by file name, as the tree shows them, not by their first
+ * heading: a note renamed in the tree has to be found by its new name.
  */
+import { noteFileName, treeLabel } from './tree-label'
 
 export type PaletteSection = 'Best match' | 'Commands' | 'Documents' | 'Matching notes' | 'Recent notes' | 'Create'
 
@@ -29,7 +33,7 @@ export interface PaletteInput<C, D, N> {
 
 interface Command { label: string; usesQuery?: boolean }
 interface Document { name: string }
-interface Note { relPath: string; title: string }
+interface Note { relPath: string }
 
 const LIMITS = { commands: 6, documents: 5, notes: 30, idleCommands: 5, recentNotes: 8 }
 
@@ -48,11 +52,18 @@ export function matchScore(text: string, query: string): number | null {
   return label.includes(q) ? 1 : 0
 }
 
+/** How well a note's name matches: its file name, or for a daily note the date the tree shows, whichever fits better. */
+export function noteMatchScore(relPath: string, query: string): number | null {
+  const scores = [matchScore(noteFileName(relPath), query), matchScore(treeLabel(relPath), query)]
+  const found = scores.filter((score): score is number => score !== null)
+  return found.length === 0 ? null : Math.max(...found)
+}
+
 /** The items that match, best first; ties keep their given order. */
-function bestMatches<T>(items: T[], textOf: (item: T) => string, query: string, limit: number): T[] {
+function bestMatches<T>(items: T[], scoreOf: (item: T, query: string) => number | null, query: string, limit: number): T[] {
   return items
     .flatMap((item) => {
-      const score = matchScore(textOf(item), query)
+      const score = scoreOf(item, query)
       return score === null ? [] : [{ item, score }]
     })
     .sort((a, b) => b.score - a.score)
@@ -72,15 +83,15 @@ export function rankPalette<C extends Command, D extends Document, N extends Not
     ]
   }
 
-  const named = bestMatches(input.notes, (n) => n.title, query, LIMITS.notes)
-  const exact = named.filter((n) => matchScore(n.title, query) === 4)
+  const named = bestMatches(input.notes, (n, q) => noteMatchScore(n.relPath, q), query, LIMITS.notes)
+  const exact = named.filter((n) => noteMatchScore(n.relPath, query) === 4)
   const seen = new Set(exact.map((n) => n.relPath))
   const others = [...named, ...input.hits].filter((n) => !seen.has(n.relPath) && seen.add(n.relPath))
 
   return [
     ...exact.map(note('Best match')),
-    ...bestMatches(input.commands.filter((c) => !c.usesQuery), (c) => c.label, query, LIMITS.commands).map(command('Commands')),
-    ...bestMatches(input.documents, (d) => d.name, query, LIMITS.documents).map((doc): PaletteRow<C, D, N> => ({ kind: 'doc', doc, section: 'Documents' })),
+    ...bestMatches(input.commands.filter((c) => !c.usesQuery), (c, q) => matchScore(c.label, q), query, LIMITS.commands).map(command('Commands')),
+    ...bestMatches(input.documents, (d, q) => matchScore(d.name, q), query, LIMITS.documents).map((doc): PaletteRow<C, D, N> => ({ kind: 'doc', doc, section: 'Documents' })),
     ...others.slice(0, Math.max(0, LIMITS.notes - exact.length)).map(note('Matching notes')),
     ...input.commands.filter((c) => c.usesQuery).map(command('Create'))
   ]

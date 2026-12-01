@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStone } from '../store'
 import { fuzzyMatch, highlight } from '../lib/fuzzy'
+import { folderOf, treeLabel } from '../lib/tree-label'
 import { IconFolder, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 
@@ -73,19 +74,19 @@ export function QuickOpen() {
     const q = query.trim()
 
     const noteRows = notes.map((note) => {
-      const folder = note.relPath.includes('/')
-        ? note.relPath.slice(0, note.relPath.lastIndexOf('/'))
-        : 'Vault root'
+      const folder = folderOf(note.relPath) || 'Vault root'
+      // The name the tree shows: the file name, or a daily note's date.
+      const name = treeLabel(note.relPath)
       // Score the name and the whole path, and keep the better of the two —
       // typing a folder name has to find its notes, but a name match on the
       // same query is the more likely target and is weighted to say so.
-      const byName = fuzzyMatch(q, note.title)
+      const byName = fuzzyMatch(q, name)
       const byPath = fuzzyMatch(q, note.relPath)
       if (!byName && !byPath) return null
       const nameWins = byName !== null && (!byPath || byName.score + 12 >= byPath.score)
       return {
         key: `note:${note.relPath}`,
-        name: note.title,
+        name,
         ranges: nameWins ? byName!.ranges : [],
         where: folder,
         score: nameWins ? byName!.score + 12 : byPath!.score,

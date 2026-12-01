@@ -256,3 +256,55 @@ describe('3. Ctrl+Tab in the order tabs were used', () => {
     expect(state().activeRelPath).toBe('Mru/Three.md')
   })
 })
+
+describe('4. the palette and quick open name notes by file', () => {
+  /** Each row's text, name first, as shown. */
+  const rows = (): string[] =>
+    ok(dir, 'eval', "[...document.querySelectorAll('.palette .palette__row .palette__label')].map((el) => el.textContent)").value
+
+  async function notesNamedApart(): Promise<void> {
+    ok(dir, 'press', 'Escape')
+    await addNotes({
+      'Names4/Plain name.md': '# A different heading\n\nBody.\n',
+      'Names4/2026-11-30.md': '# A long day\n'
+    })
+  }
+
+  it('lists a note in the palette by its file name and folder, and opens it with Enter', async () => {
+    await notesNamedApart()
+    ok(dir, 'press', 'Mod+K')
+    ok(dir, 'type', 'plain name')
+    await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('Plain name'))
+    expect(rows()[0]).toContain('Names4')
+    expect(rows().some((row) => row.startsWith('A different heading'))).toBe(false)
+    ok(dir, 'press', 'Enter')
+    await until(() => ok(dir, 'state').activeRelPath, (active) => active === 'Names4/Plain name.md')
+  })
+
+  it('finds a daily note in the palette by the date the tree shows', async () => {
+    ok(dir, 'press', 'Mod+K')
+    ok(dir, 'type', '30 nov 2026')
+    await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('30 Nov 2026'))
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('lists a note in quick open by its file name, with the letters typed marked', async () => {
+    await notesNamedApart()
+    ok(dir, 'press', 'Mod+P')
+    ok(dir, 'type', 'plain')
+    await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('Plain name'))
+    expect(ok(dir, 'eval', "document.querySelector('.palette__row .palette__hit').textContent").value).toBe('Plain')
+    expect(rows().some((row) => row.startsWith('A different heading'))).toBe(false)
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('finds a daily note in quick open by its date or by its file name', async () => {
+    ok(dir, 'press', 'Mod+P')
+    ok(dir, 'type', '30 nov')
+    await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('30 Nov 2026'))
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', '2026-11-30')
+    await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('30 Nov 2026'))
+    ok(dir, 'press', 'Escape')
+  })
+})

@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 3 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | In progress: 4 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -111,7 +111,7 @@
 19. **The tree shows filenames** (2026-11-30). A note's row shows its filename and the folder sorts by it, numbers
     in counting order, as a file explorer does; it used to show and sort by the first heading, so renames looked
     as if they had failed. Daily notes (`2026-11-30.md`) still read as dates. Duplicate names the copy after the
-    file. The row's tooltip gives the path. Left for later: the palette and quick open still list notes by heading.
+    file. The row's tooltip gives the path. The palette and quick open followed in decision 28.
 20. **Replace all says what it will do, and can be undone** (2026-11-30). Each search hit carries the count of
     every match in the note, so the search reads "161 matches", not the 4 lines it shows. Before replacing, the
     vault counts exactly what it would rewrite, with the same scope (`path:`, `file:`, `tag:`) as the search; the
@@ -155,6 +155,10 @@
     stays put. Ctrl+Shift+Tab starts from the least recent. Mod+Alt+Arrow keeps strip order. The order lives in
     `lib/tab-recency.ts`; `components/TabSwitcher.tsx` listens for the release, with listeners that stay
     attached, because a quick press lets go before an effect added on opening would run.
+28. **The palette and quick open name notes by file** (2026-12-01), as the tree has since decision 19. A note
+    matches by its file name, or a daily note by the date the tree shows ("30 Nov 2026") as well as its file
+    name; its heading no longer counts as its name, though the full-text search still finds a note by any of
+    its text. Rows show that name with the folder underneath (`noteMatchScore` in `lib/palette-rank.ts`).
 
 ## Friction log
 
@@ -203,7 +207,7 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 1. **Escape doesn't close Settings** (app 6). Fixed; see decision 24.
 2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7). Fixed; see decision 25.
 3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7). Fixed; see decisions 23 and 27.
-4. **The palette and quick open list notes by heading, not filename** (decision 19).
+4. **The palette and quick open list notes by heading, not filename** (decision 19). Fixed; see decision 28.
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.
 6. **No inline naming in the tree** (files 1, decision 17); see decision 23.
 7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.

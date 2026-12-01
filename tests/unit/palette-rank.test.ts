@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { matchScore, rankPalette, type PaletteRow } from '../../src/renderer/src/lib/palette-rank'
+import { matchScore, noteMatchScore, rankPalette, type PaletteRow } from '../../src/renderer/src/lib/palette-rank'
+import { noteFileName } from '../../src/renderer/src/lib/tree-label'
 
 interface Cmd { id: string; label: string; usesQuery?: boolean }
 interface Doc { id: string; name: string }
@@ -21,10 +22,11 @@ function commandsFor(query: string): Cmd[] {
   ]
 }
 
+// Headings that differ from the file names, as they often do: the palette goes by the file name, as the tree does.
 const NOTES: Hit[] = [
-  { relPath: 'Welcome.md', title: 'Welcome' },
-  { relPath: 'reference/Glossary.md', title: 'Glossary' },
-  { relPath: 'Glossary of splits.md', title: 'Glossary of splits' }
+  { relPath: 'Welcome.md', title: 'Hello there' },
+  { relPath: 'reference/Glossary.md', title: 'Terms we use' },
+  { relPath: 'Glossary of splits.md', title: 'How panes divide' }
 ]
 
 const ids = (rows: PaletteRow<Cmd, Doc, Hit>[]): string[] =>
@@ -49,6 +51,22 @@ describe('matchScore', () => {
 
   it('ignores case and surrounding space', () => {
     expect(matchScore('GLOSSARY', '  glossary ')).toBe(4)
+  })
+})
+
+describe('noteMatchScore', () => {
+  it('scores a note by its file name, without the folder or .md', () => {
+    expect(noteMatchScore('reference/Glossary.md', 'glossary')).toBe(4)
+    expect(noteMatchScore('reference/Glossary.md', 'gloss')).toBe(3)
+    expect(noteMatchScore('reference/Glossary.md', 'reference')).toBeNull()
+    expect(noteMatchScore('reference/Glossary.md', 'md')).toBeNull()
+  })
+
+  it('scores a daily note by its date as the tree shows it, or as its file is named, whichever fits better', () => {
+    expect(noteMatchScore('Journal/2026-11-30.md', '30 nov 2026')).toBe(4)
+    expect(noteMatchScore('Journal/2026-11-30.md', '2026-11-30')).toBe(4)
+    expect(noteMatchScore('Journal/2026-11-30.md', 'nov')).toBe(2)
+    expect(noteMatchScore('Journal/2026-11-30.md', '2026-11')).toBe(3)
   })
 })
 
@@ -77,6 +95,23 @@ describe('rankPalette, with something typed', () => {
     expect(rows[0].section).toBe('Best match')
   })
 
+  it('goes by the file name, not the heading, as the tree does', () => {
+    expect(ids(rank('terms we use'))).toEqual(['new-note', 'claude'])
+    expect(ids(rank('glossary'))[0]).toBe('note:reference/Glossary.md')
+  })
+
+  it('still lists a note whose text matches, once the full-text search answers', () => {
+    const rows = rank('terms', { hits: [{ relPath: 'reference/Glossary.md', title: 'Terms we use' }] })
+    expect(ids(rows)).toEqual(['note:reference/Glossary.md', 'new-note', 'claude'])
+    expect(rows[0].section).toBe('Matching notes')
+  })
+
+  it('opens a daily note typed as the tree shows its date', () => {
+    const rows = rank('30 nov 2026', { notes: [...NOTES, { relPath: 'Journal/2026-11-30.md', title: 'A long day' }] })
+    expect(ids(rows)[0]).toBe('note:Journal/2026-11-30.md')
+    expect(rows[0].section).toBe('Best match')
+  })
+
   it('finds notes by name before the full-text search has answered', () => {
     expect(ids(rank('splits'))).toContain('note:Glossary of splits.md')
   })
@@ -84,7 +119,7 @@ describe('rankPalette, with something typed', () => {
   it('orders commands by how well they match, then documents, then notes', () => {
     const rows = rank('split', {
       documents: [{ id: 'a', name: 'split.pdf' }, { id: 'b', name: 'Other.pdf' }],
-      hits: [{ relPath: 'Welcome.md', title: 'Welcome' }]
+      hits: [{ relPath: 'Welcome.md', title: 'Hello there' }]
     })
     expect(ids(rows)).toEqual([
       'split', 'close-split', 'doc:a', 'note:Glossary of splits.md', 'note:Welcome.md', 'new-note', 'claude'
@@ -95,7 +130,7 @@ describe('rankPalette, with something typed', () => {
   })
 
   it('lists a note once when its name and its text both match', () => {
-    const rows = rank('glossary', { hits: [{ relPath: 'reference/Glossary.md', title: 'Glossary' }] })
+    const rows = rank('glossary', { hits: [{ relPath: 'reference/Glossary.md', title: 'Terms we use' }] })
     expect(ids(rows).filter((id) => id === 'note:reference/Glossary.md')).toHaveLength(1)
   })
 
@@ -121,7 +156,14 @@ describe('rankPalette, for any query, commands, documents and notes', () => {
     query: queryArb,
     commands: fc.array(fc.record({ id: fc.uuid(), label: text, usesQuery: fc.boolean() }), { maxLength: 12 }),
     documents: fc.array(fc.record({ id: fc.uuid(), name: text }), { maxLength: 8 }),
-    notes: fc.uniqueArray(fc.record({ relPath: fc.uuid(), title: text }), { maxLength: 12, selector: (n) => n.relPath }),
+    // Named from the same words as the queries, in a folder or not, with a heading of other words.
+    notes: fc.uniqueArray(
+      fc.record({
+        relPath: fc.tuple(fc.constantFrom('', 'Folder/', 'a/b/'), text).map(([dir, name]) => `${dir}${name}.md`),
+        title: fc.string()
+      }),
+      { maxLength: 12, selector: (n) => n.relPath }
+    ),
     hits: fc.uniqueArray(fc.record({ relPath: fc.uuid(), title: text }), { maxLength: 12, selector: (n) => n.relPath })
   })
 
@@ -142,8 +184,8 @@ describe('rankPalette, for any query, commands, documents and notes', () => {
       fc.property(inputs, (input) => {
         const q = input.query.trim().toLowerCase()
         const rows = rankPalette(input)
-        if (!q || !input.notes.some((n) => n.title.toLowerCase() === q)) return
-        expect(rows[0].kind === 'note' && rows[0].note.title.toLowerCase()).toBe(q)
+        if (!q || !input.notes.some((n) => noteFileName(n.relPath).toLowerCase() === q)) return
+        expect(rows[0].kind === 'note' && noteFileName(rows[0].note.relPath).toLowerCase()).toBe(q)
       })
     )
   })
@@ -172,6 +214,20 @@ describe('rankPalette, for any query, commands, documents and notes', () => {
         if (!q) return
         const scores = rankPalette(input).flatMap((r) => (r.kind === 'command' && !r.command.usesQuery ? [matchScore(r.command.label, q)!] : []))
         expect(scores).toEqual([...scores].sort((a, b) => b - a))
+      })
+    )
+  })
+
+  it('lists by name only notes whose file name matches, never because of a heading', () => {
+    fc.assert(
+      fc.property(inputs, (input) => {
+        const q = input.query.trim()
+        if (!q) return
+        const named = rankPalette({ ...input, hits: [] }).flatMap((r) => (r.kind === 'note' ? [r.note.relPath] : []))
+        for (const relPath of named) expect(noteMatchScore(relPath, q)).not.toBeNull()
+        const missed = input.notes.filter((n) => noteMatchScore(n.relPath, q) !== null && !named.includes(n.relPath))
+        // Only the limit can leave a matching note out.
+        if (missed.length > 0) expect(named.length).toBe(30)
       })
     )
   })

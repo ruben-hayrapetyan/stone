@@ -15,6 +15,12 @@ export function noteFileName(relPath: string): string {
   return relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
 }
 
+/** The folder a note is in, or '' at the vault's root. */
+export function folderOf(relPath: string): string {
+  const slash = relPath.lastIndexOf('/')
+  return slash === -1 ? '' : relPath.slice(0, slash)
+}
+
 export function treeLabel(relPath: string): string {
   const name = noteFileName(relPath)
   const match = DAILY.exec(name)
