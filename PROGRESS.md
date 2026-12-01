@@ -74,6 +74,12 @@
     average above 100, where launches and reloads also timed out. `lib/save-queue.ts` now owns the timers. The
     scenario helper `until` also fails on timeout now instead of returning the last value, so every wait is a
     check.
+15. **No headless copy outlives its test** (2026-11-30). Two invisible copies of Stone had been running for 84
+    minutes. When stone-ctl was itself interrupted while waiting for a launch (Ctrl-C, a closed terminal, the
+    harness's own timeout), it exited and left the detached app running. `launch` now says which pid it started,
+    and on SIGINT, SIGTERM or SIGHUP stops that app before exiting with 128 plus the signal number. A global
+    teardown in `tests/ui/global-setup.ts` stops any copy still running in a session the run created, and fails
+    the run naming it, so a leak can't pass unnoticed.
 
 ## Friction log
 

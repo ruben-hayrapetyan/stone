@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 const ROOT = path.resolve(__dirname, '../..')
-const CLI = path.join(ROOT, 'scripts/stone-ctl.mjs')
+export const CLI = path.join(ROOT, 'scripts/stone-ctl.mjs')
 
 export interface CtlResult {
   code: number
@@ -37,7 +37,8 @@ export function ctl(session: string, ...args: string[]): CtlResult {
   const run = spawnSync(process.execPath, [CLI, ...args, '--json'], {
     env: { ...process.env, STONE_CTL_DIR: session },
     encoding: 'utf8',
-    timeout: 90_000
+    // Past stone-ctl's own limits (a 60 s launch, a 90 s answer), so its message is what a failure shows.
+    timeout: 150_000
   })
   let json: any = null
   try {

@@ -258,14 +258,28 @@ async function launch(flags) {
     return new Failure(`${reason}. ${logText ? `Its log:\n${logText}` : 'Its log is empty.'}`, EXIT.app)
   }
 
-  const deadline = Date.now() + timeoutSeconds * 1000
-  while (Date.now() < deadline) {
-    if (!isAlive(child.pid)) throw await giveUp(`Stone exited while starting (${exit ?? 'no exit code'})`)
-    const status = await send('status', {}, 5000).catch(() => null)
-    if (status?.ready && status.vault) return { ...status, session: SESSION, log: LOG_FILE }
-    await sleep(Math.min(250, Math.max(0, deadline - Date.now())))
+  process.stderr.write(`Started Stone (pid ${child.pid}); waiting for it to be ready…\n`)
+  // Interrupted while waiting (Ctrl-C, a closed terminal, a test runner's timeout), stone-ctl would exit and
+  // leave a detached, invisible app holding the session. It stops that app first.
+  const interrupted = async (signal) => {
+    if (isAlive(child.pid)) await stop(child.pid, 0).catch(() => undefined)
+    fs.rmSync(CONTROL_FILE, { force: true })
+    process.exit(128 + os.constants.signals[signal])
   }
-  throw await giveUp(`Stone did not become ready within ${timeoutSeconds}s`)
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+  for (const signal of signals) process.on(signal, interrupted)
+  try {
+    const deadline = Date.now() + timeoutSeconds * 1000
+    while (Date.now() < deadline) {
+      if (!isAlive(child.pid)) throw await giveUp(`Stone exited while starting (${exit ?? 'no exit code'})`)
+      const status = await send('status', {}, 5000).catch(() => null)
+      if (status?.ready && status.vault) return { ...status, session: SESSION, log: LOG_FILE }
+      await sleep(Math.min(250, Math.max(0, deadline - Date.now())))
+    }
+    throw await giveUp(`Stone did not become ready within ${timeoutSeconds}s`)
+  } finally {
+    for (const signal of signals) process.off(signal, interrupted)
+  }
 }
 
 /** Quit, and return only once the app has exited; a copy without its control file is stopped by its lock. */

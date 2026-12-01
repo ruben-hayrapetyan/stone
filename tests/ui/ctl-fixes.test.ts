@@ -7,7 +7,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
+import { spawn } from 'node:child_process'
+import { CLI, ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 writeVault(
@@ -302,4 +303,52 @@ describe('stopping for certain', () => {
     if (owner) expect(alive(owner)).toBe(false)
     expect(ctl(session.dir, 'status').code).toBe(2)
   }, 120_000)
+})
+
+describe('an interrupted launch', () => {
+  /** Resolves once the condition holds, checking every few milliseconds: readiness follows the lock closely. */
+  async function soon(check: () => boolean, timeoutMs: number): Promise<void> {
+    const deadline = Date.now() + timeoutMs
+    while (!check()) {
+      if (Date.now() > deadline) throw new Error(`Not seen within ${timeoutMs} ms`)
+      await new Promise((r) => setTimeout(r, 5))
+    }
+  }
+
+  const SIGNAL_NUMBER = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 } as const
+  const alive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
+    it(`stops the app it started when stone-ctl gets ${signal}, so no copy is left running unseen`, async () => {
+      const session = newSession()
+      const launcher = spawn(process.execPath, [CLI, 'launch', '--no-build', '--vault', session.vault, '--json'], {
+        env: { ...process.env, STONE_CTL_DIR: session.dir },
+        stdio: ['ignore', 'ignore', 'pipe']
+      })
+      const exited = new Promise<number | null>((resolve) => launcher.on('exit', (code) => resolve(code)))
+      let stderr = ''
+      launcher.stderr.on('data', (chunk) => (stderr += chunk))
+      try {
+        await soon(() => /Started Stone \(pid \d+\)/.test(stderr) || launcher.exitCode !== null, 30_000)
+        expect(stderr).toMatch(/waiting for it to be ready/)
+        const pid = Number(/pid (\d+)/.exec(stderr)![1])
+        expect(alive(pid)).toBe(true)
+        launcher.kill(signal)
+        expect(await exited).toBe(128 + SIGNAL_NUMBER[signal])
+        expect(alive(pid)).toBe(false)
+        const status = ctl(session.dir, 'status')
+        expect(status.code).toBe(2)
+        expect(status.json.error).toMatch(/Stone is not running/)
+      } finally {
+        ctl(session.dir, 'quit')
+      }
+    }, 90_000)
+  }
 })

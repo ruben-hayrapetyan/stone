@@ -8,7 +8,8 @@ const config = mergeConfig(
     test: {
       fileParallelism: false,
       testTimeout: 60_000,
-      hookTimeout: 120_000
+      hookTimeout: 120_000,
+      globalSetup: ['tests/ui/global-setup.ts']
     }
   })
 )
