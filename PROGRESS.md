@@ -9,7 +9,8 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | Done: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 2 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -237,6 +238,14 @@
     reads "Something went wrong." `lib/errors.ts` had no tests; it is now at 100%. The side rail (UI item 9)
     needed no change: its buttons have tooltips and names, and a click leaves no ring (`:focus-visible` is false
     after a click); the ring seen in the review came after keyboard use, where it belongs.
+42. **Closing tabs keeps the note being read in front** (2026-12-01). The third batch is the nine items listed
+    after the UI batch: closing a background tab (nav 4), Close others and Close to the right (nav 5), scroll on
+    opening (nav 6), F2 and Delete (files 7), drag and drop (files 6), reveal and collapse all (files 9), focus
+    after quick open (nav 8), overflowing tabs (nav 9), and restoring tabs (nav 17). Closing kept the active tab's
+    index, not the tab, so closing one to its left showed the next note along; Close others and Close to the
+    right never changed the open note at all. All three now go through `closeInPane` (`lib/tab-moves.ts`): the
+    tab being read stays in front wherever it now sits, and only if it closes does the nearest tab to its right,
+    else its left, take its place, whose note is then loaded as switching tabs loads it.
 
 ## Friction log
 

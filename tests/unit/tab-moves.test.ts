@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Pane, Tab } from '../../src/renderer/src/store'
 import {
-  CLOSED_TAB_LIMIT, closedTabs, cycleIndex, indexForNumber, rememberClosed, reopenInto, takeReopenable, type ClosedTab
+  CLOSED_TAB_LIMIT, closeInPane, closedTabs, cycleIndex, indexForNumber, rememberClosed, reopenInto, takeReopenable, type ClosedTab
 } from '../../src/renderer/src/lib/tab-moves'
 
 const tab = (relPath: string, extra: Partial<Tab> = {}): Tab => ({
@@ -139,6 +139,42 @@ describe('indexForNumber', () => {
   })
 })
 
+describe('closeInPane', () => {
+  const shown = (p: Pane): string => p.tabs[p.active]?.relPath ?? 'none'
+  const paths = (p: Pane): string[] => p.tabs.map((t) => t.relPath)
+
+  it('keeps the note being read when a tab to its left closes', () => {
+    const after = closeInPane(pane('p1', ['a.md', 'b.md', 'c.md'], 2), ['t-a.md'])
+    expect(paths(after)).toEqual(['b.md', 'c.md'])
+    expect(shown(after)).toBe('c.md')
+  })
+
+  it('keeps the note being read when a tab to its right closes', () => {
+    expect(shown(closeInPane(pane('p1', ['a.md', 'b.md', 'c.md'], 0), ['t-c.md']))).toBe('a.md')
+  })
+
+  it('shows the tab to the right of a closed active tab, or the one to its left at the end', () => {
+    expect(shown(closeInPane(pane('p1', ['a.md', 'b.md', 'c.md'], 1), ['t-b.md']))).toBe('c.md')
+    expect(shown(closeInPane(pane('p1', ['a.md', 'b.md', 'c.md'], 2), ['t-c.md']))).toBe('b.md')
+  })
+
+  it('shows the one tab kept by Close others, wherever the active tab was', () => {
+    const after = closeInPane(pane('p1', ['a.md', 'b.md', 'c.md'], 2), ['t-a.md', 't-c.md'])
+    expect(paths(after)).toEqual(['b.md'])
+    expect(shown(after)).toBe('b.md')
+  })
+
+  it('shows the tab Close to the right was chosen on, when the active tab was among those closed', () => {
+    expect(shown(closeInPane(pane('p1', ['a.md', 'b.md', 'c.md', 'd.md'], 3), ['t-c.md', 't-d.md']))).toBe('b.md')
+  })
+
+  it('leaves an empty pane when every tab closes, and the pane as it was for ids that are not there', () => {
+    expect(closeInPane(pane('p1', ['a.md'], 0), ['t-a.md'])).toEqual({ id: 'p1', tabs: [], active: 0, size: 1 })
+    const before = pane('p1', ['a.md', 'b.md'], 1)
+    expect(closeInPane(before, ['gone'])).toEqual(before)
+  })
+})
+
 describe('tab moves, for any tabs and any closing and reopening', () => {
   it('picks a place only for a whole number from 1 to the count, and then exactly one below it', () => {
     fc.assert(
@@ -200,6 +236,31 @@ describe('tab moves, for any tabs and any closing and reopening', () => {
         for (const batch of batches) stack = rememberClosed(stack, batch)
         expect(stack.length).toBeLessThanOrEqual(CLOSED_TAB_LIMIT)
         expect(new Set(stack.map((c) => c.relPath)).size).toBe(stack.length)
+      })
+    )
+  })
+})
+
+describe('closeInPane, for any tabs and any set closed', () => {
+  const setup = fc
+    .integer({ min: 1, max: 8 })
+    .chain((n) => fc.tuple(fc.constant(n), fc.integer({ min: 0, max: n - 1 }), fc.subarray([...Array(n).keys()])))
+
+  it('keeps every other tab in order, and shows the active tab while it is open, else its nearest neighbour', () => {
+    fc.assert(
+      fc.property(setup, ([n, active, closing]) => {
+        const all = [...Array(n).keys()].map((i) => `${i}.md`)
+        const before = pane('p1', all, active)
+        const after = closeInPane(before, closing.map((i) => `t-${i}.md`))
+        const left = all.filter((_, i) => !closing.includes(i))
+        expect(after.tabs.map((t) => t.relPath)).toEqual(left)
+        if (left.length === 0) return
+        const showing = after.tabs[after.active].relPath
+        if (!closing.includes(active)) expect(showing).toBe(`${active}.md`)
+        else {
+          const right = left.find((p) => Number.parseInt(p) > active)
+          expect(showing).toBe(right ?? left[left.length - 1])
+        }
       })
     )
   })

@@ -69,3 +69,18 @@ export function cycleIndex(count: number, active: number, step: 1 | -1): number 
 export function indexForNumber(count: number, number: number): number | null {
   return Number.isInteger(number) && number >= 1 && number <= count ? number - 1 : null
 }
+
+/**
+ * The pane once these tabs close. The tab being read stays the one shown,
+ * wherever it now sits; only when it closes does another take its place, the
+ * nearest to its right, else to its left, as in VS Code.
+ */
+export function closeInPane(pane: Pane, tabIds: string[]): Pane {
+  const closing = new Set(tabIds)
+  const tabs = pane.tabs.filter((t) => !closing.has(t.id))
+  if (tabs.length === pane.tabs.length) return pane
+  const kept = tabs.indexOf(pane.tabs[pane.active])
+  if (kept !== -1) return { ...pane, tabs, active: kept }
+  const toRight = pane.tabs.slice(pane.active + 1).find((t) => !closing.has(t.id))
+  return { ...pane, tabs, active: toRight ? tabs.indexOf(toRight) : Math.max(0, tabs.length - 1) }
+}
