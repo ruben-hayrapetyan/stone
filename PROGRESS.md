@@ -303,6 +303,10 @@ All fixed on 2026-11-30, each with a scenario in `tests/ui/ctl-fixes.test.ts`:
 - `eval` declarations no longer collide between calls.
 - `popup` says where page menus are.
 
+Added 2026-12-01: `press` sends each modifier key down before the key and up after it, as a keyboard does, so
+a page that acts when Control is let go (Ctrl+Tab's list) sees it. `press --hold` keeps the modifiers down
+for the presses that follow, and `release` lets go of them.
+
 Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
 
 Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows

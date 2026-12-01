@@ -12,7 +12,7 @@ import net from 'node:net'
 import path from 'node:path'
 import type { Aim } from '@shared/control-geometry'
 import {
-  click, consoleLog, ControlError, drag, dropFiles, evaluate, hover, loadCount, locate, page, press, screenshot, scroll, settle, type,
+  click, consoleLog, ControlError, drag, dropFiles, evaluate, hover, loadCount, locate, page, press, release, screenshot, scroll, settle, type,
   waitForBridge
 } from './driver'
 import { withEvents as reportEvents, type ActionPage } from './events'
@@ -24,6 +24,8 @@ type Args = Record<string, any>
 
 const controlled: BrowserWindow[] = []
 let current: BrowserWindow | null = null
+/** Modifiers left down by `press --hold`, until `release`. */
+let heldModifiers = 0
 
 export function trackWindow(win: BrowserWindow): void {
   controlled.push(win)
@@ -31,6 +33,7 @@ export function trackWindow(win: BrowserWindow): void {
   win.on('closed', () => {
     controlled.splice(controlled.indexOf(win), 1)
     if (current === win) current = controlled.at(-1) ?? null
+    heldModifiers = 0
   })
 }
 
@@ -137,7 +140,15 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
   async press(args) {
     const win = target()
     return withEvents(win, args.settle, async () => {
-      for (let i = 0; i < (args.repeat ?? 1); i++) await press(win, args.chord)
+      for (let i = 0; i < (args.repeat ?? 1); i++) heldModifiers = await press(win, args.chord, heldModifiers, Boolean(args.hold))
+    })
+  },
+
+  async release(args) {
+    const win = target()
+    return withEvents(win, args.settle, async () => {
+      await release(win, heldModifiers)
+      heldModifiers = 0
     })
   },
 

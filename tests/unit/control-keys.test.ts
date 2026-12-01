@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyEvents, parseChord, typingStrokes, unescapeTyping } from '../../src/main/control/keys'
+import { chordEvents, keyEvents, parseChord, releaseEvents, typingStrokes, unescapeTyping } from '../../src/main/control/keys'
 
 const META = 4
 const SHIFT = 8
@@ -89,6 +89,81 @@ describe('keyEvents', () => {
   it('presses a key that types nothing as rawKeyDown', () => {
     const [down] = keyEvents(parseChord('Mod+K', 'darwin'))
     expect(down).toMatchObject({ type: 'rawKeyDown', modifiers: META, windowsVirtualKeyCode: 75 })
+  })
+})
+
+describe('chordEvents', () => {
+  const summary = (events: { type: string; key: string; modifiers: number }[]): string[] =>
+    events.map((e) => `${e.type === 'keyUp' ? 'up' : 'down'} ${e.key} ${e.modifiers}`)
+
+  it('presses a plain key alone, holding nothing', () => {
+    const { events, held } = chordEvents(parseChord('a', 'darwin'), 0, false)
+    expect(summary(events)).toEqual(['down a 0', 'up a 0'])
+    expect(held).toBe(0)
+  })
+
+  it('puts each modifier down before the key and up after it, last down first up, as a keyboard does', () => {
+    const { events, held } = chordEvents(parseChord('Ctrl+Shift+Tab', 'darwin'), 0, false)
+    expect(summary(events)).toEqual([
+      `down Control ${CTRL}`,
+      `down Shift ${CTRL | SHIFT}`,
+      `down Tab ${CTRL | SHIFT}`,
+      `up Tab ${CTRL | SHIFT}`,
+      `up Shift ${CTRL}`,
+      'up Control 0'
+    ])
+    expect(held).toBe(0)
+  })
+
+  it('sends modifier keys with their own codes, so a page can tell which went up', () => {
+    const { events } = chordEvents(parseChord('Mod+Alt+K', 'darwin'), 0, false)
+    expect(events[0]).toMatchObject({ type: 'rawKeyDown', key: 'Meta', code: 'MetaLeft', windowsVirtualKeyCode: 91 })
+    expect(events[1]).toMatchObject({ type: 'rawKeyDown', key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18 })
+    expect(events.at(-1)).toMatchObject({ type: 'keyUp', key: 'Meta', code: 'MetaLeft' })
+    const ctrl = chordEvents(parseChord('Ctrl+Shift+K', 'linux'), 0, false).events
+    expect(ctrl[0]).toMatchObject({ key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17 })
+    expect(ctrl[1]).toMatchObject({ key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 })
+  })
+
+  it('leaves the modifiers down when holding, and says which are held', () => {
+    const { events, held } = chordEvents(parseChord('Ctrl+Tab', 'darwin'), 0, true)
+    expect(summary(events)).toEqual([`down Control ${CTRL}`, `down Tab ${CTRL}`, `up Tab ${CTRL}`])
+    expect(held).toBe(CTRL)
+  })
+
+  it('presses only the key while its modifiers are already held, and keeps them held', () => {
+    const { events, held } = chordEvents(parseChord('Ctrl+Tab', 'darwin'), CTRL, false)
+    expect(summary(events)).toEqual([`down Tab ${CTRL}`, `up Tab ${CTRL}`])
+    expect(held).toBe(CTRL)
+  })
+
+  it('adds a held modifier to a chord pressed without it, and releases only its own', () => {
+    const { events, held } = chordEvents(parseChord('Shift+Tab', 'darwin'), CTRL, false)
+    expect(summary(events)).toEqual([
+      `down Shift ${CTRL | SHIFT}`,
+      `down Tab ${CTRL | SHIFT}`,
+      `up Tab ${CTRL | SHIFT}`,
+      `up Shift ${CTRL}`
+    ])
+    expect(held).toBe(CTRL)
+  })
+
+  it('types nothing while Command or Control is held, since that makes a shortcut', () => {
+    const { events } = chordEvents(parseChord('a', 'darwin'), META, false)
+    expect(events[0]).toMatchObject({ type: 'rawKeyDown', key: 'a', modifiers: META })
+    expect(events[0].text).toBeUndefined()
+    expect(chordEvents(parseChord('a', 'darwin'), SHIFT | ALT, false).events[0]).toMatchObject({ type: 'keyDown', text: 'a' })
+  })
+})
+
+describe('releaseEvents', () => {
+  it('lets go of every held modifier, last pressed first', () => {
+    const events = releaseEvents(CTRL | SHIFT)
+    expect(events.map((e) => `${e.type} ${e.key} ${e.modifiers}`)).toEqual([`keyUp Shift ${CTRL}`, 'keyUp Control 0'])
+  })
+
+  it('sends nothing when nothing is held', () => {
+    expect(releaseEvents(0)).toEqual([])
   })
 })
 

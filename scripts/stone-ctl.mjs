@@ -47,7 +47,9 @@ Act as a person would
                                              lands where the element really is, or says what covers it
   hover TARGET
   type TEXT [--into TARGET]                  \\n presses Enter, \\t presses Tab, \\\\ types a backslash
-  press CHORD [--repeat N]                   Mod+K, Shift+Tab, Escape, Mod+Shift+ArrowUp
+  press CHORD [--repeat N] [--hold]          Mod+K, Shift+Tab, Escape, Mod+Shift+ArrowUp;
+                                             --hold keeps its modifiers down for later presses
+  release                                    let go of the modifiers --hold kept down
   drag FROM TO [--at top|bottom] [--steps N] [--mods Alt]
   drop-files TARGET FILE...                  as if dragged in from Finder
   scroll TARGET DY [--dx DX]
@@ -76,7 +78,7 @@ outside effects they caused. The session lives in $STONE_CTL_DIR
 
 /** Flags that take no value, so they must not swallow the word after them. */
 const BOOLEAN_FLAGS = new Set([
-  'json', 'visible', 'fresh', 'restart', 'no-build', 'interactive', 'right', 'middle', 'double', 'triple', 'clear', 'gone', 'help'
+  'json', 'visible', 'fresh', 'restart', 'no-build', 'interactive', 'right', 'middle', 'double', 'triple', 'clear', 'gone', 'help', 'hold'
 ])
 
 function parseArgv(argv) {
@@ -369,7 +371,9 @@ async function dispatch(verb, positional, flags) {
     case 'type':
       return send('type', { ...common, text: need(positional[0], 'the text to type'), into: flags.into })
     case 'press':
-      return send('press', { ...common, chord: need(positional[0], 'a chord'), repeat: number(flags.repeat) })
+      return send('press', { ...common, chord: need(positional[0], 'a chord'), repeat: number(flags.repeat), hold: Boolean(flags.hold) })
+    case 'release':
+      return send('release', { ...common })
     case 'drag':
       return send('drag', {
         ...common,

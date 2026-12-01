@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { keyEvents, parseChord, typingStrokes, unescapeTyping } from '../../src/main/control/keys'
+import { chordEvents, keyEvents, parseChord, releaseEvents, typingStrokes, unescapeTyping } from '../../src/main/control/keys'
 
 const MODIFIERS = [
   ['Shift', 8],
@@ -142,6 +142,54 @@ describe('unescapeTyping, for any text', () => {
     fc.assert(
       fc.property(anyText, (text) => {
         expect(unescapeTyping(text).length).toBeLessThanOrEqual(text.length)
+      })
+    )
+  })
+})
+
+describe('pressing and holding, for any chords and any holding', () => {
+  const MODIFIER_KEY_NAMES = ['Control', 'Shift', 'Alt', 'Meta']
+  const chord = fc
+    .tuple(fc.subarray(['Ctrl', 'Shift', 'Alt', 'Meta']), fc.constantFrom('Tab', 'a', 'K', 'Enter', 'ArrowUp', '1'))
+    .map(([mods, key]) => [...mods, key].join('+'))
+
+  it('never releases a key that is not down, and ends with exactly the held modifiers down', () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(chord, fc.boolean()), { maxLength: 8 }), platform, (presses, os) => {
+        const down = new Set<string>()
+        let held = 0
+        const replay = (events: { type: string; key: string }[]): void => {
+          for (const event of events) {
+            if (event.type === 'keyUp') {
+              expect(down.has(event.key)).toBe(true)
+              down.delete(event.key)
+            } else {
+              expect(down.has(event.key)).toBe(false)
+              down.add(event.key)
+            }
+          }
+        }
+        for (const [name, hold] of presses) {
+          const result = chordEvents(parseChord(name, os), held, hold)
+          replay(result.events)
+          held = result.held
+          // Only modifiers stay down between presses, and only held ones.
+          expect([...down].every((key) => MODIFIER_KEY_NAMES.includes(key))).toBe(true)
+          expect(down.size).toBe([1, 2, 4, 8].filter((bit) => held & bit).length)
+        }
+        replay(releaseEvents(held))
+        expect(down.size).toBe(0)
+      })
+    )
+  })
+
+  it('gives the key itself every modifier that is down when it is pressed', () => {
+    fc.assert(
+      fc.property(chord, fc.integer({ min: 0, max: 15 }), fc.boolean(), platform, (name, held, hold, os) => {
+        const stroke = parseChord(name, os)
+        const { events } = chordEvents(stroke, held, hold)
+        const press = events.find((e) => e.key === stroke.key && e.type !== 'keyUp')!
+        expect(press.modifiers).toBe(stroke.modifiers | held)
       })
     )
   })

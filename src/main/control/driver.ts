@@ -9,7 +9,7 @@
  */
 import type { BrowserWindow } from 'electron'
 import { pointIn, type Aim, type Rect } from '@shared/control-geometry'
-import { keyEvents, parseChord, typingStrokes } from './keys'
+import { chordEvents, keyEvents, parseChord, releaseEvents, typingStrokes, type CdpKeyEvent } from './keys'
 import { logEntry, type LogEntry } from './log-text'
 import { clickEvents, dragMoves, straightPath, DRAG_NUDGE, type Button, type MouseEvent } from './mouse'
 
@@ -143,10 +143,19 @@ export async function scroll(win: BrowserWindow, at: { x: number; y: number }, d
   await cdp(win, 'Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX, deltaY })
 }
 
-export async function press(win: BrowserWindow, chord: string): Promise<void> {
-  for (const event of keyEvents(parseChord(chord, process.platform))) {
-    await cdp(win, 'Input.dispatchKeyEvent', event as unknown as Record<string, unknown>)
-  }
+async function sendKeys(win: BrowserWindow, events: CdpKeyEvent[]): Promise<void> {
+  for (const event of events) await cdp(win, 'Input.dispatchKeyEvent', event as unknown as Record<string, unknown>)
+}
+
+/** Press a chord with the modifiers in `held` already down; gives back the modifiers down afterwards. */
+export async function press(win: BrowserWindow, chord: string, held: number, hold: boolean): Promise<number> {
+  const result = chordEvents(parseChord(chord, process.platform), held, hold)
+  await sendKeys(win, result.events)
+  return result.held
+}
+
+export async function release(win: BrowserWindow, held: number): Promise<void> {
+  await sendKeys(win, releaseEvents(held))
 }
 
 export async function type(win: BrowserWindow, text: string): Promise<void> {

@@ -231,6 +231,54 @@ export function keyEvents(stroke: KeyStroke): CdpKeyEvent[] {
   return [down, { ...base, type: 'keyUp' }]
 }
 
+/** The modifier keys, in the order a hand puts them down. */
+const MODIFIER_KEYS = [
+  { bit: META, key: 'Meta', code: 'MetaLeft', keyCode: 91 },
+  { bit: CTRL, key: 'Control', code: 'ControlLeft', keyCode: 17 },
+  { bit: ALT, key: 'Alt', code: 'AltLeft', keyCode: 18 },
+  { bit: SHIFT, key: 'Shift', code: 'ShiftLeft', keyCode: 16 }
+]
+
+function modifierEvent(type: 'rawKeyDown' | 'keyUp', modifier: (typeof MODIFIER_KEYS)[number], modifiers: number): CdpKeyEvent {
+  return { type, key: modifier.key, code: modifier.code, windowsVirtualKeyCode: modifier.keyCode, modifiers }
+}
+
+/**
+ * A chord pressed as a keyboard sends it: each modifier not already down goes
+ * down first and comes up after the key, last down first up. A page that acts
+ * when Control is let go, as a tab switcher does, needs those events. With
+ * `hold`, the chord's modifiers stay down for the presses that follow.
+ */
+export function chordEvents(stroke: KeyStroke, held: number, hold: boolean): { events: CdpKeyEvent[]; held: number } {
+  const pressed = MODIFIER_KEYS.filter((m) => stroke.modifiers & m.bit && !(held & m.bit))
+  const events: CdpKeyEvent[] = []
+  let down = held
+  for (const modifier of pressed) {
+    down |= modifier.bit
+    events.push(modifierEvent('rawKeyDown', modifier, down))
+  }
+  const key: KeyStroke = { ...stroke, modifiers: down }
+  if (down & (META | CTRL)) delete key.text
+  events.push(...keyEvents(key))
+  if (hold) return { events, held: down }
+  for (const modifier of pressed.reverse()) {
+    down &= ~modifier.bit
+    events.push(modifierEvent('keyUp', modifier, down))
+  }
+  return { events, held }
+}
+
+/** Let go of every held modifier, last pressed first. */
+export function releaseEvents(held: number): CdpKeyEvent[] {
+  let down = held
+  return MODIFIER_KEYS.filter((m) => held & m.bit)
+    .reverse()
+    .map((modifier) => {
+      down &= ~modifier.bit
+      return modifierEvent('keyUp', modifier, down)
+    })
+}
+
 /** Text as the keys a person would press, falling back to insertion for what no key types. */
 export function typingStrokes(text: string, platform: NodeJS.Platform): (KeyStroke | { insertText: string })[] {
   return [...text].map((char) => {

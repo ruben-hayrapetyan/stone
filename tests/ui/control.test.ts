@@ -77,6 +77,30 @@ describe('acting like a user', () => {
   })
 })
 
+describe('pressing keys as a keyboard does', () => {
+  const recorded = (): string[] => ok(dir, 'eval', 'window.__keys.splice(0)').value
+
+  it('sends each modifier down before the key and up after it, and holds them on request until released', () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'eval', `window.__keys = []
+      for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => {
+        window.__keys.push(type + ' ' + e.key + (e.shiftKey ? ' shift' : '') + (e.altKey ? ' alt' : ''))
+      }, true)`)
+    ok(dir, 'press', 'Shift+Alt+F8')
+    expect(recorded()).toEqual([
+      'keydown Alt alt', 'keydown Shift shift alt', 'keydown F8 shift alt', 'keyup F8 shift alt', 'keyup Shift alt', 'keyup Alt'
+    ])
+    ok(dir, 'press', 'Shift+F8', '--hold')
+    ok(dir, 'press', 'F8')
+    ok(dir, 'release')
+    expect(recorded()).toEqual([
+      'keydown Shift shift', 'keydown F8 shift', 'keyup F8 shift', 'keydown F8 shift', 'keyup F8 shift', 'keyup Shift'
+    ])
+    ok(dir, 'release')
+    expect(recorded()).toEqual([])
+  })
+})
+
 describe('acting through the app', () => {
   it('lists the command registry and runs a command from it', () => {
     const { commands } = ok(dir, 'commands')
