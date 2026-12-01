@@ -32,7 +32,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/note-name.ts',
   'src/renderer/src/lib/tree-label.ts',
   'src/renderer/src/lib/suggest.ts',
-  'src/renderer/src/lib/tab-recency.ts'
+  'src/renderer/src/lib/tab-recency.ts',
+  'src/renderer/src/lib/note-tree.ts'
 ]
 
 export default defineConfig({

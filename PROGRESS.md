@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 4 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | In progress: 5 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -107,7 +107,7 @@
     or Space on its row, now expands or collapses it, as the twisty does. It used to open the folder note,
     writing `Folder/Folder.md` first. New folder makes only the folder; it used to write a note into every folder
     it created. A folder note is still there for anyone who wants one, through the folder's menu ("Add a folder
-    note" / "Open folder note"). Left for later: existing folder notes stay hidden from the tree and its counts.
+    note" / "Open folder note"). Existing folder notes are listed in the tree since decision 29.
 19. **The tree shows filenames** (2026-11-30). A note's row shows its filename and the folder sorts by it, numbers
     in counting order, as a file explorer does; it used to show and sort by the first heading, so renames looked
     as if they had failed. Daily notes (`2026-11-30.md`) still read as dates. Duplicate names the copy after the
@@ -159,6 +159,11 @@
     matches by its file name, or a daily note by the date the tree shows ("30 Nov 2026") as well as its file
     name; its heading no longer counts as its name, though the full-text search still finds a note by any of
     its text. Rows show that name with the folder underneath (`noteMatchScore` in `lib/palette-rank.ts`).
+29. **Folder notes are ordinary rows in the tree** (2026-12-01, the user's choice). `Garden/Garden.md` is listed
+    inside Garden, counted and sorted like any note, and marked current on its own row when open; it used to
+    be hidden, so it couldn't be clicked or dragged, the count was one short, and a folder holding only its
+    folder note looked empty (files 16). The folder row keeps the note's icon. The tree is built by
+    `lib/note-tree.ts`, moved out of `Sidebar.tsx`.
 
 ## Friction log
 
@@ -208,7 +213,8 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7). Fixed; see decision 25.
 3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7). Fixed; see decisions 23 and 27.
 4. **The palette and quick open list notes by heading, not filename** (decision 19). Fixed; see decision 28.
-5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.
+5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18). Fixed; see decisions 23
+   and 29.
 6. **No inline naming in the tree** (files 1, decision 17); see decision 23.
 7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.
 
@@ -328,6 +334,12 @@ a page that acts when Control is let go (Ctrl+Tab's list) sees it. `press --hold
 for the presses that follow, and `release` lets go of them.
 
 Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
+
+Open, 2026-12-01: twice in about ten full runs of the UI suite, one command got no answer for a long time (an
+`eval` killed by the test's 150 s limit, and a `press Ctrl+2` that hit stone-ctl's 90 s limit); the app then
+answered the next command as usual. Both were in the Ctrl+Tab scenarios, once while the load average was 15.
+Six repeated runs of those scenarios didn't reproduce it. Each action waits two animation frames to settle,
+so a window that stops drawing for a while would look like this; not yet confirmed.
 
 Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.

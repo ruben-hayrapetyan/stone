@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, useRef} from 'react'
 import type { LibraryDoc, NoteMeta } from '@shared/types'
-import { folderDefinedBy } from '@shared/folder-note'
 import { docTarget, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
-import { compareTreeNotes, treeLabel } from '../lib/tree-label'
+import { treeLabel } from '../lib/tree-label'
+import { buildNoteTree, definingNotes as findDefiningNotes, type NoteFolder } from '../lib/note-tree'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
 import {
@@ -38,71 +38,6 @@ function matches(note: NoteMeta, needle: string): boolean {
     note.aliases.some((a) => a.toLowerCase().includes(q)) ||
     note.excerpt.toLowerCase().includes(q)
   )
-}
-
-interface Folder {
-  name: string
-  path: string
-  /** The note that defines this folder, when one has been written. */
-  note: NoteMeta | null
-  folders: Folder[]
-  notes: NoteMeta[]
-}
-
-/**
- * Rebuild the vault's directory structure from the relative paths.
- *
- * `defining` comes from the *unfiltered* note list so a folder keeps its icon
- * while you are searching, even when the folder note itself does not match.
- */
-function buildTree(
-  notes: NoteMeta[],
-  allFolders: string[],
-  defining: Map<string, NoteMeta>
-): Folder {
-  const root: Folder = { name: '', path: '', note: null, folders: [], notes: [] }
-
-  const folderAt = (segments: string[]): Folder => {
-    let cursor = root
-    let walked = ''
-    for (const part of segments) {
-      walked = walked ? `${walked}/${part}` : part
-      let next = cursor.folders.find((f) => f.name === part)
-      if (!next) {
-        next = {
-          name: part,
-          path: walked,
-          note: defining.get(walked) ?? null,
-          folders: [],
-          notes: []
-        }
-        cursor.folders.push(next)
-      }
-      cursor = next
-    }
-    return cursor
-  }
-
-  // Seed from the real folder list so an empty folder is still shown — one you
-  // just made and cannot see is indistinguishable from one that failed.
-  for (const folder of allFolders) folderAt(folder.split('/'))
-
-  for (const note of notes) {
-    // A folder note is not listed inside its own folder: the folder row *is*
-    // that note, and showing both is the duplicate-looking row Notion avoids.
-    if (folderDefinedBy(note.relPath)) continue
-    const parts = note.relPath.split('/')
-    parts.pop()
-    folderAt(parts).notes.push(note)
-  }
-
-  const sort = (folder: Folder): void => {
-    folder.folders.sort((a, b) => a.name.localeCompare(b.name))
-    folder.notes.sort((a, b) => compareTreeNotes(a.relPath, b.relPath))
-    folder.folders.forEach(sort)
-  }
-  sort(root)
-  return root
 }
 
 /** A `#work/admin` tag tree, so a hierarchy reads as one. */
@@ -206,7 +141,7 @@ function FolderRows({
   onDropNote,
   onNewNote
 }: {
-  folder: Folder
+  folder: NoteFolder<NoteMeta>
   depth: number
   collapsed: Set<string>
   toggle: (path: string) => void
@@ -225,9 +160,6 @@ function FolderRows({
       {folder.folders.map((child) => {
         const isCollapsed = collapsed.has(child.path)
         const count = child.notes.length + child.folders.length
-        // The row is current when its own folder note is the open page, which
-        // is the only way an open folder note shows anywhere in the tree.
-        const current = child.note != null && child.note.relPath === activeRelPath
         return (
           <div key={child.path}>
             <div
@@ -237,7 +169,6 @@ function FolderRows({
               tabIndex={-1}
               aria-expanded={!isCollapsed}
               data-drop={dropTarget === child.path}
-              aria-current={current}
               style={{ paddingLeft: 6 + depth * 14 }}
               onContextMenu={(e) => onFolderMenu(e, child.path)}
               onDragOver={(e) => {
@@ -748,17 +679,10 @@ export function Sidebar() {
   }, [notes, filter, tagFilter])
 
   /** Folder path → the note defining it, from every note rather than the filtered set. */
-  const definingNotes = useMemo(() => {
-    const map = new Map<string, NoteMeta>()
-    for (const note of notes) {
-      const folder = folderDefinedBy(note.relPath)
-      if (folder) map.set(folder, note)
-    }
-    return map
-  }, [notes])
+  const definingNotes = useMemo(() => findDefiningNotes(notes), [notes])
 
   const tree = useMemo(
-    () => buildTree(filtered, folderList, definingNotes),
+    () => buildNoteTree(filtered, folderList, definingNotes),
     [filtered, folderList, definingNotes]
   )
   const tagTree = useMemo(() => buildTagTree(tags), [tags])

@@ -44,16 +44,13 @@
   transform: rotate(90deg);
 }
 
-/*
- * A folder row carries two targets — twisty to expand, label to open the
- * folder note — so the twisty needs its own hover to say it is clickable.
- */
+/* The twisty is a button of its own on the folder row, so it gets its own hover. */
 .treerow__twist--btn:hover {
   background: var(--bg-active, var(--bg-hover));
   color: var(--text-muted);
 }
 
-/* Stretches so the whole rest of the row opens the folder note, not just the text. */
+/* Stretches so the whole rest of the row expands the folder, not just the text. */
 .treerow__open {
   flex: 1;
   min-width: 0;

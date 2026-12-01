@@ -19,6 +19,10 @@ afterAll(() => {
 
 const addNotes = (files: Record<string, string>): Promise<void> => addNotesTo(dir, vault, files)
 const settingsOpen = (): boolean => ok(dir, 'state').settingsOpen
+/** Leave no note focused, so a key must move the keyboard itself. Clicking the sidebar could land on a note. */
+const takeFocusFromEditor = (): void => {
+  ok(dir, 'eval', 'document.activeElement?.blur()')
+}
 
 describe('found with item 3: a note opened again after its pane’s editor closed', () => {
   it('saves typing into that note, not into the note the old editor showed last', async () => {
@@ -112,7 +116,7 @@ describe('2. focusing a split and picking a tab by number', () => {
     ok(dir, 'press', 'Escape')
     await onlyPanes(['Split/Left.md'], ['Split/Right.md'])
     expect(state().panes.map((p: any) => p.tabs.map((t: any) => t.relPath))).toEqual([['Split/Left.md'], ['Split/Right.md']])
-    ok(dir, 'click', 'css=.sidebar')
+    takeFocusFromEditor()
     ok(dir, 'press', 'Mod+Alt+2')
     expect(state().activePane).toBe(1)
     ok(dir, 'type', 'rrr')
@@ -133,7 +137,7 @@ describe('2. focusing a split and picking a tab by number', () => {
   it('picks a tab of the focused split by its number, and typing goes into it', async () => {
     await addNotes({ 'Num/One.md': '# One\n', 'Num/Two.md': '# Two\n', 'Num/Three.md': '# Three\n' })
     await onlyPanes(['Num/One.md', 'Num/Two.md', 'Num/Three.md'])
-    ok(dir, 'click', 'css=.sidebar')
+    takeFocusFromEditor()
     ok(dir, 'press', ctrlDigit(2))
     expect(state().activeRelPath).toBe('Num/Two.md')
     ok(dir, 'type', 'two')
@@ -223,7 +227,7 @@ describe('3. Ctrl+Tab in the order tabs were used', () => {
 
   it('puts the keyboard in the note it opens, so typing goes there', async () => {
     await used()
-    ok(dir, 'click', 'css=.sidebar')
+    takeFocusFromEditor()
     ok(dir, 'press', ctrlTab)
     ok(dir, 'type', 'mru')
     await until(() => ok(dir, 'doc', 'Mru/Two.md').content, (text: string) => text.includes('mru'))
@@ -306,5 +310,40 @@ describe('4. the palette and quick open name notes by file', () => {
     ok(dir, 'type', '2026-11-30')
     await until(() => rows(), (shown) => shown.length > 0 && shown[0].startsWith('30 Nov 2026'))
     ok(dir, 'press', 'Escape')
+  })
+})
+
+describe('5. folder notes in the tree', () => {
+  /** The rows of notes under a folder path, by the label shown. */
+  const noteRows = (folder: string): string[] =>
+    ok(dir, 'eval', `[...document.querySelectorAll('.sidebar__list .treerow[data-tip^="${folder}/"] .treerow__label')].map((el) => el.textContent)`).value
+  const folderCount = (name: string): string | null =>
+    ok(
+      dir,
+      'eval',
+      `[...document.querySelectorAll('.treerow--folder')].find((row) => row.querySelector('.treerow__label')?.textContent === ${JSON.stringify(name)})?.querySelector('.treerow__count')?.textContent ?? null`
+    ).value
+  const current = (): string[] =>
+    ok(dir, 'eval', "[...document.querySelectorAll('.sidebar__list [aria-current=true]')].map((el) => el.querySelector('.treerow__label').textContent)").value
+
+  it('lists a folder note inside its folder, and counts it', async () => {
+    ok(dir, 'press', 'Escape')
+    await addNotes({ 'Garden/Garden.md': '# About the garden\n', 'Garden/Roses.md': '# Roses\n' })
+    await until(() => noteRows('Garden'), (rows) => rows.length === 2)
+    expect(noteRows('Garden')).toEqual(['Garden', 'Roses'])
+    expect(folderCount('Garden')).toBe('2')
+  })
+
+  it('lists a folder whose only note is its folder note', async () => {
+    await addNotes({ 'Solo/Solo.md': '# Solo\n' })
+    await until(() => noteRows('Solo'), (rows) => rows.length === 1)
+    expect(folderCount('Solo')).toBe('1')
+  })
+
+  it('opens a folder note from its own row, which is then the one marked current', async () => {
+    ok(dir, 'click', 'css=.treerow[data-tip^="Garden/Garden.md"]')
+    await until(() => ok(dir, 'state').activeRelPath, (active) => active === 'Garden/Garden.md')
+    expect(current()).toEqual(['Garden'])
+    expect(ok(dir, 'eval', "document.querySelector('.treerow--folder[aria-current=true]')").value).toBeNull()
   })
 })
