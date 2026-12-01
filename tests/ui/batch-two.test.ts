@@ -2,6 +2,8 @@
  * The second batch from the friction log in PROGRESS.md, driven against the
  * real app. The numbers match that batch's list.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
 
@@ -17,6 +19,25 @@ afterAll(() => {
 
 const addNotes = (files: Record<string, string>): Promise<void> => addNotesTo(dir, vault, files)
 const settingsOpen = (): boolean => ok(dir, 'state').settingsOpen
+
+describe('found with item 3: a note opened again after its pane’s editor closed', () => {
+  it('saves typing into that note, not into the note the old editor showed last', async () => {
+    await addNotes({ 'Reopen/A.md': '# A\n', 'Reopen/B.md': '# B\n' })
+    const tabs = (): { id: string }[] => ok(dir, 'state').panes[0].tabs
+    while (ok(dir, 'state').panes.length > 1) ok(dir, 'call', 'closePane', '1')
+    for (const t of tabs()) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+    // A, then B: the editor remembers A as it leaves it, and shows B last.
+    ok(dir, 'call', 'openNote', '"Reopen/A.md"', '{"newTab":true}')
+    ok(dir, 'call', 'openNote', '"Reopen/B.md"', '{"newTab":true}')
+    for (const t of tabs()) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+    ok(dir, 'call', 'openNote', '"Reopen/A.md"', '{"newTab":true}')
+    ok(dir, 'click', 'css=.cm-content')
+    ok(dir, 'press', 'Mod+End')
+    ok(dir, 'type', 'typed into A')
+    await until(() => fs.readFileSync(path.join(vault, 'Reopen/A.md'), 'utf8'), (text) => text.includes('typed into A'))
+    expect(fs.readFileSync(path.join(vault, 'Reopen/B.md'), 'utf8')).toBe('# B\n')
+  })
+})
 
 describe('1. Escape in Settings', () => {
   const suggestions = (): string[] =>

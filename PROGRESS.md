@@ -142,6 +142,13 @@
     split, as VS Code does. Both move the keyboard into the note shown (`lib/pane-focus.ts` waits for its editor),
     so typing goes there; before, focus stayed in the old note. A number with nothing there does nothing: VS Code
     would make a new split, which can come later if missed. Both are in the shortcut settings, not the palette.
+26. **A note opened again after its editor closed saves into itself** (2026-12-01). Found while testing item 3,
+    and it lost data: each editor keeps the state of the notes it showed so they resume where they were, and
+    that state carried the change listener of the editor that made it. Once that editor had closed (its pane's
+    last tab closed, a PDF shown in the pane, a split closed), the next editor to show the note reused the state,
+    and typing went through the dead editor's listener, which saved it under the note that editor showed last:
+    typing into Two replaced the text of Three.md. A resumed state now takes on the extensions of the editor
+    showing it (`editor/resume-state.ts`); the caret, undo history and folds are kept.
 
 ## Friction log
 
@@ -194,6 +201,9 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.
 6. **No inline naming in the tree** (files 1, decision 17); see decision 23.
 7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.
+
+Found on the way: typing into a note opened again after its pane's editor closed was saved into another
+note. Fixed; see decision 26.
 
 ### Files
 

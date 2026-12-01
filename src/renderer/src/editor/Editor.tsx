@@ -54,6 +54,7 @@ import {
 } from './lists'
 import { selectionToolbar } from './selection-toolbar'
 import { fontMetrics, widgetHeights } from './measure'
+import { resumable } from './resume-state'
 import {
   blockInsertion,
   clearActiveEditor,
@@ -804,26 +805,26 @@ export function Editor({
     // destroyed and rebuilt on every tab switch, which threw away the undo
     // history, the selection, the scroll offset and every fold — and then
     // `bodyStart()` parked the caret at the top for good measure.
-    const remembered = docStates.get(docKey)
-    const reusable = remembered && remembered.doc.toString() === value
+    // The note's path is state, not configuration: the view is rebuilt when it
+    // changes anyway, and a run needs it both for its working directory and to
+    // keep one note's output off another note's blocks.
+    const config = [extensions, notePathFacet.of(docKey)]
+    const resumed = resumable(docStates.get(docKey), value, config)
 
     const instance = new EditorView({
-      state: reusable
-        ? remembered
-        : EditorState.create({
-            doc: value,
-            // The note's path is state, not configuration: the view is rebuilt
-            // when it changes anyway, and a run needs it both for its working
-            // directory and to keep one note's output off another note's blocks.
-            extensions: [extensions, notePathFacet.of(docKey)],
-            selection: { anchor: Math.min(bodyStart(value), value.length) }
-          }),
+      state:
+        resumed ??
+        EditorState.create({
+          doc: value,
+          extensions: config,
+          selection: { anchor: Math.min(bodyStart(value), value.length) }
+        }),
       parent: host.current
     })
 
     view.current = instance
     emitted.current = value
-    if (reusable) {
+    if (resumed) {
       const top = scrollTops.get(docKey)
       if (top) requestAnimationFrame(() => instance.scrollDOM.scrollTo({ top }))
     }

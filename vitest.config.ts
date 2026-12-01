@@ -22,6 +22,7 @@ export const FULLY_COVERED = [
   'src/main/crash-policy.ts',
   'src/main/vault/replace.ts',
   'src/renderer/src/editor/token-scan.ts',
+  'src/renderer/src/editor/resume-state.ts',
   'src/renderer/src/lib/retarget.ts',
   'src/main/vault/trash.ts',
   'src/main/settings-file.ts',
