@@ -9,6 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The UI batch (the UI review's ten, below) | In progress: 2 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -180,6 +181,15 @@
     links `https://w.org/Foo_(bar)`. Round brackets used to end an address, which cut Wikipedia's off; square
     and angle brackets still do. One rule, `shared/autolink.ts`, serves the live preview and the HTML and PDF
     export, so the page and the paper link the same text. A scheme with nothing after it is no link.
+32. **The UI review comes before the next batch, and settles a note's name** (2026-12-01, the user's choices).
+    The ten items of the UI review are this batch; the nine tab, file and navigation items proposed after the
+    second batch wait for the one after. When a note's first line is `# ` and its file name, that line is
+    hidden until the caret goes to it, since the title field above already says it; the file is untouched and a
+    heading that differs still shows. A journal note is `30 Nov 2026` everywhere it is named (tabs, breadcrumb,
+    tree, quick open, palette), and its title adds the weekday: `Monday, 30 Nov 2026`.
+33. **The tree's numbers say what they count** (2026-12-01). A folder's number is the notes beneath it at any
+    depth, and says so on hover ("3 notes"). A note's open tasks are a small bordered badge with a task icon
+    and a label ("2 open tasks"), drawn unlike a folder's count. The footer reads "8 pages · 2 open tasks".
 
 ## Friction log
 
@@ -236,6 +246,35 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 
 Found on the way: typing into a note opened again after its pane's editor closed was saved into another
 note. Fixed; see decision 26.
+
+### UI review (2026-12-01)
+
+The user asked which parts of the UI need a redesign rather than a fix. From screenshots of each surface at
+1280x820, in Basalt and Limestone, with a vault of folders, a journal, tasks, a table, code and a callout.
+
+1. H **A note's name is shown twice, a journal note's four ways.** The title field shows the file name, and a note
+   that starts with `# Its name` (most imported vaults) shows it again as the first heading. A journal note is
+   `2026-11-30` on its tab and in the breadcrumb, `30 Nov 2026` in the tree, `Monday, November 30` as its title
+   and `Monday` as its first heading. Fixed; see decision 32.
+2. H **The tree's numbers mean two things in one style.** A folder's grey number counts its items; a note's counts
+   its open tasks. The footer's "2 open" is open tasks, unlabelled. A folder's count leaves out what is inside
+   its subfolders (Projects: 1, though it holds two notes). Fixed; see decision 33.
+3. M **The page starts a third of the way down**: about 220 px of empty space sit above the title at 820 px tall.
+4. M **Headings sit about 10 px right of the body text**, the gap the hidden `##` leaves; a heading has a large
+   gap below it before a list or table; a checkbox sits below its line of text. The caret's line shows its raw
+   markdown even while the editor isn't focused, so a note opens with its first line of body as markdown.
+5. M **Code blocks name the language twice** (header and run bar, editor 26), have a Copy button that can hardly
+   be seen, and a deep empty band above the code.
+6. M **Quick open fits seven notes in a full window**: each row takes two lines where VS Code takes one, with the
+   folder dimmed beside the name. The palette's note rows repeat the title in the excerpt.
+7. M **Context menus don't line up**: items without an icon start where the icons are. A folder with no folder
+   note still offers "Open folder note in a new tab".
+8. M **Settings is one long page** with no list of sections or search (app 8); in the Folder row the two buttons
+   don't line up; the new note dialog's Create isn't drawn as the main button, while Settings' Done is.
+9. L The side rail is nine icons with no labels until hovered; a rail button keeps its focus ring after its panel
+   is closed.
+10. L An error toast can show raw IPC text ("Error processing argument at index 0, conversion failure from
+   undefined"), seen when stone-ctl called an action with a bad argument.
 
 ### Files
 
@@ -361,6 +400,11 @@ Open, 2026-12-01: twice in about ten full runs of the UI suite, one command got 
 answered the next command as usual. Both were in the Ctrl+Tab scenarios, once while the load average was 15.
 Six repeated runs of those scenarios didn't reproduce it. Each action waits two animation frames to settle,
 so a window that stops drawing for a while would look like this; not yet confirmed.
+
+Open, 2026-12-01: `batch-two` item 4's first scenario fails whenever it runs on its own (`-t "^4\."`), on the
+committed code too: for five seconds `eval` gives no value, and the palette it opened is still there for the
+scenarios after it. In one full run the same scenario failed (Enter didn't open the note) and every scenario
+after it in the file failed in turn; two runs of the file just after were green. Not yet understood.
 
 Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.

@@ -1,0 +1,82 @@
+/**
+ * The UI batch: the ten items of the UI review in PROGRESS.md, driven against
+ * the real app. The numbers match that list.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
+
+const { dir, vault } = newSession()
+
+beforeAll(() => {
+  ok(dir, 'launch', '--vault', vault)
+}, 120_000)
+
+afterAll(() => {
+  ctl(dir, 'quit')
+})
+
+const addNotes = (files: Record<string, string>): Promise<void> => addNotesTo(dir, vault, files)
+const evalIn = <T>(js: string): T => ok(dir, 'eval', js).value as T
+
+describe('1. one name per note', () => {
+  /** The text of each line the editor draws, top to bottom. */
+  const shownLines = (): string[] =>
+    evalIn(
+      "[...document.querySelectorAll('.cm-content .cm-line')].map((line) => { const copy = line.cloneNode(true); copy.querySelectorAll('[contenteditable=false]').forEach((w) => w.remove()); return copy.textContent })"
+    )
+  const title = (): string =>
+    evalIn("(() => { const t = document.querySelector('.note__title'); return t.value ?? t.textContent })()")
+
+  it('hides a first heading that repeats the title, and opens on the body', async () => {
+    await addNotes({ 'Names/Launch plan.md': '# Launch plan\n\nThe site goes live.\n' })
+    ok(dir, 'call', 'openNote', '"Names/Launch plan.md"')
+    await until(() => shownLines(), (lines) => lines.includes('The site goes live.'))
+    expect(title()).toBe('Launch plan')
+    expect(shownLines()).not.toContain('Launch plan')
+    expect(shownLines()).not.toContain('# Launch plan')
+    expect(ok(dir, 'doc').selection.line).toBe(3)
+  })
+
+  it('shows the heading again when the caret goes up to it, and hides it when the caret leaves', () => {
+    ok(dir, 'click', 'has=The site goes live')
+    ok(dir, 'press', 'Mod+ArrowUp')
+    expect(ok(dir, 'doc').selection.line).toBe(1)
+    expect(shownLines().some((line) => line.includes('Launch plan'))).toBe(true)
+    ok(dir, 'press', 'Mod+ArrowDown')
+    expect(shownLines().some((line) => line.includes('Launch plan'))).toBe(false)
+  })
+
+  it('shows the heading when ArrowUp leaves the first line of the body', () => {
+    ok(dir, 'click', 'has=The site goes live')
+    ok(dir, 'press', 'Home')
+    ok(dir, 'press', 'ArrowUp')
+    expect(ok(dir, 'doc').selection.line).toBeLessThan(3)
+    expect(shownLines().some((line) => line.includes('Launch plan'))).toBe(true)
+  })
+
+  it('leaves the file as it was', async () => {
+    ok(dir, 'click', 'has=The site goes live')
+    ok(dir, 'press', 'End')
+    ok(dir, 'type', ' Soon.')
+    await until(() => ok(dir, 'doc', 'Names/Launch plan.md').content as string, (text) => text.includes('Soon.'))
+    expect(ok(dir, 'doc', 'Names/Launch plan.md').content).toBe('# Launch plan\n\nThe site goes live. Soon.\n')
+  })
+
+  it('shows a first heading that says something else', async () => {
+    await addNotes({ 'Names/Ideas.md': '# Things to try\n\nBody\n' })
+    ok(dir, 'call', 'openNote', '"Names/Ideas.md"')
+    await until(() => shownLines(), (lines) => lines.includes('Body'))
+    expect(shownLines().some((line) => line.includes('Things to try'))).toBe(true)
+  })
+
+  it('names a journal note 30 Nov 2026 on its tab, in the breadcrumb and in the tree, and adds the weekday to its title', async () => {
+    await addNotes({ 'Journal/2026-11-30.md': '# Monday\n\nSlept badly.\n' })
+    ok(dir, 'call', 'openNote', '"Journal/2026-11-30.md"')
+    await until(() => title(), (shown) => shown === 'Monday, 30 Nov 2026')
+    expect(evalIn("document.querySelector('.tab--active .tab__label, .tab[aria-selected=true] .tab__label')?.textContent")).toBe('30 Nov 2026')
+    expect(evalIn("document.querySelector('.note__crumb-file')?.textContent")).toBe('30 Nov 2026')
+    expect(evalIn("[...document.querySelectorAll('.treerow__label')].some((l) => l.textContent === '30 Nov 2026')")).toBe(true)
+    // Its own heading says something else, so it stays.
+    expect(shownLines().some((line) => line.includes('Monday'))).toBe(true)
+  })
+})

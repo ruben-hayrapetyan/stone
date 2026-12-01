@@ -58,6 +58,7 @@ import {
   focusCell
 } from './widgets'
 import { scanTokens, webAddresses } from './token-scan'
+import { titleFold } from './title-fold'
 
 /**
  * Live preview.
@@ -1591,15 +1592,17 @@ function blockSpans(state: EditorState, layer: StateField<BlockLayer>): BlockSpa
   }))
 
   // Folded frontmatter is a block widget too, and it is why the caret could not
-  // reach the top of any note that has any.
-  for (const iter = state.field(frontmatterFold).iter(); iter.value; iter.next()) {
-    spans.push({
-      from: iter.from,
-      to: iter.to,
-      fromLine: doc.lineAt(iter.from).number,
-      toLine: doc.lineAt(iter.to).number,
-      table: false
-    })
+  // reach the top of any note that has any. A hidden title is the same.
+  for (const folded of [state.field(frontmatterFold), state.field(titleFold)]) {
+    for (const iter = folded.iter(); iter.value; iter.next()) {
+      spans.push({
+        from: iter.from,
+        to: iter.to,
+        fromLine: doc.lineAt(iter.from).number,
+        toLine: doc.lineAt(iter.to).number,
+        table: false
+      })
+    }
   }
 
   return spans.sort((a, b) => a.from - b.from)
@@ -1887,6 +1890,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
     foldedLines,
     foldDecorations,
     frontmatterFold,
+    titleFold,
     blockLayer,
     marks,
     lines,

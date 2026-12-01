@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { compareTreeNotes, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
+import { compareTreeNotes, dayTitle, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
 
 describe('noteFileName', () => {
   it('is the file’s own name, without its folder or .md', () => {
@@ -34,6 +34,23 @@ describe('treeLabel', () => {
   it('leaves a name that only looks like a date alone', () => {
     expect(treeLabel('2026-13-40.md')).toBe('2026-13-40')
     expect(treeLabel('2026-11-30 plan.md')).toBe('2026-11-30 plan')
+  })
+
+  it('reads a year below 100 as written, not as 19xx', () => {
+    expect(treeLabel('0050-01-01.md')).toBe('1 Jan 50')
+  })
+})
+
+describe('dayTitle', () => {
+  it('names a daily note by its weekday and the date the tree shows', () => {
+    expect(dayTitle('Journal/2026-11-30.md')).toBe('Monday, 30 Nov 2026')
+    expect(dayTitle('2024-02-29.md')).toBe('Thursday, 29 Feb 2024')
+  })
+
+  it('gives nothing for a note that is not a day', () => {
+    expect(dayTitle('Projects/Site.md')).toBeNull()
+    expect(dayTitle('2026-02-30.md')).toBeNull()
+    expect(dayTitle('2026-W48.md')).toBeNull()
   })
 })
 
@@ -102,6 +119,19 @@ describe('tree labels and order, for any notes', () => {
         const folder = folderOf(relPath)
         expect(folder).toBe(parts.slice(0, -1).join('/'))
         expect(`${folder ? `${folder}/` : ''}${noteFileName(relPath)}.md`).toBe(relPath)
+      })
+    )
+  })
+})
+
+describe('a daily note’s title, for any day', () => {
+  it('ends with the tree’s label and starts with the right weekday', () => {
+    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    fc.assert(
+      fc.property(fc.date({ min: new Date(1900, 0, 1), max: new Date(2200, 11, 31), noInvalidDate: true }), (date) => {
+        const iso = `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+        const relPath = `Journal/${iso}.md`
+        expect(dayTitle(relPath)).toBe(`${weekdays[date.getDay()]}, ${treeLabel(relPath)}`)
       })
     )
   })

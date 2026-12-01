@@ -129,8 +129,3 @@ export function relativeDay(iso: string): string {
   const sameYear = target.getFullYear() === now.getFullYear()
   return `${MONTHS[target.getMonth()].slice(0, 3)} ${target.getDate()}${sameYear ? '' : `, ${target.getFullYear()}`}`
 }
-
-export function formatLongDate(iso: string): string {
-  const d = fromISODate(iso)
-  return `${WEEKDAYS_LONG[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`
-}

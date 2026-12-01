@@ -8,6 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { MAX_PANES, docPathOf, isDocTarget, useStone } from '../store'
+import { treeLabel } from '../lib/tree-label'
 import { COMMANDS, keysFor } from '../commands'
 import { NoteView } from './NoteView'
 import { DocumentPane } from './DocumentPane'
@@ -32,8 +33,9 @@ import { IconCopy, IconFolder, IconGrip, IconPlus, IconSplit, IconX } from '../u
 
 /** A tab's label, for a note or a document alike. */
 export function tabLabel(target: string): string {
-  const path = isDocTarget(target) ? docPathOf(target) : target
-  return path.split('/').pop()!.replace(/\.(md|pdf|epub)$/i, '')
+  if (isDocTarget(target)) return docPathOf(target).split('/').pop()!.replace(/\.(pdf|epub)$/i, '')
+  // A note is named on its tab as the tree names it, so a daily note reads as its date.
+  return treeLabel(target)
 }
 
 /** Where a drop would land, as a fraction of the pane's width. */

@@ -6,7 +6,7 @@
  * one could see. It now shows the filename, as a file explorer does, and sorts
  * by it. Daily notes, named by date, read as dates.
  */
-import { MONTHS } from './dates'
+import { MONTHS, WEEKDAYS_LONG } from './dates'
 
 const DAILY = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -21,15 +21,28 @@ export function folderOf(relPath: string): string {
   return slash === -1 ? '' : relPath.slice(0, slash)
 }
 
-export function treeLabel(relPath: string): string {
-  const name = noteFileName(relPath)
-  const match = DAILY.exec(name)
-  if (!match) return name
+/** The day a daily note is named after, or null for any other note. */
+function dayOf(relPath: string): Date | null {
+  const match = DAILY.exec(noteFileName(relPath))
+  if (!match) return null
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
   const date = new Date(year, month - 1, day)
+  // setFullYear, because the constructor reads years below 100 as 19xx.
+  date.setFullYear(year)
   // Only a real calendar date reads as one; 2026-13-40 stays a name.
-  if (date.getMonth() !== month - 1 || date.getDate() !== day) return name
-  return `${day} ${MONTHS[month - 1].slice(0, 3)} ${year}`
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : null
+}
+
+export function treeLabel(relPath: string): string {
+  const date = dayOf(relPath)
+  if (!date) return noteFileName(relPath)
+  return `${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`
+}
+
+/** A daily note's title: its weekday, then the date as the tree and its tab show it. Null for other notes. */
+export function dayTitle(relPath: string): string | null {
+  const date = dayOf(relPath)
+  return date ? `${WEEKDAYS_LONG[date.getDay()]}, ${treeLabel(relPath)}` : null
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })

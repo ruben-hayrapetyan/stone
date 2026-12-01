@@ -24,7 +24,8 @@ import { CoverBand, CoverPicker, IconPicker, PageIcon } from './PageDressing'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { HoverPreview } from './SidePanels'
 import { exportNoteToPdf } from '../export-note'
-import { formatLongDate, relativeDay, toISODate } from '../lib/dates'
+import { relativeDay, toISODate } from '../lib/dates'
+import { dayTitle, treeLabel } from '../lib/tree-label'
 import { describeError } from '../lib/errors'
 import { useResolvedDark } from '../lib/theme'
 
@@ -338,7 +339,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
 
         {isDaily || isWeekly ? (
           <h1 className="note__title note__title--static">
-            {isDaily ? formatLongDate(name) : name.replace('-W', ' · week ')}
+            {dayTitle(relPath) ?? name.replace('-W', ' · week ')}
           </h1>
         ) : (
           <input
@@ -469,7 +470,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             aria-label="Open another file in this pane"
             data-tip={`Open another file in this pane (${window.stone.platform === 'darwin' ? '⌘P' : 'Ctrl P'})`}
           >
-            <span className="truncate">{name}</span>
+            <span className="truncate">{treeLabel(relPath)}</span>
             <IconChevronDown size={11} />
           </button>
           {defines && <span className="note__crumb-self">folder note</span>}

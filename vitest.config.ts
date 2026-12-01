@@ -34,7 +34,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/suggest.ts',
   'src/renderer/src/lib/tab-recency.ts',
   'src/renderer/src/lib/note-tree.ts',
-  'src/shared/autolink.ts'
+  'src/shared/autolink.ts',
+  'src/renderer/src/editor/title-line.ts'
 ]
 
 export default defineConfig({

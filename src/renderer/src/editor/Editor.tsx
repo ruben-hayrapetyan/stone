@@ -40,6 +40,7 @@ import { isFoldable, livePreview, toggleFold } from './live-preview'
 import { closeComments } from './close-comments'
 import { blockHandles } from './blocks'
 import { notePathFacet } from './run-code'
+import { openingCaret } from './title-line'
 import { slashMenu } from './slash'
 import { blockComplete } from './block-complete'
 import { codeComplete, inProse, latexComplete } from './intellisense'
@@ -302,18 +303,6 @@ function toggleFoldAtCursor(view: EditorView): boolean {
   if (!isFoldable(view.state, line.number)) return false
   view.dispatch({ effects: toggleFold.of(line.number) })
   return true
-}
-
-/**
- * Where the caret should land when a note opens: after any frontmatter block.
- * CodeMirror otherwise starts at position 0, which is inside the metadata —
- * that both reads as the wrong place to begin typing and keeps the frontmatter
- * permanently unfolded, since the fold treats a caret inside it as editing.
- */
-function bodyStart(doc: string): number {
-  if (!doc.startsWith('---')) return 0
-  const m = /^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/.exec(doc)
-  return m ? m[0].length : 0
 }
 
 /**
@@ -804,7 +793,7 @@ export function Editor({
     // A note you come back to should be where you left it. The view used to be
     // destroyed and rebuilt on every tab switch, which threw away the undo
     // history, the selection, the scroll offset and every fold — and then
-    // `bodyStart()` parked the caret at the top for good measure.
+    // the caret was parked at the top for good measure.
     // The note's path is state, not configuration: the view is rebuilt when it
     // changes anyway, and a run needs it both for its working directory and to
     // keep one note's output off another note's blocks.
@@ -817,7 +806,7 @@ export function Editor({
         EditorState.create({
           doc: value,
           extensions: config,
-          selection: { anchor: Math.min(bodyStart(value), value.length) }
+          selection: { anchor: openingCaret(value, docKey) }
         }),
       parent: host.current
     })
