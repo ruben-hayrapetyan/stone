@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 2 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 3 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -246,6 +246,11 @@
     right never changed the open note at all. All three now go through `closeInPane` (`lib/tab-moves.ts`): the
     tab being read stays in front wherever it now sits, and only if it closes does the nearest tab to its right,
     else its left, take its place, whose note is then loaded as switching tabs loads it.
+43. **A note opens at its top, and comes back where it was left** (2026-12-01). The page scrolls in NoteView's
+    `.note__scroll`, which stays from one note to the next, while the editor remembered the scroll of its own
+    scroller, which never moves. So a new note opened at the last one's scroll, and a note returned to lost its
+    place. The editor now remembers and restores the page's scroll per note, and sets it to the top for a note
+    it does not resume. No `key` on NoteView was needed.
 
 ## Friction log
 
@@ -459,6 +464,9 @@ answered the next command as usual. Both were in the Ctrl+Tab scenarios, once wh
 Six repeated runs of those scenarios didn't reproduce it. Each action waits two animation frames to settle,
 so a window that stops drawing for a while would look like this; not yet confirmed. Seen again in the UI batch's
 full runs: a `release` (425 s) and the item 3 scenario of `batch-ui` (146 s), each once, and not in the reruns.
+Again in a full run after the third batch's item 3: a `hover` in `batch-three` item 1 got no answer and was
+killed at 150 s; two runs of the file just after were green. It is always a command that never answers, in a
+full run, never the same one.
 
 Open, 2026-12-01: `batch-two` item 4's first scenario fails whenever it runs on its own (`-t "^4\."`), on the
 committed code too: for five seconds `eval` gives no value, and the palette it opened is still there for the

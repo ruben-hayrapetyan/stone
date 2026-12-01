@@ -316,6 +316,11 @@ const MAX_REMEMBERED = 24
 const docStates = new Map<string, EditorState>()
 const scrollTops = new Map<string, number>()
 
+/** What scrolls a note: the page around the editor, or the editor itself where it stands alone. */
+function pageScroller(instance: EditorView): HTMLElement {
+  return instance.dom.closest<HTMLElement>('.note__scroll') ?? instance.scrollDOM
+}
+
 function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
   docStates.delete(key)
   docStates.set(key, state)
@@ -813,10 +818,13 @@ export function Editor({
 
     view.current = instance
     emitted.current = value
-    if (resumed) {
-      const top = scrollTops.get(docKey)
-      if (top) requestAnimationFrame(() => instance.scrollDOM.scrollTo({ top }))
-    }
+    // The page scrolls, not the editor, and the page stays from one note to the
+    // next, so a note that is not resumed starts at the top rather than where the
+    // last one was left.
+    const scroller = pageScroller(instance)
+    const top = resumed ? scrollTops.get(docKey) : undefined
+    if (top) requestAnimationFrame(() => scroller.scrollTo({ top }))
+    else scroller.scrollTop = 0
     // Claude's insertions go to the last editor focused; a note that has just
     // opened has not been clicked yet, so claim it now and let focus correct it.
     setActiveEditor(instance)
@@ -827,7 +835,7 @@ export function Editor({
     return () => {
       // Keep the state so the next visit resumes rather than restarts. Bounded,
       // because a long session opens more notes than anyone needs remembered.
-      rememberDoc(docKey, instance.state, instance.scrollDOM.scrollTop)
+      rememberDoc(docKey, instance.state, scroller.scrollTop)
       clearActiveEditor(instance)
       unregisterEditor(docKey, instance)
       instance.destroy()

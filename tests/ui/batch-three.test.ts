@@ -105,3 +105,47 @@ describe('2. Close others and Close to the right', () => {
     expect(state().activeRelPath).toBe('Close/A.md')
   })
 })
+
+describe('3. where a note opens on the page', () => {
+  const long = (name: string): string => `# ${name}\n\n${Array.from({ length: 200 }, (_, i) => `Line ${i} of ${name}.\n\n`).join('')}`
+  const scrollTop = (): number => evalIn("Math.round(document.querySelector('.note__scroll').scrollTop)")
+  const openAndScroll = async (relPath: string, top: number): Promise<void> => {
+    ok(dir, 'call', 'openNote', JSON.stringify(relPath))
+    await until(() => state().activeRelPath, (p) => p === relPath)
+    await until(() => evalIn<number>("document.querySelector('.note__scroll').scrollHeight"), (h) => h > top + 1000)
+    ok(dir, 'eval', `document.querySelector('.note__scroll').scrollTop = ${top}`)
+    await until(() => scrollTop(), (t) => t === top)
+  }
+
+  it('opens a different note at its top, not where the last one was scrolled to', async () => {
+    await addNotes({ 'Scroll/First.md': long('First'), 'Scroll/Second.md': long('Second') })
+    closeAllTabs()
+    await openAndScroll('Scroll/First.md', 2000)
+    ok(dir, 'call', 'openNote', '"Scroll/Second.md"')
+    await until(() => state().activeRelPath, (p) => p === 'Scroll/Second.md')
+    await until(() => evalIn<string>("document.querySelector('.cm-content').innerText"), (text) => text.includes('of Second'))
+    expect(scrollTop()).toBe(0)
+  })
+
+  it('goes back to a note where it was left', async () => {
+    closeAllTabs()
+    await openAndScroll('Scroll/First.md', 1500)
+    ok(dir, 'call', 'openNote', '"Scroll/Second.md"')
+    await until(() => state().activeRelPath, (p) => p === 'Scroll/Second.md')
+    ok(dir, 'call', 'goBack')
+    await until(() => state().activeRelPath, (p) => p === 'Scroll/First.md')
+    await until(() => scrollTop(), (t) => Math.abs(t - 1500) < 30)
+  })
+
+  it('shows each tab where it was left when switching between them', async () => {
+    closeAllTabs()
+    ok(dir, 'call', 'openNote', '"Scroll/First.md"', '{"newTab":true}')
+    await openAndScroll('Scroll/First.md', 1200)
+    ok(dir, 'call', 'openNote', '"Scroll/Second.md"', '{"newTab":true}')
+    await until(() => state().activeRelPath, (p) => p === 'Scroll/Second.md')
+    await until(() => scrollTop(), (t) => t === 0)
+    ok(dir, 'click', 'css=[data-tab] >> text=First')
+    await until(() => state().activeRelPath, (p) => p === 'Scroll/First.md')
+    await until(() => scrollTop(), (t) => Math.abs(t - 1200) < 30)
+  })
+})
