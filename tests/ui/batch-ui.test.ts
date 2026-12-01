@@ -338,3 +338,12 @@ describe('8. settings', () => {
     ok(dir, 'press', 'Escape')
   })
 })
+
+describe('10. error messages', () => {
+  it('says a mistake in Stone is a bug, in words, with the original kept as details', () => {
+    ok(dir, 'press', 'Escape')
+    const toasts: { message: string; tone: string }[] = ok(dir, 'call', 'updateSettings').events.toasts
+    const error = toasts.find((t) => t.tone === 'error')
+    expect(error?.message).toMatch(/^Stone ran into a bug, so that didn’t work\. Details: Cannot read properties of undefined/)
+  })
+})

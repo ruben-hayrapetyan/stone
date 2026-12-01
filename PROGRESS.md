@@ -9,7 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | In progress: 8 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | Done: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -228,6 +228,15 @@
     empty, so it was left alone. The search is focused by the focus trap (`data-autofocus`), not by `autoFocus`:
     focusing it first made the trap record the search field as where focus came from, so closing Settings left
     focus nowhere instead of in the note (caught by batch two's Escape scenario).
+41. **A bug says it is a bug** (2026-12-01). An error toast showed Electron's and V8's own words ("Error processing
+    argument at index 0, conversion failure from undefined", "Cannot read properties of undefined"). Electron's
+    "Error invoking remote method '…': Error:" wrapper is dropped; a TypeError, ReferenceError or RangeError, or
+    a value Electron could not send, now reads "Stone ran into a bug, so that didn't work. Details: …", keeping
+    the original because the toast's Copy copies only what it shows. Main's IPC replies keep the kind of such an
+    error in front of its message (`shared/error-text.ts`), since only text crosses. An empty or missing message
+    reads "Something went wrong." `lib/errors.ts` had no tests; it is now at 100%. The side rail (UI item 9)
+    needed no change: its buttons have tooltips and names, and a click leaves no ring (`:focus-visible` is false
+    after a click); the ring seen in the review came after keyboard use, where it belongs.
 
 ## Friction log
 
@@ -312,9 +321,9 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 8. M **Settings is one long page** with no list of sections or search (app 8); in the Folder row the two buttons
    don't line up; the new note dialog's Create isn't drawn as the main button, while Settings' Done is. Fixed; see decision 40.
 9. L The side rail is nine icons with no labels until hovered; a rail button keeps its focus ring after its panel
-   is closed.
+   is closed. Not a fault; see decision 41.
 10. L An error toast can show raw IPC text ("Error processing argument at index 0, conversion failure from
-   undefined"), seen when stone-ctl called an action with a bad argument.
+   undefined"), seen when stone-ctl called an action with a bad argument. Fixed; see decision 41.
 
 ### Files
 

@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { errorText } from '@shared/error-text'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -141,7 +142,7 @@ function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): v
       const data = await (winVault && win ? context.run({ vault: winVault, win }, run) : run())
       return { ok: true, data } satisfies Reply<T>
     } catch (err) {
-      return { ok: false, error: (err as Error).message } satisfies Reply<T>
+      return { ok: false, error: errorText(err) } satisfies Reply<T>
     }
   })
 }
@@ -980,7 +981,7 @@ export function registerIpc(): void {
     try {
       return { ok: true, data: await handlePluginApi(pluginId, method, args) }
     } catch (err) {
-      return { ok: false, error: (err as Error).message }
+      return { ok: false, error: errorText(err) }
     }
   })
 

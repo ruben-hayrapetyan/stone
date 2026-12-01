@@ -6,8 +6,7 @@
  * That names the problem accurately and tells the reader nothing about what to
  * do next, which is the difference between an error message and a diagnostic.
  *
- * The raw text is not discarded: the error toast keeps its Copy button, so the
- * original is always one click away for a bug report.
+ * The error toast's Copy button copies these words, not the original error.
  */
 
 interface Errno {
@@ -45,9 +44,22 @@ const BY_CODE: Record<string, (err: Errno) => string> = {
   ECONNREFUSED: () => 'Nothing answered on that address. Check the service is running.'
 }
 
+// What Electron puts in front of an error thrown by a main-process handler; it names a channel, not a problem.
+const ELECTRON_WRAPPER = /^Error invoking remote method '[^']*': (?:Error: )?/
+// A mistake in Stone's code thrown in the main process, as shared/error-text.ts sends it.
+const CODE_MISTAKE = /^(?:TypeError|ReferenceError|RangeError): /
+// Electron's words when a value cannot be sent to the main process at all, which only a bug in Stone causes.
+const SEND_FAILURE = /^Error processing argument at index \d+, conversion failure/
+
 export function describeError(error: unknown): string {
   const err = (error ?? {}) as Errno
-  const raw = typeof err.message === 'string' ? err.message : String(error)
+  const raw = (typeof err.message === 'string' ? err.message : error == null ? '' : String(error)).replace(ELECTRON_WRAPPER, '')
+  const mistake = CODE_MISTAKE.exec(raw)
+  if (SEND_FAILURE.test(raw) || mistake || error instanceof TypeError || error instanceof ReferenceError || error instanceof RangeError) {
+    // The original stays as details: the toast's Copy copies only what it shows, and a report needs it.
+    return `Stone ran into a bug, so that didn’t work. Details: ${mistake ? raw.slice(mistake[0].length) : raw}`
+  }
+  if (raw.trim() === '') return 'Something went wrong.'
 
   // Node puts the code on the error object, but an error that has crossed the
   // IPC boundary arrives as a plain message with the code on the front.

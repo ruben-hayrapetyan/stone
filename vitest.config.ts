@@ -41,7 +41,9 @@ export const FULLY_COVERED = [
   'src/shared/note-excerpt.ts',
   'scripts/lib/install-app.mjs',
   'src/main/update-feed.ts',
-  'src/renderer/src/lib/settings-search.ts'
+  'src/renderer/src/lib/settings-search.ts',
+  'src/renderer/src/lib/errors.ts',
+  'src/shared/error-text.ts'
 ]
 
 export default defineConfig({
