@@ -1,0 +1,66 @@
+/**
+ * Closing, reopening and stepping through tabs from the keyboard.
+ *
+ * Mod+W closed the whole window, and nothing closed, reopened or switched a
+ * tab without the mouse. Closed tabs are remembered here, newest last, with
+ * where they sat and their back-and-forward history, so Mod+Shift+T can put
+ * each back as it was.
+ */
+import type { Pane, Tab } from '../store'
+
+export interface ClosedTab {
+  relPath: string
+  paneId: string
+  /** Its place in the pane when it closed. */
+  index: number
+  history: string[]
+  historyIndex: number
+}
+
+export const CLOSED_TAB_LIMIT = 20
+
+/** What to remember of the tabs about to close, in the order they sit. */
+export function closedTabs(pane: Pane, tabIds: string[]): ClosedTab[] {
+  return pane.tabs.flatMap((tab, index) =>
+    tabIds.includes(tab.id) ? [{ relPath: tab.relPath, paneId: pane.id, index, history: tab.history, historyIndex: tab.index }] : []
+  )
+}
+
+/** Add closed tabs as the newest; a note closed again replaces its older entry. */
+export function rememberClosed(stack: ClosedTab[], closed: ClosedTab[]): ClosedTab[] {
+  const all = [...stack, ...closed]
+  const latest = new Map(all.map((entry, at) => [entry.relPath, at]))
+  return all.filter((entry, at) => latest.get(entry.relPath) === at).slice(-CLOSED_TAB_LIMIT)
+}
+
+/** The newest closed tab whose note still exists; notes that are gone are dropped on the way. */
+export function takeReopenable(stack: ClosedTab[], exists: (relPath: string) => boolean): { entry: ClosedTab | null; rest: ClosedTab[] } {
+  const rest = [...stack]
+  while (rest.length > 0) {
+    const entry = rest.pop()!
+    if (exists(entry.relPath)) return { entry, rest }
+  }
+  return { entry: null, rest }
+}
+
+/** Put a closed tab back in its pane at its place, or in the active pane if its own has closed, and focus it. */
+export function reopenInto(panes: Pane[], activePane: number, entry: ClosedTab, newId: () => string): { panes: Pane[]; activePane: number } {
+  const own = panes.findIndex((pane) => pane.id === entry.paneId)
+  const target = own === -1 ? activePane : own
+  const pane = panes[target]
+  const open = pane.tabs.findIndex((tab) => tab.relPath === entry.relPath)
+  let next: Pane
+  if (open !== -1) next = { ...pane, active: open }
+  else {
+    const at = own === -1 ? 0 : Math.min(entry.index, pane.tabs.length)
+    const tab: Tab = { id: newId(), relPath: entry.relPath, history: entry.history, index: entry.historyIndex, preview: false }
+    next = { ...pane, tabs: [...pane.tabs.slice(0, at), tab, ...pane.tabs.slice(at)], active: at }
+  }
+  return { panes: panes.map((p, i) => (i === target ? next : p)), activePane: target }
+}
+
+/** The tab a step away from the active one, wrapping around at either end. */
+export function cycleIndex(count: number, active: number, step: 1 | -1): number {
+  if (count < 2) return 0
+  return (active + step + count) % count
+}

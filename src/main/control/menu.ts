@@ -8,6 +8,7 @@ export interface MenuNode {
   type?: string
   enabled?: boolean
   visible?: boolean
+  accelerator?: string | null
   submenu?: { items: MenuNode[] } | null
 }
 
@@ -30,10 +31,11 @@ function shown(items: MenuNode[]): MenuNode[] {
   return items.filter((item) => item.type !== 'separator' && item.visible !== false)
 }
 
-export function listMenu(items: MenuNode[], prefix: string[] = []): { path: string; enabled: boolean }[] {
+export function listMenu(items: MenuNode[], prefix: string[] = []): { path: string; enabled: boolean; accelerator?: string }[] {
   return shown(items).flatMap((item) => {
     const here = [...prefix, menuLabel(item.label)]
-    return item.submenu ? listMenu(item.submenu.items, here) : [{ path: here.join(' > '), enabled: item.enabled ?? true }]
+    if (item.submenu) return listMenu(item.submenu.items, here)
+    return [{ path: here.join(' > '), enabled: item.enabled ?? true, ...(item.accelerator ? { accelerator: item.accelerator } : {}) }]
   })
 }
 

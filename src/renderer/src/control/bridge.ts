@@ -31,7 +31,7 @@ function summary(): Record<string, unknown> {
     activePane: s.activePane,
     panes: s.panes.map((pane) => ({
       active: pane.active,
-      tabs: pane.tabs.map((tab) => ({ relPath: tab.relPath, preview: tab.preview }))
+      tabs: pane.tabs.map((tab) => ({ id: tab.id, relPath: tab.relPath, preview: tab.preview }))
     })),
     sidebarOpen: s.sidebarOpen,
     panelOpen: s.panelOpen,

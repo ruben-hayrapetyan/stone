@@ -8,6 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { MAX_PANES, docPathOf, isDocTarget, useStone } from '../store'
+import { COMMANDS, keysFor } from '../commands'
 import { NoteView } from './NoteView'
 import { DocumentPane } from './DocumentPane'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
@@ -152,6 +153,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   if (!pane) return null
 
   const tabMenu = (tabId: string, index: number): MenuItem[] => {
+    const [closeKeys] = keysFor(COMMANDS.find((c) => c.id === 'close-tab')!, useStone.getState().settings?.keybindings ?? {})
     const tab = pane.tabs[index]
     const relPath = tab?.relPath ?? ''
     const target = isDocTarget(relPath) ? docPathOf(relPath) : relPath
@@ -168,7 +170,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
       {
         id: 'close',
         label: 'Close',
-        keys: 'Mod+W',
+        keys: closeKeys,
         separated: tab?.preview,
         run: () => closeTab(paneIndex, tabId)
       },

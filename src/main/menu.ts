@@ -38,7 +38,8 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'export-pdf',
     'export-vault',
     null,
-    'close-tab'
+    'close-tab',
+    'reopen-closed-tab'
   ],
   Edit: [],
   View: [
@@ -53,6 +54,8 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'toggle-sidebar',
     'toggle-panel',
     'split',
+    'next-tab',
+    'previous-tab',
     null,
     'outline',
     'properties',
@@ -97,6 +100,10 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
   const byId = new Map(commands.map((c) => [c.id, c]))
   const isMac = process.platform === 'darwin'
 
+  // The role's own ⌘W would close the window whenever the page leaves the key alone, as it does while a
+  // dialog is open; ⌘W belongs to Close this tab.
+  const closeWindow: MenuItemConstructorOptions = { role: 'close', accelerator: 'CommandOrControl+Shift+W' }
+
   const settings = byId.get('settings')
   const preferences: MenuItemConstructorOptions = {
     label: 'Settings…',
@@ -130,7 +137,7 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
     submenu: [
       ...itemsFor('File', byId),
       ...(isMac
-        ? [{ type: 'separator' as const }, { role: 'close' as const }]
+        ? [{ type: 'separator' as const }, closeWindow]
         : [
             { type: 'separator' as const },
             preferences,
@@ -190,7 +197,7 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
           { type: 'separator' },
           { role: 'window' }
         ]
-      : [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'close' }]
+      : [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, closeWindow]
   })
 
   template.push({

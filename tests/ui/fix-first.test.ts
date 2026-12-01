@@ -203,3 +203,77 @@ describe('5. Enter in the palette', () => {
     await until(() => fs.readdirSync(vault, { recursive: true }).some((f) => String(f).endsWith('Zebra quokka.md')), Boolean)
   })
 })
+
+describe('6. closing, reopening and switching tabs from the keyboard', () => {
+  const tabs = (): string[] => ok(dir, 'state').panes[0].tabs.map((t: { relPath: string }) => t.relPath)
+  const active = (): string | null => ok(dir, 'state').activeRelPath
+
+  /** One pane holding exactly these notes, the last one active. */
+  function onlyTabs(paths: string[]): void {
+    // Its own notes, so what earlier scenarios renamed or deleted doesn't matter.
+    writeVault(vault, { 'Tabs/One.md': '# One\n', 'Tabs/Two.md': '# Two\n', 'Tabs/Three.md': '# Three\n' })
+    ok(dir, 'call', 'refreshVault')
+    ok(dir, 'press', 'Escape')
+    while (ok(dir, 'state').panes.length > 1) ok(dir, 'call', 'closePane', '1')
+    for (const t of ok(dir, 'state').panes[0].tabs) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+    for (const p of paths) ok(dir, 'call', 'openNote', JSON.stringify(p), '{"newTab":true}')
+  }
+
+  it('closes the active tab with Mod+W and leaves the window open', () => {
+    onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
+    const result = ok(dir, 'press', 'Mod+W')
+    expect(result.events.window).toBeUndefined()
+    expect(tabs()).toEqual(['Tabs/One.md', 'Tabs/Two.md'])
+    expect(active()).toBe('Tabs/Two.md')
+  })
+
+  it('reopens closed tabs with Mod+Shift+T, newest first, each where it was', () => {
+    ok(dir, 'press', 'Mod+W')
+    expect(tabs()).toEqual(['Tabs/One.md'])
+    ok(dir, 'press', 'Mod+Shift+T')
+    expect(tabs()).toEqual(['Tabs/One.md', 'Tabs/Two.md'])
+    expect(active()).toBe('Tabs/Two.md')
+    ok(dir, 'press', 'Mod+Shift+T')
+    expect(tabs()).toEqual(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
+    expect(active()).toBe('Tabs/Three.md')
+  })
+
+  it('steps through tabs with Ctrl+Tab and Mod+Alt+Arrow, wrapping, even from inside the editor', () => {
+    onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
+    ok(dir, 'click', 'css=.cm-content')
+    const before = ok(dir, 'doc').content
+    ok(dir, 'press', 'Ctrl+Tab')
+    expect(active()).toBe('Tabs/One.md')
+    ok(dir, 'press', 'Ctrl+Shift+Tab')
+    expect(active()).toBe('Tabs/Three.md')
+    expect(ok(dir, 'doc', 'Tabs/Three.md').content).toBe(before)
+    ok(dir, 'press', 'Mod+Alt+ArrowLeft')
+    expect(active()).toBe('Tabs/Two.md')
+    ok(dir, 'press', 'Mod+Alt+ArrowRight')
+    expect(active()).toBe('Tabs/Three.md')
+  })
+
+  it('names Mod+W for Close this tab and Mod+Shift+W for Close Window in the menu', () => {
+    const items: { path: string; accelerator?: string }[] = ok(dir, 'menu').items
+    const chord = (path: string) => items.find((item) => item.path === path)?.accelerator
+    expect(chord('File > Close this tab')).toBe('CommandOrControl+W')
+    expect(chord('File > Close Window')).toBe('CommandOrControl+Shift+W')
+    expect(items.filter((item) => item.accelerator === 'CommandOrControl+W').map((item) => item.path)).toEqual(['File > Close this tab'])
+  })
+
+  it('closes the window with Mod+Shift+W, or with Mod+W once no tab is open', () => {
+    for (const keys of ['Mod+Shift+W', 'Mod+W']) {
+      const session = newSession()
+      try {
+        ok(session.dir, 'launch', '--vault', session.vault)
+        if (keys === 'Mod+W') {
+          for (const t of ok(session.dir, 'state').panes[0].tabs) ok(session.dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+          expect(ok(session.dir, 'state').panes[0].tabs).toEqual([])
+        } else ok(session.dir, 'call', 'openNote', '"Welcome.md"')
+        expect(ok(session.dir, 'press', keys).events.window).toBe('closed')
+      } finally {
+        ctl(session.dir, 'quit')
+      }
+    }
+  }, 120_000)
+})

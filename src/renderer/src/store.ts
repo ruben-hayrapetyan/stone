@@ -24,6 +24,7 @@ import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
+import { closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
 
 export type View =
   | 'notes'
@@ -285,6 +286,13 @@ interface StoneState {
   focusPane: (paneIndex: number) => void
   splitPane: () => void
   closePane: (paneIndex: number) => void
+  /** Tabs closed in this window, newest last, for reopening. */
+  closedTabs: ClosedTab[]
+  /** Close the active tab, or the window when no tab is open. */
+  closeActiveTab: () => void
+  reopenClosedTab: () => void
+  /** Focus the next (1) or previous (-1) tab of the active pane, wrapping. */
+  cycleTab: (step: 1 | -1) => void
   setPaneDrag: (drag: PaneDrag | null) => void
   moveTab: (from: { pane: number; tabId: string }, to: { pane: number; index: number }) => void
   tabToNewPane: (from: { pane: number; tabId: string }, at: number) => void
@@ -574,6 +582,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
   panes: [{ id: nextId('pane'), tabs: [], active: 0, size: 1 }],
   activePane: 0,
+  closedTabs: [],
   paneDrag: null,
   quickOpen: null,
   docs: {},
@@ -972,6 +981,8 @@ export const useStone = create<StoneState>((set, get) => ({
 
   closeTab(paneIndex, tabId) {
     set((state) => {
+      const closing = state.panes[paneIndex]
+      const closedTabs = closing ? rememberClosed(state.closedTabs, closedTabsOf(closing, [tabId])) : state.closedTabs
       const panes = state.panes.map((pane, index) => {
         if (index !== paneIndex) return pane
         const position = pane.tabs.findIndex((t) => t.id === tabId)
@@ -982,12 +993,42 @@ export const useStone = create<StoneState>((set, get) => ({
 
       // An emptied split is closed outright; keeping one on screen is only ever
       // an accident. `settle` also hands the space back to its neighbours.
-      return settle(panes, state.panes[state.activePane]?.id, state.activePane)
+      return { closedTabs, ...settle(panes, state.panes[state.activePane]?.id, state.activePane) }
     })
+  },
+
+  closeActiveTab() {
+    const state = get()
+    const pane = state.panes[state.activePane]
+    const tab = pane?.tabs[pane.active]
+    if (tab) state.closeTab(state.activePane, tab.id)
+    else if (state.panes.every((p) => p.tabs.length === 0)) void window.stone.window.close()
+  },
+
+  reopenClosedTab() {
+    const known = new Set(get().notes.map((note) => note.relPath))
+    const { entry, rest } = takeReopenable(get().closedTabs, (relPath) => known.has(relPath) || isDocTarget(relPath))
+    set({ closedTabs: rest })
+    if (!entry) return
+    const { panes, activePane } = reopenInto(get().panes, get().activePane, entry, () => nextId('tab'))
+    set({ panes })
+    // Loaded the way switching tabs loads it, so its history comes back untouched.
+    get().focusTab(activePane, panes[activePane].active)
+  },
+
+  cycleTab(step) {
+    const { panes, activePane } = get()
+    const pane = panes[activePane]
+    if (!pane || pane.tabs.length < 2) return
+    get().focusTab(activePane, cycleIndex(pane.tabs.length, pane.active, step))
   },
 
   closeOtherTabs(paneIndex, tabId) {
     set((state) => ({
+      closedTabs: rememberClosed(
+        state.closedTabs,
+        closedTabsOf(state.panes[paneIndex], state.panes[paneIndex].tabs.filter((t) => t.id !== tabId).map((t) => t.id))
+      ),
       panes: state.panes.map((pane, index) =>
         index !== paneIndex ? pane : { ...pane, tabs: pane.tabs.filter((t) => t.id === tabId), active: 0 }
       )
@@ -996,6 +1037,10 @@ export const useStone = create<StoneState>((set, get) => ({
 
   closeTabsToRight(paneIndex, tabId) {
     set((state) => ({
+      closedTabs: rememberClosed(
+        state.closedTabs,
+        closedTabsOf(state.panes[paneIndex], state.panes[paneIndex].tabs.slice(state.panes[paneIndex].tabs.findIndex((t) => t.id === tabId) + 1).map((t) => t.id))
+      ),
       panes: state.panes.map((pane, index) => {
         if (index !== paneIndex) return pane
         const at = pane.tabs.findIndex((t) => t.id === tabId)
@@ -1084,9 +1129,11 @@ export const useStone = create<StoneState>((set, get) => ({
   closePane(paneIndex) {
     set((state) => {
       if (state.panes.length === 1) return state
+      const closing = state.panes[paneIndex]
       const panes = state.panes.filter((_, index) => index !== paneIndex)
       const keep = state.activePane === paneIndex ? undefined : state.panes[state.activePane]?.id
-      return settle(panes, keep, Math.min(state.activePane, panes.length - 1))
+      const closedTabs = rememberClosed(state.closedTabs, closedTabsOf(closing, closing.tabs.map((t) => t.id)))
+      return { closedTabs, ...settle(panes, keep, Math.min(state.activePane, panes.length - 1)) }
     })
   },
 

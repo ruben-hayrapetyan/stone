@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | In progress: 1 to 5 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The twelve "fix first" items | In progress: 1 to 6 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -82,6 +82,14 @@
     the run naming it, so a leak can't pass unnoticed. Each session records its run (`tests/ui/sessions.ts`), and
     the sweep touches only its own: at first it took every recent session, and two runs at once stopped each
     other's apps mid-test.
+16. **Tab keys follow VS Code** (2026-11-30). Mod+W closes the active tab, and the window only once no tab is
+    open; Mod+Shift+W closes the window. Mod+Shift+T reopens closed tabs, newest first, each in its pane at its
+    place with its back-and-forward history; tabs closed by Close others, Close to the right or closing a split
+    count too. Ctrl+Tab and Ctrl+Shift+Tab (Mod+Tab outside macOS, where Ctrl arrives as Mod), and Mod+Alt+Arrow,
+    step through the active pane's tabs in order, wrapping. Order, not most-recently-used, as a first step. The
+    menu's Close Window role carries Mod+Shift+W explicitly: its default ⌘W fired whenever the page left the key
+    alone, as it does while a dialog is open. Still missing, for the next batch: focusing another split and
+    Ctrl+1…9 for a tab by number.
 
 ## Friction log
 
@@ -109,7 +117,8 @@ Data loss, then the basics most often hit. Each starts as a failing test.
    Fixed in 0e91143.
 5. **Enter in the Mod+K palette creates a note named after the query** instead of running the match: `settings`
    + Enter makes `settings.md` (nav 1, app 5; `commands.ts:189`). Fixed; see decision 13.
-6. **Mod+W closes the whole window**; no key closes, reopens or switches tabs (nav 2 and 7, app 4).
+6. **Mod+W closes the whole window**; no key closes, reopens or switches tabs (nav 2 and 7, app 4). Fixed; see
+   decision 16.
 7. **New notes are never named**: every entry point writes `Untitled.md` at once and the next keystrokes are
    lost (files 1).
 8. **Clicking a folder's name writes `Folder/Folder.md` instead of expanding it**; New folder writes one too

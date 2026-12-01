@@ -49,6 +49,15 @@ describe('listMenu', () => {
     expect(listMenu([])).toEqual([])
   })
 
+  it('shows the chord an item answers to, when it has one', () => {
+    const menu = [item('Close Window', { accelerator: 'CommandOrControl+Shift+W' }), item('Plain', { accelerator: null }), item('Empty', { accelerator: '' })]
+    expect(listMenu(menu)).toEqual([
+      { path: 'Close Window', enabled: true, accelerator: 'CommandOrControl+Shift+W' },
+      { path: 'Plain', enabled: true },
+      { path: 'Empty', enabled: true }
+    ])
+  })
+
   it('treats an item with no enabled flag as enabled, as Electron does', () => {
     expect(listMenu([{ label: 'Plain' }])).toEqual([{ path: 'Plain', enabled: true }])
   })

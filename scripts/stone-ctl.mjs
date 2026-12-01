@@ -451,7 +451,7 @@ function printHuman(verb, result) {
       break
     case 'menu':
       if (result.items) {
-        for (const item of result.items) console.log(`${item.path}${item.enabled ? '' : ' (disabled)'}`)
+        for (const item of result.items) console.log(`${item.path}${item.enabled ? '' : ' (disabled)'}${item.accelerator ? `  ${item.accelerator}` : ''}`)
         return
       }
       break

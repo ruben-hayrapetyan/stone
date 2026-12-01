@@ -22,7 +22,7 @@ import { activeEditor } from './editor/insert'
 import { blockDocsAt } from './editor/block-complete'
 import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
-import { normaliseChord } from './lib/keys'
+import { IS_MAC, normaliseChord } from './lib/keys'
 import {
   IconBoard,
   IconBook,
@@ -45,7 +45,10 @@ import {
   IconSun,
   IconTable,
   IconTrash,
-  IconX
+  IconX,
+  IconChevronLeft,
+  IconChevronRight,
+  IconRestore
 } from './ui/icons'
 
 type IconComponent = (props: { size?: number }) => ReactElement
@@ -322,23 +325,41 @@ export const COMMANDS: CommandDef[] = [
     label: 'Close this tab',
     group: 'Note',
     icon: IconX,
-    defaultKeys: [],
-    paletteHidden: true,
-    run: () => {
-      const state = s()
-      const pane = state.panes[state.activePane]
-      const tab = pane?.tabs[pane.active]
-      if (tab) state.closeTab(state.activePane, tab.id)
-    }
+    // As in every tabbed editor: ⌘W closes the tab, and the window only once no tab is left.
+    defaultKeys: ['Mod+W'],
+    run: () => s().closeActiveTab()
+  },
+  {
+    id: 'reopen-closed-tab',
+    label: 'Reopen closed tab',
+    group: 'Note',
+    icon: IconRestore,
+    defaultKeys: ['Mod+Shift+T'],
+    run: () => s().reopenClosedTab()
+  },
+  {
+    id: 'next-tab',
+    label: 'Next tab',
+    group: 'Navigation',
+    icon: IconChevronRight,
+    // Ctrl arrives as Mod outside macOS, so a Ctrl+Tab binding there could never be pressed.
+    defaultKeys: [IS_MAC ? 'Ctrl+Tab' : 'Mod+Tab', 'Mod+Alt+ArrowRight'],
+    run: () => s().cycleTab(1)
+  },
+  {
+    id: 'previous-tab',
+    label: 'Previous tab',
+    group: 'Navigation',
+    icon: IconChevronLeft,
+    defaultKeys: [IS_MAC ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab', 'Mod+Alt+ArrowLeft'],
+    run: () => s().cycleTab(-1)
   },
   {
     id: 'close-window',
     label: 'Close window',
     group: 'App',
     icon: IconX,
-    // The macOS convention: ⌘W closes the window you're looking at. A tab
-    // closes with the × on the tab itself, same as it always did.
-    defaultKeys: ['Mod+W'],
+    defaultKeys: ['Mod+Shift+W'],
     paletteHidden: true,
     run: () => void window.stone.window.close()
   },
