@@ -17,7 +17,8 @@ import type {
   Task,
   TaskStatus,
   TrashEntry,
-  VaultStats
+  VaultStats,
+  ReplaceCount
 } from '@shared/types'
 import { setFrontmatterKey } from '@shared/frontmatter'
 import { folderNotePath, parentFolder } from '@shared/folder-note'
@@ -335,6 +336,8 @@ interface StoneState {
 
   runSearch: (query: string, options?: SearchOptions) => Promise<void>
   setSearchOptions: (patch: Partial<SearchOptions>) => void
+  /** What Replace all would rewrite now, counted over every match; null when it can't be counted. */
+  replacePlan: (replacement: string) => Promise<ReplaceCount | null>
   replaceAll: (replacement: string) => Promise<void>
 
   loadTrash: () => Promise<void>
@@ -1621,14 +1624,39 @@ export const useStone = create<StoneState>((set, get) => ({
     void get().runSearch(get().searchQuery, options)
   },
 
+  async replacePlan(replacement) {
+    const { searchQuery, searchOptions } = get()
+    if (!searchQuery.trim()) return null
+    try {
+      return await window.stone.search.replacePlan(searchQuery, replacement, searchOptions)
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+      return null
+    }
+  },
+
   async replaceAll(replacement) {
     const { searchQuery, searchOptions } = get()
     if (!searchQuery.trim()) return
     try {
+      await get().flushSaves()
       const result = await window.stone.search.replaceAll(searchQuery, replacement, searchOptions)
+      const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
+      const undo = async (): Promise<void> => {
+        const { restored, skipped } = await window.stone.search.undoReplace(result.changes)
+        get().toast(
+          skipped.length === 0
+            ? `Put back ${plural(restored, 'note')}.`
+            : `Put back ${plural(restored, 'note')}; left ${skipped.join(', ')} alone, edited since.`,
+          skipped.length === 0 ? 'success' : 'info'
+        )
+        await get().refreshVault()
+        await get().runSearch(get().searchQuery)
+      }
       get().toast(
-        `${result.replacements} replacement${result.replacements === 1 ? '' : 's'} across ${result.notes} note${result.notes === 1 ? '' : 's'}.`,
-        'success'
+        `${plural(result.replacements, 'replacement')} across ${plural(result.notes, 'note')}.`,
+        'success',
+        result.notes > 0 ? { label: 'Undo', run: () => void undo().catch((err) => get().toast(describeError(err), 'error')) } : undefined
       )
       await get().refreshVault()
       await get().runSearch(searchQuery)

@@ -13,6 +13,8 @@ import type {
   NoteMeta,
   PropertyDef,
   RelationEdge,
+  ReplaceChange,
+  ReplaceCount,
   SearchHit,
   SearchMatch,
   SearchOptions,
@@ -52,6 +54,7 @@ import {
   writeSnapshot
 } from './fs'
 import { emptyTrash, listTrash, restoreFromTrash, trashFolder, trashNote } from './trash'
+import { countMatches, replaceIn, undoable } from './replace'
 
 interface IndexedDoc {
   id: string
@@ -535,14 +538,7 @@ export class Vault extends EventEmitter {
     if (!trimmed) return []
 
     const scope = extractOperators(trimmed)
-    const inScope = (meta: NoteMeta): boolean => {
-      if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
-      if (scope.file && !path.basename(meta.relPath, '.md').toLowerCase().includes(scope.file)) {
-        return false
-      }
-      if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
-      return true
-    }
+    const inScope = (meta: NoteMeta): boolean => inSearchScope(meta, scope)
 
     if (options.regex || !scope.text) {
       const matcher = scope.text ? buildMatcher(scope.text, options) : null
@@ -550,15 +546,16 @@ export class Vault extends EventEmitter {
       const hits: SearchHit[] = []
       for (const meta of this.notes.values()) {
         if (!inScope(meta)) continue
-        const matches = matcher ? await this.matchesIn(meta, matcher) : []
-        if (matcher && matches.length === 0) continue
+        const found = matcher ? await this.matchesIn(meta, matcher) : { shown: [], count: 0 }
+        if (matcher && found.count === 0) continue
         hits.push({
           relPath: meta.relPath,
           title: meta.title,
-          score: matches.length,
+          score: found.count,
           excerpt: meta.excerpt,
           matchedTerms: [],
-          matches: matches.slice(0, 6)
+          matches: found.shown.slice(0, 6),
+          count: found.count
         })
         if (hits.length >= limit) break
       }
@@ -570,26 +567,30 @@ export class Vault extends EventEmitter {
     for (const result of this.search_.search(scope.text)) {
       const meta = this.notes.get(result.id as string)
       if (!meta || !inScope(meta)) continue
+      const found = matcher ? await this.matchesIn(meta, matcher) : { shown: [], count: 0 }
       hits.push({
         relPath: meta.relPath,
         title: meta.title,
         score: result.score,
         excerpt: meta.excerpt,
         matchedTerms: result.terms,
-        matches: matcher ? (await this.matchesIn(meta, matcher)).slice(0, 4) : []
+        matches: found.shown.slice(0, 4),
+        count: found.count
       })
       if (hits.length >= limit) break
     }
     return hits
   }
 
-  private async matchesIn(meta: NoteMeta, matcher: RegExp): Promise<SearchMatch[]> {
+  /** The first matching lines to show, and how many matches the whole note holds. */
+  private async matchesIn(meta: NoteMeta, matcher: RegExp): Promise<{ shown: SearchMatch[]; count: number }> {
     let raw: string
     try {
       raw = await readNote(meta.path)
     } catch {
-      return []
+      return { shown: [], count: 0 }
     }
+    const count = countMatches(raw, new RegExp(matcher.source, `${matcher.flags}g`))
     const out: SearchMatch[] = []
     const lines = raw.split('\n')
     for (let i = 0; i < lines.length && out.length < 12; i++) {
@@ -603,42 +604,91 @@ export class Vault extends EventEmitter {
         to: m.index + m[0].length
       })
     }
-    return out
+    return { shown: out, count }
   }
 
-  /** Replace every match of a query across the vault. Returns what it touched. */
+  /**
+   * What replacing a query across the vault would do, counted over every match
+   * in every note in scope: the number the confirmation shows is the number
+   * that replaceAll then rewrites.
+   */
+  async replacePlan(query: string, replacement: string, options: SearchOptions = {}): Promise<ReplaceCount> {
+    let notes = 0
+    let replacements = 0
+    for (const { count } of await this.replacements(query, replacement, options)) {
+      notes++
+      replacements += count
+    }
+    return { notes, replacements }
+  }
+
+  /** Replace every match of a query across the vault, keeping each note's old text for an undo. */
   async replaceAll(
     query: string,
     replacement: string,
     options: SearchOptions = {}
-  ): Promise<{ notes: number; replacements: number }> {
+  ): Promise<ReplaceCount & { changes: ReplaceChange[] }> {
+    const changes: ReplaceChange[] = []
+    let replacements = 0
+    for (const { meta, before, after, count } of await this.replacements(query, replacement, options)) {
+      await writeNoteAtomic(meta.path, after)
+      await this.reloadFile(meta.path)
+      changes.push({ relPath: meta.relPath, before, after })
+      replacements += count
+    }
+    return { notes: changes.length, replacements, changes }
+  }
+
+  /** Put back what a replace changed, skipping any note edited or removed since. */
+  async undoReplace(changes: ReplaceChange[]): Promise<{ restored: number; skipped: string[] }> {
+    const vaultPath = this.vaultPath
+    if (!vaultPath) return { restored: 0, skipped: changes.map((change) => change.relPath) }
+    let restored = 0
+    const skipped: string[] = []
+    for (const change of changes) {
+      const absPath = toAbsPath(vaultPath, change.relPath)
+      // The changes come back from the window, so a path is checked before it is written.
+      assertInsideVault(vaultPath, absPath)
+      let current: string | null
+      try {
+        current = await readNote(absPath)
+      } catch {
+        current = null
+      }
+      if (current === null || !undoable(current, change)) {
+        skipped.push(change.relPath)
+        continue
+      }
+      await writeNoteAtomic(absPath, change.before)
+      await this.reloadFile(absPath)
+      restored++
+    }
+    return { restored, skipped }
+  }
+
+  /** Each note in the query's scope that the replace would change, with its new text. */
+  private async replacements(
+    query: string,
+    replacement: string,
+    options: SearchOptions
+  ): Promise<{ meta: NoteMeta; before: string; after: string; count: number }[]> {
     const scope = extractOperators(query.trim())
     const matcher = buildMatcher(scope.text, options, true)
-    if (!matcher) return { notes: 0, replacements: 0 }
-
-    let notesTouched = 0
-    let replacements = 0
+    if (!matcher) return []
+    const out: { meta: NoteMeta; before: string; after: string; count: number }[] = []
     for (const meta of [...this.notes.values()]) {
-      if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) continue
-      if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) continue
-      let raw: string
+      if (!inSearchScope(meta, scope)) continue
+      let before: string
       try {
-        raw = await readNote(meta.path)
+        before = await readNote(meta.path)
       } catch {
         continue
       }
-      matcher.lastIndex = 0
-      const count = (raw.match(matcher) ?? []).length
-      if (count === 0) continue
-      matcher.lastIndex = 0
-      const next = raw.replace(matcher, replacement)
-      if (next === raw) continue
-      await writeNoteAtomic(meta.path, next)
-      await this.reloadFile(meta.path)
-      notesTouched++
-      replacements += count
+      const { after, count } = replaceIn(before, matcher, replacement, Boolean(options.regex))
+      if (count === 0 || after === before) continue
+      out.push({ meta, before, after, count })
     }
-    return { notes: notesTouched, replacements }
+    return out
   }
 
   /** The vault's inferred property schema, for the properties panel and views. */
@@ -1315,6 +1365,14 @@ function toISODateLocal(d: Date): string {
  * text behind. Anything the parser does not recognise stays part of the text,
  * so a stray colon never silently swallows half the search.
  */
+/** Whether a note is inside a query's path:, file: and tag: filters. Search and replace share it. */
+function inSearchScope(meta: NoteMeta, scope: ReturnType<typeof extractOperators>): boolean {
+  if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
+  if (scope.file && !path.basename(meta.relPath, '.md').toLowerCase().includes(scope.file)) return false
+  if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
+  return true
+}
+
 function extractOperators(query: string): {
   text: string
   path: string | null

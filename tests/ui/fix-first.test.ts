@@ -425,3 +425,53 @@ describe('9. the tree shows filenames', () => {
     expect(labels()).toEqual(['Alpha', 'Alpha copy', 'Middle'])
   })
 })
+
+describe('10. Replace all', () => {
+  // More matches than the search shows lines for, which is where the counts went wrong.
+  const LONG = Array.from({ length: 40 }, () => 'numbat numbat numbat numbat').join('\n')
+  const read = (rel: string): string => fs.readFileSync(path.join(vault, rel), 'utf8')
+  const shown = (selector: string): string => ok(dir, 'eval', `document.querySelector(${JSON.stringify(selector)})?.textContent ?? ''`).value
+  const replaceAllWith = async (replacement: string, expected: string): Promise<void> => {
+    ok(dir, 'click', 'css=.searchview__replace input')
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', replacement)
+    ok(dir, 'click', 'css=.searchview__replace >> text=Replace all')
+    await until(() => shown('.searchview__warn'), (text) => text !== '')
+    expect(shown('.searchview__warn')).toBe(expected)
+    ok(dir, 'click', 'css=.searchview__replace >> text=Replace them')
+  }
+
+  it('counts every match, and confirms the number it then replaces', async () => {
+    await addNotes({ 'Replace/Long.md': LONG, 'Replace/Short.md': 'one numbat here\n' })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'run', 'search')
+    ok(dir, 'type', 'numbat', '--into', 'css=.searchview input')
+    await until(() => shown('.searchview__meta'), (text) => text === '161 matches in 2 notes')
+    ok(dir, 'click', 'css=.searchview__flags >> text=Replace')
+    await replaceAllWith('wombat', 'Rewrites 161 matches in 2 notes.')
+    await until(() => read('Replace/Short.md'), (text) => text === 'one wombat here\n')
+    expect(read('Replace/Long.md').match(/wombat/g)).toHaveLength(160)
+    await until(() => shown('.toasts > .toast:last-child'), (text) => text.includes('161 replacements across 2 notes.'))
+    expect(shown('.toasts > .toast:last-child .toast__action')).toBe('Undo')
+  })
+
+  it('puts every note back with Undo', async () => {
+    ok(dir, 'click', 'css=.toasts > .toast:last-child >> text=Undo')
+    await until(() => read('Replace/Short.md'), (text) => text === 'one numbat here\n')
+    expect(read('Replace/Long.md')).toBe(LONG)
+  })
+
+  it('leaves a note edited since the replace alone when undoing', async () => {
+    await until(() => shown('.searchview__meta'), (text) => text === '161 matches in 2 notes')
+    await replaceAllWith('emu', 'Rewrites 161 matches in 2 notes.')
+    await until(() => read('Replace/Short.md'), (text) => text === 'one emu here\n')
+    fs.writeFileSync(path.join(vault, 'Replace/Short.md'), 'one emu here, edited\n')
+    ok(dir, 'click', 'css=.toasts > .toast:last-child >> text=Undo')
+    await until(() => read('Replace/Long.md'), (text) => text === LONG)
+    expect(read('Replace/Short.md')).toBe('one emu here, edited\n')
+    await until(
+      () => ok(dir, 'state').toasts,
+      (toasts) => toasts.some((t: { message: string }) => t.message === 'Put back 1 note; left Replace/Short.md alone, edited since.')
+    )
+  })
+})

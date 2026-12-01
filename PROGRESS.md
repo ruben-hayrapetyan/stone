@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | In progress: 1 to 9 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The twelve "fix first" items | In progress: 1 to 10 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -111,6 +111,12 @@
     in counting order, as a file explorer does; it used to show and sort by the first heading, so renames looked
     as if they had failed. Daily notes (`2026-11-30.md`) still read as dates. Duplicate names the copy after the
     file. The row's tooltip gives the path. Left for later: the palette and quick open still list notes by heading.
+20. **Replace all says what it will do, and can be undone** (2026-11-30). Each search hit carries the count of
+    every match in the note, so the search reads "161 matches", not the 4 lines it shows. Before replacing, the
+    vault counts exactly what it would rewrite, with the same scope (`path:`, `file:`, `tag:`) as the search; the
+    confirmation shows that number. A plain replacement is inserted as typed, so `$&` stays `$&`. The result
+    toast has Undo, which puts each note back unless it was edited since; those are named and left alone. Unsaved
+    edits are saved before replacing. The undo lives only in that toast, not in a history.
 
 ## Friction log
 
@@ -146,7 +152,7 @@ Data loss, then the basics most often hit. Each starts as a failing test.
    (files 2, app 21). Fixed; see decision 18.
 9. **The tree shows each note's H1, not its filename**, so renames look like they failed and duplicates look
    identical (files 3). Fixed; see decision 19.
-10. **"Replace all" confirms 4 matches and rewrites 160, with no undo** (nav 3).
+10. **"Replace all" confirms 4 matches and rewrites 160, with no undo** (nav 3). Fixed; see decision 20.
 11. **Any web address in a note turns live preview off for the whole note** (editor 1). `URL_RE` has no capture
     group but `scan` reads group 1 (`live-preview.ts:108`).
 12. **Typing into a field with suggestions (`<datalist>`) crashes the window with no recovery** (app 3). Seen

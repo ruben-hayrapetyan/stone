@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { SearchHit } from '@shared/types'
+import type { ReplaceCount, SearchHit } from '@shared/types'
 import { useStone } from '../store'
 import { IconSearch, IconX } from '../ui/icons'
 
@@ -72,16 +72,21 @@ export function SearchView() {
   const runSearch = useStone((s) => s.runSearch)
   const setSearchOptions = useStone((s) => s.setSearchOptions)
   const replaceAll = useStone((s) => s.replaceAll)
+  const replacePlan = useStone((s) => s.replacePlan)
 
   const [draft, setDraft] = useState(query)
   const [replacement, setReplacement] = useState('')
   const [replacing, setReplacing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  // Counted by the vault over every match, so the confirmation states what Replace them will do.
+  const [plan, setPlan] = useState<ReplaceCount | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     input.current?.focus()
   }, [])
+
+  // A count made for another query or other options says nothing about this one.
+  useEffect(() => setPlan(null), [draft, options])
 
   // Debounced, because every keystroke otherwise reads every note on disk.
   useEffect(() => {
@@ -90,7 +95,7 @@ export function SearchView() {
   }, [draft, runSearch])
 
   const total = useMemo(
-    () => hits.reduce((sum, hit) => sum + Math.max(hit.matches.length, 1), 0),
+    () => hits.reduce((sum, hit) => sum + Math.max(hit.count, 1), 0),
     [hits]
   )
 
@@ -165,25 +170,29 @@ export function SearchView() {
             className="field"
             placeholder="Replace with…"
             value={replacement}
-            onChange={(e) => setReplacement(e.target.value)}
+            onChange={(e) => {
+              setReplacement(e.target.value)
+              setPlan(null)
+            }}
           />
-          {confirming ? (
+          {plan ? (
             <>
               <span className="searchview__warn">
-                Rewrites {total} match{total === 1 ? '' : 'es'} in {hits.length} note
-                {hits.length === 1 ? '' : 's'}.
+                Rewrites {plan.replacements} match{plan.replacements === 1 ? '' : 'es'} in {plan.notes} note
+                {plan.notes === 1 ? '' : 's'}.
               </span>
               <button
                 type="button"
                 className="btn btn--danger btn--sm"
+                disabled={plan.replacements === 0}
                 onClick={() => {
                   void replaceAll(replacement)
-                  setConfirming(false)
+                  setPlan(null)
                 }}
               >
                 Replace them
               </button>
-              <button type="button" className="btn btn--sm" onClick={() => setConfirming(false)}>
+              <button type="button" className="btn btn--sm" onClick={() => setPlan(null)}>
                 Cancel
               </button>
             </>
@@ -192,7 +201,7 @@ export function SearchView() {
               type="button"
               className="btn btn--sm"
               disabled={!draft.trim() || hits.length === 0}
-              onClick={() => setConfirming(true)}
+              onClick={() => void replacePlan(replacement).then(setPlan)}
             >
               Replace all
             </button>

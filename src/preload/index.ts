@@ -33,7 +33,9 @@ import type {
   TrashEntry,
   ThemeInfo,
   VaultEvent,
-  VaultStats
+  VaultStats,
+  ReplaceChange,
+  ReplaceCount
 } from '@shared/types'
 
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
@@ -195,13 +197,12 @@ const api = {
   search: {
     query: (query: string, options?: SearchOptions) =>
       call<SearchHit[]>('search:query', query, options),
+    replacePlan: (query: string, replacement: string, options?: SearchOptions) =>
+      call<ReplaceCount>('search:replacePlan', query, replacement, options),
     replaceAll: (query: string, replacement: string, options?: SearchOptions) =>
-      call<{ notes: number; replacements: number }>(
-        'search:replaceAll',
-        query,
-        replacement,
-        options
-      )
+      call<ReplaceCount & { changes: ReplaceChange[] }>('search:replaceAll', query, replacement, options),
+    undoReplace: (changes: ReplaceChange[]) =>
+      call<{ restored: number; skipped: string[] }>('search:undoReplace', changes)
   },
 
   library: {

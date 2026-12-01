@@ -109,7 +109,8 @@ export function CommandPalette() {
         score: 0,
         excerpt: n.excerpt,
         matchedTerms: [],
-        matches: []
+        matches: [],
+        count: 0
       })),
     [notes]
   )

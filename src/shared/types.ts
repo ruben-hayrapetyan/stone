@@ -660,7 +660,23 @@ export interface SearchHit {
   /** Snippet with `<mark>`-free plain text; renderer does the highlighting. */
   excerpt: string
   matchedTerms: string[]
+  /** The first few matching lines, to show. */
   matches: SearchMatch[]
+  /** Every match in the note, which is what a replace would rewrite. */
+  count: number
+}
+
+/** What a replace across the vault would do, or did. */
+export interface ReplaceCount {
+  notes: number
+  replacements: number
+}
+
+/** One note a replace rewrote, with the text it had, so the replace can be undone. */
+export interface ReplaceChange {
+  relPath: string
+  before: string
+  after: string
 }
 
 export interface SearchOptions {

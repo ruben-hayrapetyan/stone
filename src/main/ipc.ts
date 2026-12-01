@@ -11,7 +11,8 @@ import type {
   SearchOptions,
   Settings,
   Task,
-  TaskStatus
+  TaskStatus,
+  ReplaceChange
 } from '@shared/types'
 import {
   buildTaskLine,
@@ -1096,9 +1097,15 @@ export function registerIpc(): void {
 
   handle('search:query', (query: string, options?: SearchOptions) => vault.search(query, options))
 
+  handle('search:replacePlan', (query: string, replacement: string, options?: SearchOptions) =>
+    vault.replacePlan(query, replacement, options)
+  )
+
   handle('search:replaceAll', (query: string, replacement: string, options?: SearchOptions) =>
     vault.replaceAll(query, replacement, options)
   )
+
+  handle('search:undoReplace', (changes: ReplaceChange[]) => vault.undoReplace(changes))
 
   // ---------------------------------------------------------------- claude
 
