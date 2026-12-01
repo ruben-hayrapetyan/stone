@@ -23,6 +23,8 @@ import { blockDocsAt } from './editor/block-complete'
 import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
 import { IS_MAC, normaliseChord } from './lib/keys'
+import { focusPaneEditor } from './lib/pane-focus'
+import { indexForNumber } from './lib/tab-moves'
 import {
   IconBoard,
   IconBook,
@@ -83,6 +85,21 @@ const THEME_NAME = { system: 'system', light: 'light', dark: 'dark', tango: 'Tan
 function nextTheme(theme: Settings['theme']): Settings['theme'] {
   const order = ['system', 'light', 'dark', 'tango'] as const
   return order[(order.indexOf(theme) + 1) % order.length]
+}
+
+function focusSplit(number: number): void {
+  const pane = indexForNumber(s().panes.length, number)
+  if (pane === null) return
+  s().focusPane(pane)
+  focusPaneEditor(pane, s().activeRelPath)
+}
+
+function goToTab(number: number): void {
+  const { panes, activePane } = s()
+  const tab = indexForNumber(panes[activePane]?.tabs.length ?? 0, number)
+  if (tab === null) return
+  s().focusTab(activePane, tab)
+  focusPaneEditor(activePane, s().activeRelPath)
 }
 
 export const COMMANDS: CommandDef[] = [
@@ -355,6 +372,31 @@ export const COMMANDS: CommandDef[] = [
     defaultKeys: [IS_MAC ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab', 'Mod+Alt+ArrowLeft'],
     run: () => s().cycleTab(-1)
   },
+  // As VS Code: a split by number, and a tab of the focused split by number,
+  // each taking the keyboard with it. Mod+1…4 already switch views.
+  ...[1, 2, 3].map(
+    (number): CommandDef => ({
+      id: `focus-split-${number}`,
+      label: `Focus split ${number}`,
+      group: 'Navigation',
+      icon: IconSplit,
+      defaultKeys: [`Mod+Alt+${number}`],
+      paletteHidden: true,
+      run: () => focusSplit(number)
+    })
+  ),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+    (number): CommandDef => ({
+      id: `go-to-tab-${number}`,
+      label: `Go to tab ${number}`,
+      group: 'Navigation',
+      icon: IconChevronRight,
+      // Ctrl arrives as Mod outside macOS, where VS Code uses Alt instead.
+      defaultKeys: [IS_MAC ? `Ctrl+${number}` : `Alt+${number}`],
+      paletteHidden: true,
+      run: () => goToTab(number)
+    })
+  ),
   {
     id: 'close-window',
     label: 'Close window',

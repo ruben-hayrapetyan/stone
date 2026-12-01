@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Pane, Tab } from '../../src/renderer/src/store'
 import {
-  CLOSED_TAB_LIMIT, closedTabs, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab
+  CLOSED_TAB_LIMIT, closedTabs, cycleIndex, indexForNumber, rememberClosed, reopenInto, takeReopenable, type ClosedTab
 } from '../../src/renderer/src/lib/tab-moves'
 
 const tab = (relPath: string, extra: Partial<Tab> = {}): Tab => ({
@@ -115,7 +115,41 @@ describe('cycleIndex', () => {
   })
 })
 
+describe('indexForNumber', () => {
+  it('turns the number on a key into a place, counting from 1', () => {
+    expect(indexForNumber(3, 1)).toBe(0)
+    expect(indexForNumber(3, 2)).toBe(1)
+    expect(indexForNumber(3, 3)).toBe(2)
+  })
+
+  it('gives nothing for a number past the end, so the key does nothing', () => {
+    expect(indexForNumber(3, 4)).toBeNull()
+    expect(indexForNumber(1, 9)).toBeNull()
+  })
+
+  it('gives nothing when there is nothing to pick', () => {
+    expect(indexForNumber(0, 1)).toBeNull()
+  })
+
+  it('gives nothing for zero, a negative or a fraction', () => {
+    expect(indexForNumber(5, 0)).toBeNull()
+    expect(indexForNumber(5, -1)).toBeNull()
+    expect(indexForNumber(5, 1.5)).toBeNull()
+    expect(indexForNumber(5, Number.NaN)).toBeNull()
+  })
+})
+
 describe('tab moves, for any tabs and any closing and reopening', () => {
+  it('picks a place only for a whole number from 1 to the count, and then exactly one below it', () => {
+    fc.assert(
+      fc.property(fc.nat(40), fc.oneof(fc.integer({ min: -5, max: 50 }), fc.double()), (count, number) => {
+        const index = indexForNumber(count, number)
+        const valid = Number.isInteger(number) && number >= 1 && number <= count
+        expect(index).toBe(valid ? number - 1 : null)
+      })
+    )
+  })
+
   it('cycles within range, comes back after a full turn, and a step back undoes a step forward', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 30 }), fc.nat(), fc.constantFrom(1, -1), (count, at, step) => {

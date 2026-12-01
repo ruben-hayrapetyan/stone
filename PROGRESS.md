@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 1 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | In progress: 2 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -137,6 +137,11 @@
 24. **Escape closes Settings** (2026-12-01). A window listener in the bubble phase closes it with focus anywhere,
     after any field that uses Escape itself: an open suggestion list closes first, a shortcut being recorded is
     cancelled, and Settings closes on the next Escape.
+25. **Keys for a split and for a tab by number** (2026-12-01). Mod+Alt+1, 2, 3 focus that split (the user chose
+    these: Mod+1…4 already switch views). Ctrl+1…9 on macOS, Alt+1…9 elsewhere, pick that tab of the focused
+    split, as VS Code does. Both move the keyboard into the note shown (`lib/pane-focus.ts` waits for its editor),
+    so typing goes there; before, focus stayed in the old note. A number with nothing there does nothing: VS Code
+    would make a new split, which can come later if missed. Both are in the shortcut settings, not the palette.
 
 ## Friction log
 
@@ -183,7 +188,7 @@ Data loss, then the basics most often hit. Each starts as a failing test.
 Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, numbered as here.
 
 1. **Escape doesn't close Settings** (app 6). Fixed; see decision 24.
-2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7).
+2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7). Fixed; see decision 25.
 3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7); see decision 23.
 4. **The palette and quick open list notes by heading, not filename** (decision 19).
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.

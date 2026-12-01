@@ -66,3 +66,72 @@ describe('1. Escape in Settings', () => {
     expect(settingsOpen()).toBe(false)
   })
 })
+
+describe('2. focusing a split and picking a tab by number', () => {
+  const state = (): any => ok(dir, 'state')
+  const ctrlDigit = (n: number): string => (process.platform === 'darwin' ? `Ctrl+${n}` : `Alt+${n}`)
+
+  /** One pane per list of notes, each pane's last note active, the first pane focused. */
+  async function onlyPanes(...lists: string[][]): Promise<void> {
+    while (state().panes.length > 1) ok(dir, 'call', 'closePane', '1')
+    for (const t of state().panes[0].tabs) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+    lists.forEach((paths, pane) => {
+      if (pane > 0) ok(dir, 'call', 'splitPane')
+      for (const p of paths) ok(dir, 'call', 'openNote', JSON.stringify(p), JSON.stringify({ pane, newTab: true }))
+      if (pane > 0) ok(dir, 'call', 'closeTab', String(pane), JSON.stringify(state().panes[pane].tabs[0].id))
+    })
+    ok(dir, 'call', 'focusPane', '0')
+  }
+
+  const typedInto = (relPath: string, text: string): Promise<string> =>
+    until(() => ok(dir, 'doc', relPath).content, (content: string) => content.includes(text))
+
+  it('moves to the second split with Mod+Alt+2 and back with Mod+Alt+1, and typing follows', async () => {
+    await addNotes({ 'Split/Left.md': '# Left\n', 'Split/Right.md': '# Right\n' })
+    ok(dir, 'press', 'Escape')
+    await onlyPanes(['Split/Left.md'], ['Split/Right.md'])
+    expect(state().panes.map((p: any) => p.tabs.map((t: any) => t.relPath))).toEqual([['Split/Left.md'], ['Split/Right.md']])
+    ok(dir, 'click', 'css=.sidebar')
+    ok(dir, 'press', 'Mod+Alt+2')
+    expect(state().activePane).toBe(1)
+    ok(dir, 'type', 'rrr')
+    await typedInto('Split/Right.md', 'rrr')
+    ok(dir, 'press', 'Mod+Alt+1')
+    expect(state().activePane).toBe(0)
+    ok(dir, 'type', 'lll')
+    await typedInto('Split/Left.md', 'lll')
+    expect(ok(dir, 'doc', 'Split/Right.md').content).not.toContain('lll')
+  })
+
+  it('does nothing for a split that is not there', () => {
+    ok(dir, 'press', 'Mod+Alt+3')
+    expect(state().activePane).toBe(0)
+    expect(state().panes.length).toBe(2)
+  })
+
+  it('picks a tab of the focused split by its number, and typing goes into it', async () => {
+    await addNotes({ 'Num/One.md': '# One\n', 'Num/Two.md': '# Two\n', 'Num/Three.md': '# Three\n' })
+    await onlyPanes(['Num/One.md', 'Num/Two.md', 'Num/Three.md'])
+    ok(dir, 'click', 'css=.sidebar')
+    ok(dir, 'press', ctrlDigit(2))
+    expect(state().activeRelPath).toBe('Num/Two.md')
+    ok(dir, 'type', 'two')
+    await typedInto('Num/Two.md', 'two')
+    ok(dir, 'press', ctrlDigit(1))
+    expect(state().activeRelPath).toBe('Num/One.md')
+    ok(dir, 'press', ctrlDigit(3))
+    expect(state().activeRelPath).toBe('Num/Three.md')
+  })
+
+  it('does nothing for a number past the last tab', () => {
+    ok(dir, 'press', ctrlDigit(9))
+    expect(state().activeRelPath).toBe('Num/Three.md')
+  })
+
+  it('leaves Mod+1 and Mod+2 switching views', () => {
+    ok(dir, 'press', 'Mod+2')
+    expect(state().view).toBe('views')
+    ok(dir, 'press', 'Mod+1')
+    expect(state().view).toBe('notes')
+  })
+})

@@ -447,6 +447,7 @@ export function Panes() {
             {index > 0 && <Divider index={index} row={row} />}
             <div
               className="panes__pane"
+              data-pane-index={index}
               style={{ flexGrow: pane.size, flexBasis: 0 }}
               data-active={index === activePane}
               data-lifted={drag?.kind === 'pane' && drag.pane === index}

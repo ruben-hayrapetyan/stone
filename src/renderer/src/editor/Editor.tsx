@@ -893,5 +893,5 @@ export function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealLine, docKey])
 
-  return <div ref={host} className="cm-host" />
+  return <div ref={host} className="cm-host" data-doc-key={docKey} />
 }

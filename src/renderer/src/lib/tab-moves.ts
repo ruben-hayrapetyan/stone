@@ -64,3 +64,8 @@ export function cycleIndex(count: number, active: number, step: 1 | -1): number 
   if (count < 2) return 0
   return (active + step + count) % count
 }
+
+/** The place a number key picks, counting from 1, or null when there is nothing there. */
+export function indexForNumber(count: number, number: number): number | null {
+  return Number.isInteger(number) && number >= 1 && number <= count ? number - 1 : null
+}
