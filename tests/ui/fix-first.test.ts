@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
+import { addNotes as addNotesTo, ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -25,22 +25,7 @@ const read = (file: string): string | null => {
   }
 }
 
-/**
- * Write notes into the vault and wait until Stone has indexed every one. A
- * refresh straight after writing can run before the file watcher has seen
- * them, and the step after then acts on a note Stone doesn't know yet.
- */
-async function addNotes(files: Record<string, string>): Promise<void> {
-  writeVault(vault, files)
-  const wanted = Object.keys(files)
-  await until(
-    () => {
-      ok(dir, 'call', 'refreshVault')
-      return (ok(dir, 'state', 'notes').notes as { relPath: string }[]).map((note) => note.relPath)
-    },
-    (known) => wanted.every((relPath) => known.includes(relPath))
-  )
-}
+const addNotes = (files: Record<string, string>): Promise<void> => addNotesTo(dir, vault, files)
 
 describe('1. switching vaults', () => {
   it('saves an unsaved edit into its own vault, and writes nothing into the new one', async () => {
@@ -520,8 +505,8 @@ describe('12. fields with suggestions', () => {
     ok(dir, 'press', 'Enter')
     await until(() => ok(dir, 'state', 'settings').settings.claudeModel, (model) => model === 'sonnet')
     expect(suggestions()).toEqual([])
-    // Escape does not close Settings (noted for the next batch), so the store does.
-    ok(dir, 'call', 'setSettingsOpen', 'false')
+    ok(dir, 'press', 'Escape')
+    expect(ok(dir, 'state').settingsOpen).toBe(false)
   })
 
   it('suggest the vault’s property names when adding one, and pick with a click', async () => {

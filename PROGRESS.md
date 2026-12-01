@@ -8,6 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The second batch (seven items, below) | In progress: 1 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -128,6 +129,14 @@
     page dies is reloaded and says why; after three deaths in a minute it asks Reopen or Close instead of looping
     (`main/crash-policy.ts`, wired in `main/crash-recovery.ts`). stone-ctl gained `crash` to test that. Found on
     the way: Escape does not close Settings.
+23. **Answers for the second batch** (2026-12-01, from the user). Folder notes show in the tree as ordinary
+    notes, listed, counted and sorted like any other. The tree's own buttons name a new note or folder in an
+    inline box on a new row, as VS Code does; Mod+N, the palette, the tab strip's + and the empty states keep the
+    dialog. Ctrl+Tab switches in most-recently-used order with VS Code's picker: hold Ctrl, Tab moves down a list
+    of the pane's tabs, releasing Ctrl opens the highlighted one; Mod+Alt+Arrow keeps strip order.
+24. **Escape closes Settings** (2026-12-01). A window listener in the bubble phase closes it with focus anywhere,
+    after any field that uses Escape itself: an open suggestion list closes first, a shortcut being recorded is
+    cancelled, and Settings closes on the next Escape.
 
 ## Friction log
 
@@ -168,6 +177,18 @@ Data loss, then the basics most often hit. Each starts as a failing test.
     group but `scan` reads group 1 (`live-preview.ts:108`). Fixed; see decision 21.
 12. **Typing into a field with suggestions (`<datalist>`) crashes the window with no recovery** (app 3). Seen
     every time with stone-ctl input; confirm once by hand. Fixed; see decision 22.
+
+### Second batch
+
+Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, numbered as here.
+
+1. **Escape doesn't close Settings** (app 6). Fixed; see decision 24.
+2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7).
+3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7); see decision 23.
+4. **The palette and quick open list notes by heading, not filename** (decision 19).
+5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.
+6. **No inline naming in the tree** (files 1, decision 17); see decision 23.
+7. **A web address takes trailing punctuation into its link**: `https://x.org.` links the dot.
 
 ### Files
 
@@ -284,5 +305,5 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 
 ## Open questions
 
-- **Name new notes inline in the tree, as VS Code does?** (decision 17) Stone asks in a dialog. An inline box in
-  the sidebar would keep the eye on the tree, but only for the sidebar's own buttons.
+- **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
+  own buttons; see decision 23.

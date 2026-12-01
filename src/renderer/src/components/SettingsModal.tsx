@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useStone } from '../store'
 import { KeybindingSettings } from './KeybindingSettings'
 import { CaptureSettings } from './CaptureSettings'
@@ -60,6 +60,20 @@ export function SettingsModal() {
   const dialog = useRef<HTMLDivElement>(null)
 
   useFocusTrap(dialog, open)
+
+  // On the window, so it works with focus anywhere, and in the bubble phase, so
+  // a field that uses Escape itself (a suggestion list, a shortcut being
+  // recorded) stops it first and Settings stays open.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, setOpen])
 
   if (!open || !settings) return null
 

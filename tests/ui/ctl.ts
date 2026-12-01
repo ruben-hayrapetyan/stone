@@ -82,3 +82,20 @@ export function ctlText(session: string, ...args: string[]): { code: number; std
   })
   return { code: run.status ?? -1, stdout: run.stdout, stderr: run.stderr }
 }
+
+/**
+ * Write notes into the vault and wait until Stone has indexed every one. A
+ * refresh straight after writing can run before the file watcher has seen
+ * them, and the step after then acts on a note Stone doesn't know yet.
+ */
+export async function addNotes(session: string, vault: string, files: Record<string, string>): Promise<void> {
+  writeVault(vault, files)
+  const wanted = Object.keys(files)
+  await until(
+    () => {
+      ok(session, 'call', 'refreshVault')
+      return (ok(session, 'state', 'notes').notes as { relPath: string }[]).map((note) => note.relPath)
+    },
+    (known) => wanted.every((relPath) => known.includes(relPath))
+  )
+}
