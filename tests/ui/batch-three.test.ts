@@ -523,3 +523,54 @@ describe('8. more tabs than fit', () => {
     await until(() => strip(), (s) => s.fadeLeft === 'false' && s.fadeRight === 'false')
   })
 })
+
+describe('9. tabs and splits come back on relaunch', () => {
+  const layout = (): { activePane: number; panes: { active: number; tabs: string[] }[] } => {
+    const s = ok(dir, 'state') as { activePane: number; panes: { active: number; tabs: { relPath: string }[] }[] }
+    return { activePane: s.activePane, panes: s.panes.map((p) => ({ active: p.active, tabs: p.tabs.map((t) => t.relPath) })) }
+  }
+
+  it('reopens the tabs and splits that were open, with the same note in front, leaving out a note since deleted', async () => {
+    await addNotes({ 'Again/One.md': 'one text\n', 'Again/Two.md': 'two text\n', 'Again/Three.md': 'three text\n', 'Again/Gone.md': 'gone\n' })
+    closeAllTabs()
+    for (const note of ['Again/One.md', 'Again/Gone.md', 'Again/Two.md']) ok(dir, 'call', 'openNote', JSON.stringify(note), '{"newTab":true,"keep":true}')
+    ok(dir, 'call', 'splitPane')
+    ok(dir, 'call', 'openNote', '"Again/Three.md"', '{"pane":1,"keep":true}')
+    await until(() => layout(), (l) => l.panes.length === 2 && l.panes[1].tabs.includes('Again/Three.md'))
+    ok(dir, 'call', 'focusTab', '0', '2')
+    await until(() => state().activeRelPath, (p) => p === 'Again/Two.md')
+    const before = layout()
+
+    ctl(dir, 'quit')
+    fs.rmSync(path.join(vault, 'Again/Gone.md'))
+    ok(dir, 'launch', '--vault', vault, '--no-build')
+
+    await until(() => layout(), (l) => l.panes.length === 2)
+    // A split starts with a copy of the tab it was made from, so the second pane held Two as well.
+    expect(before).toEqual({
+      activePane: 0,
+      panes: [
+        { active: 2, tabs: ['Again/One.md', 'Again/Gone.md', 'Again/Two.md'] },
+        { active: 1, tabs: ['Again/Two.md', 'Again/Three.md'] }
+      ]
+    })
+    expect(layout()).toEqual({
+      activePane: 0,
+      panes: [
+        { active: 1, tabs: ['Again/One.md', 'Again/Two.md'] },
+        { active: 1, tabs: ['Again/Two.md', 'Again/Three.md'] }
+      ]
+    })
+    expect(state().activeRelPath).toBe('Again/Two.md')
+    await until(() => evalIn<string>("document.querySelector('[data-pane-index=\"0\"] .cm-content')?.innerText ?? ''"), (text) => text.includes('two text'))
+  })
+
+  it('opens with nothing open when nothing was, as before', async () => {
+    closeAllTabs()
+    await until(() => layout(), (l) => l.panes.every((p) => p.tabs.length === 0))
+    ctl(dir, 'quit')
+    ok(dir, 'launch', '--vault', vault, '--no-build')
+    await new Promise((r) => setTimeout(r, 800))
+    expect(layout().panes.every((p) => p.tabs.length === 0)).toBe(true)
+  })
+})

@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 8 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | Done 2026-12-01: 9 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -296,6 +296,15 @@
     along it (lines and pages counted in pixels); a sideways swipe is left to the browser, which already
     handles it. The fade was drawn at both ends always; now each end fades only while tabs are hidden past it
     (`lib/tab-strip.ts`, `components/use-tab-strip.ts`). The active tab was already scrolled into view.
+49. **Tabs and splits come back when a vault opens again** (2026-12-01). As VS Code does, each tab's note and
+    preview state, the tab in front, each pane's width and the active pane are saved whenever they change,
+    per vault, and put back when the window opens that vault again: on relaunch, and on switching vaults,
+    which reloads the window. A note deleted meanwhile is left out, keeping the note in front where it can; a
+    split left empty closes; nothing comes back if something was opened first. `lib/workspace.ts` reads the
+    saved layout defensively. It was to be kept in local storage, as the tree's folder state is, but
+    **local storage never reaches disk in Stone** (friction log, The app), so it is kept in `layouts.json` in
+    the settings folder, written synchronously by main (`main/layouts.ts`) so a quit cannot overtake it. Each
+    tab's history and scroll position are not kept: a restored tab starts at its note's top.
 
 ## Friction log
 
@@ -433,6 +442,11 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 
 ### The app
 
+- H **Local storage never reaches disk**, so whatever Stone keeps there is lost on relaunch: the tree's open
+  and closed folders and tags, among others. Found 2026-12-01 with item 9 of the third batch: in a controlled
+  launch the storage file stays at 0 bytes after writes and a clean quit, and the installed Stone's was last
+  written on 22 September despite daily use. `session.flushStorageData()` at quit did not help. Not yet
+  understood; tabs and splits avoid it by saving through main.
 - H Switching vaults moves an unsaved edit into the other vault (app 1)
 - H A settings.json typo resets everything, then erases the file (app 2)
 - H Typing in a datalist field crashes the window (app 3)

@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { errorText } from '@shared/error-text'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs/promises'
@@ -85,6 +85,7 @@ import {
 import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
+import { readLayout, writeLayout } from './layouts'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -372,6 +373,13 @@ export function registerIpc(): void {
    * the window, so the renderer never has to guess from global settings.
    */
   handle('vault:currentPath', () => ({ vaultPath: vault.vaultPath }))
+
+  // The tabs and splits this window's vault had open, to bring back when it opens again.
+  const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')
+  handle('layout:get', () => (vault.vaultPath ? readLayout(layoutsFile(), vault.vaultPath) : null))
+  handle('layout:set', (layout: unknown) => {
+    if (vault.vaultPath) writeLayout(layoutsFile(), vault.vaultPath, layout)
+  })
 
   handle('vault:reindex', async () => {
     await vault.reindex()

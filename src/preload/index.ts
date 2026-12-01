@@ -59,6 +59,11 @@ const api = {
     problem: () => call<string | null>('settings:problem')
   },
 
+  /** The tabs and splits this window's vault had open. */
+  layout: {
+    get: () => call<unknown>('layout:get'),
+    set: (layout: unknown) => call<void>('layout:set', layout)
+  },
   vault: {
     cloudTargets: () => call<CloudTargetWithAdvice[]>('vault:cloudTargets'),
     choose: () => call<string | null>('vault:choose'),

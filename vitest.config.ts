@@ -48,7 +48,9 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/tree-drop.ts',
   'src/renderer/src/lib/tree-folders.ts',
   'src/renderer/src/lib/tab-strip.ts',
-  'src/renderer/src/lib/pointer-moved.ts'
+  'src/renderer/src/lib/pointer-moved.ts',
+  'src/renderer/src/lib/workspace.ts',
+  'src/main/layouts.ts'
 ]
 
 export default defineConfig({

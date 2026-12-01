@@ -20,6 +20,7 @@ import { ClaudeDialog } from './components/ClaudeDialog'
 import { Welcome } from './components/Welcome'
 import { Toasts } from './components/Toasts'
 import { ColumnResizer, applyColumnWidths, useColumnResizer } from './components/ColumnResizer'
+import { keepWorkspaceSaved, restoreWorkspace } from './workspace-save'
 
 /** True when the keystroke belongs to a field or the editor, not to a shortcut. */
 function isTyping(target: EventTarget | null): boolean {
@@ -63,6 +64,8 @@ export function App() {
 
   useEffect(() => {
     void boot()
+      .then(restoreWorkspace)
+      .then(keepWorkspaceSaved)
   }, [boot])
 
   useEffect(() => {
