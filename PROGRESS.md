@@ -9,7 +9,7 @@
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
-| The UI batch (the UI review's ten, below) | In progress: 2 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
+| The UI batch (the UI review's ten, below) | In progress: 4 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 
 ## Decisions
 
@@ -190,6 +190,15 @@
 33. **The tree's numbers say what they count** (2026-12-01). A folder's number is the notes beneath it at any
     depth, and says so on hover ("3 notes"). A note's open tasks are a small bordered badge with a task icon
     and a label ("2 open tasks"), drawn unlike a folder's count. The footer reads "8 pages · 2 open tasks".
+34. **The page starts near the top** (2026-12-01). The 96 px above the title is now 32 px; the row for the icon
+    and cover buttons stays, so the title sits about 66 px below the bar rather than 130.
+35. **Markdown shows only where you are editing** (2026-12-01). A line showed its raw markdown whenever the caret
+    was on it, focused or not, and a note opened from the tree or quick open leaves focus there, so it opened
+    with a line of `**` and `[[`. Lines, list markers, frontmatter and a hidden title now open up only while
+    the editor has focus (`editor/live-lines.ts`), as in Obsidian. Also: the hidden `#` of a heading takes the
+    space after it, so headings start where paragraphs do; and a checkbox's tick, dot or dash no longer sets
+    its baseline, so done, doing and cancelled tasks sit level with open ones. The gap under a heading is the
+    blank line the markdown has, as tall as any other blank line, and is left as it is.
 
 ## Friction log
 
@@ -260,9 +269,11 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
    its open tasks. The footer's "2 open" is open tasks, unlabelled. A folder's count leaves out what is inside
    its subfolders (Projects: 1, though it holds two notes). Fixed; see decision 33.
 3. M **The page starts a third of the way down**: about 220 px of empty space sit above the title at 820 px tall.
+   Fixed; see decision 34.
 4. M **Headings sit about 10 px right of the body text**, the gap the hidden `##` leaves; a heading has a large
    gap below it before a list or table; a checkbox sits below its line of text. The caret's line shows its raw
    markdown even while the editor isn't focused, so a note opens with its first line of body as markdown.
+   Fixed; see decision 35.
 5. M **Code blocks name the language twice** (header and run bar, editor 26), have a Copy button that can hardly
    be seen, and a deep empty band above the code.
 6. M **Quick open fits seven notes in a full window**: each row takes two lines where VS Code takes one, with the

@@ -142,11 +142,15 @@
   overflow-y: auto;
 }
 
-/* Notion's page measure is 708px, set inside a wide 96px gutter. */
+/*
+ * Notion's page measure is 708px. The 96px gutter it had above as well left a
+ * third of a laptop screen empty before the title; the icon and cover buttons
+ * above the title still have their row.
+ */
 .note__wrap {
   max-width: var(--page-measure);
   margin: 0 auto;
-  padding: var(--sp-9) var(--sp-7) 40vh;
+  padding: var(--sp-6) var(--sp-7) 40vh;
 }
 
 .note__title {
@@ -841,7 +845,13 @@
  * same list sit on one line in every typeface — which is the whole reason both
  * are stated as a rule rather than as a number somebody once eyeballed.
  */
+/*
+ * The tick, dot or dash inside a checkbox is drawn out of the flow: in the flow
+ * it became the box's baseline, so a done task's box sat lower than an open
+ * one's and made its line taller.
+ */
 .cm-checkbox {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: var(--list-glyph);
@@ -854,6 +864,12 @@
   background: transparent;
   cursor: pointer;
   transition: all var(--dur-base) var(--ease-out);
+}
+
+.cm-checkbox::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 .cm-checkbox:hover {

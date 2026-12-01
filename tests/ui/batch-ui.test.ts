@@ -108,3 +108,79 @@ describe('2. the tree’s numbers say what they count', () => {
     expect(footer).toMatch(/^\d+ pages?\d+ open tasks?$/)
   })
 })
+
+describe('3. the page starts near the top', () => {
+  /** How far the title sits below the top of the note's scrolling area, in pixels. */
+  const titleDrop = (): number =>
+    evalIn(
+      "Math.round(document.querySelector('.note__title').getBoundingClientRect().top - document.querySelector('.note__scroll').getBoundingClientRect().top)"
+    )
+
+  it('puts the title within 72 px of the bar above it, leaving room for the icon and cover buttons', async () => {
+    await addNotes({ 'Top/Short.md': 'Body\n' })
+    ok(dir, 'call', 'openNote', '"Top/Short.md"')
+    await until(() => titleDrop(), (drop) => drop > 0)
+    expect(titleDrop()).toBeLessThanOrEqual(72)
+    expect(titleDrop()).toBeGreaterThanOrEqual(40)
+  })
+})
+
+describe('4. the page’s lines line up', () => {
+  /** Where the first character of a line's own text starts, left to right, ignoring the editor's handles. */
+  const textLeft = (has: string): number =>
+    evalIn(`(() => {
+      const line = [...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes(${JSON.stringify(has)}))
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('[contenteditable=false]')) continue
+        const at = node.textContent.search(/\\S/)
+        if (at === -1) continue
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + 1)
+        return Math.round(range.getBoundingClientRect().left)
+      }
+      return null
+    })()`)
+
+  /** Each task line's height, and how far its checkbox sits below the line's top. */
+  const taskBoxes = (): [number, number][] =>
+    evalIn(`[...document.querySelectorAll('.cm-content .cm-line')].filter((l) => l.querySelector('.cm-checkbox')).map((l) => {
+      const line = l.getBoundingClientRect()
+      const box = l.querySelector('.cm-checkbox').getBoundingClientRect()
+      return [Math.round(line.height), Math.round(box.top - line.top)]
+    })`)
+
+  const leaveEditor = (): void => {
+    ok(dir, 'eval', 'document.activeElement?.blur()')
+  }
+
+  it('starts a heading’s words where a paragraph’s start', async () => {
+    await addNotes({ 'Lines/Page.md': 'Intro paragraph\n\n## Tasks\n\n### Smaller\n\n- [ ] todo\n- [x] done\n- [/] doing\n- [-] cancelled\n\nThe **bold** end\n' })
+    ok(dir, 'call', 'openNote', '"Lines/Page.md"')
+    await until(() => taskBoxes().length, (n) => n === 4)
+    leaveEditor()
+    expect(textLeft('Tasks')).toBe(textLeft('Intro paragraph'))
+    expect(textLeft('Smaller')).toBe(textLeft('Intro paragraph'))
+  })
+
+  it('draws every checkbox at the same height in lines of the same height, whatever the task’s state', () => {
+    const boxes = taskBoxes()
+    expect(new Set(boxes.map(([height]) => height)).size).toBe(1)
+    expect(new Set(boxes.map(([, top]) => top)).size).toBe(1)
+  })
+
+  it('shows no markdown while the editor is not focused, even on the caret’s line', () => {
+    ok(dir, 'click', 'has=The bold end')
+    expect(evalIn("[...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes('end')).textContent")).toContain('**bold**')
+    leaveEditor()
+    expect(evalIn("[...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes('end')).textContent")).not.toContain('**')
+  })
+
+  it('opens a note from the tree with its first line drawn, not as markdown', async () => {
+    await addNotes({ 'Lines/Opened.md': 'A **strong** start\n' })
+    ok(dir, 'click', 'css=.treerow >> text=Opened')
+    await until(() => evalIn<string | null>("document.querySelector('.cm-content .cm-line')?.textContent ?? null"), (line) => line?.includes('start') === true)
+    expect(evalIn("document.querySelector('.cm-content .cm-line').textContent")).not.toContain('**')
+  })
+})

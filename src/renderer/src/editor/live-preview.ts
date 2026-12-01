@@ -59,6 +59,8 @@ import {
 } from './widgets'
 import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
+import { hiddenMarkEnd } from './heading-mark'
+import { changesFocus, editorFocus, hasEditorFocus, liveLines as caretLines, setEditorFocus } from './live-lines'
 
 /**
  * Live preview.
@@ -659,12 +661,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   const macros = collectLatexMacros(doc.toString())
   const macrosKey = JSON.stringify(macros)
 
-  const liveLines = new Set<number>()
-  for (const range of state.selection.ranges) {
-    const first = doc.lineAt(range.from).number
-    const last = doc.lineAt(range.to).number
-    for (let n = first; n <= last; n++) liveLines.add(n)
-  }
+  const liveLines = caretLines(state)
 
   // The one table the user asked to see as markdown, if any.
   const openSource = state.field(tableSource, false) ?? null
@@ -846,12 +843,7 @@ function buildDecorations(
   const macrosKey = JSON.stringify(macros)
 
   // Lines holding a cursor show their raw markers so they stay editable.
-  const liveLines = new Set<number>()
-  for (const range of view.state.selection.ranges) {
-    const first = doc.lineAt(range.from).number
-    const last = doc.lineAt(range.to).number
-    for (let n = first; n <= last; n++) liveLines.add(n)
-  }
+  const liveLines = caretLines(view.state)
 
   const isLive = (pos: number): boolean => liveLines.has(doc.lineAt(pos).number)
 
@@ -864,7 +856,7 @@ function buildDecorations(
     getIndentUnit(view.state),
     (n) => fenceInfo.has(n) || n <= frontmatter
   )
-  const rawPrefix = revealedPrefixes(view.state.selection, doc, lists)
+  const rawPrefix = hasEditorFocus(view.state) ? revealedPrefixes(view.state.selection, doc, lists) : new Set<number>()
 
   // ---- pass 1: inline tokens Stone owns, which lezer knows nothing about ----
 
@@ -1321,6 +1313,9 @@ function buildDecorations(
           // Quote marks keep their gutter feel via the line decoration instead.
           if (isLive(node.from)) {
             pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-mark' }))
+          } else if (name === 'HeaderMark') {
+            const line = doc.lineAt(node.from)
+            pushReplace(state, node.from, line.from + hiddenMarkEnd(line.text, node.from - line.from, node.to - line.from))
           } else {
             pushReplace(state, node.from, node.to)
           }
@@ -1455,7 +1450,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     const classes = lineClasses.get(n) ?? []
     return classes.includes('tok-line-code') || classes.includes('tok-line-fm')
   })
-  const rawPrefix = revealedPrefixes(view.state.selection, doc, lists)
+  const rawPrefix = hasEditorFocus(view.state) ? revealedPrefixes(view.state.selection, doc, lists) : new Set<number>()
   for (const [lineNumber, item] of lists) {
     add(lineNumber, 'tok-line-list')
     if (!rawPrefix.has(lineNumber)) add(lineNumber, 'tok-line-list--tidy')
@@ -1509,7 +1504,7 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
   const from = doc.line(1).from
   const to = doc.line(closing).to
   // Editing inside the block unfolds it.
-  if (state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
+  if (hasEditorFocus(state) && state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
 
   const keys: string[] = []
   for (let n = 2; n < closing; n++) {
@@ -1525,7 +1520,7 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
 const frontmatterFold = StateField.define<DecorationSet>({
   create: (state) => computeFrontmatterFold(state),
   update: (value, tr) =>
-    tr.docChanged || tr.selection ? computeFrontmatterFold(tr.state) : value,
+    tr.docChanged || tr.selection || changesFocus(tr) ? computeFrontmatterFold(tr.state) : value,
   provide: (field) => EditorView.decorations.from(field)
 })
 
@@ -1700,7 +1695,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
   const blockLayer = StateField.define<BlockLayer>({
     create: (state) => buildBlockLayer(state, handlers),
     update: (value, tr) =>
-      tr.docChanged || tr.selection ? buildBlockLayer(tr.state, handlers) : value,
+      tr.docChanged || tr.selection || changesFocus(tr) ? buildBlockLayer(tr.state, handlers) : value,
     provide: (field) => EditorView.decorations.from(field, (layer) => layer.set)
   })
 
@@ -1713,7 +1708,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
       }
 
       update(update: ViewUpdate): void {
-        if (update.docChanged || update.viewportChanged || update.selectionSet) {
+        if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged) {
           this.decorations = buildDecorations(
             update.view,
             handlers,
@@ -1886,6 +1881,8 @@ export function livePreview(handlers: LivePreviewHandlers) {
   })
 
   return [
+    editorFocus,
+    EditorView.focusChangeEffect.of((_, focusing) => setEditorFocus.of(focusing)),
     tableSource,
     foldedLines,
     foldDecorations,
