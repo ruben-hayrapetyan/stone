@@ -353,3 +353,47 @@ describe('7. naming a new note, from a template', () => {
     expect(ok(dir, 'state').activeRelPath).toBe('Tabs/Standup.md')
   })
 })
+
+describe('8. clicking a folder', () => {
+  const expanded = (name: string): string | null =>
+    ok(
+      dir,
+      'eval',
+      `[...document.querySelectorAll('.treerow--folder')].find((row) => row.querySelector('.treerow__label')?.textContent === ${JSON.stringify(name)})?.getAttribute('aria-expanded') ?? null`
+    ).value
+
+  it('expands and collapses it, and writes nothing', async () => {
+    await addNotes({ 'Shelf/Book.md': '# Book\n' })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'run', 'view-notes')
+    const before = ok(dir, 'state').activeRelPath
+    const first = expanded('Shelf')
+    ok(dir, 'click', 'css=.treerow--folder >> text=Shelf')
+    expect(expanded('Shelf')).toBe(first === 'true' ? 'false' : 'true')
+    ok(dir, 'click', 'css=.treerow--folder >> text=Shelf')
+    expect(expanded('Shelf')).toBe(first)
+    expect(fs.existsSync(path.join(vault, 'Shelf/Shelf.md'))).toBe(false)
+    expect(ok(dir, 'state').activeRelPath).toBe(before)
+  })
+
+  it('toggles with Enter from the keyboard too', () => {
+    const first = expanded('Shelf')
+    ok(dir, 'press', 'Enter')
+    expect(expanded('Shelf')).toBe(first === 'true' ? 'false' : 'true')
+    expect(fs.existsSync(path.join(vault, 'Shelf/Shelf.md'))).toBe(false)
+  })
+
+  it('makes only the folder with New folder', () => {
+    ok(dir, 'click', 'label=New folder')
+    ok(dir, 'type', 'Clients\\n')
+    expect(fs.statSync(path.join(vault, 'Clients')).isDirectory()).toBe(true)
+    expect(fs.readdirSync(path.join(vault, 'Clients'))).toEqual([])
+  })
+
+  it('still writes a folder note when asked for one from the folder’s menu', async () => {
+    ok(dir, 'click', 'css=.treerow--folder >> text=Shelf', '--right')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Add a folder note')
+    await until(() => fs.existsSync(path.join(vault, 'Shelf/Shelf.md')), Boolean)
+    expect(ok(dir, 'state').activeRelPath).toBe('Shelf/Shelf.md')
+  })
+})

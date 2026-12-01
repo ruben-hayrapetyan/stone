@@ -1067,21 +1067,10 @@ export class Vault extends EventEmitter {
     assertInsideVault(this.vaultPath, dir)
     if (await exists(dir)) return { error: 'A folder with that name already exists.' }
 
-    // Which segments this call actually brings into being. `Projects/Q3` typed
-    // into an empty vault creates both; typed into a vault that already has a
-    // `Projects` it creates only the leaf — and an existing folder is not ours
-    // to drop a note into unasked.
-    const segments = clean.split('/')
-    const fresh: string[] = []
-    for (let i = 0; i < segments.length; i++) {
-      const step = segments.slice(0, i + 1).join('/')
-      if (!(await exists(toAbsPath(this.vaultPath, step)))) fresh.push(step)
-    }
-
+    // Only the folder: a note written into it unasked turns up in git, sync and
+    // every other tool as a file nobody made. Its folder note is written when
+    // someone asks for it from the folder's menu.
     await ensureDir(dir)
-    // A folder you just made is one you are about to describe, so it gets its
-    // defining note straight away rather than on first open.
-    for (const step of fresh) await this.ensureFolderNote(step)
     await this.refreshFolders()
     return { relPath: clean }
   }

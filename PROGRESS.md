@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | In progress: 1 to 7 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The twelve "fix first" items | In progress: 1 to 8 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -102,6 +102,11 @@
     Also found: scenarios that wrote a note and opened it straight away could run before Stone's file watcher
     had indexed it. That is the likeliest cause of the rare item 5 failure, where Enter created a duplicate
     Glossary: the note wasn't known yet. `addNotes` in `tests/ui/fix-first.test.ts` now waits for the index.
+18. **A folder's name expands it; nothing is written unasked** (2026-11-30). Clicking a folder's name, or Enter
+    or Space on its row, now expands or collapses it, as the twisty does. It used to open the folder note,
+    writing `Folder/Folder.md` first. New folder makes only the folder; it used to write a note into every folder
+    it created. A folder note is still there for anyone who wants one, through the folder's menu ("Add a folder
+    note" / "Open folder note"). Left for later: existing folder notes stay hidden from the tree and its counts.
 
 ## Friction log
 
@@ -134,7 +139,7 @@ Data loss, then the basics most often hit. Each starts as a failing test.
 7. **New notes are never named**: every entry point writes `Untitled.md` at once and the next keystrokes are
    lost (files 1). Fixed; see decision 17.
 8. **Clicking a folder's name writes `Folder/Folder.md` instead of expanding it**; New folder writes one too
-   (files 2, app 21).
+   (files 2, app 21). Fixed; see decision 18.
 9. **The tree shows each note's H1, not its filename**, so renames look like they failed and duplicates look
    identical (files 3).
 10. **"Replace all" confirms 4 matches and rewrites 160, with no undo** (nav 3).

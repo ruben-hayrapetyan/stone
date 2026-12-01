@@ -209,7 +209,6 @@ function FolderRows({
   activeRelPath,
   favorites,
   onOpen,
-  onOpenFolder,
   onNoteMenu,
   onFolderMenu,
   onDropNote,
@@ -222,7 +221,6 @@ function FolderRows({
   activeRelPath: string | null
   favorites: string[]
   onOpen: (relPath: string, opts: OpenOpts) => void
-  onOpenFolder: (path: string, opts: OpenOpts) => void
   onNoteMenu: (event: React.MouseEvent, note: NoteMeta) => void
   onFolderMenu: (event: React.MouseEvent, path: string) => void
   onDropNote: (relPath: string, folder: string) => void
@@ -265,9 +263,9 @@ function FolderRows({
               }}
             >
               {/*
-               * Twisty and label are separate targets on purpose: a folder is
-               * a page as well as a container, so expanding it and opening it
-               * cannot be the same click.
+               * The twisty and the name both expand and collapse, as in any file
+               * tree. Opening the folder's note is in its menu: a click that wrote
+               * Folder/Folder.md filled vaults with files nobody meant to make.
                */}
               <button
                 type="button"
@@ -281,16 +279,8 @@ function FolderRows({
               <button
                 type="button"
                 className="treerow__open"
-                data-tip={
-                  child.note
-                    ? `Open ${child.name}`
-                    : `Open ${child.name} — its folder note is written on first open`
-                }
-                onClick={(e) => onOpenFolder(child.path, { newTab: e.metaKey || e.ctrlKey })}
-                onDoubleClick={() => onOpenFolder(child.path, { keep: true })}
-                onAuxClick={(e) => {
-                  if (e.button === 1) onOpenFolder(child.path, { newTab: true })
-                }}
+                aria-expanded={!isCollapsed}
+                onClick={() => toggle(child.path)}
               >
                 <span className="treerow__icon">
                   {child.note?.icon ? (
@@ -324,7 +314,6 @@ function FolderRows({
                 activeRelPath={activeRelPath}
                 favorites={favorites}
                 onOpen={onOpen}
-                onOpenFolder={onOpenFolder}
                 onNoteMenu={onNoteMenu}
                 onFolderMenu={onFolderMenu}
                 onDropNote={onDropNote}
@@ -792,10 +781,6 @@ export function Sidebar() {
     void openNote(relPath, opts)
   }
 
-  const openFolder = (path: string, opts: OpenOpts): void => {
-    void openFolderNote(path, opts)
-  }
-
   const noteMenu = (event: React.MouseEvent, note: NoteMeta): void => {
     const items: MenuItem[] = [
       { id: 'open-tab', label: 'Open in a new tab', run: () => void openNote(note.relPath, { newTab: true }) },
@@ -1128,7 +1113,6 @@ export function Sidebar() {
                     activeRelPath={activeRelPath}
                     favorites={favorites}
                     onOpen={open}
-                    onOpenFolder={openFolder}
                     onNoteMenu={noteMenu}
                     onFolderMenu={folderMenu}
                     onDropNote={(relPath, folder) => void moveNote(relPath, folder)}
