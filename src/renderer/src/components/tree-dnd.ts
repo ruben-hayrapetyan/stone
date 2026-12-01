@@ -97,6 +97,8 @@ export function useTreeDrop(open: (folder: string) => void): TreeDrop {
       finish()
       const move = dropMove(dragged, into)
       if (!move) return
+      // Shown where it went, as VS Code does; a moved note is revealed by opening it.
+      open(move.to)
       const { moveNote, moveFolder } = useStone.getState()
       void (move.kind === 'note' ? moveNote(move.from, move.to) : moveFolder(move.from, move.to))
     }

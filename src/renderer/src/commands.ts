@@ -26,7 +26,7 @@ import { IS_MAC, normaliseChord } from './lib/keys'
 import { focusPaneEditor } from './lib/pane-focus'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
-import { requestRename } from './lib/tree-requests'
+import { requestTree } from './lib/tree-requests'
 import { cleanNoteName } from './lib/note-name'
 import {
   IconBoard,
@@ -365,6 +365,29 @@ export const COMMANDS: CommandDef[] = [
     run: () => s().reopenClosedTab()
   },
   {
+    id: 'reveal-in-tree',
+    label: 'Reveal this note in the file tree',
+    group: 'Note',
+    icon: IconFolder,
+    defaultKeys: [],
+    run: () => {
+      const relPath = noteInFront()
+      if (!relPath) return
+      if (requestTree({ kind: 'reveal', relPath })) return
+      // The tree is drawn only in the notes view; ask again once it is.
+      s().setView('notes')
+      requestAnimationFrame(() => requestTree({ kind: 'reveal', relPath }))
+    }
+  },
+  {
+    id: 'collapse-all',
+    label: 'Collapse all folders in the file tree',
+    group: 'Note',
+    icon: IconFolder,
+    defaultKeys: [],
+    run: () => void requestTree({ kind: 'collapse-all' })
+  },
+  {
     id: 'rename-note',
     label: 'Rename this note',
     group: 'Note',
@@ -373,7 +396,7 @@ export const COMMANDS: CommandDef[] = [
     run: () => {
       const relPath = noteInFront()
       // In its row of the tree when the tree is there to show it, else in a dialog.
-      if (!relPath || requestRename(relPath)) return
+      if (!relPath || requestTree({ kind: 'rename', relPath })) return
       void (async () => {
         const name = await s().askText({ title: 'Rename note', value: relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, ''), confirmLabel: 'Rename' })
         if (name) await s().renameNote(relPath, cleanNoteName(name))

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStone } from '../store'
 import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem, takenBesides } from '../lib/note-name'
-import { onRenameRequest } from '../lib/tree-requests'
+import { onTreeRequest } from '../lib/tree-requests'
+import { parentFolder } from '../lib/tree-folders'
 import type { RowAction } from '../lib/tree-keys'
 import { InlineName } from './InlineName'
 
@@ -17,7 +18,6 @@ export interface RenameTarget {
   path: string
 }
 
-const parentOf = (path: string): string => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '')
 const nameOf = ({ kind, path }: RenameTarget): string => {
   const last = path.slice(path.lastIndexOf('/') + 1)
   return kind === 'note' ? last.replace(/\.md$/i, '') : last
@@ -41,10 +41,10 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
     const { renameNote, renameFolder } = useStone.getState()
     if (target.kind === 'note') {
       await renameNote(target.path, cleanNoteName(name))
-      return join(parentOf(target.path), `${cleanNoteName(name)}.md`)
+      return join(parentFolder(target.path), `${cleanNoteName(name)}.md`)
     }
     await renameFolder(target.path, name.trim())
-    return join(parentOf(target.path), name.trim())
+    return join(parentFolder(target.path), name.trim())
   }
 
   const askInstead = async (target: RenameTarget): Promise<void> => {
@@ -61,12 +61,12 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
       void askInstead(target)
       return
     }
-    reveal(parentOf(target.path))
+    reveal(parentFolder(target.path))
     setRenaming(target)
   }
 
   const problemFor = (target: RenameTarget, raw: string): string | null => {
-    const parent = parentOf(target.path)
+    const parent = parentFolder(target.path)
     return target.kind === 'note'
       ? noteNameProblem(raw, takenBesides(namesInFolder(notes.map((n) => n.relPath), parent), nameOf(target)))
       : folderNameProblem(raw, takenBesides(foldersIn(folders, parent), nameOf(target)))
@@ -80,7 +80,11 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
   // A rename asked for from the palette names the open note, which may sit in a closed folder.
   const start = useRef(startRenaming)
   start.current = startRenaming
-  useEffect(() => onRenameRequest((relPath) => start.current({ kind: 'note', path: relPath })), [])
+  useEffect(
+    () =>
+      onTreeRequest('rename', (request) => start.current({ kind: 'note', path: request.relPath })),
+    []
+  )
 
   /** The box, for the row being renamed; the tree draws it in place of that row. */
   const renderRenaming = (depth: number): ReactNode =>
@@ -88,7 +92,7 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
       <InlineName
         key={`rename:${renaming.path}`}
         kind={renaming.kind}
-        folder={parentOf(renaming.path)}
+        folder={parentFolder(renaming.path)}
         depth={depth}
         current={nameOf(renaming)}
         problemFor={(raw) => problemFor(renaming, raw)}

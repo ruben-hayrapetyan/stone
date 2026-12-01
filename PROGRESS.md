@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 5 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 6 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -269,6 +269,16 @@
     gains `moveFolder`. Favourites and search results drag but take no drops, not being where a note lives.
     stone-ctl's `drag` gains `--pause MS`, holding still over the target, so a scenario can hold a drag over a
     folder (`holdBeats` in `control/mouse.ts`).
+46. **The tree follows the open note, and collapses** (2026-12-01). As VS Code's explorer does by default,
+    opening a note from anywhere opens the folders above it and scrolls its row into view; it follows the note,
+    not the folders, so a folder closed by hand stays closed until another note opens. A folder dropped
+    somewhere is shown where it went. Reveal this note in the file tree (palette) switches to the Pages tab,
+    clears a search and puts keyboard focus on the row, switching to the notes view first if needed. Collapse
+    all folders is a button at the foot of the tree and a palette command; it closes every folder the tree
+    draws, including folders that appeared on disk before the folder list caught up. The folder state moved out
+    of `Sidebar.tsx` into `components/tree-collapse.ts`, the following into `components/tree-follow.ts`, and the
+    path arithmetic into `lib/tree-folders.ts`. Tree requests from the palette are now per kind (rename, reveal,
+    collapse all), since two parts of the tree listen.
 
 ## Friction log
 

@@ -214,6 +214,15 @@ export const IconChevronDown = (p: IconProps) => (
   </Icon>
 )
 
+/* Two chevrons pointing in on a bar: everything folded shut. */
+export const IconCollapseAll = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 2.75 8 5.5l3-2.75" />
+    <path d="M5 13.25 8 10.5l3 2.75" />
+    <path d="M3 8h10" />
+  </Icon>
+)
+
 /* An outline: rows stepped in, so it reads as structure rather than a list. */
 export const IconOutline = (p: IconProps) => (
   <Icon {...p}>

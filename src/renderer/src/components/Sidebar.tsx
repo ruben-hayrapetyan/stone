@@ -10,6 +10,7 @@ import {
   IconChevronRight,
   IconCopy,
   IconFolder,
+  IconCollapseAll,
   IconCloud,
   IconHash,
   IconNote,
@@ -26,6 +27,8 @@ import { InlineName } from './InlineName'
 import { seedTreeTabStop, useTreeKeyboard } from '../lib/tree-keys'
 import { useTreeRename, type RenameTarget } from './tree-rename'
 import { useTreeDrop, type TreeDrop } from './tree-dnd'
+import { useTreeFollow } from './tree-follow'
+import { useFolderCollapse } from './tree-collapse'
 
 type Tab = 'pages' | 'recent' | 'tags' | 'docs'
 
@@ -37,7 +40,6 @@ interface Naming {
   template?: string
 }
 
-const COLLAPSED_KEY = 'stone.collapsedFolders'
 const COLLAPSED_TAGS_KEY = 'stone.collapsedTags'
 const COLLAPSED_DOCS_KEY = 'stone.collapsedDocFolders'
 
@@ -638,19 +640,11 @@ export function Sidebar() {
     seedTreeTabStop(treeRef.current)
   })
 
-  // Scoped by vault path so a fresh window — or swapping vaults in the same
-  // window — never inherits another vault's collapse state.
-  const collapsedKey = `${COLLAPSED_KEY}:${vaultPath ?? 'none'}`
-
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
-    try {
-      const saved = localStorage.getItem(collapsedKey)
-      if (saved != null) return new Set(JSON.parse(saved) as string[])
-    } catch {
-      /* fall through */
-    }
-    return new Set()
-  })
+  const { collapsed, toggle, reveal, collapseAll } = useFolderCollapse(
+    vaultPath,
+    folderList,
+    notes.map((n) => n.relPath)
+  )
   const [collapsedTags, setCollapsedTags] = useState<Set<string>>(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem(COLLAPSED_TAGS_KEY) ?? '[]') as string[])
@@ -660,40 +654,9 @@ export function Sidebar() {
   })
 
   useEffect(() => {
-    localStorage.setItem(collapsedKey, JSON.stringify([...collapsed]))
-  }, [collapsed, collapsedKey])
-  useEffect(() => {
     localStorage.setItem(COLLAPSED_TAGS_KEY, JSON.stringify([...collapsedTags]))
   }, [collapsedTags])
 
-  // A vault that has never been collapsed in this window starts fully closed,
-  // VS Code style, once its folder list is known. Runs once per vault: it
-  // backs off the moment the user (or a prior session) has an opinion saved.
-  //
-  // The seeded flag lives at its own key rather than reusing `collapsedKey`'s
-  // presence, because the persist effect above writes `collapsed` — still
-  // empty, before folders have loaded — on the very first render, which would
-  // otherwise look identical to "the user already chose collapsed once".
-  const seededCollapseRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (seededCollapseRef.current === collapsedKey) return
-    if (folderList.length === 0) return
-    seededCollapseRef.current = collapsedKey
-    const seededFlagKey = `${collapsedKey}__seeded`
-    if (localStorage.getItem(seededFlagKey) == null) {
-      localStorage.setItem(seededFlagKey, '1')
-      setCollapsed(new Set(folderList))
-    }
-  }, [folderList, collapsedKey])
-
-  const toggle = (path: string): void => {
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
-  }
   const toggleTag = (path: string): void => {
     setCollapsedTags((prev) => {
       const next = new Set(prev)
@@ -727,17 +690,22 @@ export function Sidebar() {
   const recent = useMemo(() => filtered.slice(0, 100), [filtered])
   const searching = filter.trim().length > 0
 
-  // Open a folder and every folder above it, so a row inside can be seen.
-  const reveal = (folder: string): void => {
-    const opened = folder ? folder.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')) : []
-    setCollapsed((prev) => new Set([...prev].filter((p) => !opened.includes(p))))
-  }
   const { renaming, startRenaming, renderRenaming, onRowAction } = useTreeRename({
     inTree: tab === 'pages' && !searching && filtered.length > 0,
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
   const drop = useTreeDrop(reveal)
+  useTreeFollow({
+    activeRelPath,
+    reveal,
+    collapseAll,
+    showTree: () => {
+      setTab('pages')
+      setFilter('')
+      setTagFilter(null)
+    }
+  })
   const favoriteNotes = useMemo(
     () => favorites.map((f) => notes.find((n) => n.relPath === f)).filter((n): n is NoteMeta => Boolean(n)),
     [favorites, notes]
@@ -827,7 +795,7 @@ export function Sidebar() {
       const { relPath } = await window.stone.folders.create(parent ? `${parent}/${name}` : name)
       await refreshVault()
       // A new folder inside a collapsed parent would otherwise be invisible.
-      if (parent) setCollapsed((prev) => new Set([...prev].filter((p) => p !== parent)))
+      reveal(parent)
       toast(`Created ${relPath}.`, 'success')
     } catch (err) {
       toast(describeError(err), 'error')
@@ -1153,6 +1121,15 @@ export function Sidebar() {
             onClick={() => startNaming({ kind: 'folder', folder: '' })}
           >
             <IconFolder size={13} />
+          </button>
+          <button
+            type="button"
+            className="btn btn--sm btn--icon"
+            aria-label="Collapse all folders"
+            data-tip="Collapse all folders"
+            onClick={collapseAll}
+          >
+            <IconCollapseAll size={13} />
           </button>
         </div>
         <div className="sidebar__foot sidebar__foot--stats">

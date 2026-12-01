@@ -325,3 +325,62 @@ describe('5. dragging notes and folders in the tree', () => {
     expect(folderOpen('Shut')).toBe(true)
   })
 })
+
+describe('6. the tree follows the open note, and collapses', () => {
+  const exists = (rel: string): boolean => fs.existsSync(path.join(vault, rel))
+  const open = (): Record<string, boolean> =>
+    evalIn(`Object.fromEntries([...document.querySelectorAll('.sidebar__list .treerow--folder')].map((r) => [r.dataset.path, r.getAttribute('aria-expanded') === 'true']))`)
+  const noteRow = (relPath: string): { current: boolean; inView: boolean; focused: boolean } | null =>
+    evalIn(`(() => {
+      const row = document.querySelector('.sidebar__list [data-treerow][data-path=${JSON.stringify(JSON.stringify(relPath)).slice(1, -1)}]')
+      if (!row) return null
+      const list = document.querySelector('.sidebar__list').getBoundingClientRect()
+      const box = row.getBoundingClientRect()
+      return { current: row.getAttribute('aria-current') === 'true', inView: box.top >= list.top - 1 && box.bottom <= list.bottom + 1, focused: document.activeElement === row }
+    })()`)
+
+  it('closes every folder with Collapse all at the foot of the tree', async () => {
+    await addNotes({ 'Reveal/Deep/Er/Note.md': 'deep note\n', 'Reveal/Other.md': 'x\n' })
+    ok(dir, 'press', 'Escape')
+    await until(() => open(), (folders) => 'Reveal' in folders)
+    if (!open().Reveal) ok(dir, 'click', 'css=.sidebar__list .treerow--folder >> text=Reveal')
+    await until(() => open(), (folders) => folders.Reveal === true && 'Reveal/Deep' in folders)
+    ok(dir, 'click', 'css=[aria-label="Collapse all folders"]')
+    await until(() => open(), (folders) => Object.values(folders).every((isOpen) => !isOpen))
+  })
+
+  /** Close folders by clicking their rows, deepest first, without Collapse all. */
+  const closeByHand = async (paths: string[]): Promise<void> => {
+    for (const folder of paths) {
+      if (open()[folder]) ok(dir, 'click', `css=.sidebar__list .treerow--folder[data-path="${folder}"]`)
+      await until(() => open()[folder], (isOpen) => isOpen !== true)
+    }
+  }
+
+  it('opens the folders of a note opened from elsewhere, and shows its row', async () => {
+    await addNotes({ 'Reveal/Deep/Er/Note.md': 'deep note\n', 'Elsewhere.md': 'elsewhere\n' })
+    ok(dir, 'call', 'openNote', '"Elsewhere.md"')
+    await until(() => open(), (folders) => 'Reveal/Deep/Er' in folders || folders.Reveal === false || folders['Reveal/Deep'] === false)
+    await closeByHand(['Reveal/Deep/Er', 'Reveal/Deep', 'Reveal'])
+    ok(dir, 'call', 'openNote', '"Reveal/Deep/Er/Note.md"')
+    await until(() => noteRow('Reveal/Deep/Er/Note.md'), (row) => row !== null && row.current && row.inView)
+    expect(open()).toMatchObject({ Reveal: true, 'Reveal/Deep': true, 'Reveal/Deep/Er': true })
+  })
+
+  it('puts focus on the open note’s row with Reveal in tree, from another tab of the sidebar', async () => {
+    ok(dir, 'run', 'collapse-all')
+    await until(() => open(), (folders) => Object.values(folders).every((isOpen) => !isOpen))
+    ok(dir, 'click', 'css=.sidebar >> text=Recent')
+    ok(dir, 'run', 'reveal-in-tree')
+    await until(() => noteRow('Reveal/Deep/Er/Note.md'), (row) => row !== null && row.focused && row.inView)
+  })
+
+  it('shows a moved folder where it went', async () => {
+    await addNotes({ 'Mover/Inside.md': 'x\n', 'Dest/Here.md': 'y\n' })
+    ok(dir, 'run', 'collapse-all')
+    await until(() => open(), (folders) => folders.Dest === false && folders.Mover === false)
+    ok(dir, 'drag', 'css=.sidebar__list [data-treerow] >> text=Mover', 'css=.sidebar__list [data-treerow] >> text=Dest')
+    await until(() => exists('Dest/Mover/Inside.md'), (moved) => moved)
+    await until(() => open(), (folders) => folders.Dest === true && 'Dest/Mover' in folders)
+  })
+})
