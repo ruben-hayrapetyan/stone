@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | In progress: 1 to 10 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The twelve "fix first" items | In progress: 1 to 11 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -117,6 +117,10 @@
     confirmation shows that number. A plain replacement is inserted as typed, so `$&` stays `$&`. The result
     toast has Undo, which puts each note back unless it was edited since; those are named and left alone. Unsaved
     edits are saved before replacing. The undo lives only in that toast, not in a history.
+21. **Inline tokens come from one scanner that can't throw** (2026-11-30). The live preview read capture group 1 of
+    every inline pattern, and the web-address pattern has none, so any URL turned the preview off. `scanTokens`
+    (`editor/token-scan.ts`) takes the group as an argument, uses the match's own indices for exact positions,
+    skips a group the match lacks, and can't loop on an empty match. URLs are scanned with group 0.
 
 ## Friction log
 
@@ -154,7 +158,7 @@ Data loss, then the basics most often hit. Each starts as a failing test.
    identical (files 3). Fixed; see decision 19.
 10. **"Replace all" confirms 4 matches and rewrites 160, with no undo** (nav 3). Fixed; see decision 20.
 11. **Any web address in a note turns live preview off for the whole note** (editor 1). `URL_RE` has no capture
-    group but `scan` reads group 1 (`live-preview.ts:108`).
+    group but `scan` reads group 1 (`live-preview.ts:108`). Fixed; see decision 21.
 12. **Typing into a field with suggestions (`<datalist>`) crashes the window with no recovery** (app 3). Seen
     every time with stone-ctl input; confirm once by hand.
 

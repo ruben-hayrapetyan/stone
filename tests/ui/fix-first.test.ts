@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -473,5 +473,32 @@ describe('10. Replace all', () => {
       () => ok(dir, 'state').toasts,
       (toasts) => toasts.some((t: { message: string }) => t.message === 'Put back 1 note; left Replace/Short.md alone, edited since.')
     )
+  })
+})
+
+describe('11. web addresses in a note', () => {
+  const urls = (): string[] =>
+    ok(dir, 'eval', "[...document.querySelectorAll('.cm-content .tok-link')].map((el) => el.getAttribute('data-url'))").value
+  const tagsStyled = (): number => ok(dir, 'eval', "document.querySelectorAll('.cm-content .tok-tag').length").value
+  const crashes = (): boolean => /Cannot read properties of undefined/.test(ctlText(dir, 'logs').stdout)
+
+  it('are linked, and the rest of the note still renders', async () => {
+    ok(dir, 'logs', '--clear')
+    await addNotes({ 'Links/Web.md': '# Web\n\nSee https://example.org/a now, #tagged.\n\nPlain line\n' })
+    ok(dir, 'call', 'openNote', '"Links/Web.md"')
+    await until(() => urls(), (found) => found.length > 0)
+    expect(urls()).toEqual(['https://example.org/a'])
+    expect(tagsStyled()).toBe(1)
+    expect(crashes()).toBe(false)
+  })
+
+  it('are linked as they are typed, without turning the preview off', async () => {
+    ok(dir, 'click', 'has=Plain line')
+    ok(dir, 'press', 'End')
+    ok(dir, 'type', ' and https://example.net/b')
+    await until(() => urls(), (found) => found.length === 2)
+    expect(urls()).toEqual(['https://example.org/a', 'https://example.net/b'])
+    expect(tagsStyled()).toBe(1)
+    expect(crashes()).toBe(false)
   })
 })

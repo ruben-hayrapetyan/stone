@@ -57,6 +57,7 @@ import {
   embedWidget,
   focusCell
 } from './widgets'
+import { URL_RE, scanTokens } from './token-scan'
 
 /**
  * Live preview.
@@ -105,7 +106,6 @@ const SCHED_RE = /(?:^|\s)(~\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
 const PRI_RE = /(?:^|\s)(![a-z]+)\b/gi
 const EST_RE = /(?:^|\s)(\+\d+(?:\.\d+)?(?:mins?|m|hrs?|h|d))\b/gi
 const RECUR_TOKEN_RE = /(?:^|\s)(&(?:daily|weekly|fortnightly|monthly|yearly|annually|weekdays|every [\w ]+?))(?=$|\s)/gi
-const URL_RE = /https?:\/\/[^\s<>()[\]]+/g
 const BLOCK_ID_RE = /\s(\^[A-Za-z0-9-]+)\s*$/
 const FOOTNOTE_REF_RE = /\[\^([^\]]+)\]/g
 const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:/
@@ -975,18 +975,10 @@ function buildDecorations(
         )
       }
 
-      const scan = (
-        re: RegExp,
-        make: (value: string) => Decoration | null,
-        group = 1
-      ): void => {
-        re.lastIndex = 0
-        let m: RegExpExecArray | null
-        while ((m = re.exec(text)) !== null) {
-          const value = m[group]
-          const start = base + m.index + m[0].indexOf(value)
-          const deco = make(value)
-          if (deco) pushMark(state, start, start + value.length, deco)
+      const scan = (re: RegExp, make: (value: string) => Decoration | null, group = 1): void => {
+        for (const token of scanTokens(text, re, group)) {
+          const deco = make(token.value)
+          if (deco) pushMark(state, base + token.from, base + token.to, deco)
         }
       }
 
@@ -1006,8 +998,10 @@ function buildDecorations(
       scan(TAG_RE, (value) =>
         Decoration.mark({ class: 'tok-tag', attributes: { 'data-tag': value.slice(1) } })
       )
-      scan(URL_RE, (value) =>
-        Decoration.mark({ class: 'tok-link', attributes: { 'data-url': value } })
+      scan(
+        URL_RE,
+        (value) => Decoration.mark({ class: 'tok-link', attributes: { 'data-url': value } }),
+        0
       )
 
       // `^block-id` — an anchor, not prose. Dimmed, and hidden when idle.
