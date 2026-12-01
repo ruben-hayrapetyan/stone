@@ -44,7 +44,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/settings-search.ts',
   'src/renderer/src/lib/errors.ts',
   'src/shared/error-text.ts',
-  'src/renderer/src/lib/tree-requests.ts'
+  'src/renderer/src/lib/tree-requests.ts',
+  'src/renderer/src/lib/tree-drop.ts'
 ]
 
 export default defineConfig({

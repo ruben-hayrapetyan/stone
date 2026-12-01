@@ -57,3 +57,12 @@ export function dragMoves(from: Point, to: Point, steps: number, modifiers: numb
     { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1, modifiers }
   ]
 }
+
+/** How often a hand held still over a drop target is reported, as Chromium does about every 50 ms. */
+export const HOLD_BEAT_MS = 50
+
+/** How many dragOver beats hold a drag over its target for this long before the drop. */
+export function holdBeats(pauseMs: number | undefined): number {
+  if (!pauseMs || !(pauseMs > 0)) return 0
+  return Math.ceil(pauseMs / HOLD_BEAT_MS)
+}

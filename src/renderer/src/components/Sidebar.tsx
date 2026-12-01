@@ -25,6 +25,7 @@ import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNamePro
 import { InlineName } from './InlineName'
 import { seedTreeTabStop, useTreeKeyboard } from '../lib/tree-keys'
 import { useTreeRename, type RenameTarget } from './tree-rename'
+import { useTreeDrop, type TreeDrop } from './tree-dnd'
 
 type Tab = 'pages' | 'recent' | 'tags' | 'docs'
 
@@ -95,8 +96,13 @@ function NoteRow({
   active,
   favorited,
   onOpen,
-  onMenu
+  onMenu,
+  drop,
+  takesDrops = false
 }: {
+  drop: TreeDrop
+  /** Only a row in the tree itself takes drops; a favourite or a search result is not where its note lives. */
+  takesDrops?: boolean
   note: NoteMeta
   depth: number
   active: boolean
@@ -115,7 +121,9 @@ function NoteRow({
       role="treeitem"
       tabIndex={-1}
       aria-current={active}
-      draggable
+      {...drop.dragProps({ kind: 'note', path: note.relPath })}
+      // A drop on a note lands in the folder it sits in, as in VS Code.
+      {...(takesDrops && drop.dropProps(note.relPath.includes('/') ? note.relPath.slice(0, note.relPath.lastIndexOf('/')) : ''))}
       style={{ paddingLeft: 6 + depth * 14 }}
       data-tip={`${note.relPath} · edited ${relativeDay(toISODate(new Date(note.mtime)))}`}
       onClick={(e) => onOpen(note.relPath, { newTab: e.metaKey || e.ctrlKey })}
@@ -126,10 +134,6 @@ function NoteRow({
         if (e.button === 1) onOpen(note.relPath, { newTab: true })
       }}
       onContextMenu={(e) => onMenu(e, note)}
-      onDragStart={(e) => {
-        e.dataTransfer.setData('text/stone-note', note.relPath)
-        e.dataTransfer.effectAllowed = 'move'
-      }}
     >
       <span className="treerow__twist" />
       <span className="treerow__icon">
@@ -157,7 +161,7 @@ function FolderRows({
   onOpen,
   onNoteMenu,
   onFolderMenu,
-  onDropNote,
+  drop,
   onNewNote,
   naming,
   renderNaming,
@@ -173,15 +177,13 @@ function FolderRows({
   onOpen: (relPath: string, opts: OpenOpts) => void
   onNoteMenu: (event: React.MouseEvent, note: NoteMeta) => void
   onFolderMenu: (event: React.MouseEvent, path: string) => void
-  onDropNote: (relPath: string, folder: string) => void
+  drop: TreeDrop
   onNewNote: (path: string) => void
   naming: Naming | null
   renderNaming: (depth: number) => ReactNode
   renaming: RenameTarget | null
   renderRenaming: (depth: number) => ReactNode
 }) {
-  const [dropTarget, setDropTarget] = useState<string | null>(null)
-
   return (
     <>
       {naming?.folder === folder.path && renderNaming(depth)}
@@ -201,22 +203,11 @@ function FolderRows({
               role="treeitem"
               tabIndex={-1}
               aria-expanded={!isCollapsed}
-              data-drop={dropTarget === child.path}
+              data-drop={drop.target === child.path}
               style={{ paddingLeft: 6 + depth * 14 }}
               onContextMenu={(e) => onFolderMenu(e, child.path)}
-              onDragOver={(e) => {
-                if (!e.dataTransfer.types.includes('text/stone-note')) return
-                e.preventDefault()
-                e.dataTransfer.dropEffect = 'move'
-                setDropTarget(child.path)
-              }}
-              onDragLeave={() => setDropTarget(null)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setDropTarget(null)
-                const relPath = e.dataTransfer.getData('text/stone-note')
-                if (relPath) onDropNote(relPath, child.path)
-              }}
+              {...drop.dragProps({ kind: 'folder', path: child.path })}
+              {...drop.dropProps(child.path, isCollapsed)}
             >
               {/*
                * The twisty and the name both expand and collapse, as in any file
@@ -275,7 +266,7 @@ function FolderRows({
                 onOpen={onOpen}
                 onNoteMenu={onNoteMenu}
                 onFolderMenu={onFolderMenu}
-                onDropNote={onDropNote}
+                drop={drop}
                 onNewNote={onNewNote}
                 naming={naming}
                 renderNaming={renderNaming}
@@ -298,6 +289,8 @@ function FolderRows({
           favorited={favorites.includes(note.relPath)}
           onOpen={onOpen}
           onMenu={onNoteMenu}
+          drop={drop}
+          takesDrops
         />
         )
       )}
@@ -744,6 +737,7 @@ export function Sidebar() {
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
+  const drop = useTreeDrop(reveal)
   const favoriteNotes = useMemo(
     () => favorites.map((f) => notes.find((n) => n.relPath === f)).filter((n): n is NoteMeta => Boolean(n)),
     [favorites, notes]
@@ -1065,6 +1059,8 @@ export function Sidebar() {
             role="tree"
             aria-label="Notes"
             onKeyDown={onTreeKeyDown}
+            data-drop-root={drop.target === ''}
+            {...drop.dropProps('')}
           >
             {favoriteNotes.length > 0 && tab === 'pages' && !searching && (
               <>
@@ -1078,6 +1074,7 @@ export function Sidebar() {
                     favorited
                     onOpen={open}
                     onMenu={noteMenu}
+                    drop={drop}
                   />
                 ))}
                 <div className="sidebar__group eyebrow">All pages</div>
@@ -1113,6 +1110,7 @@ export function Sidebar() {
                     favorited={favorites.includes(note.relPath)}
                     onOpen={open}
                     onMenu={noteMenu}
+                    drop={drop}
                   />
                 ))
               : filtered.length > 0 && (
@@ -1126,7 +1124,7 @@ export function Sidebar() {
                     onOpen={open}
                     onNoteMenu={noteMenu}
                     onFolderMenu={folderMenu}
-                    onDropNote={(relPath, folder) => void moveNote(relPath, folder)}
+                    drop={drop}
                     onNewNote={(path) => startNaming({ kind: 'note', folder: path })}
                     naming={naming}
                     renderNaming={renderNaming}

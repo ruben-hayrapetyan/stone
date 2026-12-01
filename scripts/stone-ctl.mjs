@@ -50,7 +50,8 @@ Act as a person would
   press CHORD [--repeat N] [--hold]          Mod+K, Shift+Tab, Escape, Mod+Shift+ArrowUp;
                                              --hold keeps its modifiers down for later presses
   release                                    let go of the modifiers --hold kept down
-  drag FROM TO [--at top|bottom] [--steps N] [--mods Alt]
+  drag FROM TO [--at top|bottom] [--steps N] [--mods Alt] [--pause MS]
+                                             --pause holds still over TO before dropping
   drop-files TARGET FILE...                  as if dragged in from Finder
   scroll TARGET DY [--dx DX]
   wait TARGET [--gone] [--timeout MS]
@@ -381,7 +382,8 @@ async function dispatch(verb, positional, flags) {
         to: need(positional[1], 'where to drop'),
         at: flags.at,
         steps: number(flags.steps),
-        mods: flags.mods
+        mods: flags.mods,
+        pause: number(flags.pause)
       })
     case 'drop-files':
       return send('dropFiles', { ...common, target: need(positional[0], 'a target'), files: positional.slice(1), at: flags.at })

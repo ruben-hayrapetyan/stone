@@ -10,7 +10,7 @@
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
-| The third batch (tabs, navigation, files; nine items) | In progress: 4 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The third batch (tabs, navigation, files; nine items) | In progress: 5 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 
 ## Decisions
 
@@ -260,6 +260,15 @@
     by mistake. The palette gains Rename this note (in the tree when it is showing, through `lib/tree-requests.ts`,
     else in the dialog), Duplicate this note and Move this note to the trash. Undo for a rename is not part of
     this; the trash's Undo covers deleting.
+45. **Drag and drop moves notes and folders anywhere in the tree** (2026-12-01). Only a note onto a folder row
+    worked. Now, as in VS Code: folders drag too; a folder row takes a drop into itself, a note row into the
+    folder it sits in, and the empty part of the tree into the vault root, which is outlined while a drag is
+    over it; a closed folder held under a drag for 600 ms opens. A folder never goes into itself, and a drop
+    where the item already is does nothing (`lib/tree-drop.ts`; the drag in progress is kept there because a drop
+    target is told what is dragged only at the drop). The handlers are `components/tree-dnd.ts`; the store
+    gains `moveFolder`. Favourites and search results drag but take no drops, not being where a note lives.
+    stone-ctl's `drag` gains `--pause MS`, holding still over the target, so a scenario can hold a drag over a
+    folder (`holdBeats` in `control/mouse.ts`).
 
 ## Friction log
 

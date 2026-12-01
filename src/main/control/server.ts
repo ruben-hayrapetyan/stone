@@ -156,7 +156,7 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
     const win = target()
     const from = await aimFor(win, args.from)
     const to = await aimFor(win, args.to, args.at)
-    return withEvents(win, args.settle, () => drag(win, from, to, args.steps, modifierBits(args.mods)))
+    return withEvents(win, args.settle, () => drag(win, from, to, args.steps, modifierBits(args.mods), args.pause))
   },
 
   async dropFiles(args) {

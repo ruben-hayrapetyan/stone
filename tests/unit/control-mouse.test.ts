@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { clickEvents, dragMoves, straightPath } from '../../src/main/control/mouse'
+import { clickEvents, dragMoves, straightPath, HOLD_BEAT_MS, holdBeats } from '../../src/main/control/mouse'
 
 const at = { x: 10, y: 20 }
 
@@ -116,6 +116,31 @@ describe('mouse input, for any points and counts', () => {
         expect(events.at(-1)).toMatchObject({ type: 'mouseReleased', x: to.x, y: to.y, buttons: 0 })
         for (const e of events.slice(1, -1)) expect(e.buttons).toBe(1)
         expect(events.filter((e) => e.type === 'mousePressed')).toHaveLength(1)
+      })
+    )
+  })
+})
+
+describe('holdBeats', () => {
+  it('holds over the drop target for the pause asked, in beats of dragOver as a held hand sends them', () => {
+    expect(holdBeats(600)).toBe(12)
+    expect(holdBeats(620)).toBe(13)
+    expect(holdBeats(50)).toBe(1)
+  })
+
+  it('holds not at all without a pause, or for one that makes no sense', () => {
+    expect(holdBeats(undefined)).toBe(0)
+    expect(holdBeats(0)).toBe(0)
+    expect(holdBeats(-100)).toBe(0)
+    expect(holdBeats(Number.NaN)).toBe(0)
+  })
+
+  it('covers at least the pause asked, and less than a beat more, for any pause', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10_000 }), (pause) => {
+        const beats = holdBeats(pause)
+        expect(beats * HOLD_BEAT_MS).toBeGreaterThanOrEqual(pause)
+        expect(beats * HOLD_BEAT_MS - pause).toBeLessThan(HOLD_BEAT_MS)
       })
     )
   })

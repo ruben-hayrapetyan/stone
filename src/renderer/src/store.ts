@@ -330,6 +330,8 @@ interface StoneState {
   renameNote: (relPath: string, title: string) => Promise<void>
   moveNote: (relPath: string, folder: string) => Promise<void>
   renameFolder: (relPath: string, name: string) => Promise<void>
+  /** Move a folder and all in it into another folder, '' for the vault root. */
+  moveFolder: (relPath: string, folder: string) => Promise<void>
   duplicateNote: (relPath: string) => Promise<void>
   toggleFavorite: (relPath: string) => Promise<void>
   setNoteProperty: (relPath: string, key: string, value: string | null) => Promise<void>
@@ -1501,6 +1503,17 @@ export const useStone = create<StoneState>((set, get) => ({
     try {
       await movedOnDisk({ kind: 'folder', from: relPath }, () => window.stone.folders.rename(relPath, name))
       await get().refreshVault()
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+    }
+  },
+
+  async moveFolder(relPath, folder) {
+    const name = relPath.slice(relPath.lastIndexOf('/') + 1)
+    try {
+      await movedOnDisk({ kind: 'folder', from: relPath }, () => window.stone.folders.move(relPath, folder ? `${folder}/${name}` : name))
+      await get().refreshVault()
+      get().toast(`Moved to ${folder || 'the vault root'}.`, 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
     }

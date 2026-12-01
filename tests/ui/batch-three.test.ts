@@ -262,3 +262,66 @@ describe('4. renaming and deleting from the keyboard', () => {
     expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
   })
 })
+
+describe('5. dragging notes and folders in the tree', () => {
+  const exists = (rel: string): boolean => fs.existsSync(path.join(vault, rel))
+  const row = (label: string): string => `css=.sidebar__list [data-treerow] >> text=${label}`
+  const folderOpen = (label: string): boolean | null =>
+    evalIn(`(() => {
+      const r = [...document.querySelectorAll('.sidebar__list .treerow--folder')].find((f) => f.querySelector('.treerow__label')?.textContent === ${JSON.stringify(label)})
+      return r ? r.getAttribute('aria-expanded') === 'true' : null
+    })()`)
+  /** A point in the tree below its last row, where a drop means the vault root. */
+  const emptyTree = (): string =>
+    evalIn(`(() => {
+      const list = document.querySelector('.sidebar__list').getBoundingClientRect()
+      const rows = [...document.querySelectorAll('.sidebar__list [data-treerow]')].map((r) => r.getBoundingClientRect().bottom)
+      return Math.round(list.left + list.width / 2) + ',' + Math.round((Math.max(...rows) + list.bottom) / 2)
+    })()`)
+  const openFolder = async (label: string): Promise<void> => {
+    await until(() => folderOpen(label), (open) => open !== null)
+    if (!folderOpen(label)) ok(dir, 'click', `css=.sidebar__list .treerow--folder >> text=${label}`)
+    await until(() => folderOpen(label), (open) => open === true)
+  }
+
+  it('moves a note to the vault root when it is dropped on the empty part of the tree', async () => {
+    await addNotes({ 'Drag/Loose.md': 'loose\n', 'Drag/Target/Kept.md': 'kept\n', 'Drag/Moving/Inside.md': 'inside\n' })
+    ok(dir, 'press', 'Escape')
+    await openFolder('Drag')
+    ok(dir, 'drag', row('Loose'), emptyTree())
+    await until(() => exists('Loose.md'), (moved) => moved)
+    expect(exists('Drag/Loose.md')).toBe(false)
+  })
+
+  it('moves a folder, with what is in it, into another folder', async () => {
+    await openFolder('Drag')
+    ok(dir, 'drag', row('Moving'), row('Target'))
+    await until(() => exists('Drag/Target/Moving/Inside.md'), (moved) => moved)
+    expect(exists('Drag/Moving')).toBe(false)
+  })
+
+  it('moves a folder to the vault root when it is dropped on the empty part of the tree', async () => {
+    await openFolder('Target')
+    ok(dir, 'drag', row('Moving'), emptyTree())
+    await until(() => exists('Moving/Inside.md'), (moved) => moved)
+  })
+
+  it('leaves a folder where it is when it is dropped into a folder of its own', async () => {
+    await addNotes({ 'Outer/Inner/Deep.md': 'deep\n' })
+    await openFolder('Outer')
+    const result = ok(dir, 'drag', row('Outer'), row('Inner'))
+    await new Promise((r) => setTimeout(r, 500))
+    expect(exists('Outer/Inner/Deep.md')).toBe(true)
+    expect(result.events.toasts.filter((t: { tone: string }) => t.tone === 'error')).toEqual([])
+  })
+
+  it('opens a closed folder that a dragged note is held over, and drops the note in it', async () => {
+    await addNotes({ 'Shut/Already.md': 'already\n', 'Carry.md': 'carry\n' })
+    await until(() => folderOpen('Shut'), (open) => open !== null)
+    if (folderOpen('Shut')) ok(dir, 'click', 'css=.sidebar__list .treerow--folder >> text=Shut')
+    await until(() => folderOpen('Shut'), (open) => open === false)
+    ok(dir, 'drag', row('Carry'), row('Shut'), '--pause', '900')
+    await until(() => exists('Shut/Carry.md'), (moved) => moved)
+    expect(folderOpen('Shut')).toBe(true)
+  })
+})

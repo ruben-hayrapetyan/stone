@@ -11,7 +11,7 @@ import type { BrowserWindow } from 'electron'
 import { pointIn, type Aim, type Rect } from '@shared/control-geometry'
 import { chordEvents, keyEvents, parseChord, releaseEvents, typingStrokes, type CdpKeyEvent } from './keys'
 import { logEntry, type LogEntry } from './log-text'
-import { clickEvents, dragMoves, straightPath, DRAG_NUDGE, type Button, type MouseEvent } from './mouse'
+import { clickEvents, dragMoves, straightPath, DRAG_NUDGE, type Button, type MouseEvent, HOLD_BEAT_MS, holdBeats } from './mouse'
 
 export class ControlError extends Error {
   constructor(
@@ -181,7 +181,8 @@ export async function drag(
   from: { x: number; y: number },
   to: { x: number; y: number },
   steps = 8,
-  modifiers = 0
+  modifiers = 0,
+  pauseMs?: number
 ): Promise<{ html: boolean }> {
   const moves = dragMoves(from, to, steps, modifiers)
   const [hover, press, nudge] = moves
@@ -199,6 +200,11 @@ export async function drag(
         cdp(win, 'Input.dispatchDragEvent', { type, x: p.x, y: p.y, data, modifiers })
       await event('dragEnter', path[0])
       for (const point of path) await event('dragOver', point)
+      // Held still over the target first, for what opens or reacts to a hovering drag.
+      for (let beat = 0; beat < holdBeats(pauseMs); beat++) {
+        await wait(HOLD_BEAT_MS)
+        await event('dragOver', to)
+      }
       await event('drop', to)
       await mouse(win, moves[moves.length - 1])
       return { html: true }
