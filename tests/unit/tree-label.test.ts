@@ -77,7 +77,8 @@ describe('tree labels and order, for any notes', () => {
   it('order consistently: a before b exactly when b is after a', () => {
     fc.assert(
       fc.property(relPath, relPath, (a, b) => {
-        expect(Math.sign(compareTreeNotes(a, b))).toBe(-Math.sign(compareTreeNotes(b, a)))
+        // Summed rather than negated: -0 and 0 differ to toBe, and a path compared with itself gives 0 both ways.
+        expect(Math.sign(compareTreeNotes(a, b)) + Math.sign(compareTreeNotes(b, a))).toBe(0)
         if (a !== b) expect(compareTreeNotes(a, b)).not.toBe(0)
       })
     )

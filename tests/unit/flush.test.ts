@@ -66,6 +66,12 @@ describe('flushWindows', () => {
     expect(run.finishedAt).toBe(1500)
   })
 
+  it('times out when the last answer lands at the same moment as the limit, since the limit was set first', async () => {
+    const run = await flushWith([4], 4)
+    expect(run.outcome).toBe('timed out')
+    expect(run.finishedAt).toBe(4)
+  })
+
   it('finishes at once with no windows to ask', async () => {
     const run = await flushWith([], 1500)
     expect(run.outcome).toBe('flushed')
@@ -110,7 +116,8 @@ describe('flushWindows, for any windows', () => {
         async (delays, timeoutMs) => {
           const run = await flushWith(delays, timeoutMs)
           const slowest = delays.length === 0 ? 0 : delays.some((d) => d === null) ? Infinity : Math.max(...(delays as number[]))
-          const allInTime = slowest <= timeoutMs
+          // Strictly before: the time limit is set before any window is asked, so at a tie it fires first.
+          const allInTime = slowest < timeoutMs
           expect(run.outcome).toBe(allInTime ? 'flushed' : 'timed out')
           expect(run.finishedAt).toBe(allInTime ? slowest : timeoutMs)
           expect(run.listeners.size).toBe(0)
