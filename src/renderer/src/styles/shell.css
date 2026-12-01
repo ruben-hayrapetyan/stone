@@ -590,6 +590,19 @@
   font-size: var(--t-base);
 }
 
+/* Ctrl+Tab's list of tabs by use: the palette's rows, without its input. */
+.tabswitch {
+  width: min(480px, 92vw);
+  margin: 0;
+  padding: var(--sp-2);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.tabswitch__row {
+  cursor: default;
+}
+
 /* The letters the query actually matched, in the go-to-file picker. */
 .palette__hit {
   color: var(--accent);

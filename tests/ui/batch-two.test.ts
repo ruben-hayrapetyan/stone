@@ -156,3 +156,103 @@ describe('2. focusing a split and picking a tab by number', () => {
     expect(state().view).toBe('notes')
   })
 })
+
+describe('3. Ctrl+Tab in the order tabs were used', () => {
+  const state = (): any => ok(dir, 'state')
+  const ctrlTab = process.platform === 'darwin' ? 'Ctrl+Tab' : 'Mod+Tab'
+  const ctrlShiftTab = process.platform === 'darwin' ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab'
+  const ctrlDigit = (n: number): string => (process.platform === 'darwin' ? `Ctrl+${n}` : `Alt+${n}`)
+  /** The rows of the switcher, the highlighted one marked with a star. */
+  const switcher = (): string[] =>
+    ok(
+      dir,
+      'eval',
+      "[...document.querySelectorAll('.tabswitch [role=option]')].map((el) => (el.getAttribute('aria-selected') === 'true' ? '*' : '') + el.querySelector('.tabswitch__name').textContent)"
+    ).value
+
+  /** One pane with One, Two and Three, used in the order Three, Two, One: One is current, Two came before it. */
+  async function used(): Promise<void> {
+    // A scenario that failed while holding Ctrl would leave it down for the next.
+    ok(dir, 'release')
+    ok(dir, 'press', 'Escape')
+    await addNotes({ 'Mru/One.md': '# One\n', 'Mru/Two.md': '# Two\n', 'Mru/Three.md': '# Three\n' })
+    while (state().panes.length > 1) ok(dir, 'call', 'closePane', '1')
+    for (const t of state().panes[0].tabs) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
+    for (const p of ['Mru/One.md', 'Mru/Two.md', 'Mru/Three.md']) ok(dir, 'call', 'openNote', JSON.stringify(p), '{"newTab":true}')
+    ok(dir, 'press', ctrlDigit(2))
+    ok(dir, 'press', ctrlDigit(1))
+    expect(state().activeRelPath).toBe('Mru/One.md')
+  }
+
+  it('flips to the tab used before with a quick Ctrl+Tab, and back with another', async () => {
+    await used()
+    ok(dir, 'press', ctrlTab)
+    expect(state().activeRelPath).toBe('Mru/Two.md')
+    expect(switcher()).toEqual([])
+    ok(dir, 'press', ctrlTab)
+    expect(state().activeRelPath).toBe('Mru/One.md')
+  })
+
+  it('lists the tabs most recent first while Ctrl is held, Tab moves down, and letting go opens the highlighted one', async () => {
+    await used()
+    ok(dir, 'press', ctrlTab, '--hold')
+    expect(switcher()).toEqual(['One', '*Two', 'Three'])
+    expect(state().activeRelPath).toBe('Mru/One.md')
+    ok(dir, 'press', 'Tab')
+    expect(switcher()).toEqual(['One', 'Two', '*Three'])
+    ok(dir, 'press', 'Tab')
+    expect(switcher()).toEqual(['*One', 'Two', 'Three'])
+    ok(dir, 'press', 'Shift+Tab')
+    expect(switcher()).toEqual(['One', 'Two', '*Three'])
+    ok(dir, 'release')
+    expect(switcher()).toEqual([])
+    expect(state().activeRelPath).toBe('Mru/Three.md')
+  })
+
+  it('starts from the least recent with Ctrl+Shift+Tab, and moves with the arrow keys too', async () => {
+    await used()
+    ok(dir, 'press', ctrlShiftTab, '--hold')
+    expect(switcher()).toEqual(['One', 'Two', '*Three'])
+    ok(dir, 'press', 'ArrowUp')
+    expect(switcher()).toEqual(['One', '*Two', 'Three'])
+    ok(dir, 'press', 'ArrowDown')
+    expect(switcher()).toEqual(['One', 'Two', '*Three'])
+    ok(dir, 'release')
+    expect(state().activeRelPath).toBe('Mru/Three.md')
+  })
+
+  it('puts the keyboard in the note it opens, so typing goes there', async () => {
+    await used()
+    ok(dir, 'click', 'css=.sidebar')
+    ok(dir, 'press', ctrlTab)
+    ok(dir, 'type', 'mru')
+    await until(() => ok(dir, 'doc', 'Mru/Two.md').content, (text: string) => text.includes('mru'))
+  })
+
+  it('stays on the current tab when Escape is pressed before letting go', async () => {
+    await used()
+    ok(dir, 'press', ctrlTab, '--hold')
+    ok(dir, 'press', 'Tab')
+    ok(dir, 'press', 'Escape')
+    expect(switcher()).toEqual([])
+    ok(dir, 'release')
+    expect(state().activeRelPath).toBe('Mru/One.md')
+  })
+
+  it('opens a row that is clicked', async () => {
+    await used()
+    ok(dir, 'press', ctrlTab, '--hold')
+    ok(dir, 'click', 'css=.tabswitch >> text=Three')
+    ok(dir, 'release')
+    expect(switcher()).toEqual([])
+    expect(state().activeRelPath).toBe('Mru/Three.md')
+  })
+
+  it('keeps Mod+Alt+Arrow in strip order', async () => {
+    await used()
+    ok(dir, 'press', 'Mod+Alt+ArrowRight')
+    expect(state().activeRelPath).toBe('Mru/Two.md')
+    ok(dir, 'press', 'Mod+Alt+ArrowRight')
+    expect(state().activeRelPath).toBe('Mru/Three.md')
+  })
+})

@@ -24,6 +24,7 @@ import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
 import { IS_MAC, normaliseChord } from './lib/keys'
 import { focusPaneEditor } from './lib/pane-focus'
+import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
 import {
   IconBoard,
@@ -360,8 +361,7 @@ export const COMMANDS: CommandDef[] = [
     label: 'Next tab',
     group: 'Navigation',
     icon: IconChevronRight,
-    // Ctrl arrives as Mod outside macOS, so a Ctrl+Tab binding there could never be pressed.
-    defaultKeys: [IS_MAC ? 'Ctrl+Tab' : 'Mod+Tab', 'Mod+Alt+ArrowRight'],
+    defaultKeys: ['Mod+Alt+ArrowRight'],
     run: () => s().cycleTab(1)
   },
   {
@@ -369,8 +369,26 @@ export const COMMANDS: CommandDef[] = [
     label: 'Previous tab',
     group: 'Navigation',
     icon: IconChevronLeft,
-    defaultKeys: [IS_MAC ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab', 'Mod+Alt+ArrowLeft'],
+    defaultKeys: ['Mod+Alt+ArrowLeft'],
     run: () => s().cycleTab(-1)
+  },
+  {
+    id: 'recent-tab',
+    label: 'Switch to a recently used tab',
+    group: 'Navigation',
+    icon: IconRestore,
+    // Ctrl arrives as Mod outside macOS, so a Ctrl+Tab binding there could never be pressed.
+    defaultKeys: [IS_MAC ? 'Ctrl+Tab' : 'Mod+Tab'],
+    run: () => startTabSwitch(1)
+  },
+  {
+    id: 'recent-tab-back',
+    label: 'Switch to the least recently used tab',
+    group: 'Navigation',
+    icon: IconRestore,
+    defaultKeys: [IS_MAC ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab'],
+    paletteHidden: true,
+    run: () => startTabSwitch(-1)
   },
   // As VS Code: a split by number, and a tab of the focused split by number,
   // each taking the keyboard with it. Mod+1…4 already switch views.

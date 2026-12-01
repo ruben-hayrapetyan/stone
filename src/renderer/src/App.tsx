@@ -14,6 +14,7 @@ import { SidePanels } from './components/SidePanels'
 import { CommandPalette } from './components/CommandPalette'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
+import { TabSwitcher } from './components/TabSwitcher'
 import { PromptDialog } from './components/PromptDialog'
 import { ClaudeDialog } from './components/ClaudeDialog'
 import { Welcome } from './components/Welcome'
@@ -214,6 +215,7 @@ export function App() {
       <CommandPalette />
       <QuickOpen />
       <SettingsModal />
+      <TabSwitcher />
       <PromptDialog />
       <ClaudeDialog />
 

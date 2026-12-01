@@ -8,7 +8,7 @@
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
 | The twelve "fix first" items | Done: all twelve, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
-| The second batch (seven items, below) | In progress: 2 of 7; scenarios in `tests/ui/batch-two.test.ts` |
+| The second batch (seven items, below) | In progress: 3 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 
 ## Decisions
 
@@ -149,6 +149,12 @@
     and typing went through the dead editor's listener, which saved it under the note that editor showed last:
     typing into Two replaced the text of Three.md. A resumed state now takes on the extensions of the editor
     showing it (`editor/resume-state.ts`); the caret, undo history and folds are kept.
+27. **Ctrl+Tab goes by use, with VS Code's list** (2026-12-01). A quick Ctrl+Tab returns to the tab used before;
+    holding Ctrl shows the focused split's tabs, most recent first, and Tab, Shift+Tab or the arrows move down
+    and up; letting go (or Enter, or a click) opens the highlighted one and puts the keyboard in it, and Escape
+    stays put. Ctrl+Shift+Tab starts from the least recent. Mod+Alt+Arrow keeps strip order. The order lives in
+    `lib/tab-recency.ts`; `components/TabSwitcher.tsx` listens for the release, with listeners that stay
+    attached, because a quick press lets go before an effect added on opening would run.
 
 ## Friction log
 
@@ -196,7 +202,7 @@ Chosen 2026-12-01 after the twelve. Scenarios in `tests/ui/batch-two.test.ts`, n
 
 1. **Escape doesn't close Settings** (app 6). Fixed; see decision 24.
 2. **No key focuses another split, and no Ctrl+1…9 for a tab by number** (nav 7). Fixed; see decision 25.
-3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7); see decision 23.
+3. **Ctrl+Tab goes in strip order, not most recently used** (nav 7). Fixed; see decisions 23 and 27.
 4. **The palette and quick open list notes by heading, not filename** (decision 19).
 5. **Folder notes are hidden from the tree and its counts** (files 16, decision 18); see decision 23.
 6. **No inline naming in the tree** (files 1, decision 17); see decision 23.

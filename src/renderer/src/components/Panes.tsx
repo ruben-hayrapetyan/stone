@@ -31,7 +31,7 @@ import { IconCopy, IconFolder, IconGrip, IconPlus, IconSplit, IconX } from '../u
  */
 
 /** A tab's label, for a note or a document alike. */
-function basename(target: string): string {
+export function tabLabel(target: string): string {
   const path = isDocTarget(target) ? docPathOf(target) : target
   return path.split('/').pop()!.replace(/\.(md|pdf|epub)$/i, '')
 }
@@ -202,7 +202,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
       {
         id: 'copy-link',
         label: 'Copy as a link',
-        run: () => void navigator.clipboard.writeText(`[[${basename(relPath)}]]`)
+        run: () => void navigator.clipboard.writeText(`[[${tabLabel(relPath)}]]`)
       },
       {
         id: 'reveal',
@@ -303,12 +303,12 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                 }}
               >
                 {docs[tab.relPath]?.dirty && <span className="tab__dot" />}
-                {basename(tab.relPath)}
+                {tabLabel(tab.relPath)}
               </button>
               <button
                 type="button"
                 className="tab__close"
-                aria-label={`Close ${basename(tab.relPath)}`}
+                aria-label={`Close ${tabLabel(tab.relPath)}`}
                 onClick={() => closeTab(paneIndex, tab.id)}
               >
                 <IconX size={11} />

@@ -236,13 +236,14 @@ describe('6. closing, reopening and switching tabs from the keyboard', () => {
     expect(active()).toBe('Tabs/Three.md')
   })
 
-  it('steps through tabs with Ctrl+Tab and Mod+Alt+Arrow, wrapping, even from inside the editor', async () => {
+  // Ctrl+Tab goes in the order tabs were used since; see tests/ui/batch-two.test.ts.
+  it('steps through tabs with Mod+Alt+Arrow, wrapping, even from inside the editor', async () => {
     await onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
     ok(dir, 'click', 'css=.cm-content')
     const before = ok(dir, 'doc').content
-    ok(dir, 'press', 'Ctrl+Tab')
+    ok(dir, 'press', 'Mod+Alt+ArrowRight')
     expect(active()).toBe('Tabs/One.md')
-    ok(dir, 'press', 'Ctrl+Shift+Tab')
+    ok(dir, 'press', 'Mod+Alt+ArrowLeft')
     expect(active()).toBe('Tabs/Three.md')
     expect(ok(dir, 'doc', 'Tabs/Three.md').content).toBe(before)
     ok(dir, 'press', 'Mod+Alt+ArrowLeft')
