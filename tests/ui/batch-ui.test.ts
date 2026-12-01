@@ -80,3 +80,31 @@ describe('1. one name per note', () => {
     expect(shownLines().some((line) => line.includes('Monday'))).toBe(true)
   })
 })
+
+describe('2. the tree’s numbers say what they count', () => {
+  const folderRow = (name: string): string =>
+    `[...document.querySelectorAll('.treerow--folder')].find((row) => row.querySelector('.treerow__label')?.textContent === '${name}')`
+  const noteRow = (name: string): string =>
+    `[...document.querySelectorAll('.treerow:not(.treerow--folder)')].find((row) => row.querySelector('.treerow__label')?.textContent === '${name}')`
+
+  it('counts every note beneath a folder, in its subfolders too, and says so on hover', async () => {
+    await addNotes({ 'Counted/Website/Launch.md': '# Launch\n', 'Counted/Website/Brief.md': '# Brief\n', 'Counted/Plan.md': '# Plan\n' })
+    await until(() => evalIn<boolean>(`Boolean(${folderRow('Counted')})`), (shown) => shown)
+    expect(evalIn(`${folderRow('Counted')}.querySelector('.treerow__count').textContent`)).toBe('3')
+    expect(evalIn(`${folderRow('Counted')}.querySelector('.treerow__count').dataset.tip`)).toBe('3 notes')
+  })
+
+  it('shows a note’s open tasks as a task badge, not as a folder’s count', async () => {
+    await addNotes({ 'Counted/Plan.md': '# Plan\n\n- [ ] one\n- [ ] two\n- [x] three\n' })
+    ok(dir, 'call', 'openNote', '"Counted/Plan.md"')
+    await until(() => evalIn<string | null>(`${noteRow('Plan')}?.querySelector('.treerow__tasks')?.textContent ?? null`), (text) => text === '2')
+    expect(evalIn(`${noteRow('Plan')}.querySelector('.treerow__tasks').getAttribute('aria-label')`)).toBe('2 open tasks')
+    expect(evalIn(`${noteRow('Plan')}.querySelector('.treerow__tasks svg') !== null`)).toBe(true)
+    expect(evalIn(`${noteRow('Plan')}.querySelector('.treerow__count')`)).toBeNull()
+  })
+
+  it('says what the footer’s numbers are', () => {
+    const footer = evalIn<string>("document.querySelector('.sidebar__foot--stats').textContent")
+    expect(footer).toMatch(/^\d+ pages?\d+ open tasks?$/)
+  })
+})

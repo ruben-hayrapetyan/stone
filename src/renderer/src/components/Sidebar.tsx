@@ -3,7 +3,7 @@ import type { LibraryDoc, NoteMeta } from '@shared/types'
 import { docTarget, newNoteFolder, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
 import { treeLabel } from '../lib/tree-label'
-import { buildNoteTree, definingNotes as findDefiningNotes, type NoteFolder } from '../lib/note-tree'
+import { buildNoteTree, counted, definingNotes as findDefiningNotes, notesBeneath, type NoteFolder } from '../lib/note-tree'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
 import {
@@ -16,6 +16,7 @@ import {
   IconPlus,
   IconPrint,
   IconStar,
+  IconTasks,
   IconTrash
 } from '../ui/icons'
 import { PageIcon } from './PageDressing'
@@ -133,7 +134,12 @@ function NoteRow({
       </span>
       <span className="treerow__label truncate">{treeLabel(note.relPath)}</span>
       {favorited && <IconStar size={11} className="treerow__star" />}
-      {open > 0 && <span className="treerow__count">{open}</span>}
+      {open > 0 && (
+        <span className="treerow__tasks" aria-label={counted(open, 'open task')} data-tip={counted(open, 'open task')}>
+          <IconTasks size={11} />
+          {open}
+        </span>
+      )}
     </button>
   )
 }
@@ -174,7 +180,7 @@ function FolderRows({
       {naming?.folder === folder.path && renderNaming(depth)}
       {folder.folders.map((child) => {
         const isCollapsed = collapsed.has(child.path)
-        const count = child.notes.length + child.folders.length
+        const count = notesBeneath(child)
         return (
           <div key={child.path}>
             <div
@@ -241,7 +247,9 @@ function FolderRows({
               >
                 <IconPlus size={12} />
               </button>
-              <span className="treerow__count">{count}</span>
+              <span className="treerow__count" data-tip={counted(count, 'note')}>
+                {count}
+              </span>
             </div>
             {!isCollapsed && (
               <FolderRows
@@ -1135,8 +1143,8 @@ export function Sidebar() {
           </button>
         </div>
         <div className="sidebar__foot sidebar__foot--stats">
-          <span>{stats?.notes ?? 0} pages</span>
-          <span>{stats?.openTasks ?? 0} open</span>
+          <span>{counted(stats?.notes ?? 0, 'page')}</span>
+          <span>{counted(stats?.openTasks ?? 0, 'open task')}</span>
         </div>
       </div>
 

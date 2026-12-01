@@ -64,3 +64,16 @@ export function buildNoteTree<N extends { relPath: string }>(notes: N[], allFold
   sort(root)
   return root
 }
+
+/**
+ * How many notes a folder holds, at any depth. A folder's number counted only
+ * what sat directly in it, so a project kept in subfolders read as nearly empty.
+ */
+export function notesBeneath<N>(folder: NoteFolder<N>): number {
+  return folder.notes.length + folder.folders.reduce((sum, child) => sum + notesBeneath(child), 0)
+}
+
+/** "1 note", "3 notes": a number with what it counts. */
+export function counted(n: number, thing: string): string {
+  return `${n} ${thing}${n === 1 ? '' : 's'}`
+}

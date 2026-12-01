@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { buildNoteTree, definingNotes, type NoteFolder } from '../../src/renderer/src/lib/note-tree'
+import { buildNoteTree, counted, definingNotes, notesBeneath, type NoteFolder } from '../../src/renderer/src/lib/note-tree'
 
 interface N { relPath: string }
 const n = (relPath: string): N => ({ relPath })
@@ -65,6 +65,26 @@ describe('buildNoteTree', () => {
   })
 })
 
+describe('notesBeneath', () => {
+  it('counts the notes in a folder and in every folder inside it', () => {
+    const projects = tree(['Projects/Website/Launch.md', 'Projects/Website/Website.md', 'Projects/Plan.md']).folders[0]
+    expect(notesBeneath(projects)).toBe(3)
+    expect(notesBeneath(projects.folders[0])).toBe(2)
+  })
+
+  it('counts nothing for empty folders, however deep', () => {
+    expect(notesBeneath(tree([], ['A/B/C']).folders[0])).toBe(0)
+  })
+})
+
+describe('counted', () => {
+  it('says one thing in the singular and any other number in the plural', () => {
+    expect(counted(1, 'note')).toBe('1 note')
+    expect(counted(0, 'note')).toBe('0 notes')
+    expect(counted(12, 'open task')).toBe('12 open tasks')
+  })
+})
+
 describe('definingNotes', () => {
   it('maps each folder to the note named after it inside it', () => {
     const notes = [n('Garden/Garden.md'), n('Garden/Roses.md'), n('A/B/B.md'), n('Top.md')]
@@ -111,6 +131,27 @@ describe('buildNoteTree, for any notes and folders', () => {
           const own = `${folder.path}/${folder.name}.md`
           expect(folder.note?.relPath ?? null).toBe(paths.includes(own) ? own : null)
         }
+      })
+    )
+  })
+})
+
+describe('notesBeneath, for any notes', () => {
+  const segment = fc.constantFrom('A', 'B', 'c')
+  const notePath = fc.tuple(fc.array(segment, { maxLength: 3 }), fc.constantFrom('x', 'y', 'z')).map(([dirs, name]) => [...dirs, `${name}.md`].join('/'))
+
+  it('counts, for each folder, the notes whose path starts with it', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(notePath, { maxLength: 20 }), (paths) => {
+        const visit = (folder: NoteFolder<N>): void => {
+          for (const child of folder.folders) {
+            expect(notesBeneath(child)).toBe(paths.filter((p) => p.startsWith(`${child.path}/`)).length)
+            visit(child)
+          }
+        }
+        const root = tree(paths)
+        visit(root)
+        expect(notesBeneath(root)).toBe(paths.length)
       })
     )
   })

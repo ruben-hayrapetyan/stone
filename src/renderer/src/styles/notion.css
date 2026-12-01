@@ -96,6 +96,20 @@
   padding-right: 2px;
 }
 
+/* A note's open tasks: drawn unlike a folder's count, which is a number of notes. */
+.treerow__tasks {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
 /*
  * VS Code style: a folder row's quick-add stays invisible until the row (or
  * the button itself, for keyboard focus) is actually in play, so the tree
