@@ -859,7 +859,7 @@ export function DatabaseView() {
   const saveView = useStone((s) => s.saveView)
   const deleteView = useStone((s) => s.deleteView)
   const setNoteProperty = useStone((s) => s.setNoteProperty)
-  const createNote = useStone((s) => s.createNote)
+  const newNote = useStone((s) => s.newNote)
   const toast = useStone((s) => s.toast)
 
   const [editing, setEditing] = useState(false)
@@ -956,8 +956,7 @@ export function DatabaseView() {
       seed.push(`${view.groupBy}: ${groupKey}`)
     }
     const content = seed.length > 0 ? `---\n${seed.join('\n')}\n---\n\n` : ''
-    await createNote('Untitled', view.folder || undefined)
-    const created = useStone.getState().activeRelPath
+    const created = await newNote(view.folder || undefined)
     if (created && content) {
       await window.stone.notes.save(created, content)
       await useStone.getState().refreshVault()

@@ -660,6 +660,12 @@
   padding: var(--sp-4);
 }
 
+.modal__error {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--t-xs);
+  color: var(--red);
+}
+
 .modal--prompt .field {
   width: 100%;
 }

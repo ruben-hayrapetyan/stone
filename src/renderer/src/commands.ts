@@ -197,7 +197,8 @@ export const COMMANDS: CommandDef[] = [
     icon: IconPlus,
     usesQuery: true,
     defaultKeys: ['Mod+N'],
-    run: (ctx) => void s().createNote(ctx.query.trim() || 'Untitled')
+    // A typed query is already the name; otherwise ask for one before writing anything.
+    run: (ctx) => void (ctx.query.trim() ? s().createNote(ctx.query.trim()) : s().newNote())
   },
   {
     id: 'claude',

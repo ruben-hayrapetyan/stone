@@ -25,6 +25,23 @@ const read = (file: string): string | null => {
   }
 }
 
+/**
+ * Write notes into the vault and wait until Stone has indexed every one. A
+ * refresh straight after writing can run before the file watcher has seen
+ * them, and the step after then acts on a note Stone doesn't know yet.
+ */
+async function addNotes(files: Record<string, string>): Promise<void> {
+  writeVault(vault, files)
+  const wanted = Object.keys(files)
+  await until(
+    () => {
+      ok(dir, 'call', 'refreshVault')
+      return (ok(dir, 'state', 'notes').notes as { relPath: string }[]).map((note) => note.relPath)
+    },
+    (known) => wanted.every((relPath) => known.includes(relPath))
+  )
+}
+
 describe('1. switching vaults', () => {
   it('saves an unsaved edit into its own vault, and writes nothing into the new one', async () => {
     const other = path.join(dir, 'second-vault')
@@ -89,9 +106,8 @@ describe('3. deleting a folder', () => {
     return ok(dir, 'click', 'text=Move folder to trash')
   }
 
-  it('asks first, and keeps the folder when the answer is Cancel', () => {
-    writeVault(vault, { 'Archive/Old.md': '# Old\n', 'Archive/Older.md': '# Older\n' })
-    ok(dir, 'call', 'refreshVault')
+  it('asks first, and keeps the folder when the answer is Cancel', async () => {
+    await addNotes({ 'Archive/Old.md': '# Old\n', 'Archive/Older.md': '# Older\n' })
     const result = deleteArchive(null)
     expect(result.events.dialogs[0]).toMatchObject({ kind: 'showMessageBox', answered: false })
     expect(result.events.dialogs[0].message).toMatch(/Archive/)
@@ -119,8 +135,7 @@ describe('3. deleting a folder', () => {
   })
 
   it('offers Undo after deleting a single note too', async () => {
-    writeVault(vault, { 'Scratch.md': '# Scratch\n' })
-    ok(dir, 'call', 'refreshVault')
+    await addNotes({ 'Scratch.md': '# Scratch\n' })
     const result = ok(dir, 'call', 'deleteNote', '"Scratch.md"')
     expect(result.events.toasts).toContainEqual(expect.objectContaining({ action: 'Undo' }))
     // Each delete keeps its own Undo, so the newest toast's is the one for this note.
@@ -181,8 +196,7 @@ describe('5. Enter in the palette', () => {
   }
 
   it('runs the command that matches, instead of creating a note named after the query', async () => {
-    writeVault(vault, { 'reference/Glossary.md': '# Glossary\n' })
-    ok(dir, 'call', 'refreshVault')
+    await addNotes({ 'reference/Glossary.md': '# Glossary\n' })
     ok(dir, 'call', 'openNote', '"Welcome.md"')
     const panesBefore = ok(dir, 'state').panes.length
     search('split')
@@ -209,18 +223,17 @@ describe('6. closing, reopening and switching tabs from the keyboard', () => {
   const active = (): string | null => ok(dir, 'state').activeRelPath
 
   /** One pane holding exactly these notes, the last one active. */
-  function onlyTabs(paths: string[]): void {
+  async function onlyTabs(paths: string[]): Promise<void> {
     // Its own notes, so what earlier scenarios renamed or deleted doesn't matter.
-    writeVault(vault, { 'Tabs/One.md': '# One\n', 'Tabs/Two.md': '# Two\n', 'Tabs/Three.md': '# Three\n' })
-    ok(dir, 'call', 'refreshVault')
+    await addNotes({ 'Tabs/One.md': '# One\n', 'Tabs/Two.md': '# Two\n', 'Tabs/Three.md': '# Three\n' })
     ok(dir, 'press', 'Escape')
     while (ok(dir, 'state').panes.length > 1) ok(dir, 'call', 'closePane', '1')
     for (const t of ok(dir, 'state').panes[0].tabs) ok(dir, 'call', 'closeTab', '0', JSON.stringify(t.id))
     for (const p of paths) ok(dir, 'call', 'openNote', JSON.stringify(p), '{"newTab":true}')
   }
 
-  it('closes the active tab with Mod+W and leaves the window open', () => {
-    onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
+  it('closes the active tab with Mod+W and leaves the window open', async () => {
+    await onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
     const result = ok(dir, 'press', 'Mod+W')
     expect(result.events.window).toBeUndefined()
     expect(tabs()).toEqual(['Tabs/One.md', 'Tabs/Two.md'])
@@ -238,8 +251,8 @@ describe('6. closing, reopening and switching tabs from the keyboard', () => {
     expect(active()).toBe('Tabs/Three.md')
   })
 
-  it('steps through tabs with Ctrl+Tab and Mod+Alt+Arrow, wrapping, even from inside the editor', () => {
-    onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
+  it('steps through tabs with Ctrl+Tab and Mod+Alt+Arrow, wrapping, even from inside the editor', async () => {
+    await onlyTabs(['Tabs/One.md', 'Tabs/Two.md', 'Tabs/Three.md'])
     ok(dir, 'click', 'css=.cm-content')
     const before = ok(dir, 'doc').content
     ok(dir, 'press', 'Ctrl+Tab')
@@ -276,4 +289,67 @@ describe('6. closing, reopening and switching tabs from the keyboard', () => {
       }
     }
   }, 120_000)
+})
+
+describe('7. naming a new note', () => {
+  const notesNamed = (name: string): string[] =>
+    (fs.readdirSync(vault, { recursive: true }) as string[]).map(String).filter((f) => path.basename(f) === `${name}.md`)
+
+  it('asks for the name first, then puts the caret in the new note so typing goes into it', async () => {
+    await addNotes({ 'Tabs/One.md': '# One\n' })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'call', 'openNote', '"Tabs/One.md"')
+    ok(dir, 'press', 'Mod+N')
+    expect(ok(dir, 'state').textRequest).toMatchObject({ title: 'New note' })
+    expect(notesNamed('Untitled')).toEqual([])
+    ok(dir, 'type', 'Groceries\\n')
+    expect(ok(dir, 'state').activeRelPath).toBe('Tabs/Groceries.md')
+    ok(dir, 'type', 'Milk')
+    const saved = await until(() => read(path.join(vault, 'Tabs/Groceries.md')) ?? '', (c) => c.includes('Milk'))
+    expect(saved.trim()).toBe('Milk')
+  })
+
+  it('writes nothing when the name is dismissed', () => {
+    ok(dir, 'press', 'Mod+N')
+    ok(dir, 'type', 'Abandoned')
+    ok(dir, 'press', 'Escape')
+    expect(ok(dir, 'state').textRequest).toBeNull()
+    expect(notesNamed('Abandoned')).toEqual([])
+    expect(notesNamed('Untitled')).toEqual([])
+  })
+
+  it('says why a name is taken, and keeps asking with the name still there', () => {
+    ok(dir, 'press', 'Mod+N')
+    ok(dir, 'type', 'groceries\\n')
+    const request = ok(dir, 'state').textRequest
+    expect(request).toMatchObject({ value: 'groceries' })
+    expect(ok(dir, 'text', 'css=.modal--prompt').text).toMatch(/already a note called “Groceries”/)
+    ok(dir, 'press', 'Escape')
+    expect(notesNamed('Groceries')).toHaveLength(1)
+  })
+
+  it('asks the same way from the sidebar’s New page and the tab strip’s +, where a space used to press the button again', () => {
+    ok(dir, 'click', 'label=New page')
+    ok(dir, 'type', 'Meeting notes\\n')
+    expect(notesNamed('Meeting notes')).toHaveLength(1)
+    ok(dir, 'click', 'css=.tabstrip__new')
+    ok(dir, 'type', 'Second thoughts\\n')
+    expect(notesNamed('Second thoughts')).toHaveLength(1)
+    expect(notesNamed('Untitled')).toEqual([])
+  })
+})
+
+describe('7. naming a new note, from a template', () => {
+  it('asks for the name before writing, and puts the note beside the open one', async () => {
+    await addNotes({ 'Templates/Meeting.md': '## Agenda\n', 'Tabs/One.md': '# One\n' })
+    ok(dir, 'call', 'openNote', '"Tabs/One.md"')
+    // With a template in the vault, New page offers it.
+    ok(dir, 'click', 'css=.sidebar__new')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Meeting')
+    expect(ok(dir, 'state').textRequest).toMatchObject({ title: 'New note' })
+    ok(dir, 'type', 'Standup\\n')
+    const made = await until(() => read(path.join(vault, 'Tabs/Standup.md')), (c) => c !== null)
+    expect(made).toContain('## Agenda')
+    expect(ok(dir, 'state').activeRelPath).toBe('Tabs/Standup.md')
+  })
 })

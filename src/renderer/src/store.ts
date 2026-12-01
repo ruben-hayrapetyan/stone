@@ -24,6 +24,7 @@ import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
+import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
 
 export type View =
@@ -163,6 +164,8 @@ export interface TextRequest {
   value?: string
   placeholder?: string
   confirmLabel?: string
+  /** Why the last answer was refused, shown under the field. */
+  error?: string
 }
 
 interface StoneState {
@@ -309,8 +312,13 @@ interface StoneState {
   saveDoc: (relPath: string) => Promise<void>
   consumeReveal: (relPath: string) => void
 
-  createNote: (title: string, folder?: string, opts?: OpenOpts) => Promise<void>
-  createFromTemplate: (title: string, templateRelPath: string) => Promise<void>
+  /** Create a note with this name and open it with the caret in its body; returns its path. */
+  createNote: (title: string, folder?: string, opts?: OpenOpts) => Promise<string | null>
+  /** Ask for a name, then create the note; nothing is written if the name is dismissed. */
+  newNote: (folder?: string, opts?: OpenOpts) => Promise<string | null>
+  createFromTemplate: (title: string, templateRelPath: string, folder?: string) => Promise<void>
+  /** Ask for a name, then create a note from the template beside the open one. */
+  newNoteFromTemplate: (templateRelPath: string) => Promise<void>
   /** Open the note that defines a folder, writing a starter one if needed. */
   openFolderNote: (folderRel: string, opts?: OpenOpts) => Promise<void>
   deleteNote: (relPath: string) => Promise<void>
@@ -544,6 +552,29 @@ function settle(
   const activePane = preferred !== -1 ? preferred : Math.max(0, Math.min(fallback, next.length - 1))
   const pane = next[activePane]
   return { panes: next, activePane, activeRelPath: pane?.tabs[pane.active]?.relPath ?? null }
+}
+
+/**
+ * Where a note made without a named folder goes: next to whatever is open, not
+ * in a separate inbox folder the sidebar gave no sign of. Only an empty vault,
+ * with nothing open yet, falls back to the inbox setting.
+ */
+function newNoteFolder(): string {
+  const { activeRelPath, settings } = useStone.getState()
+  return activeRelPath !== null ? parentFolder(activeRelPath) : (settings?.inboxFolder ?? 'Notes')
+}
+
+/** Ask for a new note's name until it is one the folder can take, or null when dismissed. */
+async function askNoteName(folder: string): Promise<string | null> {
+  const taken = namesInFolder(useStone.getState().notes.map((note) => note.relPath), folder)
+  let request: TextRequest = { title: 'New note', placeholder: 'Name', confirmLabel: 'Create' }
+  for (;;) {
+    const answer = await useStone.getState().askText(request)
+    if (answer === null) return null
+    const problem = noteNameProblem(answer, taken)
+    if (problem === null) return cleanNoteName(answer)
+    request = { ...request, value: answer, error: problem }
+  }
 }
 
 /** An Undo button for something just moved to the trash, or none when the trash did not say where it went. */
@@ -1351,30 +1382,40 @@ export const useStone = create<StoneState>((set, get) => ({
   // ----------------------------------------------------------- note actions
 
   async createNote(title, folder, opts = {}) {
-    const settings = get().settings
-    // No explicit target: land the note next to whatever is open, not in a
-    // separate inbox folder the sidebar gave no sign of. Only an empty vault,
-    // with nothing open yet, falls back to the inbox setting.
-    const active = get().activeRelPath
-    const target = folder ?? (active !== null ? parentFolder(active) : (settings?.inboxFolder ?? 'Notes'))
+    const target = folder ?? newNoteFolder()
     try {
       // Empty body: the filename is the title, so an H1 would just duplicate it.
       const { relPath } = await window.stone.notes.create(target, title, '')
       await get().refreshVault()
       // A note you just made is a note you meant to open, so it never lands in
-      // the preview tab that the next click would take back.
-      await get().openNote(relPath, { keep: true, ...opts })
+      // the preview tab that the next click would take back. Line 0 puts the
+      // caret in its body, so the next keystrokes are its first words.
+      await get().openNote(relPath, { keep: true, line: 0, ...opts })
       set({ view: 'notes' })
+      return relPath
     } catch (err) {
       get().toast(describeError(err), 'error')
+      return null
     }
   },
 
-  async createFromTemplate(title, templateRelPath) {
+  async newNote(folder, opts = {}) {
+    const target = folder ?? newNoteFolder()
+    const name = await askNoteName(target)
+    return name === null ? null : get().createNote(name, target, opts)
+  },
+
+  async newNoteFromTemplate(templateRelPath) {
+    const target = newNoteFolder()
+    const name = await askNoteName(target)
+    if (name !== null) await get().createFromTemplate(name, templateRelPath, target)
+  },
+
+  async createFromTemplate(title, templateRelPath, folder) {
     try {
-      const { relPath } = await window.stone.templates.create(title, templateRelPath)
+      const { relPath } = await window.stone.templates.create(title, templateRelPath, folder)
       await get().refreshVault()
-      await get().openNote(relPath, { keep: true })
+      await get().openNote(relPath, { keep: true, line: 0 })
       set({ view: 'notes' })
     } catch (err) {
       get().toast(describeError(err), 'error')

@@ -7,7 +7,7 @@
 | Terminal control (`stone-ctl`) | Done 2026-11-30: 33 unit tests, 14 scenarios against the real app |
 | Usability audit against VS Code | Done 2026-11-30: 98 findings in `docs/audit/2026-11-30/`, ranked below |
 | stone-ctl problems found by the audit | Done 2026-11-30: 174 unit tests at 100% coverage, 25 new scenarios |
-| The twelve "fix first" items | In progress: 1 to 6 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
+| The twelve "fix first" items | In progress: 1 to 7 done, each with unit tests at 100% and scenarios in `tests/ui/fix-first.test.ts` |
 
 ## Decisions
 
@@ -90,6 +90,18 @@
     menu's Close Window role carries Mod+Shift+W explicitly: its default ⌘W fired whenever the page left the key
     alone, as it does while a dialog is open. Still missing, for the next batch: focusing another split and
     Ctrl+1…9 for a tab by number.
+17. **A new note is named before it is written** (2026-11-30). Every way to make a note (Mod+N, New page, the tab
+    strip's +, a folder's New note here, the empty states, a database row, a template) asks for the name in the
+    prompt dialog first. Nothing is written until Enter, and Escape leaves nothing behind. A name that can't be a
+    file name, or is already used in that folder, is refused inside the dialog with the reason, and the typed
+    name stays. The note then opens with the caret in its body. The palette's `Create note "<query>"` already has
+    a name and skips the prompt. Chosen over VS Code's inline box in the tree because one dialog serves every
+    entry point, including the keyboard ones that have no tree row; see Open questions. Notes from a template
+    now go beside the open note, like any new note, instead of the inbox.
+
+    Also found: scenarios that wrote a note and opened it straight away could run before Stone's file watcher
+    had indexed it. That is the likeliest cause of the rare item 5 failure, where Enter created a duplicate
+    Glossary: the note wasn't known yet. `addNotes` in `tests/ui/fix-first.test.ts` now waits for the index.
 
 ## Friction log
 
@@ -120,7 +132,7 @@ Data loss, then the basics most often hit. Each starts as a failing test.
 6. **Mod+W closes the whole window**; no key closes, reopens or switches tabs (nav 2 and 7, app 4). Fixed; see
    decision 16.
 7. **New notes are never named**: every entry point writes `Untitled.md` at once and the next keystrokes are
-   lost (files 1).
+   lost (files 1). Fixed; see decision 17.
 8. **Clicking a folder's name writes `Folder/Folder.md` instead of expanding it**; New folder writes one too
    (files 2, app 21).
 9. **The tree shows each note's H1, not its filename**, so renames look like they failed and duplicates look
@@ -246,4 +258,5 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 
 ## Open questions
 
-_None._
+- **Name new notes inline in the tree, as VS Code does?** (decision 17) Stone asks in a dialog. An inline box in
+  the sidebar would keep the eye on the tree, but only for the sidebar's own buttons.

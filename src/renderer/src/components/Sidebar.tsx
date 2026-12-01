@@ -663,8 +663,8 @@ export function Sidebar() {
   const settings = useStone((s) => s.settings)
   const activeRelPath = useStone((s) => s.activeRelPath)
   const openNote = useStone((s) => s.openNote)
-  const createNote = useStone((s) => s.createNote)
-  const createFromTemplate = useStone((s) => s.createFromTemplate)
+  const newNote = useStone((s) => s.newNote)
+  const newNoteFromTemplate = useStone((s) => s.newNoteFromTemplate)
   const openFolderNote = useStone((s) => s.openFolderNote)
   const deleteNote = useStone((s) => s.deleteNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
@@ -909,7 +909,7 @@ export function Sidebar() {
         id: 'new-note',
         label: 'New note here',
         icon: <IconPlus size={13} />,
-        run: () => void createNote('Untitled', path)
+        run: () => void newNote(path)
       },
       {
         id: 'new-folder',
@@ -983,15 +983,15 @@ export function Sidebar() {
 
   const newNoteMenu = (event: React.MouseEvent): void => {
     if (templates.length === 0) {
-      void createNote('Untitled')
+      void newNote()
       return
     }
     openMenu(event, [
-      { id: 'blank', label: 'Blank note', run: () => void createNote('Untitled') },
+      { id: 'blank', label: 'Blank note', run: () => void newNote() },
       ...templates.map((template) => ({
         id: template.relPath,
         label: `${template.icon ? `${template.icon} ` : ''}${template.title}`,
-        run: () => void createFromTemplate('Untitled', template.relPath)
+        run: () => void newNoteFromTemplate(template.relPath)
       }))
     ])
   }
@@ -1097,7 +1097,7 @@ export function Sidebar() {
                   <button
                     type="button"
                     className="btn btn--outline"
-                    onClick={() => void createNote('Untitled')}
+                    onClick={() => void newNote()}
                   >
                     <IconPlus size={13} />
                     New page
@@ -1132,7 +1132,7 @@ export function Sidebar() {
                     onNoteMenu={noteMenu}
                     onFolderMenu={folderMenu}
                     onDropNote={(relPath, folder) => void moveNote(relPath, folder)}
-                    onNewNote={(path) => void createNote('Untitled', path)}
+                    onNewNote={(path) => void newNote(path)}
                   />
                 )}
           </div>

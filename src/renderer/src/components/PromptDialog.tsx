@@ -72,6 +72,8 @@ export function PromptDialog() {
             value={value}
             placeholder={request.placeholder}
             aria-label={request.title}
+            aria-invalid={request.error ? true : undefined}
+            aria-describedby={request.error ? 'prompt-error' : undefined}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
@@ -80,6 +82,11 @@ export function PromptDialog() {
               }
             }}
           />
+          {request.error && (
+            <p id="prompt-error" className="modal__error" role="alert">
+              {request.error}
+            </p>
+          )}
         </div>
 
         <footer className="modal__foot">

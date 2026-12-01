@@ -136,7 +136,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   const closeTabsToRight = useStone((s) => s.closeTabsToRight)
   const tabToNewPane = useStone((s) => s.tabToNewPane)
   const setPaneDrag = useStone((s) => s.setPaneDrag)
-  const createNote = useStone((s) => s.createNote)
+  const newNote = useStone((s) => s.newNote)
 
   const [slot, setSlot] = useState<number | null>(null)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
@@ -323,7 +323,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
             type="button"
             className="tabstrip__new"
             aria-label="New note in a new tab"
-            onClick={() => void createNote('Untitled', undefined, { pane: paneIndex, newTab: true })}
+            onClick={() => void newNote(undefined, { pane: paneIndex, newTab: true })}
           >
             <IconPlus size={13} />
           </button>
@@ -432,7 +432,7 @@ export function Panes() {
   const activePane = useStone((s) => s.activePane)
   const drag = useStone((s) => s.paneDrag)
   const focusPane = useStone((s) => s.focusPane)
-  const createNote = useStone((s) => s.createNote)
+  const newNote = useStone((s) => s.newNote)
   const setPalette = useStone((s) => s.setPalette)
   const isEmptyVault = useStone((s) => s.notes.length === 0)
   const openFolderHere = useStone((s) => s.openFolderHere)
@@ -477,7 +477,7 @@ export function Panes() {
                           <IconFolder size={13} />
                           Open a folder
                         </button>
-                        <button type="button" className="btn" onClick={() => void createNote('Untitled')}>
+                        <button type="button" className="btn" onClick={() => void newNote()}>
                           <IconPlus size={13} />
                           New note
                         </button>
@@ -499,7 +499,7 @@ export function Panes() {
                         <button
                           type="button"
                           className="btn btn--primary"
-                          onClick={() => void createNote('Untitled')}
+                          onClick={() => void newNote()}
                         >
                           <IconPlus size={13} />
                           New note
