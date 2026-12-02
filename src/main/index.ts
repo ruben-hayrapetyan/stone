@@ -8,7 +8,8 @@ import { createWindowVault, registerIpc, setNewWindowHandler } from './ipc'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
-import { registerProtocolHandler, registerProtocolScheme } from './protocol'
+import { STONE_PROTOCOL, registerProtocolHandler, registerProtocolScheme } from './protocol'
+import { freeWindowSlot } from './window-slots'
 import {
   handleUrl,
   markdownFromArgv,
@@ -133,13 +134,14 @@ function persistWindowStateSync(win: BrowserWindow): void {
   }
 }
 
-let windowSeq = 0
+/** The session numbers of the windows open now. */
+const openWindowSlots = new Set<number>()
 
 /**
  * A window, its own vault, and — one folder open in each — don't have to be
  * the same folder.
  *
- * Each gets its own in-memory session rather than sharing `defaultSession`,
+ * Each gets its own session rather than sharing `defaultSession`,
  * which is what lets `stone-file://` resolve against the right vault: a
  * custom scheme's requests carry no reference to the window that made them,
  * so the only way to answer two windows' asset requests differently is to
@@ -154,7 +156,11 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   const icon =
     process.platform === 'darwin' || !(await fileExists(iconFile())) ? undefined : iconFile()
 
-  const windowSession = session.fromPartition(`stone-vault-${++windowSeq}`)
+  // `persist:` keeps the session on disk. Without it the session lived in memory, so
+  // local storage (the tree's open folders, folded tags) was lost on every quit.
+  const slot = freeWindowSlot(openWindowSlots)
+  openWindowSlots.add(slot)
+  const windowSession = session.fromPartition(`persist:stone-window-${slot}`)
 
   const options: Electron.BrowserWindowConstructorOptions = {
     icon,
@@ -187,6 +193,11 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
 
   const winVault = createWindowVault(win)
   registerProtocolHandler(windowSession, winVault, () => peekSettings().libraryFolders.map((f) => f.path))
+  win.on('closed', () => {
+    // A session outlives its window, and the next window given this slot registers its own vault's handler.
+    windowSession.protocol.unhandle(STONE_PROTOCOL)
+    openWindowSlots.delete(slot)
+  })
 
   // Only reopen a remembered path that still exists. `Vault.open` creates
   // whatever directory it's given, which is right when the user just chose

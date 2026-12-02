@@ -305,6 +305,16 @@
     **local storage never reaches disk in Stone** (friction log, The app), so it is kept in `layouts.json` in
     the settings folder, written synchronously by main (`main/layouts.ts`) so a quit cannot overtake it. Each
     tab's history and scroll position are not kept: a restored tab starts at its note's top.
+50. **Local storage is kept on disk, one store per window number** (2026-12-01). Each window had its own
+    in-memory session since 2026-09-25 (so `stone-file://` could answer per vault), and an in-memory session
+    throws its local storage away at quit: the tree's open folders, folded tags and folded library folders
+    reset on every launch. The session is now `persist:stone-window-N`. N is the lowest number no open window
+    holds (`main/window-slots.ts`), so the one window most people use is always 1, and a window reopened from
+    the Dock after the last one closed gets 1 back rather than a fresh, empty store; its vault's
+    `stone-file://` handler is removed when a window closes, so the next one can register its own. What is
+    stored per window is keyed by vault, so a second window on the same vault starts without the first's
+    folder state. Saving these through main to a file, as tabs are (49), was the alternative; it would
+    cover every window alike, at the cost of reworking each place that uses local storage.
 
 ## Friction log
 
@@ -442,11 +452,10 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 
 ### The app
 
-- H **Local storage never reaches disk**, so whatever Stone keeps there is lost on relaunch: the tree's open
-  and closed folders and tags, among others. Found 2026-12-01 with item 9 of the third batch: in a controlled
-  launch the storage file stays at 0 bytes after writes and a clean quit, and the installed Stone's was last
-  written on 22 September despite daily use. `session.flushStorageData()` at quit did not help. Not yet
-  understood; tabs and splits avoid it by saving through main.
+- Fixed 2026-12-01 (decision 50): **Local storage never reached disk**, so the tree's open and closed
+  folders and tags were lost on relaunch. Each window's session was in memory only (no `persist:` prefix)
+  since 2026-09-25; the installed Stone's storage was last written on 22 September. Scenarios in
+  `tests/ui/remembered.test.ts`.
 - H Switching vaults moves an unsaved edit into the other vault (app 1)
 - H A settings.json typo resets everything, then erases the file (app 2)
 - H Typing in a datalist field crashes the window (app 3)
@@ -545,3 +554,7 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 
 - **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
   own buttons; see decision 23.
+
+Seen once, 2026-12-01: in a full UI run, `5. dragging … moves a folder to the vault root when it is dropped on
+the empty part of the tree` timed out with the folder unmoved. It passed in two runs of its group, two of its
+file and the next full run, so the cause is likely timing under load; not yet reproduced.

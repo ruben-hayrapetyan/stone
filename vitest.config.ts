@@ -19,6 +19,7 @@ export const FULLY_COVERED = [
   'scripts/lib/reply.mjs',
   'scripts/lib/processes.mjs',
   'src/main/flush.ts',
+  'src/main/window-slots.ts',
   'src/main/crash-policy.ts',
   'src/main/vault/replace.ts',
   'src/renderer/src/editor/token-scan.ts',
