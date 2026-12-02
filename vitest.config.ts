@@ -76,6 +76,8 @@ export const FULLY_COVERED = [
   'src/shared/variables.ts',
   'src/shared/text-files.ts',
   'src/shared/remote-run.ts',
+  'src/shared/wire-frames.ts',
+  'src/shared/lsp-docs.ts',
   'src/renderer/src/lib/code-guides.ts',
   'src/shared/replace-one.ts',
   'src/renderer/src/lib/recent-list.ts',

@@ -969,6 +969,37 @@
   text-decoration: line-through;
 }
 
+/* ------------------------------------------------------- language servers */
+
+.cm-lsp-error,
+.cm-lsp-warning,
+.cm-lsp-info {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.cm-lsp-error {
+  text-decoration-color: var(--red);
+}
+.cm-lsp-warning {
+  text-decoration-color: var(--yellow);
+}
+.cm-lsp-info {
+  text-decoration-color: var(--accent);
+}
+
+.cm-tooltip .cm-lsp-hover,
+.cm-tooltip .cm-lsp-signature {
+  max-width: 520px;
+  max-height: 260px;
+  overflow: auto;
+  padding: var(--sp-1) var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  white-space: pre-wrap;
+}
+
 /* ------------------------------------------------------- autocomplete pop */
 
 .cm-tooltip.cm-tooltip-autocomplete {

@@ -16,7 +16,7 @@
 | VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
 | VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
 | VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
-| VS Code features, batch D: SSH (decision 88), language servers, debugger | In progress 2026-12-02; SSH done |
+| VS Code features, batch D: SSH (decision 88), language servers (90), debugger | In progress 2026-12-02; SSH and language servers done |
 
 ## Decisions
 
@@ -493,6 +493,18 @@
     setter trims it. `SettingField` and `SettingText` show what was typed while they have focus and the stored
     value after, and every text field in Settings uses them. Found by stone-ctl, which types faster than a
     person; a person lost the spaces. Tested by `tests/ui/settings-fields.test.ts`.
+90. **Language servers in code blocks** (2026-12-02), as VS Code's language extensions: completion, hover,
+    the signature of the call being typed with its parameter in bold, and problems underlined. LSP is spoken
+    by hand (`@shared/wire-frames`, shared with the debugger next); one server per vault and language, started
+    through the login shell the first time a block asks, and stopped when the app quits. A server is shown each
+    note as a document beside it (`Note.md.py`) holding the note's text with every line outside that
+    language's blocks blanked, so lines and columns need no translating either way; every block of the
+    language is shown, so a notebook reads as one program and moving between blocks does not rewrite the
+    server's document. Off until turned on in Settings, under Code, and the commands are app settings only:
+    some servers run a project's build scripts. Usual commands are VS Code's (pyright, typescript-language-
+    server, rust-analyzer, clangd, gopls, jdtls); a missing one is said once, in a toast. Tested by unit tests
+    over the frames and mappings (100% from examples, fast-check over chunking and over notes), the client
+    against a fake server in `tests/fixtures/fake-lsp.mjs`, and seven scenarios in section 20.
 
 ## Friction log
 

@@ -47,6 +47,8 @@ export const DEFAULT_SETTINGS: Settings = {
   codeRunners: {},
   codeFormatters: {},
   codeHost: '',
+  languageServers: false,
+  languageServerCommands: {},
   codeRunTimeout: 30,
   codeRunConfirmed: false,
   codeNotebook: true,

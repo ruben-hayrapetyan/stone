@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { codeBlockGuides } from './code-guides'
+import { languageServerFeatures, lspComplete } from './lsp'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -673,6 +674,7 @@ export function Editor({
           tagSource,
           emojiSource,
           latexComplete,
+          lspComplete,
           codeComplete,
           blockComplete,
           snippetSource
@@ -694,6 +696,7 @@ export function Editor({
       }),
       syntaxHighlighting(codeHighlight),
       codeBlockGuides,
+      languageServerFeatures,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),

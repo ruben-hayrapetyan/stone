@@ -1,5 +1,8 @@
 import type { MatchSpan } from '@shared/replace-one'
 import type { SessionVariable } from '@shared/variables'
+import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
+
+type LspRequest = { notePath: string; langId: string; text: string; line: number; character: number }
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   CanvasData,
@@ -341,6 +344,24 @@ const api = {
    * block can have it and says so in the result, so the renderer never has to
    * guess.
    */
+  /** Language servers for code blocks; every call answers with nothing while they are off. */
+  lsp: {
+    sync: (request: { notePath: string; langId: string; text: string }) => call<void>('lsp:sync', request),
+    complete: (request: LspRequest) => call<LspCompletion[] | null>('lsp:complete', request),
+    hover: (request: LspRequest) => call<string | null>('lsp:hover', request),
+    signature: (request: LspRequest) => call<{ before: string; active: string; after: string } | null>('lsp:signature', request),
+    onDiagnostics: (handler: (payload: { notePath: string; langId: string; items: LspDiagnostic[] }) => void) => {
+      const listener = (_e: unknown, payload: { notePath: string; langId: string; items: LspDiagnostic[] }): void => handler(payload)
+      ipcRenderer.on('lsp:diagnostics', listener)
+      return () => void ipcRenderer.removeListener('lsp:diagnostics', listener)
+    },
+    onProblem: (handler: (payload: { langId: string; message: string }) => void) => {
+      const listener = (_e: unknown, payload: { langId: string; message: string }): void => handler(payload)
+      ipcRenderer.on('lsp:problem', listener)
+      return () => void ipcRenderer.removeListener('lsp:problem', listener)
+    }
+  },
+
   /** Code, data and plain-text files, named by absolute path; main checks each one. */
   files: {
     list: () => call<string[]>('files:list'),

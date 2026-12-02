@@ -1,0 +1,190 @@
+import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
+import { Decoration, EditorView, ViewPlugin, hoverTooltip, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
+import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete'
+import { codeBlocks } from '@shared/code-format'
+import { serverLanguageAt, virtualText, type LspDiagnostic } from '@shared/lsp-docs'
+import { useStone } from '../store'
+import { notePathFacet } from './run-code'
+import { diagnosticsFor, subscribeDiagnostics } from '../lsp-state'
+
+/**
+ * Language servers in a note's code blocks, as VS Code's language extensions
+ * give them: completion, a hover, the signature of the call being typed, and
+ * the server's problems underlined. Everything here asks main, which answers
+ * with nothing while servers are off, so none of it costs anything then.
+ */
+
+/** Quiet for this long after typing before the server is shown the new text. */
+const SYNC_DELAY_MS = 350
+
+const serversOn = (): boolean => useStone.getState().settings?.languageServers === true
+
+/** What to ask the server about a position, or null when it is not in a block of a language with one. */
+function requestAt(state: EditorState, pos: number) {
+  const notePath = state.facet(notePathFacet)
+  if (!notePath || !serversOn()) return null
+  const line = state.doc.lineAt(pos)
+  const langId = serverLanguageAt(state.doc.toJSON(), line.number - 1)
+  if (!langId) return null
+  return { notePath, langId, text: virtualText(state.doc.toString(), langId), line: line.number - 1, character: pos - line.from }
+}
+
+export async function lspComplete(context: CompletionContext): Promise<CompletionResult | null> {
+  const request = requestAt(context.state, context.pos)
+  if (!request) return null
+  const word = context.matchBefore(/\w+/)
+  const afterDot = context.state.sliceDoc(context.pos - 1, context.pos) === '.'
+  if (!word && !afterDot && !context.explicit) return null
+  const items = await window.stone.lsp.complete(request)
+  if (!items || items.length === 0) return null
+  return {
+    from: word?.from ?? context.pos,
+    options: items.map((item) => ({ label: item.label, type: item.type, detail: item.detail, apply: item.insert })),
+    validFor: /^\w*$/
+  }
+}
+
+const lspHover = hoverTooltip(async (view, pos) => {
+  const request = requestAt(view.state, pos)
+  if (!request) return null
+  const text = await window.stone.lsp.hover(request)
+  if (!text) return null
+  return {
+    pos,
+    above: true,
+    create: () => {
+      const dom = document.createElement('div')
+      dom.className = 'cm-lsp-hover'
+      dom.textContent = text
+      return { dom }
+    }
+  }
+})
+
+// ---------------------------------------------------------------- problems
+
+const setProblems = StateEffect.define<DecorationSet>()
+
+function problemMarks(state: EditorState, items: LspDiagnostic[]): DecorationSet {
+  const doc = state.doc
+  const marks = items.flatMap((item) => {
+    if (item.line + 1 > doc.lines || item.toLine + 1 > doc.lines) return []
+    const start = doc.line(item.line + 1)
+    const end = doc.line(item.toLine + 1)
+    const from = start.from + Math.min(item.from, start.length)
+    let to = end.from + Math.min(item.to, end.length)
+    // A problem at a point, such as a missing bracket, still gets a character to underline.
+    if (to <= from) to = Math.min(from + 1, start.to)
+    if (to <= from) return []
+    return [Decoration.mark({ class: `cm-lsp-${item.severity}`, attributes: { title: item.message } }).range(from, to)]
+  })
+  return Decoration.set(marks, true)
+}
+
+const problems = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update: (marks, tr) => {
+    for (const effect of tr.effects) if (effect.is(setProblems)) return effect.value
+    return marks.map(tr.changes)
+  },
+  provide: (field) => EditorView.decorations.from(field)
+})
+
+/** Keeps the server's copy of the note current, and the note's marks current with the server. */
+const syncWithServers = ViewPlugin.fromClass(
+  class {
+    timer: ReturnType<typeof setTimeout> | null = null
+    off: () => void
+
+    constructor(readonly view: EditorView) {
+      this.off = subscribeDiagnostics(() => this.showProblems())
+      this.schedule()
+      this.showProblems()
+    }
+
+    update(update: ViewUpdate): void {
+      if (update.docChanged) this.schedule()
+    }
+
+    schedule(): void {
+      if (this.timer) clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.sync(), SYNC_DELAY_MS)
+    }
+
+    sync(): void {
+      const notePath = this.view.state.facet(notePathFacet)
+      if (!notePath || !serversOn()) return
+      const text = this.view.state.doc.toString()
+      const lines = this.view.state.doc.toJSON()
+      const languages = new Set(codeBlocks(lines).map((block) => serverLanguageAt(lines, block.start)).filter((id): id is string => id !== null))
+      for (const langId of languages) void window.stone.lsp.sync({ notePath, langId, text: virtualText(text, langId) })
+    }
+
+    showProblems(): void {
+      const notePath = this.view.state.facet(notePathFacet)
+      const items = notePath && serversOn() ? diagnosticsFor(notePath) : []
+      // Dispatched a frame later: this can be called from inside an update.
+      requestAnimationFrame(() => this.view.dispatch({ effects: setProblems.of(problemMarks(this.view.state, items)) }))
+    }
+
+    destroy(): void {
+      if (this.timer) clearTimeout(this.timer)
+      this.off()
+    }
+  }
+)
+
+// ---------------------------------------------------------------- signatures
+
+const setSignature = StateEffect.define<Tooltip | null>()
+
+const signature = StateField.define<Tooltip | null>({
+  create: () => null,
+  update: (tip, tr) => {
+    for (const effect of tr.effects) if (effect.is(setSignature)) return effect.value
+    if (!tip) return null
+    // Gone once the caret leaves the line, or the call is closed.
+    const head = tr.state.selection.main.head
+    if (tr.state.doc.lineAt(head).number !== tr.state.doc.lineAt(Math.min(tip.pos, tr.state.doc.length)).number) return null
+    if (tr.isUserEvent('input') && tr.state.sliceDoc(head - 1, head) === ')') return null
+    return { ...tip, pos: head }
+  },
+  provide: (field) => showTooltip.from(field)
+})
+
+const askForSignature = EditorView.updateListener.of((update) => {
+  if (!update.docChanged || !update.transactions.some((tr) => tr.isUserEvent('input'))) return
+  const head = update.state.selection.main.head
+  const typed = update.state.sliceDoc(head - 1, head)
+  if (typed !== '(' && typed !== ',' && !update.state.field(signature)) return
+  const request = requestAt(update.state, head)
+  if (!request) return
+  void window.stone.lsp.signature(request).then((parts) => {
+    const view = update.view
+    if (!parts || view.state.selection.main.head !== head) return
+    view.dispatch({
+      effects: setSignature.of({
+        pos: head,
+        above: true,
+        create: () => {
+          const dom = document.createElement('div')
+          dom.className = 'cm-lsp-signature'
+          const bold = document.createElement('b')
+          bold.textContent = parts.active
+          dom.append(parts.before, bold, parts.after)
+          return { dom }
+        }
+      })
+    })
+  })
+})
+
+const closeSignature = EditorView.domEventHandlers({
+  keydown: (event, view) => {
+    if (event.key !== 'Escape' || !view.state.field(signature)) return false
+    view.dispatch({ effects: setSignature.of(null) })
+    return true
+  }
+})
+
+export const languageServerFeatures: Extension = [lspHover, problems, syncWithServers, signature, askForSignature, closeSignature]

@@ -17,6 +17,7 @@ import { RecentVaults } from './components/RecentVaults'
 import { InlineEdit } from './components/InlineEdit'
 import { useZen } from './zen'
 import { followVaultSettings } from './settings-sync'
+import { followLanguageServers } from './lsp-state'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
 import { TabSwitcher } from './components/TabSwitcher'
@@ -56,6 +57,7 @@ export function App() {
   const zen = useZen((s) => s.on)
 
   useEffect(() => (vaultPath ? followVaultSettings() : undefined), [vaultPath])
+  useEffect(() => followLanguageServers(), [])
   const boot = useStone((s) => s.boot)
 
   const sidebarResize = useColumnResizer('sidebar', 'Sidebar width')

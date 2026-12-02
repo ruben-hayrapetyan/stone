@@ -4,7 +4,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell } from
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
-import { createWindowVault, registerIpc, setNewWindowHandler, vaultOpened } from './ipc'
+import { createWindowVault, languageServers, registerIpc, setNewWindowHandler, vaultOpened } from './ipc'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -428,6 +428,7 @@ app.on('before-quit', (event) => {
   // sessions are the same thing sitting idle: a JVM per note, waiting.
   cancelAllRuns()
   endAllSessions()
+  void languageServers.stopAll()
 })
 
 // A second instance should focus the existing window rather than open a rival vault.

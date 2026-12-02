@@ -483,6 +483,14 @@ export interface Settings {
   codeFormatters: Record<string, string>
   /** A machine to run blocks on over SSH, as user@host or a name from ~/.ssh/config; empty for this one. */
   codeHost: string
+  /**
+   * Language servers for code blocks: completion, hover, signatures and
+   * problems. Off until turned on, since some servers run a project's own
+   * build scripts and a vault can be someone else's folder.
+   */
+  languageServers: boolean
+  /** The command that starts each language's server, when not the usual one. */
+  languageServerCommands: Record<string, string>
   /** Seconds a block may run before it is stopped. */
   codeRunTimeout: number
   /** Set the first time the user agrees to run code from a note. */

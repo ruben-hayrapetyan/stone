@@ -68,7 +68,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 ## Tier 3: code-block features
 
-- [ ] **Real language servers for code blocks**: completion based on types,
+- [x] **Real language servers for code blocks**: completion based on types,
   docs on hover, function signature help and real errors. The current
   suggestions just read names off the source.
 - [x] **Formatting code blocks** with a command you configure (prettier,

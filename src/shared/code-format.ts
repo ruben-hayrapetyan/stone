@@ -27,8 +27,9 @@ export function formatterFor(lang: string, formatters: Record<string, string>): 
 
 const OPENER = /^\s*(`{3,}|~{3,})\s*(.*)$/
 
-/** The closed code block that holds `line`, counting its fences, or null. */
-export function blockAt(lines: string[], line: number): CodeBlock | null {
+/** Every closed code block in the lines, in order; a block left open is not one. */
+export function codeBlocks(lines: string[]): CodeBlock[] {
+  const blocks: CodeBlock[] = []
   let i = 0
   while (i < lines.length) {
     const open = OPENER.exec(lines[i])
@@ -40,13 +41,16 @@ export function blockAt(lines: string[], line: number): CodeBlock | null {
     const closer = new RegExp(`^\\s*${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`)
     let end = i + 1
     while (end < lines.length && !closer.test(lines[end])) end++
-    if (end >= lines.length) return null
-    if (line >= i && line <= end) {
-      return { start: i, end, lang: open[2].split(/\s+/)[0], body: lines.slice(i + 1, end).join('\n') }
-    }
+    if (end >= lines.length) break
+    blocks.push({ start: i, end, lang: open[2].split(/\s+/)[0], body: lines.slice(i + 1, end).join('\n') })
     i = end + 1
   }
-  return null
+  return blocks
+}
+
+/** The closed code block that holds `line`, counting its fences, or null. */
+export function blockAt(lines: string[], line: number): CodeBlock | null {
+  return codeBlocks(lines).find((block) => line >= block.start && line <= block.end) ?? null
 }
 
 /** The note's text with the block's code replaced; formatters end with a line break the fence does not need. */

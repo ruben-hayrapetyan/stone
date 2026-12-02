@@ -33,6 +33,8 @@ import { loadSettings, peekSettings, saveSettings, settingsFile, settingsProblem
 import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, vaultSettingsFile, watchVaultSettings } from './vault-settings'
 import { listTextFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
+import { LanguageServers, type LspDoc } from './lsp'
+import { serverCommand } from '@shared/lsp-docs'
 import { toAbsPath } from './vault/fs'
 import {
   configureExport,
@@ -199,6 +201,12 @@ export function createWindowVault(win: BrowserWindow): Vault {
  * open one without an import cycle back to the module that calls `registerIpc`.
  */
 let openNewWindow: ((vaultPath: string | null) => Promise<void>) | null = null
+
+/** One set of language servers for the app; each window's notes are told only of their own vault's problems by path. */
+export const languageServers = new LanguageServers({
+  diagnostics: (notePath, langId, items) => broadcast('lsp:diagnostics', { notePath, langId, items }),
+  problem: (langId, message) => broadcast('lsp:problem', { langId, message })
+})
 
 export function setNewWindowHandler(fn: (vaultPath: string | null) => Promise<void>): void {
   openNewWindow = fn
@@ -1265,6 +1273,35 @@ export function registerIpc(): void {
   )
 
   handle('code:sessions', () => listSessions())
+
+  // ------------------------------------------------------------ language servers
+
+  /** The note as one language's server sees it, or null when servers are off or the language has none. */
+  const lspDoc = async (request: { notePath: string; langId: string; text: string }): Promise<LspDoc | null> => {
+    const settings = await settingsFor(vault.vaultPath)
+    const command = serverCommand(request.langId, settings.languageServerCommands)
+    if (!settings.languageServers || !command || !vault.vaultPath) return null
+    return { vaultPath: vault.vaultPath, langId: request.langId, command, notePath: request.notePath, text: request.text }
+  }
+  type LspRequest = { notePath: string; langId: string; text: string; line: number; character: number }
+  const at = (request: LspRequest) => ({ line: request.line, character: request.character })
+
+  handle('lsp:sync', async (request: { notePath: string; langId: string; text: string }) => {
+    const doc = await lspDoc(request)
+    if (doc) await languageServers.sync(doc)
+  })
+  handle('lsp:complete', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.complete(doc, at(request)) : null
+  })
+  handle('lsp:hover', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.hover(doc, at(request)) : null
+  })
+  handle('lsp:signature', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.signature(doc, at(request)) : null
+  })
 
   handle('code:variables', (request: { notePath: string; langId: string }) => inspectSession(request.notePath, request.langId))
 

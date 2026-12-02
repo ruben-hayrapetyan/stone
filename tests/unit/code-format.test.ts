@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { blockAt, formatterFor, withBody } from '../../src/shared/code-format'
+import { blockAt, codeBlocks, formatterFor, withBody } from '../../src/shared/code-format'
 
 describe('formatterFor', () => {
   const formatters = { python: 'black -q -', javascript: 'prettier --stdin-filepath x.js' }
@@ -43,6 +43,16 @@ describe('blockAt', () => {
 
   it('reads the language from the fence’s first word', () => {
     expect(blockAt(['``` python title="x"', 'a', '```'], 1)?.lang).toBe('python')
+  })
+})
+
+describe('codeBlocks', () => {
+  it('lists every closed block in order, and none for one left open', () => {
+    expect(codeBlocks(['```py', 'a', '```', 'text', '~~~js', 'b', '~~~', '```', 'open']).map((b) => [b.start, b.end, b.lang])).toEqual([
+      [0, 2, 'py'],
+      [4, 6, 'js']
+    ])
+    expect(codeBlocks([])).toEqual([])
   })
 })
 

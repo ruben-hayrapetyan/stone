@@ -6,6 +6,7 @@ import { ExtensionSettings } from './ExtensionSettings'
 import { ClaudeSettings } from './ClaudeSettings'
 import { CodeSettings } from './CodeSettings'
 import { FormatterSettings } from './FormatterSettings'
+import { LanguageServerSettings } from './LanguageServerSettings'
 import { SnippetSettings } from './SnippetSettings'
 import { PdfSettings } from './PdfSettings'
 import { SettingsNav } from './SettingsNav'
@@ -341,6 +342,7 @@ export function SettingsModal() {
 
           <CodeSettings />
           <FormatterSettings />
+          <LanguageServerSettings />
 
           <div className="divider" />
 
