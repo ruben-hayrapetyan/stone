@@ -245,3 +245,23 @@ describe('7. marks along the scrollbar', () => {
     await until(caretLine, (line) => line === 245)
   })
 })
+
+describe('8. opening a note at a line inside a code block', () => {
+  // The editor already holds a note with a code block; the next note starts
+  // with a fence, so its first state has the caret inside a block.
+  for (const lang of ['bash', 'python']) {
+    it(`shows the next ${lang} note with the caret in its block, after one with a block was open`, async () => {
+      const first = `Open/Before ${lang}.md`
+      const next = `Open/Next ${lang}.md`
+      await addNotes({ [first]: `\`\`\`${lang}\necho a\n\`\`\`\n`, [next]: `\`\`\`${lang}\necho $((1 + 1))\n\`\`\`\n` })
+      await open(first)
+      ok(dir, 'logs', '--clear')
+      ok(dir, 'call', 'openNote', JSON.stringify(next), JSON.stringify({ keep: true, line: 1 }))
+      await until(() => doc().relPath, (rel) => rel === next)
+      await new Promise((r) => setTimeout(r, 500))
+      expect(JSON.stringify(ok(dir, 'logs').logs)).not.toContain('Cyclic dependency')
+      expect(evalIn<number>("document.querySelectorAll('.note[data-focused=\"true\"] .cm-line').length")).toBeGreaterThan(0)
+      expect(caretLine()).toBe(2)
+    })
+  }
+})

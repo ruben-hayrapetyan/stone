@@ -1,6 +1,11 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { EditorState } from '@codemirror/state'
+import { getIndentUnit } from '@codemirror/language'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+import { languages } from '@codemirror/language-data'
 import { indentUnitFor } from '../../src/renderer/src/lib/code-indent'
+import { codeBlockIndent } from '../../src/renderer/src/editor/code-indent'
 
 describe('indentUnitFor', () => {
   it('takes the width the block already indents by', () => {
@@ -56,5 +61,23 @@ describe('indentUnitFor, for any block', () => {
         if (depths.includes(1)) expect(unit).toBe(' '.repeat(width))
       })
     )
+  })
+})
+
+describe('codeBlockIndent, in an editor that starts with the caret in a block', () => {
+  const stateAt = (doc: string, caret: number): EditorState =>
+    EditorState.create({ doc, selection: { anchor: caret }, extensions: [markdown({ base: markdownLanguage, codeLanguages: languages }), codeBlockIndent()] })
+
+  it('takes the block’s own width before anything has been parsed', () => {
+    for (const doc of ['```python\ndef f():\n    x\n```\n', 'Text\n\n```python\ndef f():\n    x\n```\n']) {
+      expect(getIndentUnit(stateAt(doc, doc.indexOf('    x') + 4))).toBe(4)
+    }
+  })
+
+  it('takes the prose width outside a block, and after one', () => {
+    const doc = 'Text\n\n```js\nif (a) {\n  b\n}\n```\nafter\n'
+    expect(getIndentUnit(stateAt(doc, 1))).toBe(2)
+    expect(getIndentUnit(stateAt(doc, doc.indexOf('after')))).toBe(2)
+    expect(getIndentUnit(stateAt(doc, doc.indexOf('b')))).toBe(2)
   })
 })

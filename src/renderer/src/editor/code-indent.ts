@@ -1,6 +1,6 @@
 import { Prec, type EditorState, type Extension } from '@codemirror/state'
-import { indentUnit, syntaxTree } from '@codemirror/language'
-import type { SyntaxNode } from '@lezer/common'
+import { indentUnit } from '@codemirror/language'
+import { blockAt } from '@shared/code-format'
 import { fenceInfo } from '@shared/code-langs'
 import { indentUnitFor } from '../lib/code-indent'
 
@@ -11,22 +11,19 @@ const PROSE_UNIT = '  '
  * block's own width while the caret is in one, and a list drawn with it would shift.
  */
 export const PROSE_INDENT_WIDTH = PROSE_UNIT.length
-const FENCE = /^\s*(`{3,}|~{3,})/
 
-/** The indent unit where the caret is: its code block's own width, or the prose one. */
+/**
+ * The indent unit where the caret is: its code block's own width, or the prose one.
+ *
+ * Read from the text rather than the syntax tree. This is a facet, and the
+ * tree's own state field can depend on the indent unit, so asking the tree
+ * from here makes a cycle CodeMirror refuses: the editor threw, and the window
+ * went blank, when a note was opened at a line inside a code block.
+ */
 function unitAt(state: EditorState): string {
-  let node: SyntaxNode | null = syntaxTree(state).resolve(state.selection.main.head, -1)
-  while (node && node.name !== 'FencedCode') node = node.parent
-  if (!node) return PROSE_UNIT
-
-  const info = node.getChild('CodeInfo')
-  const language = fenceInfo(info ? state.sliceDoc(info.from, info.to) : '').name
-  const first = state.doc.lineAt(node.from).number + 1
-  let last = state.doc.lineAt(node.to).number
-  if (last >= first && FENCE.test(state.doc.line(last).text)) last--
-  const body: string[] = []
-  for (let n = first; n <= last; n++) body.push(state.doc.line(n).text)
-  return indentUnitFor(body, language)
+  const block = blockAt(state.doc.toJSON(), state.doc.lineAt(state.selection.main.head).number - 1)
+  if (!block) return PROSE_UNIT
+  return indentUnitFor(block.body.split('\n'), fenceInfo(block.lang).name)
 }
 
 /** Enter and Tab in a code block indent by that block's width; see `lib/code-indent`. */

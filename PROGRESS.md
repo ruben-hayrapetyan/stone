@@ -474,6 +474,12 @@
     texts past a thousand differences). Mod+Enter or Accept puts it in as one undoable change, keeping the
     selection's own leading and trailing space; Escape throws it away. If the text changed meanwhile, nothing
     is replaced. Grey as-you-type suggestions stay out, as agreed (decision 68).
+87. **Fixed: opening a note at a line inside a code block could blank the window** (2026-12-02, found while
+    building batch D). The indent unit for code blocks (`editor/code-indent.ts`) was a facet that asked the
+    syntax tree, and the tree's state field can depend on the indent unit; with a note with a code block
+    already in the editor, opening another at a line inside its first block made a cycle CodeMirror throws
+    on. It now reads the block around the caret from the text (`blockAt`). A block not yet closed is prose
+    for indenting until its closing fence is typed. Scenario 8 in `tests/ui/editor-features.test.ts`.
 
 ## Friction log
 
