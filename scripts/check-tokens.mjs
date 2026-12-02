@@ -30,6 +30,8 @@ const SET_INLINE = new Set([
   '--pct',
   '--callout-nest',
   '--swatch',
+  '--guides',
+  '--guide-step',
 ])
 
 function walk(dir) {

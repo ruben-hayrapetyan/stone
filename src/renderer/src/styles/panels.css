@@ -2344,3 +2344,82 @@ body.is-resizing .colresizer {
 .app[data-zen] .note__head {
   display: none;
 }
+
+/* The variables a code session holds, in the code inspector. */
+.session-vars {
+  width: 100%;
+  margin: var(--sp-1) 0 var(--sp-2);
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+}
+
+.session-vars td {
+  padding: 1px var(--sp-2) 1px 0;
+  vertical-align: top;
+}
+
+.session-vars__name {
+  color: var(--code-variable);
+}
+
+.session-vars__type {
+  color: var(--code-type);
+}
+
+.session-vars__value {
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.session-vars__empty {
+  color: var(--text-faint);
+  font-size: var(--t-2xs);
+}
+
+/* Editing a selection with Claude: the box under the selection. */
+.inline-edit {
+  position: fixed;
+  z-index: 40;
+  width: min(520px, calc(100vw - 24px));
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-lg);
+}
+
+.inline-edit__input {
+  width: 100%;
+}
+
+.inline-edit__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.inline-edit__working {
+  flex: 1;
+  color: var(--text-faint);
+  font-size: var(--t-sm);
+}
+
+.inline-edit__diff {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+.inline-edit__diff del {
+  background: var(--wash-red);
+  color: var(--text-muted);
+}
+
+.inline-edit__diff ins {
+  background: var(--green-soft);
+  text-decoration: none;
+}

@@ -1337,3 +1337,48 @@
 .overview__mark[data-kind='heading'] { background: var(--text-faint); }
 .overview__mark[data-kind='hit'] { background: var(--yellow); }
 .overview__mark[data-kind='caret'] { background: var(--accent); }
+
+/* A code or data file open in a pane: the whole pane is the editor. */
+.text-file {
+  height: 100%;
+  overflow: hidden;
+}
+
+.text-file__editor,
+.text-file__editor .cm-editor {
+  height: 100%;
+}
+
+.text-file__editor .cm-scroller {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+}
+
+.text-file__problem {
+  padding: var(--sp-6);
+  color: var(--text-faint);
+}
+
+.text-file__editor .cm-gutters {
+  border-right: 1px solid var(--border-faint);
+  background: var(--bg-page);
+  color: var(--text-faint);
+}
+
+.text-file__editor .cm-activeLine,
+.text-file__editor .cm-activeLineGutter {
+  background: var(--bg-hover);
+}
+
+.text-file__editor .cm-content {
+  caret-color: var(--text);
+}
+
+.text-file__editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+.text-file__editor .cm-selectionBackground,
+.text-file__editor .cm-focused .cm-selectionBackground {
+  background: var(--bg-selected-strong);
+}

@@ -1,4 +1,5 @@
 import type { MatchSpan } from '@shared/replace-one'
+import type { SessionVariable } from '@shared/variables'
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   CanvasData,
@@ -60,6 +61,8 @@ const api = {
     problem: () => call<string | null>('settings:problem'),
     /** What is wrong with this vault's own settings file, or null. */
     vaultProblem: () => call<string | null>('settings:vaultProblem'),
+    /** The app's settings file, or the vault's, made empty if it is not there yet. */
+    file: (which: 'app' | 'vault') => call<string>('settings:files', which),
     forgetRecentVault: (vaultPath: string) => call<string[]>('settings:forgetRecentVault', vaultPath),
     /** A vault's own settings file changed on disk. */
     onChanged: (handler: (change: { vaultPath: string; problem: string | null }) => void) => {
@@ -338,6 +341,13 @@ const api = {
    * block can have it and says so in the result, so the renderer never has to
    * guess.
    */
+  /** Code, data and plain-text files, named by absolute path; main checks each one. */
+  files: {
+    list: () => call<string[]>('files:list'),
+    read: (file: string) => call<string>('files:read', file),
+    write: (file: string, text: string) => call<void>('files:write', file, text)
+  },
+
   code: {
     run: (request: {
       id: string
@@ -351,6 +361,10 @@ const api = {
     restartSession: (notePath: string, langId: string | null) =>
       call<boolean>('code:session:restart', { notePath, langId }),
     sessions: () => call<CodeSessionInfo[]>('code:sessions'),
+    /** What a note's session holds now, or null when it has none or cannot say. */
+    variables: (notePath: string, langId: string) => call<SessionVariable[] | null>('code:variables', { notePath, langId }),
+    /** A block's code run through the formatter set for its language. */
+    format: (request: { lang: string; code: string; notePath: string | null }) => call<string>('code:format', request),
     onSessions: (handler: (sessions: CodeSessionInfo[]) => void) => {
       const listener = (_e: unknown, payload: CodeSessionInfo[]): void => handler(payload)
       ipcRenderer.on('code:sessions', listener)

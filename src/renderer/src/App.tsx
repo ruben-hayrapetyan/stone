@@ -14,6 +14,7 @@ import { SidePanels } from './components/SidePanels'
 import { CommandPalette } from './components/CommandPalette'
 import { StatusBar } from './components/StatusBar'
 import { RecentVaults } from './components/RecentVaults'
+import { InlineEdit } from './components/InlineEdit'
 import { useZen } from './zen'
 import { followVaultSettings } from './settings-sync'
 import { QuickOpen } from './components/QuickOpen'
@@ -230,6 +231,7 @@ export function App() {
       <CommandPalette />
       <QuickOpen />
       <RecentVaults />
+      <InlineEdit />
       <SettingsModal />
       <TabSwitcher />
       <PromptDialog />

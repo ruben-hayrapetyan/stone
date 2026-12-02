@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react'
+import { isTextFile } from '@shared/text-files'
+import { TextFilePane } from './TextFilePane'
 import { docPathOf, isDocTarget, useStone } from '../store'
 import { canSplit as gridCanSplit, columnsOf } from '../lib/pane-grid'
 import { setTabPinned } from '../tab-pinning'
@@ -442,7 +444,11 @@ export function Panes() {
         <div className="panes__body">
           {tab ? (
             isDocTarget(tab.relPath) ? (
-              <DocumentPane absPath={docPathOf(tab.relPath)} paneIndex={index} />
+              isTextFile(docPathOf(tab.relPath)) ? (
+                <TextFilePane key={tab.relPath} absPath={docPathOf(tab.relPath)} />
+              ) : (
+                <DocumentPane absPath={docPathOf(tab.relPath)} paneIndex={index} />
+              )
             ) : (
               <NoteView relPath={tab.relPath} paneIndex={index} />
             )

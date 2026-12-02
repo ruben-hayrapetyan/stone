@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { codeBlockGuides } from './code-guides'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -258,7 +259,7 @@ const STONE_THEME_SPEC = ({
  * `--code-*` ramp now, and cover the tags a mixed vault actually hits rather
  * than the handful the first pass listed.
  */
-const codeHighlight = HighlightStyle.define([
+export const codeHighlight = HighlightStyle.define([
   { tag: [tags.keyword, tags.moduleKeyword, tags.controlKeyword], color: 'var(--code-keyword)' },
   {
     tag: [tags.string, tags.special(tags.string), tags.regexp, tags.escape],
@@ -692,6 +693,7 @@ export function Editor({
         extensions: { remove: ['SetextHeading'] }
       }),
       syntaxHighlighting(codeHighlight),
+      codeBlockGuides,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),

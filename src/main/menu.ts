@@ -72,8 +72,8 @@ const LAYOUT: Record<string, (string | null)[]> = {
     null,
     'theme'
   ],
-  Note: ['run-code-block', 'run-code-above', 'run-code-all', 'restart-code-session', null, 'claude'],
-  Tools: ['palette', 'go-to-file', 'go-to-heading', 'go-to-vault-heading', 'go-to-line', 'search', null, 'reindex', 'vim']
+  Note: ['run-code-block', 'run-code-above', 'run-code-all', 'restart-code-session', 'format-code-block', null, 'claude', 'edit-with-claude'],
+  Tools: ['palette', 'go-to-file', 'go-to-heading', 'go-to-vault-heading', 'go-to-line', 'search', null, 'reindex', 'vim', null, 'open-settings-file', 'open-vault-settings-file']
 }
 
 let current: MenuCommand[] = []

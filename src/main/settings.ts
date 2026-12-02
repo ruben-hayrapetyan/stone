@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   claudeMode: 'diagram',
   claudeTools: { write: false, web: false, shell: false },
   codeRunners: {},
+  codeFormatters: {},
   codeRunTimeout: 30,
   codeRunConfirmed: false,
   codeNotebook: true,
@@ -56,7 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recentVaults: []
 }
 
-function settingsFile(): string {
+export function settingsFile(): string {
   return path.join(app.getPath('userData'), 'settings.json')
 }
 

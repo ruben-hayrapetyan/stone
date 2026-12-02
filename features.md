@@ -60,7 +60,8 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Recent vaults**: a list for switching between vaults. Today there's
   only "Open folder…".
 - [ ] **Searchable settings**, a settings file you can edit as text, and
-  settings per vault versus for the whole app.
+  settings per vault versus for the whole app. (Per-vault settings and the
+  files as text are done, decisions 79 and 84; searching them is not.)
 - [x] **Better replace**: preview each match and replace them one at a time.
   Today it's only "Replace all".
 - [x] **Recently used commands first** in the command palette.
@@ -70,15 +71,16 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [ ] **Real language servers for code blocks**: completion based on types,
   docs on hover, function signature help and real errors. The current
   suggestions just read names off the source.
-- [ ] **Formatting code blocks** with a command you configure (prettier,
+- [x] **Formatting code blocks** with a command you configure (prettier,
   black, gofmt), like the runner commands.
-- [ ] **A variables panel** showing what the notebook session holds right now:
+- [x] **A variables panel** showing what the notebook session holds right now:
   names, types and values.
-- [ ] **Opening and editing non-markdown files** such as `.py`, `.json`,
+- [x] **Opening and editing non-markdown files** such as `.py`, `.json`,
   `.csv` and `.txt` in the vault. Right now only `.md` files are indexed.
 - [ ] **AI suggestions as you type**: Copilot-style grey suggestion text, and
-  editing a selection in place with Claude without opening the dialog.
-- [ ] **Coloured bracket pairs and indent guides** inside code blocks.
+  editing a selection in place with Claude without opening the dialog. (The
+  in-place edit is done, decision 86; the grey suggestions were left out.)
+- [x] **Coloured bracket pairs and indent guides** inside code blocks.
 - [ ] **A debugger** that steps through a code block with breakpoints. A big
   job, and less needed given the `algo` figures.
 - [ ] **Running code on another machine** over SSH.

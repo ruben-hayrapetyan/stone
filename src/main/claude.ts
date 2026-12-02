@@ -321,7 +321,14 @@ Your final message is what they see, and it is pasted into a note when they choo
 
 ${HOUSE_RULES}`
 
+const EDIT_PROMPT = `You edit a passage of a markdown note in place. The user's message is an instruction; the passage follows it, after the line "--- context from the note ---".
+
+Reply with the passage rewritten as the instruction asks, and nothing else: no preface, no comment, no fence around it. Your reply replaces the passage word for word, so keep everything the instruction does not ask you to change exactly as it was, including its markdown, links, line breaks and whether it ends with a full stop.
+
+${HOUSE_RULES}`
+
 function systemPrompt(mode: ClaudeMode): string {
+  if (mode === 'edit') return EDIT_PROMPT
   if (mode === 'diagram') return DIAGRAM_PROMPT
   if (mode === 'drawing') return DRAWING_PROMPT
   if (mode === 'structure') return STRUCTURE_PROMPT

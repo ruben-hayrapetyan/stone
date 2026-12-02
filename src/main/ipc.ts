@@ -29,8 +29,10 @@ import {
 import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
-import { loadSettings, peekSettings, saveSettings, settingsProblem } from './settings'
-import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, watchVaultSettings } from './vault-settings'
+import { loadSettings, peekSettings, saveSettings, settingsFile, settingsProblem } from './settings'
+import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, vaultSettingsFile, watchVaultSettings } from './vault-settings'
+import { listTextFiles, readTextFile, writeTextFile } from './text-files'
+import { formatCode } from './format-code'
 import { toAbsPath } from './vault/fs'
 import {
   configureExport,
@@ -65,7 +67,8 @@ import {
   restartSession,
   runInSession,
   sessionPlan,
-  watchSessions
+  watchSessions,
+  inspectSession
 } from './code-session'
 import { listThemes, readTheme } from './themes'
 import { createCanvas, deleteCanvas, listCanvases, readCanvas, writeCanvas } from './canvas'
@@ -1260,6 +1263,34 @@ export function registerIpc(): void {
   )
 
   handle('code:sessions', () => listSessions())
+
+  handle('code:variables', (request: { notePath: string; langId: string }) => inspectSession(request.notePath, request.langId))
+
+  /** The formatter is a command from the app's own settings, never the vault's, so it needs no consent of its own. */
+  handle('code:format', async (request: { lang: string; code: string; notePath: string | null }) => {
+    const settings = await settingsFor(vault.vaultPath)
+    const cwd = vault.vaultPath && request.notePath ? path.dirname(toAbsPath(vault.vaultPath, request.notePath)) : vault.vaultPath
+    return await formatCode({ lang: request.lang, code: request.code, formatters: settings.codeFormatters, cwd })
+  })
+
+  // ------------------------------------------------------------ text files
+
+  /** The settings files Stone offers to open, which are the only files outside the vault it will. */
+  const settingsFiles = (): string[] => [settingsFile(), ...(vault.vaultPath ? [vaultSettingsFile(vault.vaultPath)] : [])]
+
+  handle('files:list', async () => (vault.vaultPath ? await listTextFiles(vault.vaultPath) : []))
+  handle('files:read', (file: string) => readTextFile(file, vault.vaultPath, settingsFiles()))
+  handle('files:write', (file: string, text: string) => writeTextFile(file, text, vault.vaultPath, settingsFiles()))
+
+  handle('settings:files', async (which: 'app' | 'vault') => {
+    if (which === 'app') return settingsFile()
+    if (!vault.vaultPath) throw new Error('Open a vault first.')
+    const file = vaultSettingsFile(vault.vaultPath)
+    // Made on asking, as VS Code makes a workspace's settings file: an empty object to fill in.
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(file, '{\n}\n', { flag: 'wx' }).catch(() => undefined)
+    return file
+  })
 
   /**
    * The object diagram a Java block has, drawn from the objects themselves.

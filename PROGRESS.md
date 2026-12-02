@@ -15,7 +15,8 @@
 | The navigation and note-safety batch (nine items, decisions 60–67) | Done 2026-12-02: 9 of 9; scenarios in `tests/ui/nav-batch.test.ts` |
 | VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
 | VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
-| VS Code features, batches C–D (features.md Tier 3) | Approved 2026-12-02, to run back to back, then `install:mac` |
+| VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
+| VS Code features, batch D: language servers, debugger, SSH | Approved 2026-12-02, then `install:mac` |
 
 ## Decisions
 
@@ -446,6 +447,33 @@
 80. **Replace one match at a time** (2026-12-02), as VS Code's search view: with Replace on, each match shows
     struck through with its replacement (groups filled in by the vault, as Replace all does), and offers
     Replace, plus Replace in this note. A line edited since the search is left alone. Each offers Undo.
+81. **Formatting a code block** (2026-12-02) with a command per language in Settings, under Code (`codeFormatters`,
+    `@shared/code-format`): the code goes in on stdin and comes back on stdout, as black, prettier and gofmt
+    all work. Shift+Alt+F, as VS Code's Format Document, formats the block the caret is in, as one undoable
+    change; a failing formatter's own message is shown and the code is left alone. Formatters are app
+    settings only, never a vault's (decision 79's fix).
+82. **The variables a session holds** (2026-12-02), under each live session in the code inspector
+    (`@shared/variables`). Python is asked with one expression that leaves no name behind; Java's jshell has
+    `/vars`. The question goes through the session's own queue after the blocks before it, does not count as a
+    block, and does not announce itself, or the inspector asking would make the inspector ask again. Other
+    languages' sessions show nothing: they have no way to list what they hold.
+83. **Code, data and text files open in Stone** (2026-12-02): `.py`, `.json`, `.csv`, `.txt` and about forty
+    more (`@shared/text-files`), found with Go to file once something is typed, and opened in a plain editor
+    with line numbers, colouring by file name, and saving as you type. They are document tabs, so saved
+    layouts and reopening a closed tab work as they do for PDFs. Main reads and writes only inside the vault
+    or the two settings files, following links, and never a note (`src/main/text-files.ts`). The tree still
+    lists notes only; adding files there is a later choice.
+84. **The settings files as text** (2026-12-02): "Open the settings file" and "Open this vault's settings
+    file", as VS Code's Open Settings (JSON). The vault's is made as `{}` when first asked for.
+85. **Bracket colours and indent guides** (2026-12-02) in code blocks and code files (`lib/code-guides.ts`), as
+    VS Code draws them: three colours by depth from the code palette, brackets in strings skipped, and one
+    guide per indent of the block's own width, read from its smallest indent. Always on, as in VS Code.
+86. **Editing a selection with Claude in place** (2026-12-02), as VS Code's inline chat: Mod+Shift+I (Mod+I is
+    italic) asks what to change, Claude rewrites only the selection (a new `edit` mode with its own system
+    prompt), and the rewrite shows as a word diff under it (`@shared/word-diff`, Myers' algorithm, whole
+    texts past a thousand differences). Mod+Enter or Accept puts it in as one undoable change, keeping the
+    selection's own leading and trailing space; Escape throws it away. If the text changed meanwhile, nothing
+    is replaced. Grey as-you-type suggestions stay out, as agreed (decision 68).
 
 ## Friction log
 

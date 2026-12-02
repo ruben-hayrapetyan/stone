@@ -6,7 +6,7 @@ import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '
 import { byRecent } from '../lib/recent-list'
 import { recentNotes, rememberOpenedNotes } from '../recents'
 import { takeInitialQuery } from '../quick-open-request'
-import { IconFolder, IconHash, IconNote } from '../ui/icons'
+import { IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
@@ -33,7 +33,7 @@ interface Row {
   ranges: [number, number][]
   /** Where it lives, shown small. */
   where: string
-  icon: 'note' | 'doc' | 'heading'
+  icon: 'note' | 'doc' | 'heading' | 'file'
   open: (mode: Mode) => void
 }
 
@@ -69,6 +69,8 @@ export function QuickOpen() {
   const [recent, setRecent] = useState<string[]>([])
   /** The note in front of the pane it was opened from, which `@` and `:` act on. */
   const [front, setFront] = useState<string | null>(null)
+  /** The vault's code and data files, read as it opens. */
+  const [files, setFiles] = useState<string[]>([])
 
   useFocusTrap(dialog, open)
   const followPointer = usePointerRows(open, setCursor)
@@ -82,6 +84,7 @@ export function QuickOpen() {
     const target = pane?.tabs[pane.active]?.relPath ?? null
     setFront(target && state.docs[target] ? target : null)
     setRecent(recentNotes())
+    void window.stone.files.list().then(setFiles, () => setFiles([]))
     setQuery(takeInitialQuery())
     setCursor(0)
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -182,10 +185,28 @@ export function QuickOpen() {
       }
     })
 
-    const all = [...noteRows, ...docRows].filter((row): row is NonNullable<typeof row> => row !== null)
+    // Files only once something is typed: with nothing typed the list is the notes opened last.
+    const vaultPath = useStone.getState().vaultPath
+    const fileRows = (q && vaultPath ? files : []).map((relPath) => {
+      const name = relPath.split('/').pop()!
+      const hit = fuzzyWords(q, name) ?? fuzzyWords(q, relPath)
+      if (!hit) return null
+      return {
+        key: `file:${relPath}`,
+        name,
+        ranges: fuzzyWords(q, name)?.ranges ?? [],
+        where: folderOf(relPath) || 'Vault root',
+        icon: 'file' as const,
+        score: hit.score,
+        recency: 0,
+        open: (mode: Mode) => send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }))
+      }
+    })
+
+    const all = [...noteRows, ...docRows, ...fileRows].filter((row): row is NonNullable<typeof row> => row !== null)
     all.sort((a, b) => b.score - a.score || b.recency - a.recency)
     return all.slice(0, LIMIT)
-  }, [paneIndex, query, notes, documents, openNote, openDocument, recent, front])
+  }, [paneIndex, query, notes, documents, files, openNote, openDocument, recent, front])
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(rows.length - 1, 0)))
@@ -249,7 +270,15 @@ export function QuickOpen() {
               onClick={(e) => row.open(e.metaKey || e.ctrlKey ? 'tab' : e.shiftKey ? 'split' : 'here')}
             >
               <span className="palette__icon">
-                {row.icon === 'doc' ? <IconFolder size={15} /> : row.icon === 'heading' ? <IconHash size={15} /> : <IconNote size={15} />}
+                {row.icon === 'doc' ? (
+                  <IconFolder size={15} />
+                ) : row.icon === 'heading' ? (
+                  <IconHash size={15} />
+                ) : row.icon === 'file' ? (
+                  <IconBraces size={15} />
+                ) : (
+                  <IconNote size={15} />
+                )}
               </span>
               <span className="palette__label truncate">
                 {highlight(row.name, row.ranges).map((chunk, i) =>

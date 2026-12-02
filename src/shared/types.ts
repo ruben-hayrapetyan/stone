@@ -476,6 +476,11 @@ export interface Settings {
    * a language Stone ships no runner for.
    */
   codeRunners: Record<string, string>
+  /**
+   * The command that formats a block's code, per language: it reads the code
+   * on stdin and prints it formatted, as `black -q -` or `prettier --stdin-filepath x.ts`.
+   */
+  codeFormatters: Record<string, string>
   /** Seconds a block may run before it is stopped. */
   codeRunTimeout: number
   /** Set the first time the user agrees to run code from a note. */
@@ -563,6 +568,7 @@ export type ClaudeMode =
   | 'animation'
   | 'code'
   | 'text'
+  | 'edit'
   | 'agent'
 
 /** How much of the note goes out with the prompt. */

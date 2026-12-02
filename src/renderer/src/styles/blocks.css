@@ -937,3 +937,31 @@
   font-size: var(--t-sm);
   color: var(--text-ghost);
 }
+
+/* Bracket pairs by depth and indent guides in code, as VS Code draws them. */
+/* The syntax colour lands on the same characters, inside or around this mark, so both are named. */
+.cm-line .cm-bracket-0,
+.cm-line .cm-bracket-0 * {
+  color: var(--code-number);
+}
+
+.cm-line .cm-bracket-1,
+.cm-line .cm-bracket-1 * {
+  color: var(--code-keyword);
+}
+
+.cm-line .cm-bracket-2,
+.cm-line .cm-bracket-2 * {
+  color: var(--code-function);
+}
+
+.cm-line.cm-guided {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--border) 0 1px,
+    transparent 1px var(--guide-step)
+  );
+  background-size: calc(var(--guides) * var(--guide-step)) 100%;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+}

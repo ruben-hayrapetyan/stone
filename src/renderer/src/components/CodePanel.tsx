@@ -17,6 +17,7 @@ import {
 import { readsSymbols, symbolsIn, type CodeSymbol, type SymbolKind } from '../lib/symbols'
 import { useStone } from '../store'
 import { IconRefresh } from '../ui/icons'
+import { SessionVariables } from './SessionVariables'
 
 /**
  * The code inspector.
@@ -264,6 +265,9 @@ export function CodePanel() {
               <IconRefresh size={11} />
             </button>
           </div>
+        ))}
+        {live.map((session) => (
+          <SessionVariables key={`vars-${session.langId}`} notePath={relPath} langId={session.langId} count={session.count} />
         ))}
       </div>
 
