@@ -440,6 +440,9 @@
     runners, snippets and plugins. A change goes to the vault's file when it already sets that key. The
     main process reads the layered settings for the window's vault, and a bad file is said in a toast while
     the app's settings stand. "Open the settings file" waits for batch C, which opens `.json` in Stone.
+    Fixed the same day: a vault no longer sets `codeRunners` or `enabledPlugins`. Plugins live in the vault's
+    `.stone/plugins` and consent to run code is asked once per machine, so a downloaded vault could have
+    switched on its own plugin, or swapped the command behind every Run button, just by being opened.
 80. **Replace one match at a time** (2026-12-02), as VS Code's search view: with Replace on, each match shows
     struck through with its replacement (groups filled in by the vault, as Replace all does), and offers
     Replace, plus Replace in this note. A line edited since the search is left alone. Each offers Undo.

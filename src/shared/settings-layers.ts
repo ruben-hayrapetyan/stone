@@ -3,6 +3,12 @@
  * `.stone/settings.json` sets the keys about its own folders, notes and code,
  * and wins over the app's settings for that vault. Everything else, such as
  * the theme or the keys, belongs to the app.
+ *
+ * Nothing that names a program to run is a vault key. A vault can be someone
+ * else's folder, and consent to run code is asked once per machine: a vault
+ * that could set its own runner command, or switch on a plugin it ships in
+ * `.stone/plugins`, would run its program when the folder was opened or the
+ * next block was run, with nothing on screen to say so.
  */
 
 export const VAULT_KEYS = [
@@ -14,11 +20,9 @@ export const VAULT_KEYS = [
   'favorites',
   'savedViews',
   'libraryFolders',
-  'codeRunners',
   'codeNotebook',
   'codeRunTimeout',
-  'snippets',
-  'enabledPlugins'
+  'snippets'
 ] as const
 
 type Values = Record<string, unknown>
