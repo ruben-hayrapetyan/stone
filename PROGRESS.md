@@ -13,6 +13,8 @@
 | The third batch (tabs, navigation, files; nine items) | Done 2026-12-01: 9 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 | The editor batch (eight items, below) | Done 2026-12-01: 8 of 8; scenarios in `tests/ui/editor-batch.test.ts` |
 | The navigation and note-safety batch (nine items, decisions 60–67) | Done 2026-12-02: 9 of 9; scenarios in `tests/ui/nav-batch.test.ts` |
+| VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
+| VS Code features, batches B–D (features.md Tiers 2 and 3) | Approved 2026-12-02, to run back to back, then `install:mac` |
 
 ## Decisions
 
@@ -394,6 +396,29 @@
 67. **Mod+click opens a link in a new tab, Mod+Alt+click in a split beside** (2026-12-02); a plain click still
     follows it in place (`lib/link-open.ts`). Backlinks list the line that links, and a click opens the note
     there; unlinked mentions open at their line too (`@shared/link-lines`).
+68. **features.md Tiers 2 and 3 in four batches** (2026-12-02, asked "do 2 and three then do the npm update",
+    then "yes to all"): A editor, B app, C code, D language servers, debugger and SSH, back to back, then
+    `npm run install:mac`. Grey AI suggestions as you type are dropped: the `claude` CLI takes seconds a
+    request. The language server and debugger protocols are written by hand, with no new dependencies.
+69. **A status bar, as VS Code's** (2026-12-02): line and column, selections, words, reading time at 230
+    words a minute, Vim, and the note's running code sessions (`lib/status-line.ts`). The cursor reaches it
+    through `editor/status-feed.ts`, not the store, which every keystroke would re-render. On by default;
+    "Hide the status bar" in the palette. The git branch waits for Git.
+70. **⌘⇧O goes to a heading, ⌘T to a heading in any note** (2026-12-02), as VS Code's go to symbol: quick open
+    with `@` or `#` typed. A note's symbols are its headings. The side panel moved from ⌘⇧O to ⌥⌘B, VS Code's
+    key for its secondary side bar.
+71. **Editor commands in the palette** (2026-12-02): toggle comment, move, duplicate and delete line, sort and
+    join lines, upper, lower and title case (`lib/line-ops.ts`, `editor/line-commands.ts`). Sorting is
+    numeric and ignores case, as people count. Join with nothing selected joins the next line, as in VS Code.
+72. **Fold and unfold everything; code blocks fold** (2026-12-02). A code block folds its code and keeps both
+    fences, so the header and the run button and output stay. A `# comment` inside code no longer gets a
+    heading's twisty, and the code block's twisty shows on hover like the others.
+73. **Sticky scroll and marks along the scrollbar** (2026-12-02). The headings above the top line, and a code
+    block's first line, pin at the top of the note (`lib/md-structure.ts`); the scrollbar marks headings,
+    the matches of an open search and the cursor (`lib/overview.ts`). A click on either goes there.
+74. **Text snippets** (2026-12-02), as VS Code's user snippets: a prefix, a body with `$1`, `${1:name}` and
+    `$0`, edited in Settings → Text snippets and offered in the completion list (`lib/snippets.ts`).
+    "Text" because Appearance already has CSS snippets with an "Add a snippet" button.
 
 ## Friction log
 

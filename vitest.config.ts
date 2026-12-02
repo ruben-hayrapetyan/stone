@@ -62,6 +62,11 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/fuzzy.ts',
   'src/shared/link-lines.ts',
   'src/renderer/src/lib/link-open.ts',
+  'src/renderer/src/lib/status-line.ts',
+  'src/renderer/src/lib/line-ops.ts',
+  'src/renderer/src/lib/md-structure.ts',
+  'src/renderer/src/lib/snippets.ts',
+  'src/renderer/src/lib/overview.ts',
   'src/renderer/src/lib/recent-list.ts',
   'src/renderer/src/lib/quick-query.ts',
   'src/renderer/src/lib/nav-history.ts'

@@ -10,7 +10,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 ## Tier 1: big wins that fit Stone well
 
-- [ ] **Multiple cursors.** `allowMultipleSelections` is never turned on in
+- [x] **Multiple cursors.** `allowMultipleSelections` is never turned on in
   `Editor.tsx`, so Cmd+D, Alt+click, Cmd+Shift+L and box selection all fall
   back to a single cursor. Probably the cheapest high-value fix on the list.
 - [ ] **Problems panel and squiggles.** Broken `[[links]]`, embeds whose
@@ -36,21 +36,21 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 ## Tier 2: editor features people will notice are missing
 
-- [ ] **Go to a heading**, Cmd+Shift+O style, plus heading search across the
+- [x] **Go to a heading**, Cmd+Shift+O style, plus heading search across the
   whole vault like Cmd+T. Quick open doesn't support the `@`, `#` or `:`
   prefixes.
-- [ ] **Editor commands in the palette.** Go to line, toggle comment,
+- [x] **Editor commands in the palette.** Go to line, toggle comment,
   duplicate line and similar keys exist in CodeMirror but can't be found in the
   palette. Sort lines, join lines and change case aren't there at all.
-- [ ] **Your own snippets**: a short prefix that expands into text with
+- [x] **Your own snippets**: a short prefix that expands into text with
   `$1`/`$2` tab stops. Note templates only work for whole notes.
-- [ ] **Sticky scroll.** Keep the current heading, or the header of the code
+- [x] **Sticky scroll.** Keep the current heading, or the header of the code
   block you're in, pinned at the top while scrolling.
-- [ ] **A scrollbar overview or minimap** showing search hits, headings and
+- [x] **A scrollbar overview or minimap** showing search hits, headings and
   problems.
-- [ ] **A status bar** with word count, cursor position, reading time, Vim
+- [x] **A status bar** with word count, cursor position, reading time, Vim
   mode, whether a code session is running, and the git branch.
-- [ ] **Fold and unfold everything**, and folding for code blocks and list
+- [x] **Fold and unfold everything**, and folding for code blocks and list
   items, not only headings.
 - [ ] **Better split layouts.** Today it's at most 3 panes side by side
   (`MAX_PANES = 3`). Add top and bottom splits, grids and more panes.
@@ -63,7 +63,7 @@ backlinks, notebook sessions and folder breadcrumbs.
   settings per vault versus for the whole app.
 - [ ] **Better replace**: preview each match and replace them one at a time.
   Today it's only "Replace all".
-- [ ] **Recently used commands first** in the command palette.
+- [x] **Recently used commands first** in the command palette.
 
 ## Tier 3: code-block features
 

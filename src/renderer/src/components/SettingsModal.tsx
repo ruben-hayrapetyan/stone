@@ -5,6 +5,7 @@ import { CaptureSettings } from './CaptureSettings'
 import { ExtensionSettings } from './ExtensionSettings'
 import { ClaudeSettings } from './ClaudeSettings'
 import { CodeSettings } from './CodeSettings'
+import { SnippetSettings } from './SnippetSettings'
 import { PdfSettings } from './PdfSettings'
 import { SettingsNav } from './SettingsNav'
 import { IconPlus, IconTrash, IconX } from '../ui/icons'
@@ -336,6 +337,10 @@ export function SettingsModal() {
           <div className="divider" />
 
           <CodeSettings />
+
+          <div className="divider" />
+
+          <SnippetSettings />
 
           <div className="divider" />
 

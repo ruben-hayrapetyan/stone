@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStone } from '../store'
 import { fuzzyWords, highlight } from '../lib/fuzzy'
 import { folderOf, treeLabel } from '../lib/tree-label'
-import { headingsOf, matchHeadings, parseQuickQuery } from '../lib/quick-query'
+import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '../lib/quick-query'
 import { byRecent } from '../lib/recent-list'
 import { recentNotes, rememberOpenedNotes } from '../recents'
 import { takeInitialQuery } from '../quick-open-request'
@@ -21,8 +21,9 @@ import { usePointerRows } from './use-pointer-rows'
  * — and whatever it opens lands in *that* pane, not wherever focus happens to
  * be.
  *
- * As in VS Code, `@` lists the headings of the note in front and `:` goes to a
- * line of it; with nothing typed the notes opened last come first.
+ * As in VS Code, `@` lists the headings of the note in front, `#` finds a
+ * heading in any note, and `:` goes to a line of the note in front; with
+ * nothing typed the notes opened last come first.
  */
 
 interface Row {
@@ -42,6 +43,7 @@ const LIMIT = 40
 
 function emptyText(query: string, noteInFront: boolean): string {
   const parsed = parseQuickQuery(query)
+  if (parsed.kind === 'symbol') return parsed.text ? `No heading in the vault matches “${parsed.text}”.` : 'Type part of a heading.'
   if (parsed.kind !== 'files' && !noteInFront) return 'Open a note first.'
   if (parsed.kind === 'line') return 'Type a line number.'
   if (parsed.kind === 'heading') return parsed.text ? `No heading matches “${parsed.text}”.` : 'This note has no headings.'
@@ -106,6 +108,18 @@ export function QuickOpen() {
   const rows = useMemo<Row[]>(() => {
     if (paneIndex === null) return []
     const parsed = parseQuickQuery(query)
+
+    if (parsed.kind === 'symbol') {
+      return matchVaultHeadings(notes, parsed.text, LIMIT).map((heading) => ({
+        key: `symbol:${heading.relPath}:${heading.line}`,
+        name: heading.text,
+        ranges: heading.ranges,
+        where: `${treeLabel(heading.relPath)} · line ${heading.line + 1}`,
+        icon: 'heading' as const,
+        open: (mode: Mode) =>
+          send(mode, (pane, newTab) => void openNote(heading.relPath, { pane, newTab, line: heading.line }), heading.relPath)
+      }))
+    }
 
     if (parsed.kind !== 'files') {
       const content = front ? useStone.getState().docs[front]?.content : undefined
@@ -198,7 +212,7 @@ export function QuickOpen() {
         <input
           ref={inputRef}
           className="palette__input"
-          placeholder="Go to a note or document, @ a heading, : a line…"
+          placeholder="Go to a note or document, @ a heading, # a heading anywhere, : a line…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {

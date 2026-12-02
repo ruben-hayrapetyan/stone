@@ -29,6 +29,7 @@ import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
 import { goToLine } from './quick-open-request'
+import { EDITOR_COMMANDS } from './editor-commands'
 import { saveAgain } from './deleted-notes'
 import { cleanNoteName } from './lib/note-name'
 import {
@@ -633,7 +634,8 @@ export const COMMANDS: CommandDef[] = [
     label: 'Toggle the side panel',
     group: 'Editor',
     icon: IconOutline,
-    defaultKeys: ['Mod+Shift+O'],
+    // VS Code's secondary side bar key. ⌘⇧O is Go to a heading, as VS Code's go to symbol.
+    defaultKeys: ['Mod+Alt+B'],
     run: () => s().togglePanel()
   },
   {
@@ -719,7 +721,8 @@ export const COMMANDS: CommandDef[] = [
     icon: IconFolder,
     defaultKeys: [],
     run: () => void s().openFolderInNewWindow()
-  }
+  },
+  ...EDITOR_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

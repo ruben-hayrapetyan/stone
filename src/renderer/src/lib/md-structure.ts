@@ -1,0 +1,62 @@
+/**
+ * The shape of a note as sticky scroll and folding read it: where its code
+ * blocks run, and which headings a line sits under. Lines are counted from 0.
+ */
+
+export interface FenceSpan {
+  start: number
+  /** The closing fence, or the last line when the block is left open. */
+  end: number
+}
+
+const FENCE = /^\s{0,3}(`{3,}|~{3,})/
+const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
+
+/** Code blocks close on a fence of the same character, at least as long as the one that opened them. */
+export function fenceSpans(lines: string[]): FenceSpan[] {
+  const spans: FenceSpan[] = []
+  let open: { start: number; fence: string } | null = null
+  lines.forEach((line, index) => {
+    const fence = FENCE.exec(line)?.[1]
+    if (!fence) return
+    if (open === null) open = { start: index, fence }
+    else if (fence[0] === open.fence[0] && fence.length >= open.fence.length) {
+      spans.push({ start: open.start, end: index })
+      open = null
+    }
+  })
+  if (open !== null) spans.push({ start: (open as { start: number }).start, end: lines.length - 1 })
+  return spans
+}
+
+/** The last line of the code block that opens on `line`, or null when none opens there. */
+export function fenceEnd(lines: string[], line: number): number | null {
+  return fenceSpans(lines).find((span) => span.start === line)?.end ?? null
+}
+
+export interface StickyLine {
+  line: number
+  text: string
+  /** A heading's level, or 0 for a code block's opening line. */
+  level: number
+}
+
+/**
+ * What stays pinned while `top` is the first line in view: the headings it
+ * sits under, outermost first, and the opening line of a code block it is in.
+ */
+export function stickyLines(lines: string[], top: number): StickyLine[] {
+  const spans = fenceSpans(lines)
+  const inCode = (line: number): FenceSpan | undefined => spans.find((span) => line > span.start && line <= span.end)
+  const chain: StickyLine[] = []
+  for (let line = 0; line < top; line++) {
+    const heading = inCode(line) || spans.some((span) => span.start === line) ? null : HEADING.exec(lines[line])
+    if (!heading) continue
+    const level = heading[1].length
+    while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()
+    chain.push({ line, text: heading[2], level })
+  }
+  const block = inCode(top)
+  if (block) chain.push({ line: block.start, text: lines[block.start].trim(), level: 0 })
+  return chain
+}

@@ -1604,7 +1604,7 @@ export class FoldWidget extends WidgetType {
   constructor(
     readonly collapsed: boolean,
     /** What it collapses, for the tooltip: a heading's section, or an item. */
-    readonly what: 'section' | 'item' = 'section'
+    readonly what: 'section' | 'item' | 'block' = 'section'
   ) {
     super()
   }
@@ -1618,7 +1618,7 @@ export class FoldWidget extends WidgetType {
     el.className = `cm-fold ${this.collapsed ? 'cm-fold--closed' : ''}`
     el.setAttribute('role', 'button')
     el.setAttribute('tabindex', '-1')
-    el.title = `${this.collapsed ? 'Expand' : 'Collapse'} ${this.what === 'item' ? 'this item' : 'section'}`
+    el.title = `${this.collapsed ? 'Expand' : 'Collapse'} ${this.what === 'section' ? 'section' : `this ${this.what}`}`
     el.textContent = '▾'
     return el
   }

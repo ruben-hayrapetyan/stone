@@ -1271,3 +1271,69 @@
   margin: 0 3px;
   background: var(--border-hair);
 }
+
+/* Sticky scroll: the headings above the top line, pinned while the note scrolls. */
+.sticky-scroll {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 3;
+}
+
+.sticky-scroll__row {
+  padding: 2px var(--sp-2);
+  background: var(--bg-page);
+  color: var(--text-muted);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.sticky-scroll__row:last-child {
+  border-bottom: 1px solid var(--border-faint);
+  box-shadow: var(--shadow-sm);
+}
+
+.sticky-scroll__row:hover {
+  color: var(--text);
+}
+
+.sticky-scroll__row--h2 { padding-left: var(--sp-4); }
+.sticky-scroll__row--h3 { padding-left: var(--sp-6); }
+.sticky-scroll__row--h4,
+.sticky-scroll__row--h5,
+.sticky-scroll__row--h6 { padding-left: var(--sp-8); }
+
+.sticky-scroll__row--code {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+/* Marks beside the scrollbar: headings, search matches and the cursor. */
+.note {
+  position: relative;
+}
+
+.overview {
+  position: absolute;
+  right: 0;
+  width: 10px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.overview__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.overview__mark[data-kind='heading'] { background: var(--text-faint); }
+.overview__mark[data-kind='hit'] { background: var(--yellow); }
+.overview__mark[data-kind='caret'] { background: var(--accent); }

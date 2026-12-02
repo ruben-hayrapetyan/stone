@@ -66,7 +66,13 @@ import type { LinkOpen } from '../lib/link-open'
 import { linkInsertion } from '../lib/link-complete'
 import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
+import { publishCursor } from './status-feed'
+import { pageScroller } from './page-scroller'
+import { stickyScroll } from './sticky-scroll'
+import { overviewRuler } from './overview-ruler'
+import { snippetSource } from './snippet-complete'
 import {
+  activeEditor,
   blockInsertion,
   clearActiveEditor,
   registerEditor,
@@ -336,11 +342,6 @@ function toggleFoldAtCursor(view: EditorView): boolean {
 const MAX_REMEMBERED = 24
 const docStates = new Map<string, EditorState>()
 const scrollTops = new Map<string, number>()
-
-/** What scrolls a note: the page around the editor, or the editor itself where it stands alone. */
-function pageScroller(instance: EditorView): HTMLElement {
-  return instance.dom.closest<HTMLElement>('.note__scroll') ?? instance.scrollDOM
-}
 
 function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
   docStates.delete(key)
@@ -658,6 +659,8 @@ export function Editor({
       ...multipleCursors(),
       codeBlockIndent(),
       codeLineNumbers,
+      stickyScroll,
+      overviewRuler,
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
@@ -670,7 +673,8 @@ export function Editor({
           emojiSource,
           latexComplete,
           codeComplete,
-          blockComplete
+          blockComplete,
+          snippetSource
         ],
         icons: false,
         closeOnBlur: true
@@ -795,6 +799,10 @@ export function Editor({
           const line = update.state.doc.lineAt(update.state.selection.main.head).number
           if (path) useStone.getState().setCaret(path, line)
         }
+        if ((update.selectionSet || update.docChanged || update.focusChanged) && update.view === activeEditor()) {
+          const path = update.state.facet(notePathFacet)
+          if (path) publishCursor(path, update.state)
+        }
 
         if (!update.docChanged) return
         const next = update.state.doc.toString()
@@ -844,6 +852,7 @@ export function Editor({
     // Claude's insertions go to the last editor focused; a note that has just
     // opened has not been clicked yet, so claim it now and let focus correct it.
     setActiveEditor(instance)
+    publishCursor(docKey, instance.state)
     // And by name, for an answer that arrives long after the note it belongs to
     // stopped being the one on screen.
     registerEditor(docKey, instance)

@@ -371,6 +371,13 @@ export interface Comment {
 
 // ------------------------------------------------------------------ settings
 
+export interface Snippet {
+  prefix: string
+  /** `$1`, `${1:placeholder}` and `$0` mark the places to fill, in order. */
+  body: string
+  description?: string
+}
+
 export interface Settings {
   theme: 'dark' | 'light' | 'system' | 'tango'
   accentHue: number
@@ -489,6 +496,10 @@ export interface Settings {
   /** Notes pinned to the top of the sidebar. */
   favorites: string[]
   savedViews: SavedView[]
+  /** Text that expands from a prefix as you type, written as VS Code writes snippets. */
+  snippets: Snippet[]
+  /** The bar along the bottom of the window with the cursor position and word count. */
+  statusBar: boolean
 }
 
 /**

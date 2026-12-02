@@ -50,7 +50,9 @@ export const DEFAULT_SETTINGS: Settings = {
   codeNotebook: true,
   libraryFolders: [],
   favorites: [],
-  savedViews: []
+  savedViews: [],
+  snippets: [],
+  statusBar: true
 }
 
 function settingsFile(): string {

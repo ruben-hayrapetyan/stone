@@ -481,6 +481,7 @@
 
 .tok-line-heading:hover .cm-fold,
 .tok-line-list:hover .cm-fold,
+.tok-line-code-first:hover .cm-fold,
 .cm-fold--closed {
   opacity: 1;
 }

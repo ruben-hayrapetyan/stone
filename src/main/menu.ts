@@ -61,10 +61,14 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'properties',
     'code-inspector',
     null,
+    'fold-all',
+    'unfold-all',
+    'toggle-status-bar',
+    null,
     'theme'
   ],
   Note: ['run-code-block', 'run-code-above', 'run-code-all', 'restart-code-session', null, 'claude'],
-  Tools: ['palette', 'go-to-file', 'search', null, 'reindex', 'vim']
+  Tools: ['palette', 'go-to-file', 'go-to-heading', 'go-to-vault-heading', 'go-to-line', 'search', null, 'reindex', 'vim']
 }
 
 let current: MenuCommand[] = []

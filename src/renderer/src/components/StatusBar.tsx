@@ -1,0 +1,57 @@
+import { useMemo, useSyncExternalStore } from 'react'
+import { useStone } from '../store'
+import { cursorSnapshot, subscribeCursor } from '../editor/status-feed'
+import { noteSessions, subscribeSessions } from '../editor/run-code'
+import { countWords, statusItems } from '../lib/status-line'
+
+/**
+ * VS Code's status bar: where the cursor is, how long the note is, and what is
+ * on or running, along the bottom of the window.
+ */
+export function StatusBar() {
+  const shown = useStone((s) => s.settings?.statusBar ?? false)
+  const vim = useStone((s) => s.settings?.vimMode ?? false)
+  const relPath = useStone((s) => (s.view === 'notes' ? s.activeRelPath : null))
+  const content = useStone((s) => (relPath ? (s.docs[relPath]?.content ?? null) : null))
+  const cursor = useSyncExternalStore(subscribeCursor, cursorSnapshot)
+  // Sessions change outside the store; the version makes the list read again.
+  const sessionsVersion = useSyncExternalStore(subscribeSessions, sessionVersion)
+  const words = useMemo(() => (content === null ? 0 : countWords(content)), [content])
+
+  const sessions = useMemo(
+    () => (relPath ? noteSessions(relPath).map((session) => session.label) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [relPath, sessionsVersion]
+  )
+
+  if (!shown || !relPath || content === null) return null
+
+  const here = cursor?.relPath === relPath ? cursor.state : null
+  const main = here?.selection.main
+  const line = here && main ? here.doc.lineAt(main.head) : null
+  const items = statusItems({
+    line: line?.number ?? null,
+    column: line && main ? main.head - line.from + 1 : 1,
+    selections: here?.selection.ranges.length ?? 1,
+    selectedChars: here ? here.selection.ranges.reduce((sum, range) => sum + range.to - range.from, 0) : 0,
+    words,
+    vim,
+    sessions
+  })
+
+  return (
+    <footer className="status-bar" aria-label="Status bar">
+      {items.map((item) => (
+        <span key={item} className="status-bar__item">
+          {item}
+        </span>
+      ))}
+    </footer>
+  )
+}
+
+let sessionsSeen = 0
+subscribeSessions(() => {
+  sessionsSeen += 1
+})
+const sessionVersion = (): number => sessionsSeen

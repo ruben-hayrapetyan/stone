@@ -12,6 +12,7 @@ import { CanvasView } from './components/CanvasView'
 import { LibraryView } from './components/LibraryView'
 import { SidePanels } from './components/SidePanels'
 import { CommandPalette } from './components/CommandPalette'
+import { StatusBar } from './components/StatusBar'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
 import { TabSwitcher } from './components/TabSwitcher'
@@ -217,6 +218,7 @@ export function App() {
             </>
           )}
         </div>
+        <StatusBar />
       </div>
 
       <CommandPalette />

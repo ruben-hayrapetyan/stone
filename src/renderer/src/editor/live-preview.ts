@@ -358,6 +358,8 @@ function calloutRuns(doc: Text): CalloutRun[] {
 
 /** Headings, list items and callouts the user has collapsed, as start lines. */
 export const toggleFold = StateEffect.define<number>()
+/** Replaces the whole set of folds, for fold all and unfold all. */
+const setFolds = StateEffect.define<Set<number>>()
 
 export const foldedLines = StateField.define<Set<number>>({
   /*
@@ -376,6 +378,7 @@ export const foldedLines = StateField.define<Set<number>>({
   update(value, tr) {
     let next = value
     for (const effect of tr.effects) {
+      if (effect.is(setFolds)) next = effect.value
       if (!effect.is(toggleFold)) continue
       next = new Set(next)
       if (next.has(effect.value)) next.delete(effect.value)
@@ -389,6 +392,15 @@ export const foldedLines = StateField.define<Set<number>>({
 function sectionEnd(state: EditorState, lineNumber: number): number {
   const doc = state.doc
   const text = doc.line(lineNumber).text
+
+  // A code block folds its code and keeps both fences: the header row with its
+  // copy button stays, and so does the run button and output under the block.
+  // Checked first, as a `# comment` inside one is code, not a heading.
+  if (FENCE_RE.test(text) || MATH_FENCE_RE.test(text) || /^\s*#/.test(text)) {
+    const fence = scanFences(doc).get(lineNumber)
+    if (fence && fence.start === lineNumber) return fence.end > 0 ? fence.end - 1 : lineNumber
+    if (fence) return lineNumber
+  }
 
   const heading = /^(#{1,6})\s/.exec(text)
   if (heading) {
@@ -422,6 +434,30 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
 /** True when this line owns something worth collapsing. */
 export function isFoldable(state: EditorState, lineNumber: number): boolean {
   return sectionEnd(state, lineNumber) > lineNumber
+}
+
+/** Every heading, list item, callout and code block that can collapse, as VS Code's Fold All finds them. */
+function foldableStarts(state: EditorState): Set<number> {
+  const doc = state.doc
+  const fences = scanFences(doc)
+  const frontmatter = frontmatterEnd(doc)
+  const starts = new Set<number>()
+  for (let n = frontmatter + 1; n <= doc.lines; n++) {
+    const fence = fences.get(n)
+    if (fence && fence.start !== n) continue
+    if (isFoldable(state, n)) starts.add(n)
+  }
+  return starts
+}
+
+export function foldAll(view: EditorView): boolean {
+  view.dispatch({ effects: setFolds.of(foldableStarts(view.state)) })
+  return true
+}
+
+export function unfoldAll(view: EditorView): boolean {
+  view.dispatch({ effects: setFolds.of(new Set()) })
+  return true
 }
 
 function buildFolds(state: EditorState): DecorationSet {
@@ -1548,18 +1584,20 @@ function buildFoldHandles(view: EditorView): DecorationSet {
   for (const { from, to } of view.visibleRanges) {
     let line = doc.lineAt(from)
     while (line.from <= to) {
-      const heading = /^#{1,6}\s/.test(line.text)
+      const fence = fenceInfo.get(line.number)
+      const heading = /^#{1,6}\s/.test(line.text) && !fence
       const callout = CALLOUT_OPEN_RE.test(line.text)
+      const block = fence !== undefined && fence.start === line.number
       // Depth is not needed here, only whether the line opens an item at all —
       // and a `- flag` in a shell script or a YAML key is not one.
       const item =
         LIST_LINE_RE.test(line.text) && !fenceInfo.has(line.number) && line.number > frontmatter
-      if ((heading || item || callout) && isFoldable(view.state, line.number)) {
+      if ((heading || item || callout || block) && isFoldable(view.state, line.number)) {
         builder.add(
           line.from,
           line.from,
           Decoration.widget({
-            widget: new FoldWidget(folded.has(line.number), heading || callout ? 'section' : 'item'),
+            widget: new FoldWidget(folded.has(line.number), block ? 'block' : heading || callout ? 'section' : 'item'),
             side: -1
           })
         )
