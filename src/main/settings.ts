@@ -46,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   claudeTools: { write: false, web: false, shell: false },
   codeRunners: {},
   codeFormatters: {},
+  codeHost: '',
   codeRunTimeout: 30,
   codeRunConfirmed: false,
   codeNotebook: true,

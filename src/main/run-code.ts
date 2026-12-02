@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { remoteScript, sshArgs } from '@shared/remote-run'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -49,6 +50,8 @@ export interface RunCodeRequest {
   timeoutMs: number
   /** The user's language table from Settings, keyed by language id. */
   overrides: Record<string, string>
+  /** A machine to run the block on over SSH, or none for this one. */
+  host?: string | null
   /**
    * Why this block ran on its own rather than in the note's session, when the
    * note is a notebook and something about the block ruled it out.
@@ -119,26 +122,34 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
 
   // Most languages need nothing said about the block beyond writing it down.
   // Java does — what the file is called is part of its program, and what runs
-  // it depends on whether the block is a program at all.
-  const plan = language.plan?.(request.code, process.platform)
-  const command = commandFor(language, request.overrides, process.platform, plan)
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'stone-run-'))
+  // it depends on whether the block is a program at all. A host is taken to
+  // be Linux or a Mac: Stone can only reach one over a POSIX shell.
+  const host = request.host?.trim() || null
+  const platform = host ? 'linux' : process.platform
+  const plan = language.plan?.(request.code, platform)
+  const command = commandFor(language, request.overrides, platform, plan)
   const name = plan?.name ?? 'main'
-  const file = path.join(dir, `${name}.${language.ext}`)
-  await writeFile(file, plan?.text ?? request.code, 'utf8')
+  const text = plan?.text ?? request.code
 
-  const line = fill(command, file, dir, name)
-  const shell =
-    process.platform === 'win32'
-      ? (process.env.COMSPEC ?? 'cmd.exe')
-      : (process.env.SHELL ?? '/bin/sh')
-  const args = process.platform === 'win32' ? ['/d', '/s', '/c', line] : ['-lc', line]
-
+  let dir: string | null = null
+  let program: string
+  let args: string[]
+  if (host) {
+    program = 'ssh'
+    args = sshArgs(host, remoteScript(command, language.ext, name))
+  } else {
+    dir = await mkdtemp(path.join(os.tmpdir(), 'stone-run-'))
+    const file = path.join(dir, `${name}.${language.ext}`)
+    await writeFile(file, text, 'utf8')
+    const line = fill(command, file, dir, name)
+    program = process.platform === 'win32' ? (process.env.COMSPEC ?? 'cmd.exe') : (process.env.SHELL ?? '/bin/sh')
+    args = process.platform === 'win32' ? ['/d', '/s', '/c', line] : ['-lc', line]
+  }
   const started = Date.now()
 
   try {
     return await new Promise<CodeRunResult>((resolve, reject) => {
-      const child = spawn(shell, args, {
+      const child = spawn(program, args, {
         cwd: request.cwd ?? os.homedir(),
         stdio: ['pipe', 'pipe', 'pipe'],
         // Its own process group, so stop reaches the interpreter and not just
@@ -191,7 +202,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
       }, request.timeoutMs)
 
       child.on('error', (err) =>
-        finish(() => reject(new Error(`${shell} could not be started: ${err.message}`)))
+        finish(() => reject(new Error(`${program} could not be started: ${err.message}`)))
       )
 
       child.on('close', (code, signal) => {
@@ -210,10 +221,12 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
       })
 
       // Nothing is being typed at it: close stdin so a program that reads it
-      // gets an EOF instead of hanging until the timeout.
-      child.stdin.end()
+      // gets an EOF instead of hanging until the timeout. Over SSH the code
+      // itself is what goes in, and the host's scratch file is made from it.
+      child.stdin.on('error', () => undefined)
+      child.stdin.end(host ? text : undefined)
     })
   } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => {})
+    if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {})
   }
 }

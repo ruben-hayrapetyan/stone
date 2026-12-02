@@ -67,6 +67,27 @@ export function CodeSettings() {
 
       <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
         <div className="row__label">
+          <b>Run on</b>
+          <span>
+            Blank runs blocks on this computer. A host, as <code>user@host</code> or a name from{' '}
+            <code>~/.ssh/config</code>, runs each block there over SSH, one at a time, in a scratch folder
+            that is removed afterwards. The host needs a key or an agent: there is nowhere to type a
+            password.
+          </span>
+        </div>
+        <input
+          className="field"
+          spellCheck={false}
+          style={{ width: 180 }}
+          placeholder="This computer"
+          value={settings.codeHost}
+          aria-label="Host that runs code blocks"
+          onChange={(e) => void updateSettings({ codeHost: e.target.value.trim() })}
+        />
+      </div>
+
+      <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+        <div className="row__label">
           <b>Shared session</b>
           <span>
             A note’s blocks run into one session per language and go on from one another, the way

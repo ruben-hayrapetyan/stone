@@ -16,7 +16,7 @@
 | VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
 | VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
 | VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
-| VS Code features, batch D: language servers, debugger, SSH | Approved 2026-12-02, then `install:mac` |
+| VS Code features, batch D: SSH (decision 88), language servers, debugger | In progress 2026-12-02; SSH done |
 
 ## Decisions
 
@@ -480,6 +480,13 @@
     already in the editor, opening another at a line inside its first block made a cycle CodeMirror throws
     on. It now reads the block around the caret from the text (`blockAt`). A block not yet closed is prose
     for indenting until its closing fence is typed. Scenario 8 in `tests/ui/editor-features.test.ts`.
+88. **Running code on another machine over SSH** (2026-12-02), as VS Code's Remote-SSH: a host in Settings,
+    under Code (`codeHost`, the app's settings only), and every block runs there. The code goes on ssh's
+    stdin; the host makes a scratch folder, runs the language's command in it, and removes it whatever the
+    command did (`@shared/remote-run`). BatchMode, since there is no terminal for a password, and a host that
+    would read as an option or two words is refused. A notebook's blocks run one at a time on the host
+    rather than in a session: a session's driver lives on this machine. The line under the block says where it
+    ran. The unit tests run the remote script with the local shell, so its quoting is checked for real.
 
 ## Friction log
 

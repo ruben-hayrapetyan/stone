@@ -83,7 +83,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Coloured bracket pairs and indent guides** inside code blocks.
 - [ ] **A debugger** that steps through a code block with breakpoints. A big
   job, and less needed given the `algo` figures.
-- [ ] **Running code on another machine** over SSH.
+- [x] **Running code on another machine** over SSH.
 
 ## Tier 4: nice but lower priority
 

@@ -481,6 +481,8 @@ export interface Settings {
    * on stdin and prints it formatted, as `black -q -` or `prettier --stdin-filepath x.ts`.
    */
   codeFormatters: Record<string, string>
+  /** A machine to run blocks on over SSH, as user@host or a name from ~/.ssh/config; empty for this one. */
+  codeHost: string
   /** Seconds a block may run before it is stopped. */
   codeRunTimeout: number
   /** Set the first time the user agrees to run code from a note. */

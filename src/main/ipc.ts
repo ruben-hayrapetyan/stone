@@ -1218,8 +1218,9 @@ export function registerIpc(): void {
       const onChunk = (stream: 'out' | 'err', text: string): void =>
         broadcast('code:chunk', { id: request.id, stream, text })
 
-      let aside: string | null = null
-      if (request.session && request.notePath) {
+      const host = settings.codeHost.trim() || null
+      let aside: string | null = host ? `Ran on ${host}.` : null
+      if (request.session && request.notePath && !host) {
         const plan = sessionPlan(request.lang, request.code, settings.codeRunners)
         if (!('reason' in plan)) {
           return await runInSession({
@@ -1250,6 +1251,7 @@ export function registerIpc(): void {
         timeoutMs,
         overrides: settings.codeRunners,
         note: aside,
+        host,
         onChunk
       })
     }
