@@ -5,7 +5,7 @@ import type { Pane } from '../../src/renderer/src/store'
 
 let seq = 0
 const newId = (prefix: string): string => `${prefix}-${++seq}`
-const tab = (relPath: string, preview = false) => ({ id: newId('tab'), relPath, history: ['Elsewhere.md', relPath], index: 1, preview })
+const tab = (relPath: string, preview = false) => ({ id: newId('tab'), relPath, history: [{ relPath: 'Elsewhere.md', line: 4 }, { relPath, line: null }], index: 1, preview })
 const pane = (tabs: ReturnType<typeof tab>[], active: number, size = 1): Pane => ({ id: newId('pane'), tabs, active, size })
 const all = (): boolean => true
 
@@ -44,7 +44,7 @@ describe('layoutToRestore', () => {
       { size: 1.2, active: 1, tabs: [['A.md', false], ['B.md', true]] },
       { size: 0.8, active: 0, tabs: [['C.md', false]] }
     ])
-    expect(restored.panes[0].tabs[0]).toMatchObject({ history: ['A.md'], index: 0 })
+    expect(restored.panes[0].tabs[0]).toMatchObject({ history: [{ relPath: 'A.md', line: null }], index: 0 })
     const ids = restored.panes.flatMap((p) => [p.id, ...p.tabs.map((t) => t.id)])
     expect(new Set(ids).size).toBe(ids.length)
   })

@@ -106,6 +106,7 @@ const api = {
     rename: (relPath: string, title: string) => call<{ relPath: string }>('notes:rename', relPath, title),
     backlinks: (relPath: string) => call<NoteMeta[]>('notes:backlinks', relPath),
     mentions: (relPath: string) => call<Mention[]>('notes:mentions', relPath),
+    linkedMentions: (relPath: string) => call<Mention[]>('notes:linkedMentions', relPath),
     move: (relPath: string, folder: string) =>
       call<{ relPath: string }>('notes:move', relPath, folder),
     duplicate: (relPath: string) => call<{ relPath: string }>('notes:duplicate', relPath),

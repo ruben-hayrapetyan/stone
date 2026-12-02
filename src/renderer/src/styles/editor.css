@@ -144,6 +144,24 @@
   color: var(--red);
 }
 
+/* A note whose file went away outside Stone: said once, above the text, with what can be done about it. */
+.note__deleted {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-3) var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--text);
+  flex: none;
+}
+
+.note__deleted > span {
+  flex: 1;
+  min-width: 0;
+}
+
 .note__scroll {
   flex: 1;
   min-height: 0;

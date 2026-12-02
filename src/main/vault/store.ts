@@ -26,6 +26,8 @@ import type {
 } from '@shared/types'
 import { embedKind } from '@shared/attachments'
 import { splitTarget } from '@shared/sections'
+import { linkLines } from '@shared/link-lines'
+import { rewriteLinks } from '@shared/link-rewrite'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
 import { parseNote, countWords, type ParsedNote } from './parse'
@@ -396,6 +398,21 @@ export class Vault extends EventEmitter {
     const set = this.backlinkMap.get(relPath)
     if (!set) return []
     return [...set].map((p) => this.notes.get(p)).filter((n): n is NoteMeta => Boolean(n))
+  }
+
+  /** Each line of each backlinking note that links here, so the Links panel can show why it links. */
+  async linkedMentions(relPath: string): Promise<Mention[]> {
+    const found: Mention[] = []
+    for (const source of this.backlinks(relPath)) {
+      try {
+        const raw = await readNote(source.path)
+        const lines = linkLines(raw, (name) => this.resolveLink(name) === relPath)
+        found.push(...lines.map((hit) => ({ relPath: source.relPath, title: source.title, ...hit })))
+      } catch {
+        // Unreadable now; its row falls back to the note's excerpt.
+      }
+    }
+    return found
   }
 
   /** Every tag in the vault with its usage count, most-used first. */
@@ -905,6 +922,7 @@ export class Vault extends EventEmitter {
       return moved ? { relPath: moved } : { error: 'That folder note could not be renamed.' }
     }
 
+    const plan = this.planLinkRewrite([relPath])
     const dir = path.dirname(meta.path)
     // The note's own file is not a collision — that is what a case-only rename
     // looks like on macOS.
@@ -912,22 +930,9 @@ export class Vault extends EventEmitter {
     assertInsideVault(this.vaultPath, nextPath)
     await fs.rename(meta.path, nextPath)
 
-    const oldName = path.basename(relPath, '.md')
-    const newName = path.basename(nextPath, '.md')
-    for (const source of this.backlinks(relPath)) {
-      try {
-        const raw = await readNote(source.path)
-        const updated = raw.replace(
-          new RegExp(`\\[\\[${escapeRegex(oldName)}((?:#|\\|)[^\\]]*)?\\]\\]`, 'g'),
-          `[[${newName}$1]]`
-        )
-        if (updated !== raw) {
-          await writeNoteAtomic(source.path, updated)
-          await this.reloadFile(source.path)
-        }
-      } catch {
-        // A backlink we cannot rewrite is not a reason to abort the rename.
-      }
+    const nextRel = toRelPath(this.vaultPath, nextPath)
+    for (const rewritten of await this.rewriteLinksTo(plan, new Map([[relPath, nextRel]]))) {
+      if (rewritten !== nextPath) await this.reloadFile(rewritten)
     }
 
     this.forget(relPath)
@@ -1126,9 +1131,9 @@ export class Vault extends EventEmitter {
   }
 
   /**
-   * Move a note or folder. Wikilinks are left alone deliberately: they resolve
-   * by name rather than by path, so relocating a note keeps every link working
-   * without rewriting a single other file.
+   * Move a note or folder. A link by name still finds a moved note and is left
+   * alone; links by path, and the moved notes' own relative links, are
+   * rewritten (see `@shared/link-rewrite`).
    */
   async movePath(fromRel: string, toRel: string): Promise<{ relPath: string } | { error: string }> {
     if (!this.vaultPath) return { error: 'No vault is open.' }
@@ -1137,8 +1142,14 @@ export class Vault extends EventEmitter {
       // is no honest way to tell which `[[Q3 Launch]]` meant the folder note
       // and which meant some unrelated note of the same name.
       const carry = this.planFolderNoteCarry(fromRel, toRel)
+      const inside = [...this.notes.keys()].filter((relPath) => relPath === fromRel || relPath.startsWith(`${fromRel}/`))
+      const plan = this.planLinkRewrite(inside)
       const moved = await movePath(this.vaultPath, fromRel, toRel)
-      if (carry) await this.carryFolderNote(carry, fromRel, moved)
+      const carried = carry ? await this.carryFolderNote(carry, moved) : false
+      const moves = new Map(inside.map((relPath) => [relPath, `${moved}${relPath.slice(fromRel.length)}`]))
+      const folderNote = folderNotePath(fromRel)
+      if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
+      await this.rewriteLinksTo(plan, moves)
       await this.reindex()
       await this.refreshFolders()
       return { relPath: moved }
@@ -1155,7 +1166,7 @@ export class Vault extends EventEmitter {
   private planFolderNoteCarry(
     fromRel: string,
     toRel: string
-  ): { oldName: string; newName: string; sources: string[] } | null {
+  ): { oldName: string; newName: string } | null {
     const oldName = fromRel.split('/').pop() ?? ''
     const newName = toRel.split('/').pop() ?? ''
     if (!oldName || oldName === newName) return null
@@ -1163,43 +1174,61 @@ export class Vault extends EventEmitter {
     const noteRel = folderNotePath(fromRel)
     if (!noteRel || !this.notes.has(noteRel)) return null
 
-    return { oldName, newName, sources: this.backlinks(noteRel).map((n) => n.relPath) }
+    return { oldName, newName }
   }
 
-  private async carryFolderNote(
-    carry: { oldName: string; newName: string; sources: string[] },
-    fromRel: string,
-    toRel: string
-  ): Promise<void> {
-    if (!this.vaultPath) return
+  /** Rename the moved folder's note after its folder; false when another file has that name. */
+  private async carryFolderNote(carry: { oldName: string; newName: string }, toRel: string): Promise<boolean> {
+    if (!this.vaultPath) return false
     const dir = toAbsPath(this.vaultPath, toRel)
     const from = path.join(dir, `${carry.oldName}.md`)
     const to = path.join(dir, `${carry.newName}.md`)
     // On a case-insensitive volume `to` "exists" during a case-only rename —
     // it is the very file being renamed. Comparing case-folded tells them apart.
-    if ((await exists(to)) && from.toLowerCase() !== to.toLowerCase()) return
-    if (!(await exists(from))) return
+    if ((await exists(to)) && from.toLowerCase() !== to.toLowerCase()) return false
+    if (!(await exists(from))) return false
     await fs.rename(from, to)
+    return true
+  }
 
-    const pattern = new RegExp(
-      `\\[\\[${escapeRegex(carry.oldName)}((?:#|\\|)[^\\]]*)?\\]\\]`,
-      'g'
-    )
-    for (const source of carry.sources) {
-      // A source inside the folder just moved with it, so its path has shifted.
-      const relPath =
-        source === fromRel || source.startsWith(`${fromRel}/`)
-          ? `${toRel}${source.slice(fromRel.length)}`
-          : source
-      const absPath = toAbsPath(this.vaultPath, relPath)
+  /**
+   * What a move needs to know before it happens: how each link name resolved,
+   * and which notes may link to the moved ones. Every link to a note ends in
+   * its file name, whatever form it takes, so that narrows the files to read;
+   * the moved notes are read too, for their own relative links.
+   */
+  private planLinkRewrite(moving: string[]): { resolve: (name: string) => string | null; candidates: string[] } {
+    const index = new Map(this.linkIndex)
+    const resolve = (name: string): string | null => index.get(name.trim().toLowerCase()) ?? null
+    const names = new Set(moving.map((relPath) => path.basename(relPath, '.md').toLowerCase()))
+    const linksTo = (link: string): boolean => names.has(link.slice(link.lastIndexOf('/') + 1).toLowerCase())
+    const candidates = [...this.notes.values()]
+      .filter((meta) => moving.includes(meta.relPath) || [...meta.links, ...meta.embeds].some(linksTo))
+      .map((meta) => meta.relPath)
+    return { resolve, candidates }
+  }
+
+  /** Rewrite the links in each candidate after the moves; returns the files written. */
+  private async rewriteLinksTo(
+    plan: { resolve: (name: string) => string | null; candidates: string[] },
+    moves: Map<string, string>
+  ): Promise<string[]> {
+    if (!this.vaultPath) return []
+    const written: string[] = []
+    for (const before of plan.candidates) {
+      const after = moves.get(before) ?? before
+      const absPath = toAbsPath(this.vaultPath, after)
       try {
         const raw = await readNote(absPath)
-        const updated = raw.replace(pattern, `[[${carry.newName}$1]]`)
-        if (updated !== raw) await writeNoteAtomic(absPath, updated)
+        const updated = rewriteLinks(raw, { source: { before, after }, moves, resolve: plan.resolve })
+        if (updated === raw) continue
+        await writeNoteAtomic(absPath, updated)
+        written.push(absPath)
       } catch {
-        // A backlink we cannot rewrite is not a reason to undo the rename.
+        // A note we cannot rewrite is not a reason to undo the move.
       }
     }
+    return written
   }
 
   async renameFolder(relPath: string, name: string): Promise<{ relPath: string } | { error: string }> {

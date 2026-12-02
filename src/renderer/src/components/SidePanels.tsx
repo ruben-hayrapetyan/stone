@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import type { Backup, GraphData, NoteMeta, PropertyType, Snapshot } from '@shared/types'
+import type { Backup, GraphData, Mention, NoteMeta, PropertyType, Snapshot } from '@shared/types'
 import {
   isListValue,
   listFrontmatterKeys,
@@ -223,6 +223,22 @@ function LinksPanel() {
     return [inside, rest]
   }, [backlinks, defines])
 
+  // The line each backlink links from, asked for whenever the backlinks change.
+  const [linked, setLinked] = useState<Mention[]>([])
+  useEffect(() => {
+    let current = true
+    setLinked([])
+    if (activeRelPath && backlinks.length > 0) {
+      void window.stone.notes
+        .linkedMentions(activeRelPath)
+        .then((found) => current && setLinked(found))
+        .catch(() => {})
+    }
+    return () => {
+      current = false
+    }
+  }, [activeRelPath, backlinks])
+
   /** Turn a plain mention into a real `[[wikilink]]` in the mentioning note. */
   const link = async (relPath: string, line: number, text: string): Promise<void> => {
     const needle = new RegExp(`(?<!\\[)\\b${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b(?!\\])`, 'i')
@@ -259,6 +275,23 @@ function LinksPanel() {
     </button>
   )
 
+  /** A note that links here, as the lines that link, each opening the note there. */
+  const linkRows = (source: NoteMeta): ReactElement | ReactElement[] => {
+    const lines = linked.filter((mention) => mention.relPath === source.relPath)
+    if (lines.length === 0) return row(source)
+    return lines.map((mention) => (
+      <button
+        key={`${mention.relPath}:${mention.line}`}
+        type="button"
+        className="panelrow"
+        onClick={() => void openNote(mention.relPath, { line: mention.line })}
+      >
+        <b className="truncate">{source.title}</b>
+        <span className="panelrow__sub">{mention.text}</span>
+      </button>
+    ))
+  }
+
   return (
     <>
       {/*
@@ -282,7 +315,7 @@ function LinksPanel() {
       {mentioned.length === 0 && (
         <p className="panel__empty">Nothing links here yet.</p>
       )}
-      {mentioned.map(row)}
+      {mentioned.map(linkRows)}
 
       <div className="panel__section eyebrow">
         {mentions.length} unlinked {mentions.length === 1 ? 'mention' : 'mentions'}
@@ -294,7 +327,7 @@ function LinksPanel() {
       )}
       {mentions.map((mention) => (
         <div key={`${mention.relPath}:${mention.line}`} className="panelrow panelrow--split">
-          <button type="button" className="panelrow__main" onClick={() => void openNote(mention.relPath)}>
+          <button type="button" className="panelrow__main" onClick={() => void openNote(mention.relPath, { line: mention.line })}>
             <b className="truncate">{mention.title}</b>
             <span className="panelrow__sub">{mention.text}</span>
           </button>

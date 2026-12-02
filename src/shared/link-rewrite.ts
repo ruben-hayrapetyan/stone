@@ -1,0 +1,136 @@
+/**
+ * Keep links pointing at notes that were renamed or moved.
+ *
+ * A rename used to fix only `[[Name]]`, and a move fixed nothing, so
+ * `[[Work/Site]]`, `[text](Work/Site.md)` and `[x](../Work/Site.md)` were left
+ * pointing at nothing. Each link is read the way the vault reads it before the
+ * move, and written again only if the note it found has moved, or, for a
+ * relative link, if the note it is written in has. A link that still finds its
+ * note as written is never touched: one by name survives a move, and one by
+ * title or alias survives a rename.
+ */
+
+export interface RewriteContext {
+  /** The note this text belongs to: where it was before the moves, and where it is now. */
+  source: { before: string; after: string }
+  /** Each moved note, from its old vault path to its new one, both with `.md`. */
+  moves: ReadonlyMap<string, string>
+  /** The note a name (a path or file name without `.md`, a title, an alias) found before the moves. */
+  resolve: (name: string) => string | null
+}
+
+const FENCE = /^\s{0,3}(`{3,}|~{3,})/
+/** Inline code first, so links inside it are skipped; then wikilinks and embeds; then markdown links. */
+const TOKEN = /(`+)[^`]*?\1|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(([^)\s]+)\)/g
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i
+const DOT_START = /^\.\.?\//
+
+const folderOf = (relPath: string): string => (relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : '')
+const stem = (relPath: string): string => relPath.replace(/\.md$/i, '')
+const fileName = (relPath: string): string => stem(relPath.slice(relPath.lastIndexOf('/') + 1))
+
+/** `rel` read from `folder`, or null when it climbs out of the vault. */
+function joinPath(folder: string, rel: string): string | null {
+  const parts = folder ? folder.split('/') : []
+  for (const segment of rel.split('/')) {
+    if (segment === '' || segment === '.') continue
+    if (segment !== '..') parts.push(segment)
+    else if (parts.pop() === undefined) return null
+  }
+  return parts.join('/')
+}
+
+function relativePath(folder: string, target: string): string {
+  const from = folder ? folder.split('/') : []
+  const to = target.split('/')
+  let common = 0
+  while (common < from.length && common < to.length - 1 && from[common] === to[common]) common++
+  return [...Array<string>(from.length - common).fill('..'), ...to.slice(common)].join('/')
+}
+
+/** Spaces and brackets would end a markdown link early, so they are escaped; nothing else needs to be. */
+const encodePath = (relPath: string): string => relPath.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
+
+function decodePath(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+}
+
+function rewriteWikilink(name: string, ctx: RewriteContext): string | null {
+  const written = name.trim()
+  const before = ctx.resolve(stem(written))
+  const after = before && ctx.moves.get(before)
+  if (!before || !after) return null
+  const extension = /\.md$/i.test(written) ? written.slice(-3) : ''
+  if (written.includes('/')) return stem(after) + extension
+  const byFileName = stem(written).toLowerCase() === fileName(before).toLowerCase()
+  return byFileName && fileName(after) !== fileName(before) ? fileName(after) + extension : null
+}
+
+/** The new path text for a markdown link to a note, or null to leave it as written. */
+function rewriteMarkdownPath(written: string, ctx: RewriteContext): string | null {
+  const relative = joinPath(folderOf(ctx.source.before), written)
+  const hitRelative = relative === null ? null : ctx.resolve(stem(relative))
+  const isRelative = relative !== null && hitRelative !== null && hitRelative.toLowerCase() === relative.toLowerCase()
+  if (!isRelative && DOT_START.test(written)) return null
+
+  const before = isRelative ? hitRelative : ctx.resolve(stem(written))
+  if (!before) return null
+  const after = ctx.moves.get(before) ?? before
+  const sourceMoved = ctx.source.after !== ctx.source.before
+
+  if (isRelative) {
+    if (after === before && !sourceMoved) return null
+    const next = relativePath(folderOf(ctx.source.after), after)
+    return written.startsWith('./') && !next.startsWith('../') ? `./${next}` : next
+  }
+  if (after === before) return null
+  if (written.includes('/')) return after
+  if (fileName(after) === fileName(before)) return null
+  return `${fileName(after)}${written.slice(-3)}`
+}
+
+function rewriteMarkdownLink(label: string, target: string, ctx: RewriteContext): string | null {
+  if (SCHEME.test(target) || target.startsWith('/')) return null
+  const anchorAt = target.indexOf('#')
+  const rawPath = anchorAt === -1 ? target : target.slice(0, anchorAt)
+  if (!/\.md$/i.test(rawPath)) return null
+  const written = decodePath(rawPath)
+  if (written === null) return null
+  const next = rewriteMarkdownPath(written, ctx)
+  if (next === null) return null
+  return `[${label}](${encodePath(next)}${anchorAt === -1 ? '' : target.slice(anchorAt)})`
+}
+
+function rewriteLine(line: string, ctx: RewriteContext): string {
+  return line.replace(TOKEN, (whole, code, bang, name, rest, label, target) => {
+    if (code !== undefined) return whole
+    if (name !== undefined) {
+      const next = rewriteWikilink(name, ctx)
+      return next === null ? whole : `${bang}[[${next}${rest}]]`
+    }
+    return rewriteMarkdownLink(label, target, ctx) ?? whole
+  })
+}
+
+export function rewriteLinks(content: string, ctx: RewriteContext): string {
+  let fence: string | null = null
+  return content
+    .split('\n')
+    .map((line) => {
+      const marker = FENCE.exec(line)?.[1]
+      if (fence !== null) {
+        if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null
+        return line
+      }
+      if (marker) {
+        fence = marker
+        return line
+      }
+      return rewriteLine(line, ctx)
+    })
+    .join('\n')
+}

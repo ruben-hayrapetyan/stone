@@ -9,6 +9,7 @@ import { focusPaneEditor } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
 import { rankPalette } from '../lib/palette-rank'
 import { folderOf, treeLabel } from '../lib/tree-label'
+import { commandUsed, recentCommands } from '../recents'
 
 interface Command {
   id: string
@@ -35,6 +36,8 @@ export function CommandPalette() {
   const [searchedFor, setSearchedFor] = useState('')
   const enterPending = useRef(false)
   const [cursor, setCursor] = useState(0)
+  /** Read as the palette opens, so the list does not reorder under the pointer. */
+  const [recent, setRecent] = useState<string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
@@ -46,6 +49,7 @@ export function CommandPalette() {
     if (open) {
       setQuery('')
       setCursor(0)
+      setRecent(recentCommands())
       enterPending.current = false
       // Focus after the rise animation starts so the caret does not jump.
       requestAnimationFrame(() => inputRef.current?.focus())
@@ -121,8 +125,8 @@ export function CommandPalette() {
 
   // Documents rank alongside notes: searching for a thing should not require knowing what kind of file it is.
   const rows = useMemo(
-    () => rankPalette({ query, commands, documents, notes: allNotes, hits: query.trim() === searchedFor ? hits : [] }),
-    [query, commands, documents, allNotes, hits, searchedFor]
+    () => rankPalette({ query, commands, documents, notes: allNotes, hits: query.trim() === searchedFor ? hits : [], recent }),
+    [query, commands, documents, allNotes, hits, searchedFor, recent]
   )
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(rows.length - 1, 0)))
@@ -136,7 +140,10 @@ export function CommandPalette() {
     const row = rows[index]
     if (!row) return
     setPalette(false)
-    if (row.kind === 'command') row.command.run()
+    if (row.kind === 'command') {
+      commandUsed(row.command.id)
+      row.command.run()
+    }
     else if (row.kind === 'doc') openDocument(row.doc.path)
     else {
       void openNote(row.note.relPath)

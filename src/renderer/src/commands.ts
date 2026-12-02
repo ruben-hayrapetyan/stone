@@ -18,7 +18,6 @@ import { isDocTarget, useStone } from './store'
 import { exportNoteToPdf } from './export-note'
 import { describeError } from './lib/errors'
 import { askForAnimation } from './editor/animate'
-import { gotoLine } from '@codemirror/search'
 import { activeEditor } from './editor/insert'
 import { makeLink } from './editor/format'
 import { blockDocsAt } from './editor/block-complete'
@@ -29,6 +28,8 @@ import { focusPaneEditor } from './lib/pane-focus'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
+import { goToLine } from './quick-open-request'
+import { saveAgain } from './deleted-notes'
 import { cleanNoteName } from './lib/note-name'
 import {
   IconBoard,
@@ -123,7 +124,8 @@ export const COMMANDS: CommandDef[] = [
     label: 'Search notes, or run a command',
     group: 'Navigation',
     icon: IconSearch,
-    defaultKeys: ['Mod+K'],
+    // ⌘⇧P as well, the palette's key in VS Code and the one hands reach for.
+    defaultKeys: ['Mod+K', 'Mod+Shift+P'],
     paletteHidden: true,
     // A second ⌘K closes it — the same key that opens a thing is the
     // instinctive one to reach for when backing out of it.
@@ -205,7 +207,6 @@ export const COMMANDS: CommandDef[] = [
     // it here took a system-wide text gesture away everywhere in the app.
     // In a note Mod+[ outdents, so VS Code's own Back key works there too.
     defaultKeys: ['Mod+[', IS_MAC ? 'Ctrl+-' : 'Alt+ArrowLeft'],
-    paletteHidden: true,
     run: () => s().goBack()
   },
   {
@@ -215,7 +216,6 @@ export const COMMANDS: CommandDef[] = [
     icon: IconLayers,
     // See Back: ⌥→ belongs to the text cursor.
     defaultKeys: ['Mod+]', IS_MAC ? 'Ctrl+Shift+-' : 'Alt+ArrowRight'],
-    paletteHidden: true,
     run: () => s().goForward()
   },
 
@@ -293,10 +293,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'Editor',
     icon: IconArrowRight,
     defaultKeys: [IS_MAC ? 'Ctrl+G' : 'Mod+G'],
-    run: () => {
-      const view = activeEditor()
-      if (view) gotoLine(view)
-    }
+    run: () => void goToLine()
   },
   {
     id: 'run-code-above',
@@ -369,10 +366,10 @@ export const COMMANDS: CommandDef[] = [
     group: 'Note',
     icon: IconNote,
     defaultKeys: ['Mod+S'],
-    paletteHidden: true,
+    // A note deleted outside Stone is written back only when asked, and ⌘S asks.
     run: () => {
       const relPath = s().activeRelPath
-      if (relPath) void s().saveDoc(relPath)
+      if (relPath) void (s().docs[relPath]?.deletedOnDisk ? saveAgain(relPath) : s().saveDoc(relPath))
     }
   },
   {
@@ -484,7 +481,6 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconRestore,
     defaultKeys: [IS_MAC ? 'Ctrl+Shift+Tab' : 'Mod+Shift+Tab'],
-    paletteHidden: true,
     run: () => startTabSwitch(-1)
   },
   // As VS Code: a split by number, and a tab of the focused split by number,
@@ -518,7 +514,6 @@ export const COMMANDS: CommandDef[] = [
     group: 'App',
     icon: IconX,
     defaultKeys: ['Mod+Shift+W'],
-    paletteHidden: true,
     run: () => void window.stone.window.close()
   },
   {
@@ -594,7 +589,8 @@ export const COMMANDS: CommandDef[] = [
     label: 'Export this note as a PDF',
     group: 'Note',
     icon: IconPrint,
-    defaultKeys: ['Mod+Shift+P'],
+    // Its old ⌘⇧P belongs to the palette now; it stays one search away there.
+    defaultKeys: [],
     run: () => {
       const relPath = s().activeRelPath
       if (!relPath) {

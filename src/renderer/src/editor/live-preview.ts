@@ -1,4 +1,6 @@
 import { syntaxTree } from '@codemirror/language'
+import { linkOpenFor, type LinkOpen } from '../lib/link-open'
+import { IS_MAC } from '../lib/keys'
 import { PROSE_INDENT_WIDTH } from './code-indent'
 import {
   type EditorState,
@@ -472,7 +474,8 @@ function pushMark(state: Collected, from: number, to: number, deco: Decoration):
 }
 
 export interface LivePreviewHandlers {
-  onOpenWikilink: (target: string) => void
+  /** `how` says where a modified click asked for it to open; a plain click follows it in place. */
+  onOpenWikilink: (target: string, how?: LinkOpen) => void
   onOpenUrl: (url: string) => void
   onSelectTag: (tag: string) => void
   loadEmbed: (
@@ -1836,7 +1839,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
       const wikilink = target.closest('[data-wikilink]') as HTMLElement | null
       if (wikilink) {
         event.preventDefault()
-        handlers.onOpenWikilink(wikilink.dataset.wikilink!)
+        handlers.onOpenWikilink(wikilink.dataset.wikilink!, linkOpenFor(event, IS_MAC))
         return true
       }
 

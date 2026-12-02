@@ -12,6 +12,7 @@
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 | The third batch (tabs, navigation, files; nine items) | Done 2026-12-01: 9 of 9; scenarios in `tests/ui/batch-three.test.ts` |
 | The editor batch (eight items, below) | Done 2026-12-01: 8 of 8; scenarios in `tests/ui/editor-batch.test.ts` |
+| The navigation and note-safety batch (nine items, decisions 60–67) | Done 2026-12-02: 9 of 9; scenarios in `tests/ui/nav-batch.test.ts` |
 
 ## Decisions
 
@@ -360,6 +361,39 @@
 59. **Code blocks have line numbers, and Go to line is Ctrl+G** (2026-12-01). Numbered from the block's first
     line, as an error from a run counts them; drawn by CSS from an attribute, so copying code does not copy
     them. Go to line is in the palette, and Ctrl+G opens it (Mod+G off macOS, which beats Find next there).
+60. **The navigation and note-safety batch** (2026-12-02), chosen by the user after the editor batch, who then
+    wants to move on to features from features.md: a note deleted outside Stone (app 13), path links on
+    rename and move (files 12), the title rename (files 8), Mod+Shift+P (nav 10), the palette (nav 11), quick
+    open (nav 14), Back and Forward within a note (nav 15), Mod+click on links (nav 16) and backlinks at the
+    mention (nav 20).
+61. **A note deleted outside Stone is held, not rewritten** (2026-12-02). Its tab is struck through and reads
+    "(deleted)", the header says so with Save again and Close, and autosave stops for it; ⌘S also writes it
+    back. The file coming back, as a sync can bring it, clears the mark. Stone's own renames and moves remove
+    paths too, so a removal is checked a moment later and never while a move is under way
+    (`deleted-notes.ts`).
+62. **Renames and moves rewrite links by path** (2026-12-02). `[[Work/Site]]`, `[t](Work/Site.md#part)`,
+    `[x](../Work/Site.md)` (with `%20` for spaces) and a moved note's own relative links follow the note; a
+    link by name is left alone on a move, since the name still finds it, and a link by title or alias on a
+    rename. Each link is read against the link index as it was before the move (`@shared/link-rewrite`).
+    Markdown links with a `#heading` now count as links for backlinks too.
+63. **The title field renames once** (2026-12-02). Enter renames and puts the caret in the note; Escape
+    cancels. The blur after each used to commit again.
+64. **Mod+Shift+P opens the palette, which lists every command** (2026-12-02). Export as PDF lost the key and
+    has none. With nothing typed the palette lists the commands run from it last, then recent notes, then
+    every command; Back, Forward, Save, Close window and Ctrl+Shift+Tab's command are listed now. A query
+    also matches the starts of words in order (`ts`, `togsid`), below any other match, and the commands used
+    last win ties. Used commands are kept in local storage (`recents.ts`, `lib/palette-rank.ts`).
+65. **Quick open is VS Code's** (2026-12-02). Words match in any order (`beta proj`); with nothing typed the
+    notes opened last in this vault come first and the one in front is left out; `@` lists the note's
+    headings and `:12` goes to line 12. Go to line (Ctrl+G) is now quick open with `:` typed, replacing
+    CodeMirror's panel, so the jump is one Back can undo (`lib/quick-query.ts`, `lib/fuzzy.ts`).
+66. **Back and Forward go by place** (2026-12-02). A tab's history holds a note and a line. Jumps within a
+    note (the outline, `[[#Heading]]`, search hits, backlinks, quick open's `@` and `:`) are recorded, and
+    leaving a place records the line the caret was on, so Back returns there (`lib/nav-history.ts`). Back
+    onto a note open with unsaved text in another pane no longer reloads it from disk over that text.
+67. **Mod+click opens a link in a new tab, Mod+Alt+click in a split beside** (2026-12-02); a plain click still
+    follows it in place (`lib/link-open.ts`). Backlinks list the line that links, and a click opens the note
+    there; unlinked mentions open at their line too (`@shared/link-lines`).
 
 ## Friction log
 
@@ -450,6 +484,7 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 
 ### Files
 
+- Fixed 2026-12-02 (decisions 62, 63): path links on rename and move (files 12), the title rename (files 8).
 - H No inline naming for new notes; keystrokes after creating are lost (files 1)
 - H Folder click and New folder write a folder note into the vault (files 2)
 - H Tree labels are H1s, not filenames (files 3)
@@ -457,11 +492,9 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 - H Folder delete: no confirmation, no undo, not restorable (files 5)
 - H Drag and drop only covers a note onto a folder row: not to the root, not folders, no hover-expand (files 6)
 - H No keyboard file operations (F2, Delete), no undo, no palette commands for files (files 7)
-- M Title-field rename: Escape saves, Enter shows a false error (files 8)
 - M New and moved items are never revealed or selected; no Reveal active file, no Collapse all (files 9)
 - M Where a new note lands is surprising (files 10)
 - M Bad or duplicate names are changed silently ("Site" to "Site 2", "x:y" to "xy") (files 11)
-- M Path-style links are not updated on rename or move (files 12)
 - M Rename, move and duplicate take you away from the note you were reading (files 13)
 - M No multi-select, so no bulk move or delete (files 14)
 - M "Move to" is a flat list of every folder (files 15)
@@ -487,13 +520,11 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 - H Palette Enter creates a note (nav 1, app 5)
 - H Replace all miscounts and can't be undone; search shows at most 4 lines per note (nav 3, 12)
 - M Focus is lost after opening from quick open, so typing goes nowhere (nav 8)
-- M Mod+Shift+P exports a PDF instead of opening the palette (nav 10)
-- M Palette shows 5 commands, substring-only, hides Back and Close tab (nav 11)
 - M Quick open Shift+Enter copies the current tab into the split too (nav 13)
-- M Quick open: no space-separated words, no `@` `:` `#`, no recent ordering, no go-to-line (nav 14)
-- M Back and Forward skip jumps within a note (nav 15)
-- M Mod+click on a link doesn't open a new tab or side pane (nav 16)
-- L Backlinks open at line 1, not at the mention; a link preview card got stuck once (nav 20, 23, 24)
+- Fixed 2026-12-02 (decisions 60–67, `tests/ui/nav-batch.test.ts`): Mod+Shift+P (nav 10), the palette
+  (11), quick open's words, `@`, `:` and recent order (14; `#` for symbols is not done), jumps within a note
+  (15), Mod+click on links (16) and backlinks at the mention (20).
+- L A link preview card got stuck once (nav 23, 24)
 
 ### The app
 
@@ -509,8 +540,8 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 - M Settings can't be searched or edited as text; hand edits are ignored then overwritten (app 8)
 - M All settings are global, so favourites leak between vaults (app 9)
 - M No recent vaults; New window opens the first-run screen (app 10)
+- Fixed 2026-12-02 (decision 61): a note deleted on disk showed no sign and typing recreated it (app 13).
 - M Save conflicts: misleading "another device" message, no compare, copy titled like the original (app 12)
-- M A note deleted on disk shows no sign; typing recreates it (app 13)
 - M Errors vanish after 10 s with no history; success toasts push errors out (app 14)
 - M Trash is reachable only from the palette and is hard to leave (app 15)
 - M Minimum window 940×620; layout breaks below about 1100 px with a split and side panel (app 16)
@@ -598,3 +629,9 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 Seen once, 2026-12-01: in a full UI run, `5. dragging … moves a folder to the vault root when it is dropped on
 the empty part of the tree` timed out with the folder unmoved. It passed in two runs of its group, two of its
 file and the next full run, so the cause is likely timing under load; not yet reproduced.
+
+Seen 2026-12-02: `3. multiple cursors … makes a column selection with Shift+Alt and a drag` fails about one
+run in three of `editor-batch.test.ts` (one selection instead of three), on the editor batch's own commit as
+well as after the navigation batch, and passes when run alone. Not yet looked into. The same day a full UI
+run while the machine's load average was over 40 failed eleven scenarios across four files with "Stone did
+not answer within 90s"; at normal load they pass.

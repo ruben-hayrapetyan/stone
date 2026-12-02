@@ -6,17 +6,17 @@ import {
 } from '../../src/renderer/src/lib/tab-moves'
 
 const tab = (relPath: string, extra: Partial<Tab> = {}): Tab => ({
-  id: `t-${relPath}`, relPath, history: [relPath], index: 0, preview: false, ...extra
+  id: `t-${relPath}`, relPath, history: [{ relPath, line: null }], index: 0, preview: false, ...extra
 })
 const pane = (id: string, paths: string[], active = 0): Pane => ({ id, tabs: paths.map((p) => tab(p)), active, size: 1 })
-const closed = (relPath: string, paneId = 'p1', index = 0): ClosedTab => ({ relPath, paneId, index, history: [relPath], historyIndex: 0 })
+const closed = (relPath: string, paneId = 'p1', index = 0): ClosedTab => ({ relPath, paneId, index, history: [{ relPath, line: null }], historyIndex: 0 })
 let ids = 0
 const newId = (): string => `new-${++ids}`
 
 describe('closedTabs', () => {
   it('records each closing tab with its pane, its place and its history', () => {
-    const p: Pane = { id: 'p1', tabs: [tab('a.md'), tab('b.md', { history: ['x.md', 'b.md'], index: 1 }), tab('c.md')], active: 0, size: 1 }
-    expect(closedTabs(p, ['t-b.md'])).toEqual([{ relPath: 'b.md', paneId: 'p1', index: 1, history: ['x.md', 'b.md'], historyIndex: 1 }])
+    const p: Pane = { id: 'p1', tabs: [tab('a.md'), tab('b.md', { history: [{ relPath: 'x.md', line: 3 }, { relPath: 'b.md', line: null }], index: 1 }), tab('c.md')], active: 0, size: 1 }
+    expect(closedTabs(p, ['t-b.md'])).toEqual([{ relPath: 'b.md', paneId: 'p1', index: 1, history: [{ relPath: 'x.md', line: 3 }, { relPath: 'b.md', line: null }], historyIndex: 1 }])
   })
 
   it('lists several in the order they sit, and ignores ids that are not there', () => {
@@ -68,12 +68,12 @@ describe('takeReopenable', () => {
 describe('reopenInto', () => {
   it('puts the tab back in its pane, at its place, with its history, and focuses it', () => {
     const panes = [pane('p1', ['a.md', 'c.md'], 1), pane('p2', ['z.md'])]
-    const entry: ClosedTab = { relPath: 'b.md', paneId: 'p1', index: 1, history: ['x.md', 'b.md'], historyIndex: 1 }
+    const entry: ClosedTab = { relPath: 'b.md', paneId: 'p1', index: 1, history: [{ relPath: 'x.md', line: 3 }, { relPath: 'b.md', line: null }], historyIndex: 1 }
     const result = reopenInto(panes, 1, entry, newId)
     expect(result.activePane).toBe(0)
     expect(result.panes[0].tabs.map((t) => t.relPath)).toEqual(['a.md', 'b.md', 'c.md'])
     expect(result.panes[0].active).toBe(1)
-    expect(result.panes[0].tabs[1]).toMatchObject({ history: ['x.md', 'b.md'], index: 1, preview: false })
+    expect(result.panes[0].tabs[1]).toMatchObject({ history: [{ relPath: 'x.md', line: 3 }, { relPath: 'b.md', line: null }], index: 1, preview: false })
     expect(result.panes[1]).toBe(panes[1])
   })
 

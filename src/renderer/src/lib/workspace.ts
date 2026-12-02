@@ -1,3 +1,4 @@
+import { startHistory } from './nav-history'
 import type { Pane, Tab } from '../store'
 
 /**
@@ -45,7 +46,7 @@ function restorePane(raw: unknown, exists: (relPath: string) => boolean, newId: 
   if (!isRecord(raw) || !Array.isArray(raw.tabs) || raw.tabs.length === 0) return null
   const tabs: (Tab | null)[] = raw.tabs.map((saved) =>
     isRecord(saved) && typeof saved.relPath === 'string' && exists(saved.relPath)
-      ? { id: newId('tab'), relPath: saved.relPath, history: [saved.relPath], index: 0, preview: saved.preview === true }
+      ? { id: newId('tab'), relPath: saved.relPath, ...startHistory(saved.relPath), preview: saved.preview === true }
       : null
   )
   const kept = tabs.filter((tab): tab is Tab => tab !== null)

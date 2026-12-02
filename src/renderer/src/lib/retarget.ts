@@ -28,8 +28,8 @@ export function retargetOpenNotes(open: OpenNotes, move: (relPath: string) => st
     ...pane,
     tabs: pane.tabs.map((tab) => {
       const relPath = move(tab.relPath)
-      const history = tab.history.map(move)
-      const changed = relPath !== tab.relPath || history.some((h, i) => h !== tab.history[i])
+      const history = tab.history.map((place) => ({ ...place, relPath: move(place.relPath) }))
+      const changed = relPath !== tab.relPath || history.some((place, i) => place.relPath !== tab.history[i].relPath)
       return changed ? { ...tab, relPath, history } : tab
     })
   }))

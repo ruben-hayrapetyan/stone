@@ -62,6 +62,7 @@ import { multipleCursors } from './multi-cursor'
 import { codeBlockIndent } from './code-indent'
 import { codeLineNumbers } from './code-line-numbers'
 import { vscodeLineKeys } from './vscode-keys'
+import type { LinkOpen } from '../lib/link-open'
 import { linkInsertion } from '../lib/link-complete'
 import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
@@ -366,7 +367,7 @@ export interface EditorProps {
   docKey: string
   notes: NoteMeta[]
   tags: { tag: string; count: number }[]
-  onOpenWikilink: (target: string) => void
+  onOpenWikilink: (target: string, how?: LinkOpen) => void
   onSelectTag: (tag: string) => void
   /** Fetch a note's body for an `![[embed]]`. */
   loadEmbed?: (
@@ -691,7 +692,7 @@ export function Editor({
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),
       livePreview({
-        onOpenWikilink: (target) => handlers.current.onOpenWikilink(target),
+        onOpenWikilink: (target, how) => handlers.current.onOpenWikilink(target, how),
         onOpenUrl: (url) => {
           // A link to a library document is a local path, which `openExternal`
           // refuses by design. Those go to the library's own opener, which is

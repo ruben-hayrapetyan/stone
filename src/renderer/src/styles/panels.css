@@ -238,6 +238,16 @@ body.is-resizing * {
   font-style: italic;
 }
 
+/* Its file was deleted outside Stone; see deleted-notes.ts. */
+.tab[data-deleted] .tab__label {
+  text-decoration: line-through;
+  color: var(--red);
+}
+
+.tab[data-deleted] .tab__label::after {
+  content: ' (deleted)';
+}
+
 .tab__dot {
   width: 5px;
   height: 5px;

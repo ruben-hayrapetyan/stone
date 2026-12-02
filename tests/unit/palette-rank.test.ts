@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { matchScore, noteMatchScore, rankPalette, type PaletteRow } from '../../src/renderer/src/lib/palette-rank'
+import { commandMatchScore, matchScore, noteMatchScore, rankPalette, type PaletteRow } from '../../src/renderer/src/lib/palette-rank'
 import { noteFileName } from '../../src/renderer/src/lib/tree-label'
 
 interface Cmd { id: string; label: string; usesQuery?: boolean }
@@ -71,13 +71,55 @@ describe('noteMatchScore', () => {
 })
 
 describe('rankPalette, with nothing typed', () => {
-  it('lists the first commands, then recent notes', () => {
+  it('lists recent notes, then every command in its order', () => {
     const rows = rankPalette({ query: ' ', commands: commandsFor(''), documents: [{ id: 'd', name: 'Doc' }], notes: NOTES, hits: [] })
     expect(ids(rows)).toEqual([
-      'new-note', 'claude', 'open-folder', 'settings', 'split',
-      'note:Welcome.md', 'note:reference/Glossary.md', 'note:Glossary of splits.md'
+      'note:Welcome.md', 'note:reference/Glossary.md', 'note:Glossary of splits.md',
+      'new-note', 'claude', 'open-folder', 'settings', 'split', 'view-trash', 'close-split'
     ])
-    expect(rows.map((r) => r.section)).toEqual([...Array(5).fill('Commands'), ...Array(3).fill('Recent notes')])
+    expect(rows.map((r) => r.section)).toEqual([...Array(3).fill('Recent notes'), ...Array(7).fill('Commands')])
+  })
+
+  it('puts the commands used most recently first, and does not list them twice', () => {
+    const rows = rankPalette({ query: '', commands: commandsFor(''), documents: [], notes: NOTES.slice(0, 1), hits: [], recent: ['split', 'settings', 'gone'] })
+    expect(ids(rows)).toEqual([
+      'split', 'settings', 'note:Welcome.md',
+      'new-note', 'claude', 'open-folder', 'view-trash', 'close-split'
+    ])
+    expect(rows.map((r) => r.section)).toEqual(['Recently used', 'Recently used', 'Recent notes', ...Array(5).fill('Commands')])
+  })
+
+  it('keeps five recently used commands and eight recent notes', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, label: `c ${i}`, relPath: `n${i}.md`, title: '' }))
+    const rows = rankPalette({ query: '', commands: many, documents: [], notes: many, hits: [], recent: many.map((c) => c.id) })
+    expect(rows.filter((r) => r.section === 'Recently used')).toHaveLength(5)
+    expect(rows.filter((r) => r.section === 'Recent notes')).toHaveLength(8)
+    expect(rows.filter((r) => r.kind === 'command')).toHaveLength(12)
+  })
+})
+
+describe('commandMatchScore', () => {
+  it('scores like matchScore when the words are there', () => {
+    expect(commandMatchScore('Toggle sidebar', 'toggle sidebar')).toBe(4)
+    expect(commandMatchScore('Toggle sidebar', 'side tog')).toBe(0)
+  })
+
+  it('matches the starts of words, in order, below any other kind of match', () => {
+    expect(commandMatchScore('Toggle sidebar', 'ts')).toBe(-1)
+    expect(commandMatchScore('Toggle sidebar', 'togsid')).toBe(-1)
+    expect(commandMatchScore('Go to line', 'gtl')).toBe(-1)
+    expect(commandMatchScore('Close this tab', 'ctab')).toBe(-1)
+  })
+
+  it('backs off a longer start of a word when a shorter one lets the rest match', () => {
+    expect(commandMatchScore('Go gopher', 'gogo')).toBe(-1)
+  })
+
+  it('does not match starts of words out of order, or letters from inside a word', () => {
+    expect(commandMatchScore('Toggle sidebar', 'st')).toBeNull()
+    expect(commandMatchScore('Toggle sidebar', 'ogg')).toBe(1)
+    expect(commandMatchScore('Toggle sidebar', 'tgl')).toBeNull()
+    expect(commandMatchScore('Go to line', 'gtlx')).toBeNull()
   })
 })
 
@@ -138,10 +180,20 @@ describe('rankPalette, with something typed', () => {
     expect(ids(rank('zebra quokka'))).toEqual(['new-note', 'claude'])
   })
 
-  it('keeps at most six commands, five documents and thirty notes', () => {
+  it('finds a command by the starts of its words', () => {
+    expect(ids(rank('shtr'))[0]).toBe('view-trash')
+  })
+
+  it('puts the recently used command first among those that match equally well', () => {
+    const commands = [cmd('one', 'Open one'), cmd('two', 'Open two'), cmd('three', 'Open three')]
+    const rows = rankPalette({ query: 'open', commands, documents: [], notes: [], hits: [], recent: ['three'] })
+    expect(ids(rows)).toEqual(['three', 'one', 'two'])
+  })
+
+  it('keeps at most twelve commands, five documents and thirty notes', () => {
     const many = Array.from({ length: 40 }, (_, i) => ({ id: `${i}`, name: `x ${i}`, relPath: `x${i}.md`, title: `x ${i}`, label: `x ${i}` }))
     const rows = rankPalette({ query: 'x', commands: many, documents: many, notes: many, hits: [] })
-    expect(rows.filter((r) => r.kind === 'command')).toHaveLength(6)
+    expect(rows.filter((r) => r.kind === 'command')).toHaveLength(12)
     expect(rows.filter((r) => r.kind === 'doc')).toHaveLength(5)
     expect(rows.filter((r) => r.kind === 'note')).toHaveLength(30)
   })
@@ -196,7 +248,7 @@ describe('rankPalette, for any query, commands, documents and notes', () => {
         const rows = rankPalette(input)
         const q = input.query.trim()
         for (const row of rows) {
-          if (q && row.kind === 'command' && !row.command.usesQuery) expect(matchScore(row.command.label, q)).not.toBeNull()
+          if (q && row.kind === 'command' && !row.command.usesQuery) expect(commandMatchScore(row.command.label, q)).not.toBeNull()
           if (row.kind === 'doc') expect(matchScore(row.doc.name, q)).not.toBeNull()
         }
         const runs = rows.map((r) => r.section).filter((s, i, all) => i === 0 || all[i - 1] !== s)

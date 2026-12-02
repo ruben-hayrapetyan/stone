@@ -2,7 +2,8 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { movePath, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
 
-const tab = (id: string, relPath: string, history = [relPath]) => ({ id, relPath, history, index: history.length - 1, preview: false })
+const places = (paths: string[]) => paths.map((relPath, line) => ({ relPath, line }))
+const tab = (id: string, relPath: string, history = [relPath]) => ({ id, relPath, history: places(history), index: history.length - 1, preview: false })
 const doc = (content: string, dirty = false) => ({ content, hash: 'h', dirty, revealLine: null })
 
 describe('movePath', () => {
@@ -50,8 +51,8 @@ describe('retargetOpenNotes', () => {
     expect(moved.panes.flatMap((p) => p.tabs.map((t) => t.relPath))).toEqual(['Welcome.md', 'Work/Site.md', 'Work/Site.md'])
   })
 
-  it('rewrites each tab history, so Back does not lead to the old path', () => {
-    expect(moved.panes[0].tabs[1].history).toEqual(['Welcome.md', 'Work/Site.md'])
+  it('rewrites each tab history, so Back does not lead to the old path, keeping each place’s line', () => {
+    expect(moved.panes[0].tabs[1].history).toEqual(places(['Welcome.md', 'Work/Site.md']))
   })
 
   it('keeps the open text, unsaved edits and all, under the new path', () => {
@@ -103,7 +104,7 @@ describe('retargeting, for any open notes and any folder rename', () => {
         expect(tabs).toHaveLength(paths.length)
         tabs.forEach((t, i) => {
           expect(t.relPath).toBe(expected(paths[i]))
-          expect(t.history).toEqual([paths[0], paths[i]].map(expected))
+          expect(t.history).toEqual(places([paths[0], paths[i]].map(expected)))
         })
         // Each document keeps its own unsaved text, under the path its tab now shows.
         for (const p of paths) expect(moved.docs[expected(p)]).toEqual(doc(p, true))

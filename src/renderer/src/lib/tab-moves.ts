@@ -7,13 +7,14 @@
  * each back as it was.
  */
 import type { Pane, Tab } from '../store'
+import type { Place } from './nav-history'
 
 export interface ClosedTab {
   relPath: string
   paneId: string
   /** Its place in the pane when it closed. */
   index: number
-  history: string[]
+  history: Place[]
   historyIndex: number
 }
 

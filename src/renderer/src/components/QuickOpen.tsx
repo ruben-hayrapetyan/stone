@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStone } from '../store'
-import { fuzzyMatch, highlight } from '../lib/fuzzy'
+import { fuzzyWords, highlight } from '../lib/fuzzy'
 import { folderOf, treeLabel } from '../lib/tree-label'
-import { IconFolder, IconNote } from '../ui/icons'
+import { headingsOf, matchHeadings, parseQuickQuery } from '../lib/quick-query'
+import { byRecent } from '../lib/recent-list'
+import { recentNotes, rememberOpenedNotes } from '../recents'
+import { takeInitialQuery } from '../quick-open-request'
+import { IconFolder, IconHash, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
@@ -16,6 +20,9 @@ import { usePointerRows } from './use-pointer-rows'
  * at the top of a pane — the row that reads like a URL, so it behaves like one
  * — and whatever it opens lands in *that* pane, not wherever focus happens to
  * be.
+ *
+ * As in VS Code, `@` lists the headings of the note in front and `:` goes to a
+ * line of it; with nothing typed the notes opened last come first.
  */
 
 interface Row {
@@ -25,13 +32,21 @@ interface Row {
   ranges: [number, number][]
   /** Where it lives, shown small. */
   where: string
-  score: number
+  icon: 'note' | 'doc' | 'heading'
   open: (mode: Mode) => void
 }
 
 type Mode = 'here' | 'tab' | 'split'
 
 const LIMIT = 40
+
+function emptyText(query: string, noteInFront: boolean): string {
+  const parsed = parseQuickQuery(query)
+  if (parsed.kind !== 'files' && !noteInFront) return 'Open a note first.'
+  if (parsed.kind === 'line') return 'Type a line number.'
+  if (parsed.kind === 'heading') return parsed.text ? `No heading matches “${parsed.text}”.` : 'This note has no headings.'
+  return parsed.text ? `Nothing matches “${parsed.text}”.` : 'The vault is empty.'
+}
 
 export function QuickOpen() {
   const paneIndex = useStone((s) => s.quickOpen)
@@ -48,16 +63,27 @@ export function QuickOpen() {
 
   const open = useMemo(() => paneIndex !== null, [paneIndex])
   const dialog = useRef<HTMLDivElement>(null)
+  /** Read as it opens, so the list does not reorder while it is shown. */
+  const [recent, setRecent] = useState<string[]>([])
+  /** The note in front of the pane it was opened from, which `@` and `:` act on. */
+  const [front, setFront] = useState<string | null>(null)
 
   useFocusTrap(dialog, open)
   const followPointer = usePointerRows(open, setCursor)
 
+  useEffect(() => rememberOpenedNotes(), [])
+
   useEffect(() => {
     if (!open) return
-    setQuery('')
+    const state = useStone.getState()
+    const pane = state.panes[paneIndex ?? 0]
+    const target = pane?.tabs[pane.active]?.relPath ?? null
+    setFront(target && state.docs[target] ? target : null)
+    setRecent(recentNotes())
+    setQuery(takeInitialQuery())
     setCursor(0)
     requestAnimationFrame(() => inputRef.current?.focus())
-  }, [open])
+  }, [open, paneIndex])
 
   /**
    * Send a target to a pane. `split` makes the new column first and opens into
@@ -79,17 +105,38 @@ export function QuickOpen() {
 
   const rows = useMemo<Row[]>(() => {
     if (paneIndex === null) return []
-    const q = query.trim()
+    const parsed = parseQuickQuery(query)
 
-    const noteRows = notes.map((note) => {
+    if (parsed.kind !== 'files') {
+      const content = front ? useStone.getState().docs[front]?.content : undefined
+      if (!front || content === undefined) return []
+      const jump = (line: number) => (): void => send('here', (pane) => void openNote(front, { pane, line }), front)
+      if (parsed.kind === 'line') {
+        if (parsed.line === null) return []
+        const line = Math.min(parsed.line, content.split('\n').length)
+        return [{ key: 'line', name: `Go to line ${line}`, ranges: [], where: treeLabel(front), icon: 'heading', open: jump(line - 1) }]
+      }
+      return matchHeadings(headingsOf(content), parsed.text).map((heading) => ({
+        key: `heading:${heading.line}`,
+        name: heading.text,
+        ranges: heading.ranges,
+        where: `H${heading.level} · line ${heading.line + 1}`,
+        icon: 'heading',
+        open: jump(heading.line)
+      }))
+    }
+
+    const q = parsed.text
+    const noteRows = byRecent(notes, (note) => note.relPath, q ? [] : recent).map((note, order) => {
+      if (!q && note.relPath === front) return null
       const folder = folderOf(note.relPath) || 'Vault root'
       // The name the tree shows: the file name, or a daily note's date.
       const name = treeLabel(note.relPath)
       // Score the name and the whole path, and keep the better of the two —
       // typing a folder name has to find its notes, but a name match on the
       // same query is the more likely target and is weighted to say so.
-      const byName = fuzzyMatch(q, name)
-      const byPath = fuzzyMatch(q, note.relPath)
+      const byName = fuzzyWords(q, name)
+      const byPath = fuzzyWords(q, note.relPath)
       if (!byName && !byPath) return null
       const nameWins = byName !== null && (!byPath || byName.score + 12 >= byPath.score)
       return {
@@ -97,24 +144,26 @@ export function QuickOpen() {
         name,
         ranges: nameWins ? byName!.ranges : [],
         where: folder,
+        icon: 'note' as const,
         score: nameWins ? byName!.score + 12 : byPath!.score,
-        // Recency only ever breaks ties; it must not outrank a better match.
-        recency: note.mtime,
+        // With nothing typed, the notes opened last lead; otherwise recency only breaks ties.
+        recency: q ? note.mtime : -order,
         open: (mode: Mode) =>
           send(mode, (pane, newTab) => void openNote(note.relPath, { pane, newTab }), note.relPath)
       }
     })
 
     const docRows = documents.map((doc) => {
-      const hit = fuzzyMatch(q, doc.name)
+      const hit = fuzzyWords(q, doc.name)
       if (!hit) return null
       return {
         key: `doc:${doc.id}`,
         name: doc.name,
         ranges: hit.ranges,
         where: [doc.kind.toUpperCase(), doc.folderPath || null].filter(Boolean).join(' · '),
+        icon: 'doc' as const,
         score: hit.score,
-        recency: doc.mtime,
+        recency: q ? doc.mtime : -Infinity,
         open: (mode: Mode) => send(mode, (pane, newTab) => openDocument(doc.path, { pane, newTab }))
       }
     })
@@ -122,7 +171,7 @@ export function QuickOpen() {
     const all = [...noteRows, ...docRows].filter((row): row is NonNullable<typeof row> => row !== null)
     all.sort((a, b) => b.score - a.score || b.recency - a.recency)
     return all.slice(0, LIMIT)
-  }, [paneIndex, query, notes, documents, openNote, openDocument])
+  }, [paneIndex, query, notes, documents, openNote, openDocument, recent, front])
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(rows.length - 1, 0)))
@@ -149,7 +198,7 @@ export function QuickOpen() {
         <input
           ref={inputRef}
           className="palette__input"
-          placeholder="Go to a note or document…"
+          placeholder="Go to a note or document, @ a heading, : a line…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -172,7 +221,7 @@ export function QuickOpen() {
         <div className="palette__list" ref={listRef}>
           {rows.length === 0 && (
             <p className="palette__empty">
-              {query.trim() ? `Nothing matches “${query.trim()}”.` : 'The vault is empty.'}
+              {emptyText(query, front !== null)}
             </p>
           )}
 
@@ -186,7 +235,7 @@ export function QuickOpen() {
               onClick={(e) => row.open(e.metaKey || e.ctrlKey ? 'tab' : e.shiftKey ? 'split' : 'here')}
             >
               <span className="palette__icon">
-                {row.key.startsWith('doc:') ? <IconFolder size={15} /> : <IconNote size={15} />}
+                {row.icon === 'doc' ? <IconFolder size={15} /> : row.icon === 'heading' ? <IconHash size={15} /> : <IconNote size={15} />}
               </span>
               <span className="palette__label truncate">
                 {highlight(row.name, row.ranges).map((chunk, i) =>

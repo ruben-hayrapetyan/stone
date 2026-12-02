@@ -428,6 +428,7 @@ export function registerIpc(): void {
 
   handle('notes:backlinks', (relPath: string) => vault.backlinks(relPath))
   handle('notes:mentions', (relPath: string) => vault.unlinkedMentions(relPath))
+  handle('notes:linkedMentions', (relPath: string) => vault.linkedMentions(relPath))
 
   handle('notes:move', async (relPath: string, folder: string) => {
     const result = await vault.moveNote(relPath, folder)

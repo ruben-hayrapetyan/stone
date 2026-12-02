@@ -10,10 +10,15 @@
  *
  * Notes match by file name, as the tree shows them, not by their first
  * heading: a note renamed in the tree has to be found by its new name.
+ *
+ * With nothing typed it lists every command, not the first five, so the
+ * palette is also where to find what exists; the ones used last come first,
+ * and they win ties when something is typed.
  */
+import { byRecent } from './recent-list'
 import { noteFileName, treeLabel } from './tree-label'
 
-export type PaletteSection = 'Best match' | 'Commands' | 'Documents' | 'Matching notes' | 'Recent notes' | 'Create'
+export type PaletteSection = 'Best match' | 'Recently used' | 'Commands' | 'Documents' | 'Matching notes' | 'Recent notes' | 'Create'
 
 export type PaletteRow<C, D, N> =
   | { kind: 'command'; command: C; section: PaletteSection }
@@ -29,13 +34,15 @@ export interface PaletteInput<C, D, N> {
   notes: N[]
   /** Full-text search results for the query, best first. */
   hits: N[]
+  /** Command ids, most recently run first. */
+  recent?: string[]
 }
 
-interface Command { label: string; usesQuery?: boolean }
+interface Command { id: string; label: string; usesQuery?: boolean }
 interface Document { name: string }
 interface Note { relPath: string }
 
-const LIMITS = { commands: 6, documents: 5, notes: 30, idleCommands: 5, recentNotes: 8 }
+const LIMITS = { commands: 12, documents: 5, notes: 30, recentCommands: 5, recentNotes: 8 }
 
 /**
  * How well a label matches a query, higher is better, or null when some word
@@ -50,6 +57,31 @@ export function matchScore(text: string, query: string): number | null {
   if (label.startsWith(q)) return 3
   if (label.includes(` ${q}`)) return 2
   return label.includes(q) ? 1 : 0
+}
+
+/**
+ * The query, spaces dropped, as starts of the label's words in order: `ts` and
+ * `togsid` find "Toggle sidebar". A longer start is tried first and given back
+ * when a shorter one lets the rest match.
+ */
+function matchesWordStarts(label: string, query: string): boolean {
+  const words = label.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const wanted = query.toLowerCase().replace(/\s+/g, '')
+  const from = (at: number, word: number): boolean => {
+    if (at === wanted.length) return true
+    for (let w = word; w < words.length; w++) {
+      let shared = 0
+      while (shared < words[w].length && words[w][shared] === wanted[at + shared]) shared++
+      for (let take = shared; take > 0; take--) if (from(at + take, w + 1)) return true
+    }
+    return false
+  }
+  return from(0, 0)
+}
+
+/** As matchScore, and below every such match, -1 for a query that spells the starts of the label's words. */
+export function commandMatchScore(label: string, query: string): number | null {
+  return matchScore(label, query) ?? (matchesWordStarts(label, query) ? -1 : null)
 }
 
 /** How well a note's name matches: its file name, or for a daily note the date the tree shows, whichever fits better. */
@@ -73,13 +105,19 @@ function bestMatches<T>(items: T[], scoreOf: (item: T, query: string) => number 
 
 export function rankPalette<C extends Command, D extends Document, N extends Note>(input: PaletteInput<C, D, N>): PaletteRow<C, D, N>[] {
   const query = input.query.trim()
+  const recent = input.recent ?? []
+  const commands = byRecent(input.commands, (c) => c.id, recent)
   const command = (section: PaletteSection) => (c: C): PaletteRow<C, D, N> => ({ kind: 'command', command: c, section })
   const note = (section: PaletteSection) => (n: N): PaletteRow<C, D, N> => ({ kind: 'note', note: n, section })
 
   if (!query) {
+    const used = new Set(recent)
+    const recentlyUsed = commands.filter((c) => used.has(c.id)).slice(0, LIMITS.recentCommands)
+    const shown = new Set(recentlyUsed)
     return [
-      ...input.commands.slice(0, LIMITS.idleCommands).map(command('Commands')),
-      ...input.notes.slice(0, LIMITS.recentNotes).map(note('Recent notes'))
+      ...recentlyUsed.map(command('Recently used')),
+      ...input.notes.slice(0, LIMITS.recentNotes).map(note('Recent notes')),
+      ...input.commands.filter((c) => !shown.has(c)).map(command('Commands'))
     ]
   }
 
@@ -90,7 +128,7 @@ export function rankPalette<C extends Command, D extends Document, N extends Not
 
   return [
     ...exact.map(note('Best match')),
-    ...bestMatches(input.commands.filter((c) => !c.usesQuery), (c, q) => matchScore(c.label, q), query, LIMITS.commands).map(command('Commands')),
+    ...bestMatches(commands.filter((c) => !c.usesQuery), (c, q) => commandMatchScore(c.label, q), query, LIMITS.commands).map(command('Commands')),
     ...bestMatches(input.documents, (d, q) => matchScore(d.name, q), query, LIMITS.documents).map((doc): PaletteRow<C, D, N> => ({ kind: 'doc', doc, section: 'Documents' })),
     ...others.slice(0, Math.max(0, LIMITS.notes - exact.length)).map(note('Matching notes')),
     ...input.commands.filter((c) => c.usesQuery).map(command('Create'))

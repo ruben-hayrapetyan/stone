@@ -57,7 +57,14 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/tab-strip.ts',
   'src/renderer/src/lib/pointer-moved.ts',
   'src/renderer/src/lib/workspace.ts',
-  'src/main/layouts.ts'
+  'src/main/layouts.ts',
+  'src/shared/link-rewrite.ts',
+  'src/renderer/src/lib/fuzzy.ts',
+  'src/shared/link-lines.ts',
+  'src/renderer/src/lib/link-open.ts',
+  'src/renderer/src/lib/recent-list.ts',
+  'src/renderer/src/lib/quick-query.ts',
+  'src/renderer/src/lib/nav-history.ts'
 ]
 
 export default defineConfig({

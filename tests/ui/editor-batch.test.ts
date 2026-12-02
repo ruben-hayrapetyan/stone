@@ -335,10 +335,10 @@ describe('8. line numbers in code blocks, and Go to line', () => {
     )
   })
 
-  it('goes to a line with Ctrl+G', async () => {
+  it('goes to a line with Ctrl+G, which is quick open with : typed', async () => {
     clickText('Prose')
     press('Ctrl+g')
-    await until(() => evalIn<boolean>("document.activeElement?.closest('.cm-panel') != null"), (inPanel) => inPanel)
+    await until(() => evalIn<string>("document.querySelector('[aria-label=\"Go to file\"] input')?.value ?? ''"), (typed) => typed === ':')
     ok(dir, 'type', '5')
     press('Enter')
     await until(() => doc().selection?.line, (line) => line === 5)

@@ -266,6 +266,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
               role="tab"
               aria-selected={index === pane.active}
               data-preview={tab.preview || undefined}
+              data-deleted={docs[tab.relPath]?.deletedOnDisk || undefined}
               data-dragging={drag?.kind === 'tab' && drag.tabId === tab.id}
               // A second click on a preview tab is someone saying they are
               // staying, exactly as it is in an editor's tab strip.

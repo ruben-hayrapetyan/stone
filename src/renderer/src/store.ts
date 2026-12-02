@@ -26,6 +26,10 @@ import { describeError } from './lib/errors'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
 import { saveFailed, saveSucceeded } from './save-retry'
+import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
+import type { LinkOpen } from './lib/link-open'
+import { linkPlacement } from './link-placement'
+import { startHistory, step, visit, type Place } from './lib/nav-history'
 import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closeInPane, closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
 
@@ -70,7 +74,8 @@ export interface ToastAction {
 export interface Tab {
   id: string
   relPath: string
-  history: string[]
+  /** Back and Forward's places, each a note and a line; see lib/nav-history. */
+  history: Place[]
   index: number
   /**
    * A preview tab, the way an editor's is: opened by a single click, shown in
@@ -129,6 +134,8 @@ export interface Doc {
   dirty: boolean
   /** Why the last save failed, while it is being retried; see save-retry.ts. */
   saveError?: string | null
+  /** Its file was deleted outside Stone; autosave holds off until asked. See deleted-notes.ts. */
+  deletedOnDisk?: boolean
   /** Line the editor should reveal once, from a `[[Note#Heading]]` jump. */
   revealLine: number | null
 }
@@ -158,8 +165,6 @@ export function docTarget(absPath: string): string {
 
 let seq = 0
 const nextId = (prefix: string): string => `${prefix}-${++seq}`
-
-const HISTORY_LIMIT = 60
 
 /** One question for the text dialog: what to ask, and what to prefill. */
 export interface TextRequest {
@@ -279,7 +284,7 @@ interface StoneState {
   patchNoteMeta: (relPath: string, patch: Partial<NoteMeta>) => void
 
   openNote: (relPath: string, opts?: OpenOpts) => Promise<void>
-  openTarget: (target: string) => Promise<void>
+  openTarget: (target: string, how?: LinkOpen) => Promise<void>
   closeTab: (paneIndex: number, tabId: string) => void
   /** Close several tabs of one pane, keeping the note being read in front if it stays open. */
   closeTabs: (paneIndex: number, tabIds: string[]) => void
@@ -405,7 +410,7 @@ const saves = createSaveQueue((relPath) => writeDoc(relPath), 900)
 async function writeDoc(relPath: string): Promise<void> {
   // Read at write time, so a save queued behind another writes the newest text.
   const doc = useStone.getState().docs[relPath]
-  if (!doc) return
+  if (!doc || doc.deletedOnDisk) return
   try {
     const result = await window.stone.notes.save(relPath, doc.content, doc.hash ?? undefined)
     useStone.setState((state) => ({
@@ -460,14 +465,22 @@ export function applyThemeAttribute(theme: Settings['theme']): void {
   document.documentElement.dataset.theme = resolved
 }
 function makeTab(relPath: string, preview = false): Tab {
-  return { id: nextId('tab'), relPath, history: [relPath], index: 0, preview }
+  return { id: nextId('tab'), relPath, ...startHistory(relPath), preview }
 }
 
-/** Point a tab at something else, pushing onto its own back stack. */
-function navigate(tab: Tab, target: string, preview: boolean): Tab {
-  if (tab.relPath === target) return { ...tab, preview: tab.preview && preview }
-  const history = [...tab.history.slice(0, tab.index + 1), target].slice(-HISTORY_LIMIT)
-  return { ...tab, relPath: target, history, index: history.length - 1, preview }
+/**
+ * Point a tab at a place, pushing onto its own back stack. `caretLine` is where
+ * the caret is in the note it shows, so Back can return there.
+ */
+function navigate(tab: Tab, to: Place, caretLine: number | null, preview: boolean): Tab {
+  const moved = visit(tab, to, caretLine)
+  if (moved === tab) return { ...tab, preview: tab.preview && preview }
+  return { ...tab, ...moved, relPath: to.relPath, preview }
+}
+
+/** The caret's line, from 0, when it is in `relPath`; the store hears of it from the editor. */
+function caretLineIn(state: StoneState, relPath: string | undefined): number | null {
+  return state.caret && state.caret.relPath === relPath ? state.caret.line - 1 : null
 }
 
 /**
@@ -483,9 +496,10 @@ function navigate(tab: Tab, target: string, preview: boolean): Tab {
  * New tabs land immediately right of the active one, so an opened note sits
  * next to the one it was opened from rather than at the far end of a long strip.
  */
-function place(panes: Pane[], paneIndex: number, target: string, opts: OpenOpts): Pane[] {
+function place(panes: Pane[], paneIndex: number, target: string, opts: OpenOpts, caretLine: number | null = null): Pane[] {
   const pane = panes[paneIndex]
   if (!pane) return panes
+  const to: Place = { relPath: target, line: opts.line ?? null }
 
   const preview = !opts.keep && !opts.newTab
   const put = (tabs: Tab[], active: number): Pane[] =>
@@ -493,11 +507,14 @@ function place(panes: Pane[], paneIndex: number, target: string, opts: OpenOpts)
 
   if (!opts.newTab) {
     // Already open here: show it, and let a keeping open pin it where it sits.
+    // A jump to a line of the note in front is a move Back can undo.
     const open = pane.tabs.findIndex((t) => t.relPath === target)
     if (open !== -1) {
-      const tabs = preview
-        ? pane.tabs
-        : pane.tabs.map((t, i) => (i === open ? { ...t, preview: false } : t))
+      const tabs = pane.tabs.map((t, i) => {
+        if (i !== open) return t
+        const kept = preview ? t : { ...t, preview: false }
+        return i === pane.active && to.line !== null ? navigate(kept, to, caretLine, kept.preview) : kept
+      })
       return put(tabs, open)
     }
 
@@ -510,7 +527,7 @@ function place(panes: Pane[], paneIndex: number, target: string, opts: OpenOpts)
         : -1
     if (reuse !== -1 && pane.tabs[reuse]) {
       const tabs = pane.tabs.map((t, i) =>
-        i === reuse ? navigate(t, target, opts.inPlace ? t.preview : preview) : t
+        i === reuse ? navigate(t, to, reuse === pane.active ? caretLine : null, opts.inPlace ? t.preview : preview) : t
       )
       return put(tabs, reuse)
     }
@@ -600,9 +617,11 @@ function undoTrash(trashed: string | null): ToastAction | undefined {
  */
 async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath: string }>): Promise<string> {
   await useStone.getState().flushSaves()
-  const { relPath: to } = await act()
-  useStone.setState((state) => retargetOpenNotes(state, movePath({ ...move, to })))
-  return to
+  return movingOnDisk(async () => {
+    const { relPath: to } = await act()
+    useStone.setState((state) => retargetOpenNotes(state, movePath({ ...move, to })))
+    return to
+  })
 }
 
 export const useStone = create<StoneState>((set, get) => ({
@@ -724,6 +743,8 @@ export const useStone = create<StoneState>((set, get) => ({
         get().toast(`${event.title} — ${event.body}`, 'info')
         return
       }
+      if (event.type === 'note-removed') noteRemovedOnDisk(event.relPath)
+      if (event.type === 'note-changed') noteBackOnDisk(event.note.relPath)
       void get().refreshVault()
     })
   },
@@ -898,7 +919,9 @@ export const useStone = create<StoneState>((set, get) => ({
 
     set((state) => {
       const paneIndex = Math.min(opts.pane ?? state.activePane, state.panes.length - 1)
-      const panes = place(state.panes, paneIndex, relPath, opts)
+      const front = state.panes[paneIndex]
+      const caretLine = caretLineIn(state, front?.tabs[front.active]?.relPath)
+      const panes = place(state.panes, paneIndex, relPath, opts, caretLine)
 
       return {
         panes,
@@ -934,11 +957,12 @@ export const useStone = create<StoneState>((set, get) => ({
    * Follow a raw link target, which may carry a `#heading` or `^block` anchor.
    * Resolution happens in main, where aliases and block ids are indexed.
    */
-  async openTarget(target) {
+  async openTarget(target, how = 'here') {
+    const where = linkPlacement(how)
     try {
       const hit = await window.stone.notes.resolveLink(target)
       if (hit) {
-        await get().openNote(hit.relPath, { line: hit.line ?? undefined, inPlace: true })
+        await get().openNote(hit.relPath, { line: hit.line ?? undefined, ...where })
         return
       }
     } catch {
@@ -956,7 +980,7 @@ export const useStone = create<StoneState>((set, get) => ({
       get().documents.find((d) => d.name.toLowerCase() === needle) ??
       get().documents.find((d) => d.name.toLowerCase().startsWith(needle))
     if (doc) {
-      get().openDocument(doc.path, { inPlace: true })
+      get().openDocument(doc.path, where)
       return
     }
 
@@ -1294,47 +1318,11 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   goBack() {
-    const state = get()
-    const pane = state.panes[state.activePane]
-    const tab = pane?.tabs[pane.active]
-    if (!tab || tab.index === 0) return
-    const target = tab.history[tab.index - 1]
-    set({
-      panes: state.panes.map((p, i) =>
-        i !== state.activePane
-          ? p
-          : {
-              ...p,
-              tabs: p.tabs.map((t, j) =>
-                j !== p.active ? t : { ...t, relPath: target, index: t.index - 1 }
-              )
-            }
-      ),
-      activeRelPath: target
-    })
-    void hydrate(target, set, get)
+    stepHistory(-1, set, get)
   },
 
   goForward() {
-    const state = get()
-    const pane = state.panes[state.activePane]
-    const tab = pane?.tabs[pane.active]
-    if (!tab || tab.index >= tab.history.length - 1) return
-    const target = tab.history[tab.index + 1]
-    set({
-      panes: state.panes.map((p, i) =>
-        i !== state.activePane
-          ? p
-          : {
-              ...p,
-              tabs: p.tabs.map((t, j) =>
-                j !== p.active ? t : { ...t, relPath: target, index: t.index + 1 }
-              )
-            }
-      ),
-      activeRelPath: target
-    })
-    void hydrate(target, set, get)
+    stepHistory(1, set, get)
   },
 
   // ------------------------------------------------------------- documents
@@ -1962,11 +1950,37 @@ export const useStone = create<StoneState>((set, get) => ({
   }
 }))
 
-/** Load a note into the doc map without touching pane history. */
+/**
+ * Back or Forward in the active tab: to the place before or after, and the
+ * line it was left on. A step within the note only moves the caret.
+ */
+function stepHistory(by: -1 | 1, set: (partial: Partial<StoneState>) => void, get: () => StoneState): void {
+  const state = get()
+  const pane = state.panes[state.activePane]
+  const tab = pane?.tabs[pane.active]
+  const moved = tab && step(tab, by, caretLineIn(state, tab.relPath))
+  if (!tab || !moved) return
+  const { relPath: target, line } = moved.history[moved.index]
+  set({
+    panes: state.panes.map((p, i) =>
+      i !== state.activePane ? p : { ...p, tabs: p.tabs.map((t, j) => (j !== p.active ? t : { ...t, ...moved, relPath: target })) }
+    ),
+    activeRelPath: target
+  })
+  const doc = get().docs[target]
+  if (target === tab.relPath && doc) {
+    if (line !== null) set({ docs: { ...get().docs, [target]: { ...doc, revealLine: line } } })
+    return
+  }
+  void hydrate(target, set, get, line)
+}
+
+/** Load a note into the doc map without touching pane history, revealing `line` once it shows. */
 async function hydrate(
   relPath: string,
   set: (partial: Partial<StoneState>) => void,
-  get: () => StoneState
+  get: () => StoneState,
+  line: number | null = null
 ): Promise<void> {
   // Navigating back onto a document needs no buffer; the viewer reads the file.
   if (isDocTarget(relPath)) return
@@ -1974,15 +1988,14 @@ async function hydrate(
   if (!note) return
   const hash = await window.stone.notes.hash(relPath)
   const state = get()
+  const open = state.docs[relPath]
   set({
     docs: {
       ...state.docs,
-      [relPath]: {
-        content: note.content,
-        hash,
-        dirty: state.docs[relPath]?.dirty ?? false,
-        revealLine: null
-      }
+      // Unsaved text in a buffer another pane has open is newer than the disk.
+      [relPath]: open?.dirty
+        ? { ...open, revealLine: line }
+        : { content: note.content, hash, dirty: false, saveError: open?.saveError, revealLine: line }
     }
   })
   const [backlinks, mentions] = await Promise.all([

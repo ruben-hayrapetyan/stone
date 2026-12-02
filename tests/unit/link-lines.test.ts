@@ -1,0 +1,62 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { linkLines } from '../../src/shared/link-lines'
+
+const toSite = (name: string): boolean => ['site', 'work/site'].includes(name.toLowerCase())
+
+describe('linkLines', () => {
+  it('finds each line that links to the note, counted from 0, trimmed', () => {
+    const text = '# Plan\n\n  - see [[Site]] today\nnothing here\nAnd [[Work/Site#Part|the site]].'
+    expect(linkLines(text, toSite)).toEqual([
+      { line: 2, text: '- see [[Site]] today' },
+      { line: 4, text: 'And [[Work/Site#Part|the site]].' }
+    ])
+  })
+
+  it('counts embeds and markdown links, decoding the path and dropping .md and the anchor', () => {
+    expect(linkLines('![[Site]]\n[t](Work/Site.md#x)\n[u](My%20Site.md)', (n) => toSite(n) || n === 'My Site')).toEqual([
+      { line: 0, text: '![[Site]]' },
+      { line: 1, text: '[t](Work/Site.md#x)' },
+      { line: 2, text: '[u](My%20Site.md)' }
+    ])
+  })
+
+  it('lists a line once however many links it has', () => {
+    expect(linkLines('[[Site]] and [[Site]]', toSite)).toHaveLength(1)
+  })
+
+  it('skips links to other notes, web links, and links inside code', () => {
+    const text = '[[Other]]\n[w](https://x.com/Site.md)\n`[[Site]]`\n```\n[[Site]]\n```\n[b](bad%zz.md)'
+    expect(linkLines(text, toSite)).toEqual([])
+  })
+
+  it('shortens a long line around the link', () => {
+    const long = `${'a'.repeat(150)} [[Site]] ${'b'.repeat(150)}`
+    const [found] = linkLines(long, toSite)
+    expect(found.text.length).toBeLessThanOrEqual(162)
+    expect(found.text).toContain('[[Site]]')
+    expect(found.text.startsWith('…')).toBe(true)
+    expect(found.text.endsWith('…')).toBe(true)
+  })
+
+  it('marks only the end it cut, for a link near either end of a long line', () => {
+    const [first] = linkLines(`[[Site]] ${'b'.repeat(300)}`, toSite)
+    expect(first.text.startsWith('[[Site]]')).toBe(true)
+    expect(first.text.endsWith('…')).toBe(true)
+    const [last] = linkLines(`${'a'.repeat(300)} [[Site]]`, toSite)
+    expect(last.text.startsWith('…')).toBe(true)
+    expect(last.text.endsWith('[[Site]]')).toBe(true)
+  })
+})
+
+describe('linkLines, for any text around a link', () => {
+  it('finds the line with the link and only that one', () => {
+    fc.assert(
+      fc.property(fc.array(fc.stringMatching(/^[a-z .,]{0,30}$/), { minLength: 1, maxLength: 8 }), fc.nat(), (lines, at) => {
+        const where = at % lines.length
+        const text = lines.map((line, i) => (i === where ? `${line} [[Site]]` : line)).join('\n')
+        expect(linkLines(text, toSite).map((l) => l.line)).toEqual([where])
+      })
+    )
+  })
+})

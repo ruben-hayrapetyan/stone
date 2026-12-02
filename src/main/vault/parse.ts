@@ -9,7 +9,8 @@ import { noteExcerpt } from '@shared/note-excerpt'
  * captured by the same expression so the two can never drift apart.
  */
 const WIKILINK_RE = /(!)?\[\[([^\]|#^]+)(?:[#^][^\]|]+)?(?:\|[^\]]+)?\]\]/g
-const MD_LINK_RE = /\[[^\]]*\]\(([^)\s]+\.md)\)/g
+// A `#heading` after the path still links to the note.
+const MD_LINK_RE = /\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)/g
 const INLINE_TAG_RE = /(?:^|\s)#([\p{L}\p{N}_\-/]+)/gu
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 /** A trailing `^id` marks the line as a linkable block. */

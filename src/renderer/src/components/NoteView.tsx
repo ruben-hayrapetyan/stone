@@ -28,6 +28,8 @@ import { relativeDay, toISODate } from '../lib/dates'
 import { dayTitle, treeLabel } from '../lib/tree-label'
 import { describeError } from '../lib/errors'
 import { retrySave } from '../save-retry'
+import { closeDeleted, saveAgain } from '../deleted-notes'
+import { focusPaneEditor } from '../lib/pane-focus'
 import { useResolvedDark } from '../lib/theme'
 
 function basename(relPath: string): string {
@@ -65,6 +67,13 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   /** True in a split too narrow for the folder trail to be worth its width. */
   const [narrow, setNarrow] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
+  /**
+   * Set by Enter and Escape, which settle the title themselves. The blur that
+   * follows them used to commit again: Escape's blur renamed with the text it
+   * meant to discard, and Enter's renamed a second time from a path that was
+   * already gone, which said the note was no longer there.
+   */
+  const titleSettled = useRef(false)
   const headRef = useRef<HTMLDivElement>(null)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
   // CodeMirror keys its own base theme off a boolean, not off our CSS, so the
@@ -101,6 +110,10 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const isWeekly = WEEK_NAME_RE.test(name)
 
   const commitTitle = (): void => {
+    if (titleSettled.current) {
+      titleSettled.current = false
+      return
+    }
     const next = title.trim()
     if (!next || next === name) {
       setTitle(name)
@@ -351,14 +364,25 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             aria-label="Note title"
             spellCheck={settings?.spellcheck ?? true}
             onChange={(e) => setTitle(e.target.value)}
+            onFocus={() => {
+              titleSettled.current = false
+            }}
             onBlur={commitTitle}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
-                commitTitle()
-                titleRef.current?.blur()
+                const next = title.trim()
+                titleSettled.current = true
+                // On into the note, as Enter at the end of a title line does.
+                if (next && next !== name) {
+                  void renameNote(relPath, next).then(() => focusPaneEditor(paneIndex, useStone.getState().activeRelPath))
+                } else {
+                  setTitle(name)
+                  focusPaneEditor(paneIndex, relPath)
+                }
               }
               if (e.key === 'Escape') {
+                titleSettled.current = true
                 setTitle(name)
                 titleRef.current?.blur()
               }
@@ -388,7 +412,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           onChange={(next) => setDoc(relPath, next)}
           notes={notes}
           tags={tags}
-          onOpenWikilink={(target) => void openTarget(target)}
+          onOpenWikilink={(target, how) => void openTarget(target, how)}
           onSelectTag={(tag) => toast(`Tagged #${tag}. Filter by it in the sidebar.`, 'info')}
           loadEmbed={loadEmbed}
           attachmentsFolder={settings?.attachmentsFolder ?? 'Attachments'}
@@ -478,7 +502,9 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
         </div>
 
         <div className="note__status">
-          {doc.saveError ? (
+          {doc.deletedOnDisk ? (
+            <span className="note__unsaved">Deleted on disk</span>
+          ) : doc.saveError ? (
             <>
               <span className="note__unsaved" data-tip={doc.saveError}>
                 Not saved
@@ -526,6 +552,21 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           </button>
         </div>
       </div>
+
+      {doc.deletedOnDisk && (
+        <div className="note__deleted" role="status">
+          <span>
+            <b>Deleted on disk.</b> Something outside Stone deleted this note. Its text is still here, and Stone won’t
+            save it unless you ask.
+          </span>
+          <button type="button" className="btn btn--sm" onClick={() => void saveAgain(relPath)}>
+            Save again
+          </button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => closeDeleted(relPath)}>
+            Close
+          </button>
+        </div>
+      )}
 
       <div
         className="note__scroll"

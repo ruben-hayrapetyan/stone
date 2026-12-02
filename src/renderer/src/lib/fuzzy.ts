@@ -49,6 +49,35 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   return { score, ranges }
 }
 
+/**
+ * Each word of the query matched on its own, in any order: `proj beta` finds
+ * `projects/beta/plan`, which one subsequence across the whole query cannot.
+ */
+export function fuzzyWords(query: string, text: string): FuzzyMatch | null {
+  const words = query.trim().split(/\s+/).filter(Boolean)
+  if (words.length <= 1) return fuzzyMatch(words[0] ?? '', text)
+
+  let score = 0
+  const spans: [number, number][] = []
+  for (const word of words) {
+    const found = fuzzyMatch(word, text)
+    if (!found) return null
+    score += found.score
+    spans.push(...found.ranges)
+  }
+  return { score, ranges: mergeRanges(spans) }
+}
+
+function mergeRanges(spans: [number, number][]): [number, number][] {
+  const merged: [number, number][] = []
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const last = merged[merged.length - 1]
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end)
+    else merged.push([start, end])
+  }
+  return merged
+}
+
 /** Split `text` into alternating unmatched/matched chunks, for rendering. */
 export function highlight(text: string, ranges: [number, number][]): { text: string; hit: boolean }[] {
   const out: { text: string; hit: boolean }[] = []
