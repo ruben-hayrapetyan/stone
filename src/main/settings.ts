@@ -52,7 +52,8 @@ export const DEFAULT_SETTINGS: Settings = {
   favorites: [],
   savedViews: [],
   snippets: [],
-  statusBar: true
+  statusBar: true,
+  recentVaults: []
 }
 
 function settingsFile(): string {

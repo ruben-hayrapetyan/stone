@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReplaceCount, SearchHit } from '@shared/types'
+import type { ReplaceCount, SearchHit, SearchMatch } from '@shared/types'
+import { replaceInOneNote, replaceOneMatch } from '../replace-actions'
 import { useStone } from '../store'
 import { IconSearch, IconX } from '../ui/icons'
 
@@ -11,46 +12,89 @@ import { IconSearch, IconX } from '../ui/icons'
  * a persistent result list, and the ability to act on all of them at once.
  */
 
-function Highlight({ text, from, to }: { text: string; from: number; to: number }) {
+function Highlight({ text, from, to, insert }: { text: string; from: number; to: number; insert?: string }) {
   // Offsets are measured against the raw line; the display text is trimmed, so
   // fall back to a plain render rather than highlighting the wrong span.
   if (from < 0 || to > text.length || from >= to) return <>{text}</>
+  // With a replacement typed, the match shows struck through and its replacement beside it, as in VS Code.
   return (
     <>
       {text.slice(0, from)}
-      <mark>{text.slice(from, to)}</mark>
+      {insert === undefined ? (
+        <mark>{text.slice(from, to)}</mark>
+      ) : (
+        <>
+          <del>{text.slice(from, to)}</del>
+          <ins>{insert}</ins>
+        </>
+      )}
       {text.slice(to)}
     </>
   )
 }
 
-function HitRow({ hit }: { hit: SearchHit }) {
+interface Replacing {
+  /** What each match becomes, by `relPath:line`. */
+  preview: Map<string, string>
+  replacement: string
+}
+
+const matchKey = (relPath: string, match: SearchMatch): string => `${relPath}:${match.line}`
+
+function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | null }) {
   const openNote = useStone((s) => s.openNote)
   const [expanded, setExpanded] = useState(true)
 
   return (
     <section className="hit">
-      <button type="button" className="hit__head" onClick={() => setExpanded((v) => !v)}>
-        <b className="truncate">{hit.title}</b>
-        <span className="hit__path truncate">{hit.relPath.replace(/\.md$/, '')}</span>
-        {hit.matches.length > 0 && <span className="hit__count">{hit.matches.length}</span>}
-      </button>
+      <div className="hit__headrow">
+        <button type="button" className="hit__head" onClick={() => setExpanded((v) => !v)}>
+          <b className="truncate">{hit.title}</b>
+          <span className="hit__path truncate">{hit.relPath.replace(/\.md$/, '')}</span>
+          {hit.matches.length > 0 && <span className="hit__count">{hit.matches.length}</span>}
+        </button>
+        {replacing && hit.matches.length > 0 && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm hit__replace-note"
+            data-note={hit.relPath}
+            onClick={() => void replaceInOneNote(hit.relPath, replacing.replacement)}
+          >
+            Replace in this note
+          </button>
+        )}
+      </div>
 
       {expanded &&
         (hit.matches.length > 0 ? (
-          hit.matches.map((match) => (
-            <button
-              key={match.line}
-              type="button"
-              className="hit__line"
-              onClick={() => void openNote(hit.relPath, { line: match.line })}
-            >
-              <span className="hit__no">{match.line + 1}</span>
-              <span className="hit__text">
-                <Highlight text={match.text} from={match.from} to={match.to} />
-              </span>
-            </button>
-          ))
+          hit.matches.map((match) => {
+            const insert = replacing?.preview.get(matchKey(hit.relPath, match))
+            return (
+              <div key={match.line} className="hit__linerow">
+                <button
+                  type="button"
+                  className="hit__line"
+                  onClick={() => void openNote(hit.relPath, { line: match.line })}
+                >
+                  <span className="hit__no">{match.line + 1}</span>
+                  <span className="hit__text">
+                    <Highlight text={match.text} from={match.from} to={match.to} insert={insert} />
+                  </span>
+                </button>
+                {replacing && insert !== undefined && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm hit__replace-one"
+                    data-key={matchKey(hit.relPath, match)}
+                    aria-label={`Replace on line ${match.line + 1}`}
+                    onClick={() => void replaceOneMatch(hit.relPath, match, replacing.replacement)}
+                  >
+                    Replace
+                  </button>
+                )}
+              </div>
+            )
+          })
         ) : (
           <button
             type="button"
@@ -62,6 +106,25 @@ function HitRow({ hit }: { hit: SearchHit }) {
         ))}
     </section>
   )
+}
+
+/** What each shown match would become, asked of the vault so a regular expression's groups are filled in as Replace does. */
+function usePreview(hits: SearchHit[], on: boolean, replacement: string): Map<string, string> {
+  const query = useStone((s) => s.searchQuery)
+  const options = useStone((s) => s.searchOptions)
+  const [preview, setPreview] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    const items = hits.flatMap((hit) => hit.matches.map((match) => ({ key: matchKey(hit.relPath, match), matched: match.matched })))
+    void window.stone.search.previewReplace(query, replacement, options, items.map((item) => item.matched)).then((after) => {
+      if (live) setPreview(new Map(items.map((item, i) => [item.key, after[i]])))
+    })
+    return () => {
+      live = false
+    }
+  }, [hits, on, replacement, query, options])
+  return preview
 }
 
 export function SearchView() {
@@ -93,6 +156,9 @@ export function SearchView() {
     const timer = setTimeout(() => void runSearch(draft), 180)
     return () => clearTimeout(timer)
   }, [draft, runSearch])
+
+  const preview = usePreview(hits, replacing, replacement)
+  const replacingWith = replacing ? { preview, replacement } : null
 
   const total = useMemo(
     () => hits.reduce((sum, hit) => sum + Math.max(hit.count, 1), 0),
@@ -230,7 +296,7 @@ export function SearchView() {
           </div>
         )}
         {hits.map((hit) => (
-          <HitRow key={hit.relPath} hit={hit} />
+          <HitRow key={hit.relPath} hit={hit} replacing={replacingWith} />
         ))}
       </div>
     </div>

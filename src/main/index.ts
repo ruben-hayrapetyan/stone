@@ -4,7 +4,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell } from
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
-import { createWindowVault, registerIpc, setNewWindowHandler } from './ipc'
+import { createWindowVault, registerIpc, setNewWindowHandler, vaultOpened } from './ipc'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -207,6 +207,7 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   if (vaultPath && (await fileExists(vaultPath))) {
     try {
       await winVault.open(vaultPath)
+      await vaultOpened(vaultPath)
       if (settings.enabledPlugins.length > 0) {
         void reloadPlugins(vaultPath, settings.enabledPlugins).catch(() => undefined)
       }

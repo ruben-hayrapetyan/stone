@@ -57,6 +57,7 @@ import {
 } from './fs'
 import { emptyTrash, listTrash, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
+import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 
 interface IndexedDoc {
   id: string
@@ -618,7 +619,8 @@ export class Vault extends EventEmitter {
         line: i,
         text: lines[i].trim().slice(0, 240),
         from: m.index,
-        to: m.index + m[0].length
+        to: m.index + m[0].length,
+        matched: m[0]
       })
     }
     return { shown: out, count }
@@ -681,6 +683,34 @@ export class Vault extends EventEmitter {
       restored++
     }
     return { restored, skipped }
+  }
+
+  /** What each matched text becomes, for the search view to show before anything is written. */
+  previewReplace(query: string, replacement: string, options: SearchOptions, matched: string[]): string[] {
+    const matcher = buildMatcher(extractOperators(query.trim()).text, options, true)
+    return matched.map((text) => (matcher ? replacementFor(text, matcher, replacement, Boolean(options.regex)) : text))
+  }
+
+  /** Replace one match, named by its line and place; null when the note has changed since the search. */
+  async replaceOne(relPath: string, span: MatchSpan, query: string, replacement: string, options: SearchOptions): Promise<ReplaceChange | null> {
+    const meta = this.notes.get(relPath)
+    if (!meta) return null
+    const before = await readNote(meta.path)
+    const [insert] = this.previewReplace(query, replacement, options, [span.matched])
+    const after = replaceMatchAt(before, span, insert)
+    if (after === null || after === before) return null
+    await writeNoteAtomic(meta.path, after)
+    await this.reloadFile(meta.path)
+    return { relPath, before, after }
+  }
+
+  /** Replace every match in one note. */
+  async replaceInNote(relPath: string, query: string, replacement: string, options: SearchOptions): Promise<ReplaceCount & { changes: ReplaceChange[] }> {
+    const change = (await this.replacements(query, replacement, options)).find(({ meta }) => meta.relPath === relPath)
+    if (!change) return { notes: 0, replacements: 0, changes: [] }
+    await writeNoteAtomic(change.meta.path, change.after)
+    await this.reloadFile(change.meta.path)
+    return { notes: 1, replacements: change.count, changes: [{ relPath, before: change.before, after: change.after }] }
   }
 
   /** Each note in the query's scope that the replace would change, with its new text. */

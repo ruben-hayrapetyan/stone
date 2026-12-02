@@ -52,16 +52,16 @@ backlinks, notebook sessions and folder breadcrumbs.
   mode, whether a code session is running, and the git branch.
 - [x] **Fold and unfold everything**, and folding for code blocks and list
   items, not only headings.
-- [ ] **Better split layouts.** Today it's at most 3 panes side by side
+- [x] **Better split layouts.** Today it's at most 3 panes side by side
   (`MAX_PANES = 3`). Add top and bottom splits, grids and more panes.
-- [ ] **Tab conveniences**: reopen a closed tab (Cmd+Shift+T), Ctrl+Tab to
+- [x] **Tab conveniences**: reopen a closed tab (Cmd+Shift+T), Ctrl+Tab to
   switch to recent tabs, pinned tabs, and an "open editors" list.
-- [ ] **Zen mode**: hide everything except the text, full screen.
-- [ ] **Recent vaults**: a list for switching between vaults. Today there's
+- [x] **Zen mode**: hide everything except the text, full screen.
+- [x] **Recent vaults**: a list for switching between vaults. Today there's
   only "Open folder…".
 - [ ] **Searchable settings**, a settings file you can edit as text, and
   settings per vault versus for the whole app.
-- [ ] **Better replace**: preview each match and replace them one at a time.
+- [x] **Better replace**: preview each match and replace them one at a time.
   Today it's only "Replace all".
 - [x] **Recently used commands first** in the command palette.
 

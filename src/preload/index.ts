@@ -1,3 +1,4 @@
+import type { MatchSpan } from '@shared/replace-one'
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   CanvasData,
@@ -56,7 +57,18 @@ const api = {
     get: () => call<Settings>('settings:get'),
     set: (patch: Partial<Settings>) => call<Settings>('settings:set', patch),
     /** What was wrong with settings.json when it was read, or null. */
-    problem: () => call<string | null>('settings:problem')
+    problem: () => call<string | null>('settings:problem'),
+    /** What is wrong with this vault's own settings file, or null. */
+    vaultProblem: () => call<string | null>('settings:vaultProblem'),
+    forgetRecentVault: (vaultPath: string) => call<string[]>('settings:forgetRecentVault', vaultPath),
+    /** A vault's own settings file changed on disk. */
+    onChanged: (handler: (change: { vaultPath: string; problem: string | null }) => void) => {
+      const listener = (_e: unknown, value: { vaultPath: string; problem: string | null }): void => handler(value)
+      ipcRenderer.on('settings:changed', listener)
+      return (): void => {
+        ipcRenderer.removeListener('settings:changed', listener)
+      }
+    }
   },
 
   /** The tabs and splits this window's vault had open. */
@@ -205,6 +217,12 @@ const api = {
       call<SearchHit[]>('search:query', query, options),
     replacePlan: (query: string, replacement: string, options?: SearchOptions) =>
       call<ReplaceCount>('search:replacePlan', query, replacement, options),
+    previewReplace: (query: string, replacement: string, options: SearchOptions, matched: string[]) =>
+      call<string[]>('search:previewReplace', query, replacement, options, matched),
+    replaceOne: (relPath: string, span: MatchSpan, query: string, replacement: string, options: SearchOptions) =>
+      call<ReplaceChange | null>('search:replaceOne', relPath, span, query, replacement, options),
+    replaceInNote: (relPath: string, query: string, replacement: string, options: SearchOptions) =>
+      call<ReplaceCount & { changes: ReplaceChange[] }>('search:replaceInNote', relPath, query, replacement, options),
     replaceAll: (query: string, replacement: string, options?: SearchOptions) =>
       call<ReplaceCount & { changes: ReplaceChange[] }>('search:replaceAll', query, replacement, options),
     undoReplace: (changes: ReplaceChange[]) =>
@@ -379,6 +397,7 @@ const api = {
     minimize: () => call<boolean>('window:minimize'),
     toggleMaximize: () => call<boolean>('window:toggleMaximize'),
     close: () => call<boolean>('window:close'),
+    setFullScreen: (on: boolean) => call<boolean>('window:setFullScreen', on),
     isMaximized: () => call<boolean>('window:isMaximized'),
     onMaximizeChange: (handler: (maximized: boolean) => void) => {
       const listener = (_e: unknown, value: boolean): void => handler(value)

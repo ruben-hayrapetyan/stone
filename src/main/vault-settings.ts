@@ -1,0 +1,99 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import chokidar, { type FSWatcher } from 'chokidar'
+import type { Settings } from '@shared/types'
+import { layered, parseVaultSettings, splitPatch } from '@shared/settings-layers'
+import { forgetVault, rememberVault } from '@shared/recent-vaults'
+import { loadSettings, saveSettings, settingsProblem } from './settings'
+
+/**
+ * A vault's own settings in `.stone/settings.json`, laid over the app's as VS
+ * Code lays a workspace's over the user's (`@shared/settings-layers`). The
+ * file is read on each request: it is small, and edited by hand while Stone runs.
+ */
+
+export function vaultSettingsFile(vaultPath: string): string {
+  return path.join(vaultPath, '.stone', 'settings.json')
+}
+
+async function readRaw(vaultPath: string): Promise<string> {
+  try {
+    return await fs.readFile(vaultSettingsFile(vaultPath), 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+/** The vault's values, and what was wrong with its file, if anything. */
+export async function readVaultSettings(vaultPath: string): Promise<{ values: Record<string, unknown>; problem: string | null }> {
+  const app = await loadSettings()
+  try {
+    const { values, ignored } = parseVaultSettings(await readRaw(vaultPath), app as unknown as Record<string, unknown>)
+    return { values, problem: ignored.length ? `The vault’s settings.json sets ${ignored.join(', ')}, which a vault can’t set or set that way; they are ignored.` : null }
+  } catch (error) {
+    return { values: {}, problem: `The vault’s settings.json can’t be read (${(error as Error).message}); Stone is using the app’s settings for this vault.` }
+  }
+}
+
+export async function settingsFor(vaultPath: string | null): Promise<Settings> {
+  const app = await loadSettings()
+  if (!vaultPath) return app
+  return layered(app, (await readVaultSettings(vaultPath)).values)
+}
+
+/** Write a change to wherever each key lives, and return the settings as the window sees them. */
+export async function saveSettingsFor(vaultPath: string | null, patch: Partial<Settings>): Promise<Settings> {
+  if (!vaultPath) return saveSettings(patch)
+  const current = (await readVaultSettings(vaultPath)).values
+  const { app, vault } = splitPatch(patch, current)
+  if (Object.keys(app).length) await saveSettings(app as Partial<Settings>)
+  if (Object.keys(vault).length) {
+    const file = vaultSettingsFile(vaultPath)
+    const raw = await readRaw(vaultPath)
+    const whole = raw.trim() ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    const tmp = `${file}.tmp`
+    await fs.writeFile(tmp, `${JSON.stringify({ ...whole, ...vault }, null, 2)}\n`, 'utf8')
+    await fs.rename(tmp, file)
+  }
+  return settingsFor(vaultPath)
+}
+
+const watchers = new Map<string, FSWatcher>()
+
+/** Call `changed` whenever the vault's settings file is written, created or removed. */
+export function watchVaultSettings(vaultPath: string, changed: (vaultPath: string) => void): void {
+  if (watchers.has(vaultPath)) return
+  const file = vaultSettingsFile(vaultPath)
+  // The vault and its `.stone` folder are watched too, and nothing else in them:
+  // a file in a folder that does not exist yet is not something a watcher can see arrive.
+  const watched = new Set([vaultPath, path.dirname(file), file].map((p) => path.resolve(p)))
+  const watcher = chokidar.watch(vaultPath, {
+    ignoreInitial: true,
+    depth: 1,
+    ignored: (candidate: string) => !watched.has(path.resolve(candidate)),
+    awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 40 }
+  })
+  watcher.on('all', (_event, changedPath) => {
+    if (path.resolve(changedPath) === path.resolve(file)) changed(vaultPath)
+  })
+  watchers.set(vaultPath, watcher)
+}
+
+export async function rememberOpenedVault(vaultPath: string): Promise<void> {
+  const settings = await loadSettings()
+  // Saving now would rewrite a settings.json Stone read around a mistake in,
+  // before the window has said where the mistake was.
+  if (settingsProblem()) return
+  try {
+    await saveSettings({ recentVaults: rememberVault(settings.recentVaults, vaultPath) })
+  } catch {
+    // An unreadable settings.json is not overwritten, and the list waits for it to be fixed.
+  }
+}
+
+export async function forgetRecentVault(vaultPath: string): Promise<string[]> {
+  const settings = await loadSettings()
+  const recentVaults = forgetVault(settings.recentVaults, vaultPath)
+  await saveSettings({ recentVaults })
+  return recentVaults
+}

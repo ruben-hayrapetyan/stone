@@ -1,3 +1,4 @@
+import { OpenEditors } from './OpenEditors'
 import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react'
 import type { LibraryDoc, NoteMeta } from '@shared/types'
 import { docTarget, newNoteFolder, useStone, type OpenOpts } from '../store'
@@ -986,6 +987,8 @@ export function Sidebar() {
             ))}
           </div>
         </div>
+
+        <OpenEditors />
 
         {tagFilter && (
           <div style={{ padding: '6px 8px 0' }}>

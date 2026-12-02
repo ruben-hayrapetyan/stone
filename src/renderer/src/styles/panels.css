@@ -15,6 +15,13 @@
   min-height: 0;
 }
 
+.panes__column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .panes__pane {
   display: flex;
   flex-direction: column;
@@ -57,13 +64,23 @@
   inset: 0 -3px;
 }
 
+.panes__divider--row {
+  cursor: row-resize;
+}
+
+.panes__divider--row::after {
+  inset: -3px 0;
+}
+
 .panes__divider:hover,
-body.is-resizing .panes__divider {
+body.is-resizing .panes__divider:not(.panes__divider--row),
+body.is-resizing-rows .panes__divider--row {
   background: var(--accent);
 }
 
 /* Once a drag is under way the whole row stops trying to select text. */
 body.is-resizing,
+body.is-resizing-rows,
 .panes[data-dragging] {
   user-select: none;
 }
@@ -2221,4 +2238,109 @@ body.is-resizing .colresizer {
 .suggest__item:hover,
 .suggest__item--active {
   background: var(--bg-hover);
+}
+
+/* A pinned tab keeps its pin where the close button would be; Mod+W leaves it open. */
+.tab[data-pinned] .tab__pin {
+  opacity: 1;
+  color: var(--text-muted);
+}
+
+/* Replacing one match at a time: each match struck through with its replacement beside it. */
+.hit__headrow,
+.hit__linerow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.hit__headrow .hit__head,
+.hit__linerow .hit__line {
+  flex: 1;
+  min-width: 0;
+}
+
+.hit__replace-one,
+.hit__replace-note {
+  flex-shrink: 0;
+}
+
+.hit__replace-one {
+  opacity: 0;
+}
+
+.hit__linerow:hover .hit__replace-one,
+.hit__replace-one:focus-visible {
+  opacity: 1;
+}
+
+.hit__text del {
+  background: var(--wash-red);
+  color: var(--text-muted);
+}
+
+.hit__text ins {
+  background: var(--green-soft);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+/* Open editors: every tab of every split, at the top of the sidebar. */
+.open-editors {
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  border-bottom: 1px solid var(--border-faint);
+}
+
+.open-editors__title,
+.open-editors__split {
+  padding: 2px var(--sp-2);
+  color: var(--text-faint);
+  font-size: var(--t-2xs);
+  font-weight: 600;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+
+.open-editors__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+
+.open-editors__row > .truncate {
+  flex: 1;
+  min-width: 0;
+}
+
+.open-editors__row:hover {
+  background: var(--bg-hover);
+}
+
+.open-editors__row[data-active='true'] {
+  background: var(--bg-selected);
+}
+
+.open-editors__close {
+  display: flex;
+  border: 0;
+  background: none;
+  color: var(--text-ghost);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.open-editors__row:hover .open-editors__close {
+  opacity: 1;
+}
+
+/* Zen mode: only the text. */
+.app[data-zen] .tabstrip,
+.app[data-zen] .panes__divider,
+.app[data-zen] .note__head {
+  display: none;
 }

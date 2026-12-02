@@ -1,3 +1,5 @@
+import { isHeadlessControl } from './control'
+import type { MatchSpan } from '@shared/replace-one'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { errorText } from '@shared/error-text'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -28,6 +30,7 @@ import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
 import { loadSettings, peekSettings, saveSettings, settingsProblem } from './settings'
+import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, watchVaultSettings } from './vault-settings'
 import { toAbsPath } from './vault/fs'
 import {
   configureExport,
@@ -148,6 +151,14 @@ function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): v
   })
 }
 
+/** Remember a vault just opened, and tell its windows when its own settings file changes. */
+export async function vaultOpened(vaultPath: string): Promise<void> {
+  await rememberOpenedVault(vaultPath)
+  watchVaultSettings(vaultPath, (changed) => {
+    void readVaultSettings(changed).then(({ problem }) => broadcast('settings:changed', { vaultPath: changed, problem }))
+  })
+}
+
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send(channel, payload)
@@ -198,7 +209,7 @@ export function setNewWindowHandler(fn: (vaultPath: string | null) => Promise<vo
  */
 const clipperHooks: ClipperHooks = {
   async saveClip(clip) {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const frontmatter = [
       '---',
       `date: ${toISODate(new Date())}`,
@@ -217,7 +228,7 @@ const clipperHooks: ClipperHooks = {
   },
 
   async saveTask(text) {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const parsed = parseQuickAdd(text)
     const line = buildTaskLine(parsed)
     const result = await vault.appendTask(settings.inboxFolder, line)
@@ -303,15 +314,18 @@ export function registerIpc(): void {
 
   // ------------------------------------------------------------- settings
 
-  handle('settings:get', () => loadSettings())
+  handle('settings:get', () => settingsFor(vault.vaultPath))
   handle('app:takeCrashNotice', () => takeCrashNotice(currentWindow()))
+
+  handle('settings:vaultProblem', async () => (vault.vaultPath ? (await readVaultSettings(vault.vaultPath)).problem : null))
+  handle('settings:forgetRecentVault', (vaultPath: string) => forgetRecentVault(vaultPath))
 
   handle('settings:problem', async () => {
     await loadSettings()
     return settingsProblem()?.message ?? null
   })
   handle('settings:set', async (patch: Partial<Settings>) => {
-    const next = await saveSettings(patch)
+    const next = await saveSettingsFor(vault.vaultPath, patch)
     if (patch.snapshotsEnabled !== undefined) {
       for (const v of allVaults()) v.snapshotsEnabled = patch.snapshotsEnabled
     }
@@ -357,10 +371,11 @@ export function registerIpc(): void {
     const win = currentWindow()
     if (win) await flushRendererSaves([win])
     await vault.open(vaultPath)
+    await vaultOpened(vaultPath)
     // Plugins live inside the vault, so opening one is what makes them exist.
     // A failure here is the plugin's problem, not the vault's — it is reported
     // per plugin in the manager rather than aborting the open.
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     if (settings.enabledPlugins.length > 0) {
       void reloadPlugins(vaultPath, settings.enabledPlugins).catch(() => undefined)
     }
@@ -458,12 +473,12 @@ export function registerIpc(): void {
   // ------------------------------------------------------------- templates
 
   handle('templates:list', async () => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return vault.templates(settings.templateFolder)
   })
 
   handle('templates:create', async (title: string, templateRelPath: string, folder?: string) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const result = await vault.createFromTemplate(
       folder ?? settings.inboxFolder,
       title,
@@ -528,7 +543,7 @@ export function registerIpc(): void {
   })
 
   handle('trash:restore', async (relPath: string) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const result = await vault.restore(relPath, settings.inboxFolder)
     if ('error' in result) throw new Error(result.error)
     return result
@@ -565,7 +580,7 @@ export function registerIpc(): void {
   // ----------------------------------------------------------- attachments
 
   handle('attachments:save', async (data: Uint8Array, name: string) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const result = await vault.saveAttachment(settings.attachmentsFolder, data, name)
     if ('error' in result) throw new Error(result.error)
     return result
@@ -595,7 +610,7 @@ export function registerIpc(): void {
   })
 
   handle('attachments:pick', async () => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const win = currentWindow()
     const options: Electron.OpenDialogOptions = {
       title: 'Insert a file',
@@ -665,7 +680,7 @@ export function registerIpc(): void {
   handle('export:pdf', async (relPath: string) => {
     const note = await vault.getNote(relPath)
     if (!note) throw new Error('That note is no longer in the vault.')
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return exportPdf(note, {
       pageSize: settings.pdfPageSize,
       margin: settings.pdfMargin,
@@ -691,7 +706,7 @@ export function registerIpc(): void {
 
   handle('import:run', async (kind: ImportKind, destination: string) => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const result = await runImport(
       kind,
       vault.vaultPath,
@@ -719,7 +734,7 @@ export function registerIpc(): void {
   })
 
   handle('clipper:status', async () => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return {
       running: clipperRunning(),
       port: settings.clipperPort,
@@ -730,7 +745,7 @@ export function registerIpc(): void {
   })
 
   handle('clipper:setEnabled', async (enabled: boolean) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     if (!enabled) {
       stopClipper()
       await saveSettings({ clipperEnabled: false })
@@ -748,7 +763,7 @@ export function registerIpc(): void {
   })
 
   handle('clipper:regenerateToken', async () => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const token = newToken()
     await saveSettings({ clipperToken: token })
     if (settings.clipperEnabled) await startClipper(settings.clipperPort, token, clipperHooks)
@@ -768,7 +783,7 @@ export function registerIpc(): void {
    * happened at all.
    */
   const runScan = async (): Promise<LibraryDoc[]> => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const found = await scanLibrary(settings.libraryFolders)
 
     // `copy` folders bring anything new into the vault. Done after the scan so
@@ -802,7 +817,7 @@ export function registerIpc(): void {
   })
 
   handle('library:download', async (absPath: string) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const resolved = path.resolve(absPath)
     const inWatched = settings.libraryFolders.some((f) => {
       const root = path.resolve(f.path)
@@ -822,7 +837,7 @@ export function registerIpc(): void {
    * Without this, a crafted link is an instruction to launch anything on disk.
    */
   const assertOpenable = async (absPath: string): Promise<string> => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const resolved = path.resolve(absPath)
     const roots = [
       ...settings.libraryFolders.map((f) => f.path),
@@ -869,7 +884,7 @@ export function registerIpc(): void {
     if (picked.canceled || picked.filePaths.length === 0) return null
 
     const chosen = path.resolve(picked.filePaths[0])
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
 
     // A folder already watched, or sitting inside one, would be scanned twice
     // and listed twice — with two ids, so removing one would not remove it.
@@ -893,7 +908,7 @@ export function registerIpc(): void {
     }
 
     const libraryFolders = [...settings.libraryFolders, folder]
-    await saveSettings({ libraryFolders })
+    await saveSettingsFor(vault.vaultPath, { libraryFolders })
 
     // The cache is only loaded at boot when there was already a folder to
     // scan, so the very first one added has to load it before scanning.
@@ -904,9 +919,9 @@ export function registerIpc(): void {
   })
 
   handle('library:removeFolder', async (id: string) => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const libraryFolders = settings.libraryFolders.filter((f) => f.id !== id)
-    await saveSettings({ libraryFolders })
+    await saveSettingsFor(vault.vaultPath, { libraryFolders })
     broadcast('library:scanned', await scanLibrary(libraryFolders))
     return libraryFolders
   })
@@ -944,13 +959,13 @@ export function registerIpc(): void {
 
   handle('vault:themes', async () => {
     if (!vault.vaultPath) return []
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return listThemes(vault.vaultPath, settings.themeFolder)
   })
 
   handle('vault:themeCss', async () => {
     if (!vault.vaultPath) return ''
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return readTheme(vault.vaultPath, settings.activeTheme)
   })
 
@@ -958,23 +973,23 @@ export function registerIpc(): void {
 
   handle('plugins:list', async () => {
     if (!vault.vaultPath) return []
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return discoverPlugins(vault.vaultPath, settings.enabledPlugins)
   })
 
   handle('plugins:setEnabled', async (id: string, enabled: boolean) => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const enabledPlugins = enabled
       ? [...new Set([...settings.enabledPlugins, id])]
       : settings.enabledPlugins.filter((p) => p !== id)
-    await saveSettings({ enabledPlugins })
+    await saveSettingsFor(vault.vaultPath, { enabledPlugins })
     return reloadPlugins(vault.vaultPath, enabledPlugins)
   })
 
   handle('plugins:reload', async () => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     return reloadPlugins(vault.vaultPath, settings.enabledPlugins)
   })
 
@@ -1008,7 +1023,7 @@ export function registerIpc(): void {
   /** Read the user's CSS snippets so the renderer can inject them. */
   handle('vault:cssSnippets', async () => {
     if (!vault.vaultPath) return []
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     const out: { name: string; css: string }[] = []
     for (const relPath of settings.cssSnippets) {
       try {
@@ -1086,7 +1101,7 @@ export function registerIpc(): void {
   })
 
   handle('tasks:checkReminders', async () => {
-    const settings = await loadSettings()
+    const settings = await settingsFor(vault.vaultPath)
     await checkReminders(
       { tasks: safeAllTasks },
       { enabled: settings.remindersEnabled, leadMinutes: settings.reminderLeadMinutes },
@@ -1118,11 +1133,23 @@ export function registerIpc(): void {
     vault.replaceAll(query, replacement, options)
   )
 
+  handle('search:previewReplace', (query: string, replacement: string, options: SearchOptions, matched: string[]) =>
+    vault.previewReplace(query, replacement, options, matched)
+  )
+
+  handle('search:replaceOne', (relPath: string, span: MatchSpan, query: string, replacement: string, options: SearchOptions) =>
+    vault.replaceOne(relPath, span, query, replacement, options)
+  )
+
+  handle('search:replaceInNote', (relPath: string, query: string, replacement: string, options: SearchOptions) =>
+    vault.replaceInNote(relPath, query, replacement, options)
+  )
+
   handle('search:undoReplace', (changes: ReplaceChange[]) => vault.undoReplace(changes))
 
   // ---------------------------------------------------------------- claude
 
-  handle('claude:status', async () => claude.status((await loadSettings()).claudeCommand))
+  handle('claude:status', async () => claude.status((await settingsFor(vault.vaultPath)).claudeCommand))
 
   handle(
     'claude:run',
@@ -1133,7 +1160,7 @@ export function registerIpc(): void {
       context: string | null
       sessionId?: string | null
     }) => {
-      const settings = await loadSettings()
+      const settings = await settingsFor(vault.vaultPath)
       return await claude.run({
         id: request.id,
         mode: request.mode,
@@ -1177,7 +1204,7 @@ export function registerIpc(): void {
       notePath: string | null
       session: boolean
     }) => {
-      const settings = await loadSettings()
+      const settings = await settingsFor(vault.vaultPath)
       // The note's own folder, so a script can read the file sitting next to
       // it. Falls back to the vault, and then to the home directory in main.
       const cwd =
@@ -1244,7 +1271,7 @@ export function registerIpc(): void {
   handle(
     'java:objects',
     async (request: { code: string; prelude?: string[]; notePath: string | null }) => {
-      const settings = await loadSettings()
+      const settings = await settingsFor(vault.vaultPath)
       const cwd =
         vault.vaultPath && request.notePath
           ? path.dirname(toAbsPath(vault.vaultPath, request.notePath))
@@ -1291,6 +1318,14 @@ export function registerIpc(): void {
     if (win.isMaximized()) win.unmaximize()
     else win.maximize()
     return win.isMaximized()
+  })
+
+  handle('window:setFullScreen', (on: boolean) => {
+    const win = currentWindow()
+    // A hidden window driven by stone-ctl going full screen would open a new
+    // Space on the screen of whoever is using the machine.
+    if (win && !isHeadlessControl()) win.setFullScreen(on)
+    return on
   })
 
   handle('window:close', () => {

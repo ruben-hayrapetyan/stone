@@ -344,6 +344,7 @@ describe('10. error messages', () => {
     ok(dir, 'press', 'Escape')
     const toasts: { message: string; tone: string }[] = ok(dir, 'call', 'updateSettings').events.toasts
     const error = toasts.find((t) => t.tone === 'error')
-    expect(error?.message).toMatch(/^Stone ran into a bug, so that didn’t work\. Details: Cannot read properties of undefined/)
+    // The details are whatever JavaScript said; only that they follow the plain sentence matters here.
+    expect(error?.message).toMatch(/^Stone ran into a bug, so that didn’t work\. Details: (Cannot read properties of undefined|Cannot convert undefined or null to object)/)
   })
 })

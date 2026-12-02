@@ -30,6 +30,7 @@ import { indexForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
 import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
+import { APP_COMMANDS } from './app-commands'
 import { saveAgain } from './deleted-notes'
 import { cleanNoteName } from './lib/note-name'
 import {
@@ -722,7 +723,8 @@ export const COMMANDS: CommandDef[] = [
     defaultKeys: [],
     run: () => void s().openFolderInNewWindow()
   },
-  ...EDITOR_COMMANDS
+  ...EDITOR_COMMANDS,
+  ...APP_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

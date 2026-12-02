@@ -29,6 +29,7 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'open-folder',
     'new-window',
     'open-folder-new-window',
+    'open-recent-vault',
     null,
     'new-note',
     null,
@@ -39,7 +40,8 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'export-vault',
     null,
     'close-tab',
-    'reopen-closed-tab'
+    'reopen-closed-tab',
+    'pin-tab'
   ],
   Edit: [],
   View: [
@@ -54,6 +56,9 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'toggle-sidebar',
     'toggle-panel',
     'split',
+    'split-down',
+    'zen-mode',
+    'open-editors',
     'next-tab',
     'previous-tab',
     null,

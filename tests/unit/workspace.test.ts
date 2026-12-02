@@ -25,6 +25,17 @@ describe('layoutToSave', () => {
   it('leaves out an empty pane, which is only a place to say nothing is open', () => {
     expect(layoutToSave([pane([], 0)], 0)).toEqual({ version: 1, activePane: 0, panes: [] })
   })
+
+  it('keeps which panes are stacked in one column and their heights, and which tabs are pinned', () => {
+    const top = { ...pane([{ ...tab('A.md'), pinned: true }, tab('B.md')], 0), height: 1.5 }
+    const below = { ...pane([tab('C.md')], 0), column: top.id, height: 0.5 }
+    const beside = pane([tab('D.md')], 0)
+    expect(layoutToSave([top, below, beside], 0).panes).toEqual([
+      { size: 1, active: 0, column: 0, height: 1.5, tabs: [{ relPath: 'A.md', preview: false, pinned: true }, { relPath: 'B.md', preview: false }] },
+      { size: 1, active: 0, column: 0, height: 0.5, tabs: [{ relPath: 'C.md', preview: false }] },
+      { size: 1, active: 0, tabs: [{ relPath: 'D.md', preview: false }] }
+    ])
+  })
 })
 
 describe('layoutToRestore', () => {
@@ -66,6 +77,48 @@ describe('layoutToRestore', () => {
     expect(restored.panes).toHaveLength(1)
     expect(restored.panes[0].size).toBe(1)
     expect(restored.activePane).toBe(0)
+  })
+
+  it('gives a stacked pane with no height, or a height that is not a number, an even share', () => {
+    const top = pane([tab('A.md')], 0)
+    const below = { ...pane([tab('B.md')], 0), column: top.id }
+    expect(layoutToSave([top, below], 0).panes.map((p) => p.height)).toEqual([1, 1])
+    const restored = layoutToRestore(
+      {
+        version: 1,
+        activePane: 0,
+        panes: [
+          { size: 1, active: 0, column: 0, height: 'tall', tabs: [{ relPath: 'A.md', preview: false }] },
+          { size: 1, active: 0, column: 0, height: 3, tabs: [{ relPath: 'B.md', preview: false }] }
+        ]
+      },
+      all,
+      newId
+    )!
+    expect(restored.panes.map((p) => p.height)).toEqual([0.5, 1.5])
+  })
+
+  it('brings back a column of stacked panes, their heights, and pinned tabs', () => {
+    const restored = layoutToRestore(
+      {
+        version: 1,
+        activePane: 2,
+        panes: [
+          { size: 1, active: 0, column: 0, height: 1.5, tabs: [{ relPath: 'A.md', preview: false, pinned: true }] },
+          { size: 1, active: 0, tabs: [{ relPath: 'D.md', preview: false }] },
+          { size: 1, active: 0, column: 0, height: 0.5, tabs: [{ relPath: 'C.md', preview: false }] }
+        ]
+      },
+      all,
+      newId
+    )!
+    const names = restored.panes.map((p) => p.tabs[0].relPath)
+    expect(names).toEqual(['A.md', 'C.md', 'D.md'])
+    expect(restored.panes[0].column).toBe(restored.panes[1].column)
+    expect(restored.panes[2].column).not.toBe(restored.panes[0].column)
+    expect(restored.panes.map((p) => p.height)).toEqual([1.5, 0.5, 1])
+    expect(restored.panes[0].tabs[0].pinned).toBe(true)
+    expect(restored.panes[restored.activePane].tabs[0].relPath).toBe('C.md')
   })
 
   it('restores nothing when every note is gone', () => {

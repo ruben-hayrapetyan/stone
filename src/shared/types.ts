@@ -500,6 +500,8 @@ export interface Settings {
   snippets: Snippet[]
   /** The bar along the bottom of the window with the cursor position and word count. */
   statusBar: boolean
+  /** Vaults opened last, newest first (`@shared/recent-vaults`). */
+  recentVaults: string[]
 }
 
 /**
@@ -662,6 +664,8 @@ export interface SearchMatch {
   text: string
   from: number
   to: number
+  /** The text matched, for replacing just this one. */
+  matched: string
 }
 
 export interface SearchHit {

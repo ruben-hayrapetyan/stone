@@ -1,20 +1,15 @@
-import {
-  Fragment,
-  useEffect,
-  useRef,
-  useState,
-  type DragEvent,
-  type PointerEvent,
-  type RefObject
-} from 'react'
-import { MAX_PANES, docPathOf, isDocTarget, useStone } from '../store'
+import { Fragment, useEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react'
+import { docPathOf, isDocTarget, useStone } from '../store'
+import { canSplit as gridCanSplit, columnsOf } from '../lib/pane-grid'
+import { setTabPinned } from '../tab-pinning'
+import { ColumnDivider, RowDivider } from './PaneDividers'
 import { treeLabel } from '../lib/tree-label'
 import { COMMANDS, keysFor } from '../commands'
 import { NoteView } from './NoteView'
 import { DocumentPane } from './DocumentPane'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { Tip } from '../ui/Tip'
-import { IconCopy, IconFolder, IconGrip, IconPlus, IconSplit, IconX } from '../ui/icons'
+import { IconCopy, IconFolder, IconGrip, IconPin, IconPlus, IconSplit, IconX } from '../ui/icons'
 import { useTabStrip } from './use-tab-strip'
 
 /**
@@ -34,7 +29,11 @@ import { useTabStrip } from './use-tab-strip'
 
 /** A tab's label, for a note or a document alike. */
 export function tabLabel(target: string): string {
-  if (isDocTarget(target)) return docPathOf(target).split('/').pop()!.replace(/\.(pdf|epub)$/i, '')
+  if (isDocTarget(target))
+    return docPathOf(target)
+      .split('/')
+      .pop()!
+      .replace(/\.(pdf|epub)$/i, '')
   // A note is named on its tab as the tree names it, so a daily note reads as its date.
   return treeLabel(target)
 }
@@ -77,7 +76,7 @@ function DropZones({ paneIndex }: { paneIndex: number }) {
    * ends up exactly as wide as it started.
    */
   const lastOfItsPane = drag.kind === 'tab' && (panes[drag.pane]?.tabs.length ?? 0) <= 1
-  const canSplit = drag.kind === 'pane' || panes.length < MAX_PANES || lastOfItsPane
+  const canSplit = drag.kind === 'pane' || gridCanSplit(panes, 'right') || lastOfItsPane
 
   const resolve = (event: DragEvent<HTMLElement>): Zone => {
     const next = zoneAt(event)
@@ -98,7 +97,10 @@ function DropZones({ paneIndex }: { paneIndex: number }) {
 
     const from = { pane: drag.pane, tabId: drag.tabId }
     if (where === 'center') {
-      moveTab(from, { pane: paneIndex, index: panes[paneIndex]?.tabs.length ?? 0 })
+      moveTab(from, {
+        pane: paneIndex,
+        index: panes[paneIndex]?.tabs.length ?? 0
+      })
     } else {
       tabToNewPane(from, where === 'left' ? paneIndex : paneIndex + 1)
     }
@@ -157,7 +159,10 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   if (!pane) return null
 
   const tabMenu = (tabId: string, index: number): MenuItem[] => {
-    const [closeKeys] = keysFor(COMMANDS.find((c) => c.id === 'close-tab')!, useStone.getState().settings?.keybindings ?? {})
+    const [closeKeys] = keysFor(
+      COMMANDS.find((c) => c.id === 'close-tab')!,
+      useStone.getState().settings?.keybindings ?? {}
+    )
     const tab = pane.tabs[index]
     const relPath = tab?.relPath ?? ''
     const target = isDocTarget(relPath) ? docPathOf(relPath) : relPath
@@ -191,10 +196,15 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
         run: () => closeTabsToRight(paneIndex, tabId)
       },
       {
+        id: 'pin',
+        label: tab?.pinned ? 'Unpin' : 'Pin',
+        separated: true,
+        run: () => setTabPinned(paneIndex, tabId, !tab?.pinned)
+      },
+      {
         id: 'split',
         label: 'Open in a new split',
-        separated: true,
-        disabled: panes.length >= MAX_PANES,
+        disabled: !gridCanSplit(panes, 'right'),
         run: () => tabToNewPane({ pane: paneIndex, tabId }, panes.length)
       },
       {
@@ -266,6 +276,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
               role="tab"
               aria-selected={index === pane.active}
               data-preview={tab.preview || undefined}
+              data-pinned={tab.pinned || undefined}
               data-deleted={docs[tab.relPath]?.deletedOnDisk || undefined}
               data-dragging={drag?.kind === 'tab' && drag.tabId === tab.id}
               // A second click on a preview tab is someone saying they are
@@ -277,7 +288,12 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                 // Chromium wants *something* on the transfer or the drag never
                 // starts; the payload everything reads is in the store.
                 event.dataTransfer.setData('text/plain', tab.relPath)
-                setPaneDrag({ kind: 'tab', pane: paneIndex, tabId: tab.id, relPath: tab.relPath })
+                setPaneDrag({
+                  kind: 'tab',
+                  pane: paneIndex,
+                  tabId: tab.id,
+                  relPath: tab.relPath
+                })
               }}
               onDragEnd={() => {
                 setPaneDrag(null)
@@ -310,14 +326,25 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                 {docs[tab.relPath]?.dirty && <span className="tab__dot" />}
                 {tabLabel(tab.relPath)}
               </button>
-              <button
-                type="button"
-                className="tab__close"
-                aria-label={`Close ${tabLabel(tab.relPath)}`}
-                onClick={() => closeTab(paneIndex, tab.id)}
-              >
-                <IconX size={11} />
-              </button>
+              {tab.pinned ? (
+                <button
+                  type="button"
+                  className="tab__close tab__pin"
+                  aria-label={`Unpin ${tabLabel(tab.relPath)}`}
+                  onClick={() => setTabPinned(paneIndex, tab.id, false)}
+                >
+                  <IconPin size={11} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="tab__close"
+                  aria-label={`Close ${tabLabel(tab.relPath)}`}
+                  onClick={() => closeTab(paneIndex, tab.id)}
+                >
+                  <IconX size={11} />
+                </button>
+              )}
             </div>
           </Fragment>
         ))}
@@ -355,12 +382,14 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
             <IconGrip size={13} />
           </div>
         )}
-        {panes.length < MAX_PANES && (
+        {gridCanSplit(panes, 'down') && (
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon"
             aria-label="Split the editor"
-            onClick={splitPane}
+            title="Split the editor (⌥-click to split down)"
+            // As VS Code's button: Alt splits down instead of to the right.
+            onClick={(event) => splitPane(event.altKey || !gridCanSplit(panes, 'right') ? 'down' : 'right')}
           >
             <IconSplit size={14} />
           </button>
@@ -385,53 +414,6 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
  * two, so the panes further along never move under the pointer; double-click
  * evens the whole row out again.
  */
-function Divider({ index, row }: { index: number; row: RefObject<HTMLDivElement | null> }) {
-  const setPaneSizes = useStone((s) => s.setPaneSizes)
-
-  const grab = (event: PointerEvent<HTMLDivElement>): void => {
-    const el = row.current
-    if (!el || event.button !== 0) return
-    event.preventDefault()
-
-    const startX = event.clientX
-    const sizes = useStone.getState().panes.map((pane) => pane.size)
-    const total = sizes.reduce((sum, n) => sum + n, 0)
-    const pair = sizes[index - 1] + sizes[index]
-    // One weight unit is what a pane of weight 1 gets, so pixels convert cleanly.
-    const unit = el.clientWidth / (total || 1)
-    /** Narrower than this and a pane is thinner than the text it holds. */
-    const min = Math.min(0.35, pair / 2)
-
-    const move = (e: globalThis.PointerEvent): void => {
-      const left = Math.max(min, Math.min(pair - min, sizes[index - 1] + (e.clientX - startX) / unit))
-      const next = [...sizes]
-      next[index - 1] = left
-      next[index] = pair - left
-      setPaneSizes(next)
-    }
-    const stop = (): void => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', stop)
-      document.body.classList.remove('is-resizing')
-    }
-
-    document.body.classList.add('is-resizing')
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', stop)
-  }
-
-  return (
-    <div
-      className="panes__divider"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Drag to resize the panes, or double-click to even them out"
-      onPointerDown={grab}
-      onDoubleClick={() => setPaneSizes(useStone.getState().panes.map(() => 1))}
-    />
-  )
-}
-
 export function Panes() {
   const panes = useStone((s) => s.panes)
   const activePane = useStone((s) => s.activePane)
@@ -443,87 +425,109 @@ export function Panes() {
   const openFolderHere = useStone((s) => s.openFolderHere)
   const row = useRef<HTMLDivElement>(null)
 
-  return (
-    <div className="panes" ref={row} data-dragging={drag?.kind ?? undefined}>
-      {panes.map((pane, index) => {
-        const tab = pane.tabs[pane.active]
-        return (
-          <Fragment key={pane.id}>
-            {index > 0 && <Divider index={index} row={row} />}
-            <div
-              className="panes__pane"
-              data-pane-index={index}
-              style={{ flexGrow: pane.size, flexBasis: 0 }}
-              data-active={index === activePane}
-              data-lifted={drag?.kind === 'pane' && drag.pane === index}
-              onMouseDown={() => index !== activePane && focusPane(index)}
-            >
-              {pane.tabs.length > 0 && <TabStrip paneIndex={index} />}
+  const renderPane = (index: number) => {
+    const pane = panes[index]
+    const tab = pane.tabs[pane.active]
+    return (
+      <div
+        className="panes__pane"
+        data-pane-index={index}
+        style={{ flexGrow: pane.height ?? 1, flexBasis: 0 }}
+        data-active={index === activePane}
+        data-lifted={drag?.kind === 'pane' && drag.pane === index}
+        onMouseDown={() => index !== activePane && focusPane(index)}
+      >
+        {pane.tabs.length > 0 && <TabStrip paneIndex={index} />}
 
-              <div className="panes__body">
-                {tab ? (
-                  isDocTarget(tab.relPath) ? (
-                    <DocumentPane absPath={docPathOf(tab.relPath)} paneIndex={index} />
-                  ) : (
-                    <NoteView relPath={tab.relPath} paneIndex={index} />
-                  )
-                ) : isEmptyVault ? (
-                  <div className="empty">
-                    <div className="empty__inner">
-                      <p className="empty__title">This folder is empty</p>
-                      <p className="empty__body">
-                        Open the folder you actually want to work in, or start writing here.
-                      </p>
-                      <div className="empty__actions">
-                        <button
-                          type="button"
-                          className="btn btn--primary"
-                          onClick={() => void openFolderHere()}
-                        >
-                          <IconFolder size={13} />
-                          Open a folder
-                        </button>
-                        <button type="button" className="btn" onClick={() => void newNote()}>
-                          <IconPlus size={13} />
-                          New note
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="empty">
-                    <div className="empty__inner">
-                      <p className="empty__title">Nothing open</p>
-                      <p className="empty__body">
-                        Pick a note on the left, press{' '}
-                        <span className="mono">
-                          {window.stone.platform === 'darwin' ? '⌘K' : 'Ctrl K'}
-                        </span>{' '}
-                        to search, or start something new.
-                      </p>
-                      <div className="empty__actions">
-                        <button
-                          type="button"
-                          className="btn btn--primary"
-                          onClick={() => void newNote()}
-                        >
-                          <IconPlus size={13} />
-                          New note
-                        </button>
-                        <button type="button" className="btn" onClick={() => setPalette(true)}>
-                          Search
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <DropZones paneIndex={index} />
+        <div className="panes__body">
+          {tab ? (
+            isDocTarget(tab.relPath) ? (
+              <DocumentPane absPath={docPathOf(tab.relPath)} paneIndex={index} />
+            ) : (
+              <NoteView relPath={tab.relPath} paneIndex={index} />
+            )
+          ) : isEmptyVault ? (
+            <div className="empty">
+              <div className="empty__inner">
+                <p className="empty__title">This folder is empty</p>
+                <p className="empty__body">
+                  Open the folder you actually want to work in, or start writing here.
+                </p>
+                <div className="empty__actions">
+                  <button type="button" className="btn btn--primary" onClick={() => void openFolderHere()}>
+                    <IconFolder size={13} />
+                    Open a folder
+                  </button>
+                  <button type="button" className="btn" onClick={() => void newNote()}>
+                    <IconPlus size={13} />
+                    New note
+                  </button>
+                </div>
               </div>
             </div>
-          </Fragment>
-        )
-      })}
+          ) : (
+            <div className="empty">
+              <div className="empty__inner">
+                <p className="empty__title">Nothing open</p>
+                <p className="empty__body">
+                  Pick a note on the left, press{' '}
+                  <span className="mono">{window.stone.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</span> to
+                  search, or start something new.
+                </p>
+                <div className="empty__actions">
+                  <button type="button" className="btn btn--primary" onClick={() => void newNote()}>
+                    <IconPlus size={13} />
+                    New note
+                  </button>
+                  <button type="button" className="btn" onClick={() => setPalette(true)}>
+                    Search
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DropZones paneIndex={index} />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="panes" ref={row} data-dragging={drag?.kind ?? undefined}>
+      {columnsOf(panes).map((column, c) => (
+        <Fragment key={column.column}>
+          {c > 0 && <ColumnDivider index={c} row={row} />}
+          <PaneColumn index={c} size={panes[column.panes[0]].size}>
+            {(box) =>
+              column.panes.map((index, k) => (
+                <Fragment key={panes[index].id}>
+                  {k > 0 && <RowDivider column={c} index={k} box={box} />}
+                  {renderPane(index)}
+                </Fragment>
+              ))
+            }
+          </PaneColumn>
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+/** One column of splits, stacked top to bottom. */
+function PaneColumn({
+  index,
+  size,
+  children
+}: {
+  index: number
+  size: number
+  children: (box: RefObject<HTMLDivElement | null>) => ReactNode
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  return (
+    <div className="panes__column" data-column={index} ref={box} style={{ flexGrow: size, flexBasis: 0 }}>
+      {children(box)}
     </div>
   )
 }

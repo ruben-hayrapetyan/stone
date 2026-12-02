@@ -67,6 +67,11 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/md-structure.ts',
   'src/renderer/src/lib/snippets.ts',
   'src/renderer/src/lib/overview.ts',
+  'src/renderer/src/lib/pane-grid.ts',
+  'src/renderer/src/lib/tab-pins.ts',
+  'src/shared/settings-layers.ts',
+  'src/shared/recent-vaults.ts',
+  'src/shared/replace-one.ts',
   'src/renderer/src/lib/recent-list.ts',
   'src/renderer/src/lib/quick-query.ts',
   'src/renderer/src/lib/nav-history.ts'

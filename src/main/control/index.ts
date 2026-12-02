@@ -33,6 +33,11 @@ if (headless && process.platform === 'darwin') {
   app.on('will-finish-launching', () => app.setActivationPolicy('accessory'))
 }
 
+/** True for a copy of Stone driven by stone-ctl with its window hidden: it must not take over the screen. */
+export function isHeadlessControl(): boolean {
+  return headless
+}
+
 export function controlVault(): string | null {
   return controlMode ? process.env.STONE_CONTROL_VAULT || null : null
 }

@@ -1,4 +1,5 @@
 import { startHistory } from './nav-history'
+import { columnsOf, settleGrid } from './pane-grid'
 import type { Pane, Tab } from '../store'
 
 /**
@@ -12,19 +13,32 @@ import type { Pane, Tab } from '../store'
 export interface SavedLayout {
   version: 1
   activePane: number
-  panes: { size: number; active: number; tabs: { relPath: string; preview: boolean }[] }[]
+  panes: {
+    size: number
+    active: number
+    /** Only for panes stacked with others: the column's number and the pane's height in it. */
+    column?: number
+    height?: number
+    tabs: { relPath: string; preview: boolean; pinned?: true }[]
+  }[]
 }
 
 export function layoutToSave(panes: Pane[], activePane: number): SavedLayout {
   const kept = panes.filter((pane) => pane.tabs.length > 0)
+  const columns = columnsOf(kept)
   return {
     version: 1,
     activePane: Math.max(0, kept.indexOf(panes[activePane])),
-    panes: kept.map((pane) => ({
-      size: pane.size,
-      active: pane.active,
-      tabs: pane.tabs.map((tab) => ({ relPath: tab.relPath, preview: tab.preview }))
-    }))
+    panes: kept.map((pane, index) => {
+      const column = columns.findIndex((c) => c.panes.includes(index))
+      const stacked = columns[column].panes.length > 1
+      return {
+        size: pane.size,
+        active: pane.active,
+        ...(stacked ? { column, height: pane.height ?? 1 } : {}),
+        tabs: pane.tabs.map((tab) => ({ relPath: tab.relPath, preview: tab.preview, ...(tab.pinned ? { pinned: true as const } : {}) }))
+      }
+    })
   }
 }
 
@@ -46,7 +60,13 @@ function restorePane(raw: unknown, exists: (relPath: string) => boolean, newId: 
   if (!isRecord(raw) || !Array.isArray(raw.tabs) || raw.tabs.length === 0) return null
   const tabs: (Tab | null)[] = raw.tabs.map((saved) =>
     isRecord(saved) && typeof saved.relPath === 'string' && exists(saved.relPath)
-      ? { id: newId('tab'), relPath: saved.relPath, ...startHistory(saved.relPath), preview: saved.preview === true }
+      ? {
+          id: newId('tab'),
+          relPath: saved.relPath,
+          ...startHistory(saved.relPath),
+          preview: saved.preview === true,
+          ...(saved.pinned === true ? { pinned: true } : {})
+        }
       : null
   )
   const kept = tabs.filter((tab): tab is Tab => tab !== null)
@@ -56,7 +76,14 @@ function restorePane(raw: unknown, exists: (relPath: string) => boolean, newId: 
   const previews = kept.filter((tab) => tab.preview).length
   const settled = previews > 1 ? kept.map((tab, i) => (i === active ? tab : { ...tab, preview: false })) : kept
   const size = typeof raw.size === 'number' && Number.isFinite(raw.size) && raw.size > 0 ? raw.size : 1
-  return { id: newId('pane'), tabs: settled, active, size }
+  const stacked = typeof raw.column === 'number' && Number.isInteger(raw.column) && raw.column >= 0
+  return {
+    id: newId('pane'),
+    tabs: settled,
+    active,
+    size,
+    ...(stacked ? { column: `column-${raw.column as number}`, height: typeof raw.height === 'number' ? raw.height : 1 } : {})
+  }
 }
 
 /** The panes to open from what was saved, or null when there is nothing to bring back. */
@@ -69,8 +96,8 @@ export function layoutToRestore(
   const restored = raw.panes.map((pane) => restorePane(pane, exists, newId))
   const panes = restored.filter((pane): pane is Pane => pane !== null)
   if (panes.length === 0) return null
-  // Widths are weights summing to the pane count, so a closed split's share goes to the rest.
-  const total = panes.reduce((sum, pane) => sum + pane.size, 0)
-  const activePane = nearestKept(restored.map(Boolean), clampIndex(raw.activePane, restored.length))
-  return { panes: panes.map((pane) => ({ ...pane, size: (pane.size / total) * panes.length })), activePane }
+  // Widths are weights summing to the column count, so a closed split's share goes to the rest.
+  const active = panes[nearestKept(restored.map(Boolean), clampIndex(raw.activePane, restored.length))]
+  const settled = settleGrid(panes)
+  return { panes: settled, activePane: settled.findIndex((pane) => pane.id === active.id) }
 }

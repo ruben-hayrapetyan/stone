@@ -13,6 +13,9 @@ import { LibraryView } from './components/LibraryView'
 import { SidePanels } from './components/SidePanels'
 import { CommandPalette } from './components/CommandPalette'
 import { StatusBar } from './components/StatusBar'
+import { RecentVaults } from './components/RecentVaults'
+import { useZen } from './zen'
+import { followVaultSettings } from './settings-sync'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
 import { TabSwitcher } from './components/TabSwitcher'
@@ -49,6 +52,9 @@ export function App() {
   const settings = useStone((s) => s.settings)
   const vaultPath = useStone((s) => s.vaultPath)
   const view = useStone((s) => s.view)
+  const zen = useZen((s) => s.on)
+
+  useEffect(() => (vaultPath ? followVaultSettings() : undefined), [vaultPath])
   const boot = useStone((s) => s.boot)
 
   const sidebarResize = useColumnResizer('sidebar', 'Sidebar width')
@@ -179,13 +185,13 @@ export function App() {
 
   if (!vaultPath) return <Welcome />
 
-  const showSidebar = view === 'notes'
-  const showInspector = view === 'notes'
+  const showSidebar = view === 'notes' && !zen
+  const showInspector = view === 'notes' && !zen
 
   return (
-    <div className="app">
+    <div className="app" data-zen={zen || undefined}>
       <div className="app__body">
-        <TitleBar />
+        {!zen && <TitleBar />}
 
         <div className="app__panes">
           {showSidebar && (
@@ -218,11 +224,12 @@ export function App() {
             </>
           )}
         </div>
-        <StatusBar />
+        {!zen && <StatusBar />}
       </div>
 
       <CommandPalette />
       <QuickOpen />
+      <RecentVaults />
       <SettingsModal />
       <TabSwitcher />
       <PromptDialog />

@@ -1,0 +1,56 @@
+/**
+ * Settings for one vault, as VS Code's workspace settings: a vault's
+ * `.stone/settings.json` sets the keys about its own folders, notes and code,
+ * and wins over the app's settings for that vault. Everything else, such as
+ * the theme or the keys, belongs to the app.
+ */
+
+export const VAULT_KEYS = [
+  'inboxFolder',
+  'attachmentsFolder',
+  'templateFolder',
+  'clipFolder',
+  'themeFolder',
+  'favorites',
+  'savedViews',
+  'libraryFolders',
+  'codeRunners',
+  'codeNotebook',
+  'codeRunTimeout',
+  'snippets',
+  'enabledPlugins'
+] as const
+
+type Values = Record<string, unknown>
+
+const kindOf = (value: unknown): string => (Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value)
+
+/** The vault keys the file sets with the same kind of value as the app's, and the keys it set that are not used. */
+export function parseVaultSettings(raw: string, app: Values): { values: Values; ignored: string[] } {
+  if (raw.trim() === '') return { values: {}, ignored: [] }
+  const parsed: unknown = JSON.parse(raw)
+  if (kindOf(parsed) !== 'object') throw new Error('A vault’s settings file should hold one object, like {"inboxFolder": "Inbox"}.')
+  const values: Values = {}
+  const ignored: string[] = []
+  for (const [key, value] of Object.entries(parsed as Values)) {
+    const known = (VAULT_KEYS as readonly string[]).includes(key) && kindOf(value) === kindOf(app[key])
+    if (known) values[key] = value
+    else ignored.push(key)
+  }
+  return { values, ignored }
+}
+
+export function layered<T extends object>(app: T, vault: Values): T {
+  return { ...app, ...vault } as T
+}
+
+/** Where each changed key is written: the vault's file when it already sets the key, the app's otherwise. */
+export function splitPatch(patch: Values, vault: Values): { app: Values; vault: Values } {
+  const toApp: Values = {}
+  const toVault: Values = {}
+  for (const [key, value] of Object.entries(patch)) {
+    if (key in vault) toVault[key] = value
+    else toApp[key] = value
+  }
+  return { app: toApp, vault: toVault }
+}

@@ -14,7 +14,8 @@
 | The editor batch (eight items, below) | Done 2026-12-01: 8 of 8; scenarios in `tests/ui/editor-batch.test.ts` |
 | The navigation and note-safety batch (nine items, decisions 60–67) | Done 2026-12-02: 9 of 9; scenarios in `tests/ui/nav-batch.test.ts` |
 | VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
-| VS Code features, batches B–D (features.md Tiers 2 and 3) | Approved 2026-12-02, to run back to back, then `install:mac` |
+| VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
+| VS Code features, batches C–D (features.md Tier 3) | Approved 2026-12-02, to run back to back, then `install:mac` |
 
 ## Decisions
 
@@ -419,6 +420,29 @@
 74. **Text snippets** (2026-12-02), as VS Code's user snippets: a prefix, a body with `$1`, `${1:name}` and
     `$0`, edited in Settings → Text snippets and offered in the completion list (`lib/snippets.ts`).
     "Text" because Appearance already has CSS snippets with an "Add a snippet" button.
+75. **Splits above and below, up to six** (2026-12-02), as VS Code's editor groups (`lib/pane-grid.ts`). The
+    panes stay one flat list, kept column by column, and each names the column it is stacked in, so every
+    place that counts panes by index still works. At most six panes and four columns. "Split the editor
+    down" in the palette and the View menu; Alt-click on the split button splits down, as in VS Code. The
+    saved layout keeps the stacks and their heights.
+76. **Pinned tabs and Open editors** (2026-12-02). A pinned tab sits first, shows a pin for its close
+    button, stays through Close others and Close to the right, and ⌘W leaves it open with a toast saying
+    why, as VS Code's default (`lib/tab-pins.ts`). Open editors lists every tab of every split at the top
+    of the sidebar; off until "Show open editors", remembered per machine.
+77. **Zen mode** (2026-12-02): only the text, full screen; Escape twice leaves it, as in VS Code. A window
+    driven headless by stone-ctl does not go full screen, which would open a Space on the user's screen.
+78. **Recent vaults** (2026-12-02): kept in the app's settings (`recentVaults`, ten), opened with Ctrl+R as
+    VS Code's Open Recent, from the File menu or the palette; a vault can be taken off the list. Nothing is
+    recorded while settings.json has a mistake Stone read around: the first version saved at launch and
+    quietly repaired the file before the window could say where the mistake was (caught by fix-first 4).
+79. **A vault's own settings** (2026-12-02) in `.stone/settings.json`, laid over the app's as VS Code's
+    workspace settings (`@shared/settings-layers`): folders, favourites, saved views, library folders, code
+    runners, snippets and plugins. A change goes to the vault's file when it already sets that key. The
+    main process reads the layered settings for the window's vault, and a bad file is said in a toast while
+    the app's settings stand. "Open the settings file" waits for batch C, which opens `.json` in Stone.
+80. **Replace one match at a time** (2026-12-02), as VS Code's search view: with Replace on, each match shows
+    struck through with its replacement (groups filled in by the vault, as Replace all does), and offers
+    Replace, plus Replace in this note. A line edited since the search is left alone. Each offers Undo.
 
 ## Friction log
 

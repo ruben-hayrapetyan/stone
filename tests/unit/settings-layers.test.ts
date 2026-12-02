@@ -1,0 +1,74 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { VAULT_KEYS, layered, parseVaultSettings, splitPatch } from '../../src/shared/settings-layers'
+
+const app = { inboxFolder: 'Notes', favorites: ['A.md'], theme: 'dark', codeRunners: {} as Record<string, string> }
+
+describe('VAULT_KEYS', () => {
+  it('are the settings about a vault’s own folders, notes and code', () => {
+    expect(VAULT_KEYS).toEqual(
+      expect.arrayContaining(['inboxFolder', 'attachmentsFolder', 'templateFolder', 'favorites', 'savedViews', 'codeRunners', 'snippets'])
+    )
+    expect(VAULT_KEYS).not.toContain('theme')
+  })
+})
+
+describe('parseVaultSettings', () => {
+  it('keeps the vault keys of the same kind as the app’s, and says what it left out', () => {
+    expect(parseVaultSettings('{"inboxFolder": "Inbox", "theme": "light", "favorites": "x", "codeRunners": {"py": "python3 {file}"}}', app)).toEqual({
+      values: { inboxFolder: 'Inbox', codeRunners: { py: 'python3 {file}' } },
+      ignored: ['theme', 'favorites']
+    })
+  })
+
+  it('reads an empty or missing file as nothing set', () => {
+    expect(parseVaultSettings('', app)).toEqual({ values: {}, ignored: [] })
+    expect(parseVaultSettings('  \n', app)).toEqual({ values: {}, ignored: [] })
+  })
+
+  it('reads a file that is not an object as a problem', () => {
+    expect(() => parseVaultSettings('[1]', app)).toThrow('should hold one object')
+    expect(() => parseVaultSettings('{"inboxFolder": ', app)).toThrow()
+  })
+
+  it('tells an array or null from an object', () => {
+    expect(parseVaultSettings('{"codeRunners": []}', app)).toEqual({ values: {}, ignored: ['codeRunners'] })
+    expect(parseVaultSettings('{"codeRunners": null}', app)).toEqual({ values: {}, ignored: ['codeRunners'] })
+  })
+})
+
+describe('layered', () => {
+  it('lets the vault’s values win', () => {
+    expect(layered(app, { inboxFolder: 'Inbox' })).toEqual({ ...app, inboxFolder: 'Inbox' })
+  })
+
+  it('is the app’s settings when the vault sets nothing', () => {
+    expect(layered(app, {})).toEqual(app)
+  })
+})
+
+describe('splitPatch', () => {
+  it('sends a change to the vault when the vault already sets that key, and to the app otherwise', () => {
+    expect(splitPatch({ inboxFolder: 'In', theme: 'light' }, { inboxFolder: 'Inbox' })).toEqual({
+      app: { theme: 'light' },
+      vault: { inboxFolder: 'In' }
+    })
+  })
+
+  it('sends everything to the app when the vault sets nothing', () => {
+    expect(splitPatch({ favorites: [] }, {})).toEqual({ app: { favorites: [] }, vault: {} })
+  })
+})
+
+describe('settings layers, for any change', () => {
+  it('reads back each change from the layered settings, whichever file it went to', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('inboxFolder', 'theme'), fc.string(), fc.boolean(), (key, value, inVault) => {
+        const vault: Record<string, unknown> = inVault ? { [key]: 'old' } : {}
+        const { app: toApp, vault: toVault } = splitPatch({ [key]: value }, vault)
+        const after = layered({ ...app, ...toApp }, { ...vault, ...toVault })
+        expect(after[key as keyof typeof after]).toBe(value)
+      })
+    )
+  })
+})

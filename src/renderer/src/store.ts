@@ -1,3 +1,5 @@
+import { canSplit, insertPane, leaveColumn, setColumnSizes, setRowSizes, settleGrid, type SplitDirection } from './lib/pane-grid'
+import { closableIds, settlePins } from './lib/tab-pins'
 import { create } from 'zustand'
 import type {
   Backup,
@@ -84,6 +86,8 @@ export interface Tab {
    * double-clicking it, dragging it — keeps it.
    */
   preview: boolean
+  /** Kept first in the strip and through Close others and Mod+W (`lib/tab-pins.ts`). */
+  pinned?: boolean
 }
 
 export interface Pane {
@@ -97,6 +101,9 @@ export interface Pane {
    * so an untouched pane is exactly 1.
    */
   size: number
+  /** The column it is stacked in, and its height there (`lib/pane-grid.ts`). */
+  column?: string
+  height?: number
 }
 
 /**
@@ -298,7 +305,7 @@ interface StoneState {
   /** Keep whichever tab is showing this target, wherever it is. */
   keepOpen: (target: string) => void
   focusPane: (paneIndex: number) => void
-  splitPane: () => void
+  splitPane: (direction?: SplitDirection) => void
   closePane: (paneIndex: number) => void
   /** Tabs closed in this window, newest last, for reopening. */
   closedTabs: ClosedTab[]
@@ -312,7 +319,10 @@ interface StoneState {
   tabToNewPane: (from: { pane: number; tabId: string }, at: number) => void
   movePane: (from: number, at: number) => void
   mergePane: (from: number, into: number) => void
+  /** The columns' widths, as weights. */
   setPaneSizes: (sizes: number[]) => void
+  /** The heights of the panes stacked in one column, as weights. */
+  setPaneHeights: (column: number, heights: number[]) => void
   setQuickOpen: (pane: number | null) => void
   goBack: () => void
   goForward: () => void
@@ -371,6 +381,8 @@ interface StoneState {
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   /** Choose a folder and open it here, replacing whatever this window has open. */
   openFolderHere: () => Promise<void>
+  /** Open a folder as the vault in this window. */
+  openVault: (vaultPath: string) => Promise<void>
   /** A window of its own, independent of this one — blank, or straight to a folder. */
   openNewWindow: (vaultPath?: string | null) => Promise<void>
   /** Choose a folder and open it in a new window, leaving this one alone. */
@@ -539,8 +551,6 @@ function place(panes: Pane[], paneIndex: number, target: string, opts: OpenOpts,
   return put(tabs, at)
 }
 
-/** Past three columns a pane is narrower than a line of prose is long. */
-export const MAX_PANES = 3
 
 /**
  * Restore the invariants any pane operation can break: no empty splits, always
@@ -561,20 +571,22 @@ function settle(
     next = [{ id: panes[0]?.id ?? nextId('pane'), tabs: [], active: 0, size: 1 }]
   }
 
-  const weight = (pane: Pane): number => (pane.size > 0 ? pane.size : 1)
-  const total = next.reduce((sum, pane) => sum + weight(pane), 0)
-  next = next.map((pane) => {
-    const active = Math.max(0, Math.min(pane.active, pane.tabs.length - 1))
-    // Folding two splits together can bring two preview tabs into one pane,
-    // and a preview tab only means anything while there is one of it: the one
-    // being looked at stays provisional, the rest have earned their place.
-    const previews = pane.tabs.filter((tab) => tab.preview).length
-    const tabs =
-      previews > 1
-        ? pane.tabs.map((tab, i) => (i === active ? tab : { ...tab, preview: false }))
-        : pane.tabs
-    return { ...pane, tabs, active, size: (weight(pane) / total) * next.length }
-  })
+  next = settleGrid(
+    next.map((pane) => {
+      const active = Math.max(0, Math.min(pane.active, pane.tabs.length - 1))
+      // Folding two splits together can bring two preview tabs into one pane,
+      // and a preview tab only means anything while there is one of it: the one
+      // being looked at stays provisional, the rest have earned their place.
+      const previews = pane.tabs.filter((tab) => tab.preview).length
+      const tabs =
+        previews > 1
+          ? pane.tabs.map((tab, i) => (i === active ? tab : { ...tab, preview: false }))
+          : pane.tabs
+      // Pinned tabs lead the strip; the tab in front stays in front wherever that puts it.
+      const pinned = settlePins(tabs)
+      return { ...pane, tabs: pinned, active: pinned.indexOf(tabs[active]) }
+    })
+  )
 
   const preferred = preferId ? next.findIndex((pane) => pane.id === preferId) : -1
   const activePane = preferred !== -1 ? preferred : Math.max(0, Math.min(fallback, next.length - 1))
@@ -1070,7 +1082,9 @@ export const useStone = create<StoneState>((set, get) => ({
     const state = get()
     const pane = state.panes[state.activePane]
     const tab = pane?.tabs[pane.active]
-    if (tab) state.closeTab(state.activePane, tab.id)
+    // As VS Code: the close key leaves a pinned tab open.
+    if (tab?.pinned) state.toast('This tab is pinned. Unpin it to close it with the keyboard.', 'info')
+    else if (tab) state.closeTab(state.activePane, tab.id)
     else if (state.panes.every((p) => p.tabs.length === 0)) void window.stone.window.close()
   },
 
@@ -1095,14 +1109,13 @@ export const useStone = create<StoneState>((set, get) => ({
   closeOtherTabs(paneIndex, tabId) {
     const pane = get().panes[paneIndex]
     if (!pane) return
-    get().closeTabs(paneIndex, pane.tabs.filter((t) => t.id !== tabId).map((t) => t.id))
+    get().closeTabs(paneIndex, closableIds(pane.tabs, 'others', tabId))
   },
 
   closeTabsToRight(paneIndex, tabId) {
     const pane = get().panes[paneIndex]
-    const at = pane ? pane.tabs.findIndex((t) => t.id === tabId) : -1
-    if (!pane || at === -1) return
-    get().closeTabs(paneIndex, pane.tabs.slice(at + 1).map((t) => t.id))
+    if (!pane) return
+    get().closeTabs(paneIndex, closableIds(pane.tabs, 'right', tabId))
   },
 
   focusTab(paneIndex, tabIndex) {
@@ -1165,18 +1178,16 @@ export const useStone = create<StoneState>((set, get) => ({
     })
   },
 
-  splitPane() {
+  splitPane(direction = 'right') {
     set((state) => {
-      if (state.panes.length >= MAX_PANES) return state
+      if (!canSplit(state.panes, direction)) return state
       const current = state.panes[state.activePane]
       const tab = current?.tabs[current.active]
       if (!tab) return state
-      const pane: Pane = { id: nextId('pane'), tabs: [makeTab(tab.relPath)], active: 0, size: 1 }
-      const panes = [...state.panes]
-      // Beside what it came from, not at the far end: a split is a companion to
-      // the thing you were already reading.
-      panes.splice(state.activePane + 1, 0, pane)
-      return settle(panes, pane.id)
+      const pane: Pane = { id: nextId('pane'), tabs: [makeTab(tab.relPath)], active: 0, size: 1, height: current.height }
+      // Beside or below what it came from, not at the far end: a split is a
+      // companion to the thing you were already reading.
+      return settle(insertPane(state.panes, state.activePane, pane, direction), pane.id)
     })
   },
 
@@ -1237,7 +1248,7 @@ export const useStone = create<StoneState>((set, get) => ({
       if (!source || !tab) return state
       // A pane's only tab dropped elsewhere empties the pane it left, so the
       // column count holds and the cap has nothing to say about it.
-      if (source.tabs.length > 1 && state.panes.length >= MAX_PANES) return state
+      if (source.tabs.length > 1 && !canSplit(state.panes, 'right')) return state
 
       const pane: Pane = {
         id: nextId('pane'),
@@ -1258,8 +1269,10 @@ export const useStone = create<StoneState>((set, get) => ({
     set((state) => {
       if (at === from || at === from + 1) return state
       const panes = [...state.panes]
-      const [pane] = panes.splice(from, 1)
-      if (!pane) return state
+      const [lifted] = panes.splice(from, 1)
+      if (!lifted) return state
+      // A pane dragged elsewhere leaves the column it was stacked in.
+      const pane = leaveColumn(lifted, nextId('column'))
       panes.splice(Math.max(0, Math.min(at > from ? at - 1 : at, panes.length)), 0, pane)
       return settle(panes, pane.id)
     })
@@ -1289,16 +1302,11 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   setPaneSizes(sizes) {
-    set((state) => {
-      if (sizes.length !== state.panes.length) return state
-      const total = sizes.reduce((sum, n) => sum + n, 0) || sizes.length
-      return {
-        panes: state.panes.map((pane, i) => ({
-          ...pane,
-          size: (sizes[i] / total) * sizes.length
-        }))
-      }
-    })
+    set((state) => ({ panes: setColumnSizes(state.panes, sizes) }))
+  },
+
+  setPaneHeights(column, heights) {
+    set((state) => ({ panes: setRowSizes(state.panes, column, heights) }))
   },
 
   setQuickOpen(pane) {
@@ -1826,8 +1834,11 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async openFolderHere() {
     const picked = await window.stone.vault.choose()
-    if (!picked) return
-    await window.stone.vault.open(picked)
+    if (picked) await get().openVault(picked)
+  },
+
+  async openVault(vaultPath) {
+    await window.stone.vault.open(vaultPath)
     window.location.reload()
   },
 
