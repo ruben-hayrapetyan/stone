@@ -133,6 +133,10 @@ export function App() {
       // chord is bindable, text fields and the editor keep the keystroke.
       if (!/\+/.test(chord) && isTyping(event.target)) return
 
+      // The note's editor already acted on this key, so the app does not act on it
+      // too: Mod+Shift+E inserted math and split the editor, Mod+[ outdented and went back.
+      if (event.defaultPrevented && (event.target as HTMLElement | null)?.closest?.('.cm-editor')) return
+
       event.preventDefault()
       command.run({ query: '' })
     }

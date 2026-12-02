@@ -22,6 +22,8 @@ function keyName(event: KeyboardEvent): string | null {
   if (/^Key[A-Z]$/.test(code)) return code.slice(3)
   if (/^Digit[0-9]$/.test(code)) return code.slice(5)
   if (/^Numpad[0-9]$/.test(code)) return code.slice(6)
+  // As for digits: Shift would turn Ctrl+Shift+- (Forward) into Ctrl+Shift+_.
+  if (code === 'Minus') return '-'
 
   // Anything else — arrows, brackets, Enter — is taken from `key`, which is
   // already a stable name for those. Bare modifier presses are not a chord.

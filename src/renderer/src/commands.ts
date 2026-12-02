@@ -18,7 +18,9 @@ import { isDocTarget, useStone } from './store'
 import { exportNoteToPdf } from './export-note'
 import { describeError } from './lib/errors'
 import { askForAnimation } from './editor/animate'
+import { gotoLine } from '@codemirror/search'
 import { activeEditor } from './editor/insert'
+import { makeLink } from './editor/format'
 import { blockDocsAt } from './editor/block-complete'
 import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
@@ -53,7 +55,9 @@ import {
   IconX,
   IconChevronLeft,
   IconChevronRight,
-  IconRestore
+  IconRestore,
+  IconLink,
+  IconArrowRight
 } from './ui/icons'
 
 type IconComponent = (props: { size?: number }) => ReactElement
@@ -199,7 +203,8 @@ export const COMMANDS: CommandDef[] = [
     // Not ⌥← as well: the global handler preventDefaults whatever it matches,
     // even mid-edit, and ⌥← is how macOS moves the caret a word left. Binding
     // it here took a system-wide text gesture away everywhere in the app.
-    defaultKeys: ['Mod+['],
+    // In a note Mod+[ outdents, so VS Code's own Back key works there too.
+    defaultKeys: ['Mod+[', IS_MAC ? 'Ctrl+-' : 'Alt+ArrowLeft'],
     paletteHidden: true,
     run: () => s().goBack()
   },
@@ -209,7 +214,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconLayers,
     // See Back: ⌥→ belongs to the text cursor.
-    defaultKeys: ['Mod+]'],
+    defaultKeys: ['Mod+]', IS_MAC ? 'Ctrl+Shift+-' : 'Alt+ArrowRight'],
     paletteHidden: true,
     run: () => s().goForward()
   },
@@ -268,6 +273,29 @@ export const COMMANDS: CommandDef[] = [
       if (!runFenceAtCursor(view)) {
         s().toast('Put the cursor in a code block Stone knows how to run.', 'info')
       }
+    }
+  },
+  {
+    id: 'make-link',
+    label: 'Make link',
+    group: 'Editor',
+    icon: IconLink,
+    // No key: Mod+Shift+K, which it had, deletes the line as in VS Code.
+    defaultKeys: [],
+    run: () => {
+      const view = activeEditor()
+      if (view) makeLink(view)
+    }
+  },
+  {
+    id: 'go-to-line',
+    label: 'Go to line',
+    group: 'Editor',
+    icon: IconArrowRight,
+    defaultKeys: [IS_MAC ? 'Ctrl+G' : 'Mod+G'],
+    run: () => {
+      const view = activeEditor()
+      if (view) gotoLine(view)
     }
   },
   {

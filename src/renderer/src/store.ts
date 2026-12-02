@@ -25,6 +25,7 @@ import { folderNotePath, parentFolder } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
+import { saveFailed, saveSucceeded } from './save-retry'
 import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closeInPane, closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
 
@@ -126,6 +127,8 @@ export interface Doc {
   content: string
   hash: string | null
   dirty: boolean
+  /** Why the last save failed, while it is being retried; see save-retry.ts. */
+  saveError?: string | null
   /** Line the editor should reveal once, from a `[[Note#Heading]]` jump. */
   revealLine: number | null
 }
@@ -410,8 +413,9 @@ async function writeDoc(relPath: string): Promise<void> {
         ? { ...state.docs, [relPath]: { ...state.docs[relPath], dirty: false, hash: result.hash } }
         : state.docs
     }))
+    saveSucceeded(relPath)
   } catch (err) {
-    useStone.getState().toast(describeError(err), 'error')
+    saveFailed(relPath, err)
   }
 }
 

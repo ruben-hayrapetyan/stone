@@ -126,7 +126,6 @@ const ITEMS: Item[] = [
   {
     id: 'link',
     label: 'Link',
-    shortcut: '⌘⇧K',
     divide: true,
     paths: [
       'M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9',

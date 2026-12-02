@@ -27,6 +27,7 @@ import { exportNoteToPdf } from '../export-note'
 import { relativeDay, toISODate } from '../lib/dates'
 import { dayTitle, treeLabel } from '../lib/tree-label'
 import { describeError } from '../lib/errors'
+import { retrySave } from '../save-retry'
 import { useResolvedDark } from '../lib/theme'
 
 function basename(relPath: string): string {
@@ -477,8 +478,27 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
         </div>
 
         <div className="note__status">
-          <span>{doc.dirty ? 'Saving' : 'Saved'}</span>
-          <span className={`note__dot ${doc.dirty ? 'note__dot--dirty' : ''}`} />
+          {doc.saveError ? (
+            <>
+              <span className="note__unsaved" data-tip={doc.saveError}>
+                Not saved
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                aria-label="Retry saving"
+                data-tip="Try saving again now"
+                onClick={() => void retrySave(relPath)}
+              >
+                Retry
+              </button>
+            </>
+          ) : (
+            <span>{doc.dirty ? 'Saving' : 'Saved'}</span>
+          )}
+          <span
+            className={`note__dot ${doc.saveError ? 'note__dot--failed' : doc.dirty ? 'note__dot--dirty' : ''}`}
+          />
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon"

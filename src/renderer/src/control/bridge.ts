@@ -100,7 +100,9 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
       dirty: doc?.dirty ?? false,
       selection: selection
         ? { from: selection.from, to: selection.to, line: view!.state.doc.lineAt(selection.head).number }
-        : null
+        : null,
+      // Every cursor and selection, for multiple cursors; `selection` is only the main one.
+      ranges: view ? view.state.selection.ranges.map((range) => ({ from: range.from, to: range.to })) : []
     }
   },
 

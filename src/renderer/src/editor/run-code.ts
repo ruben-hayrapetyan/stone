@@ -5,6 +5,7 @@ import { kernelFor, notebookMode } from '@shared/code-kernels'
 import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
+import { createRunRoutes } from '../lib/run-routes'
 
 /**
  * Running a fenced code block from inside the note.
@@ -115,7 +116,8 @@ const MAX_KEPT = 60
 
 const runs = new Map<string, RunState>()
 const listeners = new Map<string, Set<() => void>>()
-const keyOfRun = new Map<string, string>()
+/** Which block each run's output goes to; see `lib/run-routes` for why a finished run keeps its route. */
+const routes = createRunRoutes()
 
 let seq = 0
 let subscribed = false
@@ -216,7 +218,7 @@ function listen(): void {
   subscribed = true
 
   window.stone.code.onChunk(({ id, stream, text }) => {
-    const key = keyOfRun.get(id)
+    const key = routes.blockOf(id)
     if (!key) return
     const state = runState(key)
     const chunks = state.chunks.slice()
@@ -233,7 +235,7 @@ function listen(): void {
   // earlier block, or waiting on a JVM. Without this a Java block looks frozen
   // for the second its session takes to come up.
   window.stone.code.onPhase(({ id, phase }) => {
-    const key = keyOfRun.get(id)
+    const key = routes.blockOf(id)
     if (!key) return
     if (runState(key).runId === id) patch(key, { status: phase })
   })
@@ -246,7 +248,7 @@ async function launch(key: string, request: RunRequest): Promise<void> {
   if (request.kind === 'diagram') return await drawObjects(key, request)
   listen()
   const id = `run-${++seq}-${Date.now()}`
-  keyOfRun.set(id, key)
+  routes.start(key, id)
   patch(key, {
     status: request.session ? 'queued' : 'running',
     chunks: [],
@@ -274,8 +276,6 @@ async function launch(key: string, request: RunRequest): Promise<void> {
     if (runState(key).runId === id) {
       patch(key, { status: 'done', error: (err as Error).message, runId: null })
     }
-  } finally {
-    keyOfRun.delete(id)
   }
 }
 

@@ -9,10 +9,13 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { searchKeymap } from '@codemirror/search'
 import {
+  acceptCompletion,
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  insertCompletionText,
+  type Completion,
   type CompletionContext,
   type CompletionResult
 } from '@codemirror/autocomplete'
@@ -44,7 +47,7 @@ import { openingCaret } from './title-line'
 import { slashMenu } from './slash'
 import { blockComplete } from './block-complete'
 import { codeComplete, inProse, latexComplete } from './intellisense'
-import { insertMath, linkPastedUrl, makeLink, setBlockKind, wrapSelection } from './format'
+import { insertMath, linkPastedUrl, setBlockKind, wrapSelection } from './format'
 import {
   continueTask,
   indentListItem,
@@ -54,6 +57,12 @@ import {
   removeListMarkup
 } from './lists'
 import { selectionToolbar } from './selection-toolbar'
+import { tabRelease } from './tab-release'
+import { multipleCursors } from './multi-cursor'
+import { codeBlockIndent } from './code-indent'
+import { codeLineNumbers } from './code-line-numbers'
+import { vscodeLineKeys } from './vscode-keys'
+import { linkInsertion } from '../lib/link-complete'
 import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
 import {
@@ -268,8 +277,19 @@ const codeHighlight = HighlightStyle.define([
   { tag: tags.invalid, color: 'var(--code-invalid)' }
 ])
 
+/** Accept a note suggestion with the link closed and the caret past it; see `lib/link-complete`. */
+function applyLink(view: EditorView, completion: Completion, from: number, to: number): void {
+  const { insert, caret } = linkInsertion(completion.label, view.state.sliceDoc(to, to + 2))
+  view.dispatch({
+    ...insertCompletionText(view.state, insert, from, to),
+    selection: EditorSelection.cursor(from + caret)
+  })
+}
+
 function toggleTaskAtCursor(view: EditorView): boolean {
   const { state } = view
+  // In a code block a task is broken code; the key falls through to a new line below, as in VS Code.
+  if (!inProse(state, state.selection.main.head)) return false
   const line = state.doc.lineAt(state.selection.main.head)
 
   if (!isTaskLine(line.text)) {
@@ -423,9 +443,8 @@ export function Editor({
   }
 
   const extensions = useMemo<Extension[]>(() => {
-    // Set by Escape, cleared by the Tab that follows it. Per view, which is
-    // what having it inside the memo gets us.
-    let tabEscapes = false
+    // Per view, which is what making it inside the memo gets us.
+    const release = tabRelease()
 
     const wikilinkSource = (context: CompletionContext): CompletionResult | null => {
       // Prose only. `[[` is a nested index in half the languages Stone runs, and
@@ -439,7 +458,8 @@ export function Editor({
         options: notesRef.current.slice(0, 400).map((note) => ({
           label: note.title,
           detail: note.relPath.replace(/\.md$/, ''),
-          type: 'text'
+          type: 'text',
+          apply: applyLink
         })),
         validFor: /^[^\]]*$/
       }
@@ -634,6 +654,9 @@ export function Editor({
       EditorView.theme({ '&': { fontSize: `${fontSize}px` } }),
       history(),
       drawSelection(),
+      ...multipleCursors(),
+      codeBlockIndent(),
+      codeLineNumbers,
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
@@ -704,6 +727,7 @@ export function Editor({
       fontMetrics,
       ...blockHandles(),
       fileHandlers,
+      release.extension,
       keymap.of([
         { key: 'Mod-b', run: (v) => wrapSelection(v, '**') },
         { key: 'Mod-i', run: (v) => wrapSelection(v, '*') },
@@ -712,10 +736,9 @@ export function Editor({
         { key: 'Mod-u', run: (v) => wrapSelection(v, '<u>') },
         // Not Mod-Shift-h, which already collapses the section below.
         { key: 'Mod-Shift-m', run: (v) => wrapSelection(v, '==') },
-        // Not Mod-k: that is the command palette, and shadowing it in the one
-        // place the user spends most of their time is worse than a shortcut
-        // that takes an extra modifier.
-        { key: 'Mod-Shift-k', run: makeLink },
+        // No key makes a link: Mod-k is the command palette, and Mod-Shift-k
+        // deletes the line, as in VS Code. The toolbar and palette make links.
+        ...vscodeLineKeys,
         { key: 'Mod-`', run: (v) => wrapSelection(v, '`') },
         // E for equation. Mod-m is the highlight key's neighbour and Mod-Shift-m
         // is already taken by it.
@@ -733,6 +756,8 @@ export function Editor({
         ...closeBracketsKeymap,
         // Above the list keys: Enter belongs to the open completion menu first.
         ...completionKeymap,
+        // Tab accepts too, as in VS Code, before it can indent or leave the editor.
+        { key: 'Tab', run: acceptCompletion },
         // A list keeps itself going. Stone's own task handling runs first, then
         // the markdown package's for plain bullets, numbers and quotes, and
         // both fall through to a plain newline when the caret is not in a list.
@@ -747,23 +772,13 @@ export function Editor({
         ...defaultKeymap,
         // Tab indents, which makes the editor a keyboard trap in the strict
         // sense: focus goes in and Tab never brings it out. Escape releases the
-        // capture for exactly one keystroke, so Tab then moves focus the way it
-        // does everywhere else, and the next Tab indents again.
-        {
-          key: 'Escape',
-          run: (v) => {
-            tabEscapes = true
-            v.dom.dispatchEvent(new CustomEvent('stone-tab-release'))
-            return false
-          }
-        },
+        // Tab straight after it, so that Tab moves focus the way it does
+        // everywhere else.
+        release.escape,
         {
           key: 'Tab',
           run: (v) => {
-            if (tabEscapes) {
-              tabEscapes = false
-              return false
-            }
+            if (release.takeRelease()) return false
             // In a list, Tab nests; everywhere else it is still an indent.
             return indentListItem(v) || indentWithTab.run!(v)
           },

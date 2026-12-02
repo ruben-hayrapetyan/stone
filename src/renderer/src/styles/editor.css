@@ -136,6 +136,14 @@
   background: var(--yellow);
 }
 
+.note__dot--failed {
+  background: var(--red);
+}
+
+.note__unsaved {
+  color: var(--red);
+}
+
 .note__scroll {
   flex: 1;
   min-height: 0;
@@ -247,6 +255,12 @@
 
 .cm-editor .cm-activeLine {
   background: transparent;
+}
+
+/* The other places the selected word appears, which Mod+D would add next. */
+.cm-editor .cm-selectionMatch {
+  background: var(--accent-soft);
+  border-radius: 2px;
 }
 
 .cm-placeholder {
@@ -572,6 +586,24 @@
 
 .cm-line.tok-line-code-last::before {
   border-radius: 0 0 var(--r-sm) var(--r-sm);
+}
+
+/* The block's own line numbers, in a margin of the plate; the number is drawn, not text, so it is never copied. */
+.cm-line.tok-line-code[data-code-line] {
+  padding-left: calc(var(--sp-4) + 2.4em);
+}
+
+.cm-line.tok-line-code[data-code-line]::after {
+  content: attr(data-code-line);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--sp-2) + 2em);
+  padding-top: inherit;
+  text-align: right;
+  color: var(--text-ghost);
+  user-select: none;
+  pointer-events: none;
 }
 
 /* A closing fence that is hidden keeps only the plate's bottom padding, not a line of nothing above it. */

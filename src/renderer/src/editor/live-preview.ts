@@ -1,4 +1,5 @@
-import { getIndentUnit, syntaxTree } from '@codemirror/language'
+import { syntaxTree } from '@codemirror/language'
+import { PROSE_INDENT_WIDTH } from './code-indent'
 import {
   type EditorState,
   EditorSelection,
@@ -411,7 +412,7 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
   // A list item owns its children, which is the same span the outline commands
   // move and indent — folding one and dragging one must agree about where it
   // ends, so both ask the same function.
-  if (LIST_LINE_RE.test(text)) return subtreeEnd(doc, lineNumber, getIndentUnit(state))
+  if (LIST_LINE_RE.test(text)) return subtreeEnd(doc, lineNumber, PROSE_INDENT_WIDTH)
 
   return lineNumber
 }
@@ -853,7 +854,7 @@ function buildDecorations(
   const frontmatter = frontmatterEnd(doc)
   const lists = listGeometry(
     doc,
-    getIndentUnit(view.state),
+    PROSE_INDENT_WIDTH,
     (n) => fenceInfo.has(n) || n <= frontmatter
   )
   const rawPrefix = hasEditorFocus(view.state) ? revealedPrefixes(view.state.selection, doc, lists) : new Set<number>()
@@ -1448,7 +1449,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
    * hanging indent measured for a bullet that is not being drawn would put the
    * text in the wrong place.
    */
-  const lists = listGeometry(doc, getIndentUnit(view.state), (n) => {
+  const lists = listGeometry(doc, PROSE_INDENT_WIDTH, (n) => {
     const classes = lineClasses.get(n) ?? []
     return classes.includes('tok-line-code') || classes.includes('tok-line-fm')
   })

@@ -11,6 +11,7 @@
 | The second batch (seven items, below) | Done 2026-12-01: 7 of 7; scenarios in `tests/ui/batch-two.test.ts` |
 | The UI batch (the UI review's ten, below) | Done 2026-12-01: 10 of 10; scenarios in `tests/ui/batch-ui.test.ts` |
 | The third batch (tabs, navigation, files; nine items) | Done 2026-12-01: 9 of 9; scenarios in `tests/ui/batch-three.test.ts` |
+| The editor batch (eight items, below) | Done 2026-12-01: 8 of 8; scenarios in `tests/ui/editor-batch.test.ts` |
 
 ## Decisions
 
@@ -322,6 +323,43 @@
     comparing (`compareTreeNames` in `lib/tree-label.ts`); one between two numbers (`Part 1-2`) or before a
     word still counts. Names equal under that rule fall back to the plain comparison, then the path. Folders
     use the same order; they compared without counting numbers, so `Week 10` came before `Week 2`.
+52. **The editor batch** (2026-12-01), chosen by the user after the third batch: the editor's three high
+    findings and a failed save (editor 2, 3, 4, 14), then key clashes (editor 10, 11, 12), link suggestions
+    (editor 7, 8), indentation in code (editor 9), and line numbers with Go to line (editor 15). The user chose
+    Mod+Shift+K for delete line, as VS Code has it, leaving Make link to the toolbar and the palette, and
+    Mod+Shift+E as math inside a note and the split elsewhere. Escape (1): it released the next Tab whenever
+    it came, so a Tab pressed later to indent left the editor and the typing after it was lost; now any other
+    key ends the release (`lib/tab-release.ts`).
+53. **A code block's output arrives whole** (2026-12-01). The audit's "output lost at random" was not the
+    session: main sent every chunk, and the window received every chunk, but the run's result, which is the
+    answer to the call that started it, often reached the window before the last chunks did, and the route
+    from run to block was dropped when it did. A route now lasts until its block runs again
+    (`lib/run-routes.ts`). The traceback now shows in full, including two frames of Stone's own Python driver;
+    trimming those is left for later.
+54. **Multiple cursors** (2026-12-01). Mod+D, Mod+Shift+L and Mod+Alt+Up and Down were already bound, by
+    CodeMirror's keymaps, but the editor allowed one selection. Alt+click adds a cursor and Shift+Alt+drag
+    selects a column, as in VS Code, rather than CodeMirror's Mod+click and Alt+drag: Mod+click is how a link
+    is followed. Other matches of the selection are highlighted. Stone's own list and task keys still act on
+    the main cursor only.
+55. **A failed save says so and keeps trying** (2026-12-01). The header reads "Not saved" in red with Retry;
+    one toast names the note, not the temporary file the save goes through; and the save is retried after
+    2, 4, 8, 16 and then every 30 seconds until it goes through (`lib/save-failure.ts`, `save-retry.ts`).
+56. **One key, one action** (2026-12-01). The window's shortcut handler ran a command even when the note's
+    editor had already acted on the key, so Mod+Shift+E inserted math and split the editor, and Mod+[
+    outdented and went back. A key the editor has handled is now left alone. Back and Forward gain VS Code's
+    keys, Ctrl+- and Ctrl+Shift+- (Alt+Left and Right off macOS), which work inside a note. Mod+Enter in a
+    code block adds a line below instead of making the code a task. Mod+L selects the line and grows the
+    selection when pressed again (`lib/line-select.ts`); CodeMirror's selected the same line again.
+57. **Link suggestions close the link** (2026-12-01). Accepting one put the caret before the `]]` that typing
+    `[[` had added; it now goes after it, adding the brackets when they are missing (`lib/link-complete.ts`).
+    Tab accepts any suggestion, as Enter does.
+58. **A code block indents by its own width** (2026-12-01). The indent unit follows the caret: in a code block
+    it is the step its lines already use, or the language's usual width, four or two for the web's
+    languages (`lib/code-indent.ts`); in prose it stays two spaces. List layout reads a fixed two, so lists
+    do not shift while the caret is in a code block.
+59. **Code blocks have line numbers, and Go to line is Ctrl+G** (2026-12-01). Numbered from the block's first
+    line, as an error from a run counts them; drawn by CSS from an attribute, so copying code does not copy
+    them. Go to line is in the palette, and Ctrl+G opens it (Mod+G off macOS, which beats Find next there).
 
 ## Friction log
 
@@ -486,19 +524,14 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 ### The editor
 
 - H A URL turns live preview off for the whole note (editor 1)
-- H Code-block output is lost at random; failures often show only "Exit 1" (editor 2; `run-code.ts:277`)
-- H No multi-cursor at all (editor 3)
-- H Escape arms a trap: the next Tab, however much later, leaves the editor and typing is lost (editor 4;
-  `Editor.tsx:756`)
+- Fixed 2026-12-01 (decisions 52–59, `tests/ui/editor-batch.test.ts`): code-block output lost (editor 2),
+  no multi-cursor (3), the Escape trap (4), Python's 2-space indent (9), Mod+Enter in code and Mod+Shift+E
+  doing two things (10, 11), line keys (12), a failed save reading "Saving" (14), no line numbers or Ctrl+G
+  (15), and link suggestions (7, 8). Still open below: 5, 6, 13, 16–26.
 - M Formatted lines reflow under the mouse, so clicks land wrong; code blocks jump on their fence line
   (editor 5, 6)
-- M Wikilink completion leaves the caret inside `]]`; Tab indents instead of accepting (editor 7, 8)
-- M Python auto-indent uses 2 spaces in a 4-space block (editor 9)
-- M Mod+Enter in a code block makes the line a task; Mod+Shift+E inserts `$$` and splits (editor 10, 11)
-- M No delete-line key, Mod+L does nothing (editor 12)
 - M Stock find panel: no count, no find in selection, not seeded from the word (editor 13)
-- M A failed save reads "Saving" forever, names a temp file and never retries (editor 14)
-- M No line numbers; go to line hidden at Mod+Alt+G; code wraps with no hanging indent (editor 15, 16)
+- M Code wraps with no hanging indent, and wrapping can't be turned off (editor 16)
 - L Undo is time-based; `*` over a selection replaces it; stray space after leaving a list; large notes slow;
   one click on a wikilink follows it; Tab in prose indents the line; unresolved links look resolved; disk
   changes lose to local edits silently; heading gap; run bar repeats the language (editor 17–26)
