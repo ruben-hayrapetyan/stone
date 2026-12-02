@@ -315,6 +315,13 @@
     stored per window is keyed by vault, so a second window on the same vault starts without the first's
     folder state. Saving these through main to a file, as tabs are (49), was the alternative; it would
     cover every window alike, at the cost of reworking each place that uses local storage.
+51. **Numbers count in order whether or not a space comes before them** (2026-12-01). The tree sorted
+    `Lecture 10` … `Lecture 28` before `Lecture1` … `Lecture9`, because a space sorts before a digit. The
+    user read this as the tree needing a `# Lecture N` heading; the tree sorts by file name, not heading
+    (decision 19). A space, `_` or `-` between a letter and a number is now ignored when
+    comparing (`compareTreeNames` in `lib/tree-label.ts`); one between two numbers (`Part 1-2`) or before a
+    word still counts. Names equal under that rule fall back to the plain comparison, then the path. Folders
+    use the same order; they compared without counting numbers, so `Week 10` came before `Week 2`.
 
 ## Friction log
 

@@ -8,7 +8,7 @@
  * as a file explorer would; the folder row still takes its icon.
  */
 import { folderDefinedBy } from '@shared/folder-note'
-import { compareTreeNotes } from './tree-label'
+import { compareTreeNames, compareTreeNotes } from './tree-label'
 
 export interface NoteFolder<N> {
   name: string
@@ -57,7 +57,7 @@ export function buildNoteTree<N extends { relPath: string }>(notes: N[], allFold
   for (const note of notes) folderAt(note.relPath.split('/').slice(0, -1)).notes.push(note)
 
   const sort = (folder: NoteFolder<N>): void => {
-    folder.folders.sort((a, b) => a.name.localeCompare(b.name))
+    folder.folders.sort((a, b) => compareTreeNames(a.name, b.name))
     folder.notes.sort((a, b) => compareTreeNotes(a.relPath, b.relPath))
     folder.folders.forEach(sort)
   }

@@ -49,6 +49,10 @@ describe('buildNoteTree', () => {
     ])
   })
 
+  it('sorts folders as it sorts notes, numbers in counting order with or without a space', () => {
+    expect(outline(tree([], ['Week 10', 'Week 2', 'Week1']))).toEqual(['Week1/ (0)', 'Week 2/ (0)', 'Week 10/ (0)'])
+  })
+
   it('sorts notes as the tree does, numbers in counting order', () => {
     expect(outline(tree(['n10.md', 'n9.md', 'n1.md']))).toEqual(['n1.md', 'n9.md', 'n10.md'])
   })

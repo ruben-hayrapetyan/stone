@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { compareTreeNotes, dayTitle, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
+import { compareTreeNames, compareTreeNotes, dayTitle, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
 
 describe('noteFileName', () => {
   it('is the file’s own name, without its folder or .md', () => {
@@ -78,6 +78,43 @@ describe('compareTreeNotes', () => {
   it('breaks a tie between names that differ only in case by the full path, so the order never wobbles', () => {
     expect(sorted(['b.md', 'B.md'])).toEqual(sorted(['B.md', 'b.md']))
   })
+
+  it('counts lectures in order whether or not the name has a space before the number', () => {
+    const lectures = ['Lecture 10.md', 'Lecture 19.md', 'Lecture 28.md', 'Lecture1.md', 'Lecture2.md', 'Lecture9.md', 'Lectures.md']
+    expect(sorted([...lectures].reverse())).toEqual([
+      'Lecture1.md', 'Lecture2.md', 'Lecture9.md', 'Lecture 10.md', 'Lecture 19.md', 'Lecture 28.md', 'Lectures.md'
+    ])
+  })
+
+  it('reads an underscore or hyphen before the number the same way as a space', () => {
+    expect(sorted(['Week_10.md', 'Week-3.md', 'Week 2.md', 'Week1.md'])).toEqual(['Week1.md', 'Week 2.md', 'Week-3.md', 'Week_10.md'])
+  })
+
+  it('keeps a separator between two numbers, so a section number does not merge into one large number', () => {
+    expect(sorted(['Part 3.md', 'Part 1-2.md', 'Part 1-10.md'])).toEqual(['Part 1-2.md', 'Part 1-10.md', 'Part 3.md'])
+  })
+
+  it('keeps a separator before a word, so the words still sort as words', () => {
+    expect(sorted(['Notea.md', 'Note b.md'])).toEqual(['Note b.md', 'Notea.md'])
+  })
+
+  it('puts the spelling with the space first when two names differ only by it, the same way every time', () => {
+    expect(sorted(['Lecture1.md', 'Lecture 1.md'])).toEqual(['Lecture 1.md', 'Lecture1.md'])
+    expect(sorted(['Lecture 1.md', 'Lecture1.md'])).toEqual(['Lecture 1.md', 'Lecture1.md'])
+  })
+})
+
+describe('compareTreeNames', () => {
+  const sorted = (names: string[]) => [...names].sort(compareTreeNames)
+
+  it('orders folder names as note names are ordered, numbers in counting order', () => {
+    expect(sorted(['Week 10', 'Week 2', 'Week1'])).toEqual(['Week1', 'Week 2', 'Week 10'])
+  })
+
+  it('calls two names equal only when they are the same apart from case', () => {
+    expect(compareTreeNames('Unit', 'unit')).toBe(0)
+    expect(compareTreeNames('Unit 1', 'Unit1')).not.toBe(0)
+  })
 })
 
 const name = fc.stringMatching(/^[A-Za-z0-9 ._-]{1,12}$/)
@@ -108,6 +145,29 @@ describe('tree labels and order, for any notes', () => {
         // Summed rather than negated: -0 and 0 differ to toBe, and a path compared with itself gives 0 both ways.
         expect(Math.sign(compareTreeNotes(a, b)) + Math.sign(compareTreeNotes(b, a))).toBe(0)
         if (a !== b) expect(compareTreeNotes(a, b)).not.toBe(0)
+      })
+    )
+  })
+
+  it('count a word and a number in order, with or without a separator between them', () => {
+    const word = fc.stringMatching(/^[A-Za-z]{1,8}$/)
+    const separator = fc.constantFrom('', ' ', '_', '-', '  ')
+    fc.assert(
+      fc.property(word, separator, separator, fc.nat(999), fc.nat(999), (w, s1, s2, n1, n2) => {
+        fc.pre(n1 !== n2)
+        const order = Math.sign(compareTreeNotes(`${w}${s1}${n1}.md`, `${w}${s2}${n2}.md`))
+        expect(order).toBe(Math.sign(n1 - n2))
+      })
+    )
+  })
+
+  it('order transitively: a before b and b before c puts a before c', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(relPath, { minLength: 3, maxLength: 3 }), ([a, b, c]) => {
+        const [x, y, z] = [a, b, c].sort(compareTreeNotes)
+        expect(compareTreeNotes(x, z)).toBeLessThan(0)
+        expect(compareTreeNotes(x, y)).toBeLessThan(0)
+        expect(compareTreeNotes(y, z)).toBeLessThan(0)
       })
     )
   })

@@ -47,9 +47,22 @@ export function dayTitle(relPath: string): string | null {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-/** By file name, numbers in counting order and case aside; the full path settles a tie, so the order never wobbles. */
+// A space sorts before a digit, so `Lecture 10` came before `Lecture1` and a
+// folder of lectures read 10–28, then 1–9. Only a separator between a letter and
+// a number is dropped: one between two numbers (`Part 1-2`) still divides them.
+const SEPARATOR_BEFORE_NUMBER = /(?<=\p{L})[\s_-]+(?=\d)/gu
+
+/** By name, numbers in counting order whether or not a space comes before them, and case aside. */
+export function compareTreeNames(a: string, b: string): number {
+  return (
+    collator.compare(a.replace(SEPARATOR_BEFORE_NUMBER, ''), b.replace(SEPARATOR_BEFORE_NUMBER, '')) ||
+    collator.compare(a, b)
+  )
+}
+
+/** By file name as `compareTreeNames` orders it; the full path settles a tie, so the order never wobbles. */
 export function compareTreeNotes(a: string, b: string): number {
-  const byName = collator.compare(noteFileName(a), noteFileName(b))
+  const byName = compareTreeNames(noteFileName(a), noteFileName(b))
   if (byName !== 0) return byName
   return a < b ? -1 : a > b ? 1 : 0
 }
