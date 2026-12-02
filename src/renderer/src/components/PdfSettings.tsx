@@ -2,6 +2,7 @@ import type { Settings } from '@shared/types'
 import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
+import { SettingField } from './SettingField'
 
 function Toggle({
   checked,
@@ -142,13 +143,13 @@ export function PdfSettings() {
           <b>Author</b>
           <span>Printed on the cover. Blank uses the vault's name.</span>
         </div>
-        <input
+        <SettingField
           className="field"
           style={{ width: 200 }}
           placeholder="Your name"
           aria-label="Author printed on the cover page"
           value={settings.pdfAuthor}
-          onChange={(e) => void updateSettings({ pdfAuthor: e.target.value })}
+          onSave={(text) => void updateSettings({ pdfAuthor: text })}
         />
       </div>
     </section>

@@ -3,6 +3,7 @@ import { useStone } from '../store'
 import { chordFromEvent, formatChord, fromAccelerator, toAccelerator } from '../lib/keys'
 import { IconCopy, IconRefresh } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { SettingField } from './SettingField'
 
 function Toggle({ checked, onChange, label }: {
   checked: boolean
@@ -165,11 +166,12 @@ export function CaptureSettings() {
               <b>Clippings folder</b>
               <span>Where a clipped page is filed, with its source URL in frontmatter.</span>
             </div>
-            <input
+            <SettingField
               className="field"
               style={{ width: 160 }}
+              aria-label="Clippings folder"
               value={settings.clipFolder}
-              onChange={(e) => void updateSettings({ clipFolder: e.target.value })}
+              onSave={(text) => void updateSettings({ clipFolder: text })}
             />
           </div>
 

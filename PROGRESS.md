@@ -487,6 +487,12 @@
     would read as an option or two words is refused. A notebook's blocks run one at a time on the host
     rather than in a session: a session's driver lives on this machine. The line under the block says where it
     ran. The unit tests run the remote script with the local shell, so its quoting is checked for real.
+89. **A field in Settings keeps every key typed into it** (2026-12-02, a bug found while testing decision 90).
+    Each field saved on every change and showed the stored value, which the store has only once main has
+    written the file: keys pressed in between were lost, and so was any space typed into a command whose
+    setter trims it. `SettingField` and `SettingText` show what was typed while they have focus and the stored
+    value after, and every text field in Settings uses them. Found by stone-ctl, which types faster than a
+    person; a person lost the spaces. Tested by `tests/ui/settings-fields.test.ts`.
 
 ## Friction log
 

@@ -11,6 +11,7 @@ import { PdfSettings } from './PdfSettings'
 import { SettingsNav } from './SettingsNav'
 import { IconPlus, IconTrash, IconX } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { SettingField } from './SettingField'
 
 /**
  * System first, because that is what a Mac app is expected to do and what the
@@ -137,11 +138,12 @@ export function SettingsModal() {
                 <b>New notes folder</b>
                 <span>Where notes land when created from the palette.</span>
               </div>
-              <input
+              <SettingField
                 className="field"
                 style={{ width: 160 }}
+                aria-label="New notes folder"
                 value={settings.inboxFolder}
-                onChange={(e) => void updateSettings({ inboxFolder: e.target.value })}
+                onSave={(text) => void updateSettings({ inboxFolder: text })}
               />
             </div>
           </section>

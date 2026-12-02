@@ -2,6 +2,7 @@ import { CODE_LANGUAGES, commandFor } from '@shared/code-langs'
 import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
+import { SettingField } from './SettingField'
 
 /**
  * What a code block runs, and for how long.
@@ -75,14 +76,14 @@ export function CodeSettings() {
             password.
           </span>
         </div>
-        <input
+        <SettingField
           className="field"
           spellCheck={false}
           style={{ width: 180 }}
           placeholder="This computer"
           value={settings.codeHost}
           aria-label="Host that runs code blocks"
-          onChange={(e) => void updateSettings({ codeHost: e.target.value.trim() })}
+          onSave={(text) => void updateSettings({ codeHost: text.trim() })}
         />
       </div>
 
@@ -145,13 +146,13 @@ export function CodeSettings() {
         {CODE_LANGUAGES.map((language) => (
           <label className="run-commands__row" key={language.id}>
             <span className="run-commands__name">{language.label}</span>
-            <input
+            <SettingField
               className="field"
               spellCheck={false}
               placeholder={commandFor(language, {}, window.stone.platform)}
               value={runners[language.id] ?? ''}
               aria-label={`Command that runs a ${language.label} block`}
-              onChange={(e) => setRunner(language.id, e.target.value)}
+              onSave={(text) => setRunner(language.id, text)}
             />
           </label>
         ))}

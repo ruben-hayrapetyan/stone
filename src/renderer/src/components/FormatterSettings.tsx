@@ -1,5 +1,6 @@
 import { CODE_LANGUAGES } from '@shared/code-langs'
 import { useStone } from '../store'
+import { SettingField } from './SettingField'
 
 /** Examples, not defaults: a formatter has to be installed before it can be named. */
 const EXAMPLES: Record<string, string> = {
@@ -42,13 +43,13 @@ export function FormatterSettings() {
         {CODE_LANGUAGES.map((language) => (
           <label className="run-commands__row" key={language.id}>
             <span className="run-commands__name">{language.label}</span>
-            <input
+            <SettingField
               className="field"
               spellCheck={false}
               placeholder={EXAMPLES[language.id] ?? ''}
               value={formatters[language.id] ?? ''}
               aria-label={`Command that formats a ${language.label} block`}
-              onChange={(e) => setFormatter(language.id, e.target.value)}
+              onSave={(text) => setFormatter(language.id, text)}
             />
           </label>
         ))}

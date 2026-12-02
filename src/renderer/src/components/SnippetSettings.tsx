@@ -1,6 +1,7 @@
 import type { Snippet } from '@shared/types'
 import { useStone } from '../store'
 import { snippetProblems } from '../lib/snippets'
+import { SettingField, SettingText } from './SettingField'
 
 /**
  * Your own snippets, as VS Code's user snippets: type the prefix, pick it from
@@ -39,20 +40,20 @@ export function SnippetSettings() {
         {snippets.map((one, index) => (
           <div className="snippets__item" key={index}>
             <div className="snippets__head">
-              <input
+              <SettingField
                 className="field"
                 spellCheck={false}
                 placeholder="prefix"
                 value={one.prefix}
                 aria-label="Snippet prefix"
-                onChange={(e) => change(index, { prefix: e.target.value })}
+                onSave={(text) => change(index, { prefix: text })}
               />
-              <input
+              <SettingField
                 className="field"
                 placeholder="What it is for"
                 value={one.description ?? ''}
                 aria-label="Snippet description"
-                onChange={(e) => change(index, { description: e.target.value || undefined })}
+                onSave={(text) => change(index, { description: text || undefined })}
               />
               <button
                 type="button"
@@ -63,13 +64,13 @@ export function SnippetSettings() {
                 Remove
               </button>
             </div>
-            <textarea
+            <SettingText
               className="field snippets__body"
               spellCheck={false}
               rows={3}
               value={one.body}
               aria-label="Snippet text"
-              onChange={(e) => change(index, { body: e.target.value })}
+              onSave={(text) => change(index, { body: text })}
             />
             {problems.has(index) && <p className="snippets__problem">{problems.get(index)}</p>}
           </div>

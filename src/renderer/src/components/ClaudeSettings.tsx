@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { SuggestInput } from './SuggestInput'
+import { SettingField } from './SettingField'
 
 const MODELS = ['sonnet', 'opus', 'fable', 'haiku']
 
@@ -134,13 +135,13 @@ export function ClaudeSettings() {
               : 'Not found — set the full path to the claude binary.'}
           </span>
         </div>
-        <input
+        <SettingField
           className="field"
           style={{ width: 240 }}
           placeholder="/usr/local/bin/claude"
           value={settings.claudeCommand ?? ''}
           aria-label="Path to the Claude CLI"
-          onChange={(e) => void updateSettings({ claudeCommand: e.target.value.trim() || null })}
+          onSave={(text) => void updateSettings({ claudeCommand: text.trim() || null })}
         />
         <button type="button" className="btn" disabled={checking} onClick={check}>
           {checking ? 'Checking…' : 'Check'}
