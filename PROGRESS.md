@@ -16,7 +16,7 @@
 | VS Code features, batch A: editor (seven items, decisions 68–74) | Done 2026-12-02: 7 of 7; scenarios in `tests/ui/editor-features.test.ts` |
 | VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
 | VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
-| VS Code features, batch D: SSH (decision 88), language servers (90), debugger | In progress 2026-12-02; SSH and language servers done |
+| VS Code features, batch D: SSH (88), language servers (90), debugger (91) | Done 2026-12-02 |
 
 ## Decisions
 
@@ -505,6 +505,20 @@
     server, rust-analyzer, clangd, gopls, jdtls); a missing one is said once, in a toast. Tested by unit tests
     over the frames and mappings (100% from examples, fast-check over chunking and over notes), the client
     against a fake server in `tests/fixtures/fake-lsp.mjs`, and seven scenarios in section 20.
+91. **A debugger for code blocks** (2026-12-02), as VS Code's: F9 puts a breakpoint on a line of a block, F5
+    debugs the block at the caret or continues, F10, F11 and Shift+F11 step, Shift+F5 stops. A bar at the
+    bottom right shows where it is paused, the names the innermost frame in the block holds, and what the
+    block printed; the paused line is marked in the note. DAP is spoken by hand over the same frames as LSP
+    (`src/main/debug.ts`); the block is written to a file of its own, so its first line is the file's line 1
+    (`@shared/debug-lines`). Python uses debugpy (`python3 -m debugpy.adapter`) unless another adapter is set
+    per language in Settings, under Code, app settings only. One block is debugged at a time; it waits on the
+    same yes as running code, and refuses while blocks run on another machine rather than quietly running here.
+    For that the app's commands may now take the function keys from the editor and text fields
+    (`@shared/chords`): they type nothing, and before this a bare key never reached a command while typing.
+    Tested by unit tests over the mappings and the chord rule (100% from examples, fast-check), the client
+    against `tests/fixtures/fake-dap.mjs` (which keeps debugpy's order of `initialized` and the launch reply),
+    and six scenarios in section 21. Checked by hand against debugpy 1.8.22: breakpoint, step into a function
+    and out, output and the end, all as in the tests.
 
 ## Friction log
 

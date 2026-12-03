@@ -1,6 +1,14 @@
 import type { MatchSpan } from '@shared/replace-one'
 import type { SessionVariable } from '@shared/variables'
 import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
+import type { VariableRow } from '@shared/debug-lines'
+
+type DebugEventPayload = { id: string } & (
+  | { kind: 'paused'; fileLine: number | null; frame: string; variables: VariableRow[] }
+  | { kind: 'running' }
+  | { kind: 'output'; text: string }
+  | { kind: 'ended'; error: string | null }
+)
 
 type LspRequest = { notePath: string; langId: string; text: string; line: number; character: number }
 import { contextBridge, ipcRenderer } from 'electron'
@@ -359,6 +367,17 @@ const api = {
       const listener = (_e: unknown, payload: { langId: string; message: string }): void => handler(payload)
       ipcRenderer.on('lsp:problem', listener)
       return () => void ipcRenderer.removeListener('lsp:problem', listener)
+    }
+  },
+
+  /** Debugging one code block at a time under a debug adapter. */
+  debug: {
+    start: (request: { id: string; notePath: string; langId: string; code: string; breakpoints: number[] }) => call<void>('debug:start', request),
+    control: (request: { id: string; action: 'continue' | 'next' | 'stepIn' | 'stepOut' | 'stop' }) => call<void>('debug:control', request),
+    onEvent: (handler: (event: DebugEventPayload) => void) => {
+      const listener = (_e: unknown, event: DebugEventPayload): void => handler(event)
+      ipcRenderer.on('debug:event', listener)
+      return () => void ipcRenderer.removeListener('debug:event', listener)
     }
   },
 

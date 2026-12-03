@@ -34,7 +34,10 @@ import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettings
 import { listTextFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
 import { LanguageServers, type LspDoc } from './lsp'
+import { DebugRun, type DebugAction } from './debug'
+import { adapterCommand } from '@shared/debug-lines'
 import { serverCommand } from '@shared/lsp-docs'
+import os from 'node:os'
 import { toAbsPath } from './vault/fs'
 import {
   configureExport,
@@ -201,6 +204,15 @@ export function createWindowVault(win: BrowserWindow): Vault {
  * open one without an import cycle back to the module that calls `registerIpc`.
  */
 let openNewWindow: ((vaultPath: string | null) => Promise<void>) | null = null
+
+/** The block being debugged; one at a time, as in VS Code's single debug session. */
+let debugging: { id: string; run: DebugRun } | null = null
+
+export async function stopDebugging(): Promise<void> {
+  const current = debugging
+  debugging = null
+  await current?.run.stop()
+}
 
 /** One set of language servers for the app; each window's notes are told only of their own vault's problems by path. */
 export const languageServers = new LanguageServers({
@@ -1301,6 +1313,36 @@ export function registerIpc(): void {
   handle('lsp:signature', async (request: LspRequest) => {
     const doc = await lspDoc(request)
     return doc ? await languageServers.signature(doc, at(request)) : null
+  })
+
+  // ------------------------------------------------------------ debugger
+
+  handle('debug:start', async (request: { id: string; notePath: string; langId: string; code: string; breakpoints: number[] }) => {
+    const settings = await settingsFor(vault.vaultPath)
+    const command = adapterCommand(request.langId, settings.debugAdapters)
+    if (!command) throw new Error(`There is no debugger for ${request.langId} blocks. Set its adapter's command in Settings, under Code.`)
+    const host = settings.codeHost.trim()
+    if (host) throw new Error(`Blocks run on ${host}, and the debugger runs them only on this computer. Clear the host in Settings, under Code, to debug.`)
+    await stopDebugging()
+    const cwd = vault.vaultPath ? path.dirname(toAbsPath(vault.vaultPath, request.notePath)) : os.homedir()
+    const run = new DebugRun({
+      langId: request.langId,
+      code: request.code,
+      breakpoints: request.breakpoints,
+      command,
+      cwd,
+      onEvent: (event) => {
+        if (event.kind === 'ended' && debugging?.run === run) debugging = null
+        broadcast('debug:event', { id: request.id, ...event })
+      }
+    })
+    debugging = { id: request.id, run }
+  })
+
+  handle('debug:control', async (request: { id: string; action: DebugAction | 'stop' }) => {
+    if (debugging?.id !== request.id) return
+    if (request.action === 'stop') await stopDebugging()
+    else debugging.run.control(request.action)
   })
 
   handle('code:variables', (request: { notePath: string; langId: string }) => inspectSession(request.notePath, request.langId))

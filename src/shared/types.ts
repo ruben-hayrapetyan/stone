@@ -491,6 +491,8 @@ export interface Settings {
   languageServers: boolean
   /** The command that starts each language's server, when not the usual one. */
   languageServerCommands: Record<string, string>
+  /** The command that starts each language's debug adapter, when not the usual one (debugpy for Python). */
+  debugAdapters: Record<string, string>
   /** Seconds a block may run before it is stopped. */
   codeRunTimeout: number
   /** Set the first time the user agrees to run code from a note. */

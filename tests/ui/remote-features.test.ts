@@ -15,6 +15,9 @@ const sshLog = path.join(dir, 'ssh-args.txt')
 const lspLog = path.join(dir, 'lsp-log.jsonl')
 const FAKE_LSP = path.resolve(__dirname, '../fixtures/fake-lsp.mjs')
 const lspCommand = `"${process.execPath}" "${FAKE_LSP}" "${lspLog}"`
+const dapLog = path.join(dir, 'dap-log.jsonl')
+const FAKE_DAP = path.resolve(__dirname, '../fixtures/fake-dap.mjs')
+const dapCommand = `"${process.execPath}" "${FAKE_DAP}" "${dapLog}"`
 
 beforeAll(() => {
   fs.mkdirSync(bin)
@@ -177,5 +180,88 @@ describe('20. language servers in code blocks', () => {
     await until(() => (settings().codeRunners as Record<string, string>).python, (cmd) => cmd === 'python3 -u')
     ok(dir, 'press', 'Escape')
     ok(dir, 'call', 'updateSettings', JSON.stringify({ languageServers: false, codeFormatters: {}, codeRunners: {} }))
+  })
+})
+
+describe('21. debugging a code block', () => {
+  const NOTE = 'Prose first.\n\n```python\na = 1\nb = a + 1\nprint(a + b)\nc = "done"\n```\n'
+  const inFront = '.panes__pane[data-active="true"]'
+  const breakpoints = (): string[] => evalIn(`[...document.querySelectorAll('${inFront} .cm-breakpoint')].map((l) => l.textContent)`)
+  const pausedLine = (): string => evalIn(`document.querySelector('${inFront} .cm-debug-paused')?.textContent ?? ''`)
+  const status = (): string => evalIn("document.querySelector('.debug-bar__status')?.innerText ?? ''")
+  const variables = (): string[] => evalIn("[...document.querySelectorAll('.debug-bar__var')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim())")
+  const output = (): string => evalIn("document.querySelector('.debug-bar__output')?.innerText ?? ''")
+  const toasts = (): string[] => (ok(dir, 'state', 'toasts').toasts as { message: string }[]).map((t) => t.message)
+
+  it('puts a breakpoint on a line of a block with F9, takes it off again, and puts none in prose', async () => {
+    await addNotes({ 'Debug/Sum.md': NOTE })
+    await open('Debug/Sum.md', 5)
+    ok(dir, 'press', 'F9')
+    await until(breakpoints, (list) => list.length === 1)
+    expect(breakpoints()).toEqual(['print(a + b)'])
+    ok(dir, 'press', 'F9')
+    await until(breakpoints, (list) => list.length === 0)
+    await open('Debug/Sum.md', 0)
+    ok(dir, 'press', 'F9')
+    await until(toasts, (list) => list.some((m) => m.includes('Breakpoints go on a line of code in a block')))
+    expect(breakpoints()).toEqual([])
+  })
+
+  it('stops at the breakpoint with F5, marks the line, and lists the names it holds by then', async () => {
+    ok(dir, 'call', 'updateSettings', JSON.stringify({ debugAdapters: { python: dapCommand } }))
+    await open('Debug/Sum.md', 5)
+    ok(dir, 'press', 'F9')
+    ok(dir, 'press', 'F5')
+    await until(status, (text) => text.includes('Paused on line 3 of the block'), 15_000)
+    expect(pausedLine()).toBe('print(a + b)')
+    expect(variables()).toEqual(['a number 1', 'b number 2'])
+  })
+
+  it('steps over a line with F10, and goes on to the end with F5, showing what the block printed', async () => {
+    ok(dir, 'press', 'F10')
+    await until(pausedLine, (line) => line === 'c = "done"', 10_000)
+    expect(output()).toContain('3')
+    ok(dir, 'press', 'F5')
+    await until(status, (text) => text.includes('Finished'), 10_000)
+    expect(pausedLine()).toBe('')
+    expect(output()).toContain('3')
+  })
+
+  it('stops the program with Shift+F5', async () => {
+    fs.rmSync(dapLog, { force: true })
+    await open('Debug/Sum.md', 5)
+    ok(dir, 'press', 'F5')
+    await until(status, (text) => text.includes('Paused on line 3'), 15_000)
+    ok(dir, 'press', 'Shift+F5')
+    await until(status, (text) => text.includes('Stopped'), 10_000)
+    expect(pausedLine()).toBe('')
+    expect(fs.readFileSync(dapLog, 'utf8')).toContain('"command":"disconnect"')
+    ok(dir, 'click', 'css=.debug-bar [aria-label="Close the debugger"]')
+    await until(status, (text) => text === '')
+  })
+
+  it('takes the adapter’s command from Settings, under Code, and says how to install one that is not there', async () => {
+    ok(dir, 'run', 'settings')
+    ok(dir, 'click', 'css=[aria-label="Command that starts the Python debugger"]')
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', 'stone-no-such-adapter --stdio')
+    await until(() => (ok(dir, 'state', 'settings').settings.debugAdapters as Record<string, string>).python, (cmd) => cmd === 'stone-no-such-adapter --stdio')
+    ok(dir, 'press', 'Escape')
+    await open('Debug/Sum.md', 5)
+    ok(dir, 'press', 'F5')
+    await until(status, (text) => text.includes('did not start') && text.includes('pip install debugpy'), 15_000)
+    ok(dir, 'click', 'css=.debug-bar [aria-label="Close the debugger"]')
+  })
+
+  it('says there is no debugger for a language with none, and asks for the caret in a block', async () => {
+    await addNotes({ 'Debug/Rust.md': '```rust\nfn main() {}\n```\n' })
+    await open('Debug/Rust.md', 1)
+    ok(dir, 'press', 'F5')
+    await until(toasts, (list) => list.some((m) => m.includes('There is no debugger for rust blocks')))
+    await open('Debug/Sum.md', 0)
+    ok(dir, 'press', 'F5')
+    await until(toasts, (list) => list.some((m) => m.includes('Put the caret in a code block to debug it')))
+    expect(status()).toBe('')
+    ok(dir, 'call', 'updateSettings', JSON.stringify({ debugAdapters: {} }))
   })
 })

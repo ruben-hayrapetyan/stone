@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useStone } from './store'
 import { COMMANDS, buildKeymap, commandLabel, keysFor } from './commands'
 import { chordFromEvent, toAccelerator } from './lib/keys'
+import { leftToFields } from '@shared/chords'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { Panes } from './components/Panes'
@@ -18,6 +19,7 @@ import { InlineEdit } from './components/InlineEdit'
 import { useZen } from './zen'
 import { followVaultSettings } from './settings-sync'
 import { followLanguageServers } from './lsp-state'
+import { DebugBar } from './components/DebugBar'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
 import { TabSwitcher } from './components/TabSwitcher'
@@ -140,8 +142,9 @@ export function App() {
 
       // A binding with no modifier is a letter someone might be typing. The old
       // handler dodged this by only ever looking at Mod chords; now that any
-      // chord is bindable, text fields and the editor keep the keystroke.
-      if (!/\+/.test(chord) && isTyping(event.target)) return
+      // chord is bindable, text fields and the editor keep the keystroke, all
+      // but the function keys, which type nothing.
+      if (leftToFields(chord) && isTyping(event.target)) return
 
       // The note's editor already acted on this key, so the app does not act on it
       // too: Mod+Shift+E inserted math and split the editor, Mod+[ outdented and went back.
@@ -234,6 +237,7 @@ export function App() {
       <QuickOpen />
       <RecentVaults />
       <InlineEdit />
+      <DebugBar />
       <SettingsModal />
       <TabSwitcher />
       <PromptDialog />

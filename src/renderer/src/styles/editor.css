@@ -1000,6 +1000,27 @@
   white-space: pre-wrap;
 }
 
+/* ------------------------------------------------------- debugger */
+
+/* A dot in the margin left of the code, where VS Code puts its breakpoints. */
+.cm-line.cm-breakpoint {
+  position: relative;
+}
+.cm-line.cm-breakpoint::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.cm-line.cm-debug-paused {
+  background: var(--yellow-soft);
+}
+
 /* ------------------------------------------------------- autocomplete pop */
 
 .cm-tooltip.cm-tooltip-autocomplete {

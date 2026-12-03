@@ -32,6 +32,7 @@ import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
+import { DEBUG_COMMANDS } from './debug-commands'
 import { saveAgain } from './deleted-notes'
 import { cleanNoteName } from './lib/note-name'
 import {
@@ -726,7 +727,8 @@ export const COMMANDS: CommandDef[] = [
   },
   ...EDITOR_COMMANDS,
   ...APP_COMMANDS,
-  ...CODE_COMMANDS
+  ...CODE_COMMANDS,
+  ...DEBUG_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

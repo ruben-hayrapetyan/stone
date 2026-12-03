@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   codeHost: '',
   languageServers: false,
   languageServerCommands: {},
+  debugAdapters: {},
   codeRunTimeout: 30,
   codeRunConfirmed: false,
   codeNotebook: true,
