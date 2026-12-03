@@ -402,8 +402,8 @@
     then "yes to all"): A editor, B app, C code, D language servers, debugger and SSH, back to back, then
     `npm run install:mac`. Grey AI suggestions as you type are dropped: the `claude` CLI takes seconds a
     request. The language server and debugger protocols are written by hand, with no new dependencies.
-69. **A status bar, as VS Code's** (2026-12-02): line and column, selections, words, reading time at 230
-    words a minute, Vim, and the note's running code sessions (`lib/status-line.ts`). The cursor reaches it
+69. **A status bar, as VS Code's** (2026-12-02): line and column, selections, words, Vim, and the note's
+    running code sessions (`lib/status-line.ts`; reading time was dropped in 93). The cursor reaches it
     through `editor/status-feed.ts`, not the store, which every keystroke would re-render. On by default;
     "Hide the status bar" in the palette. The git branch waits for Git.
 70. **⌘⇧O goes to a heading, ⌘T to a heading in any note** (2026-12-02), as VS Code's go to symbol: quick open
@@ -537,6 +537,8 @@
     up an editor without typing. Tested by unit tests over the rules and over a real editor state (100% from
     examples; fast-check over balanced brackets and over any selection wrapped), and `tests/ui/pairs.test.ts`,
     which types the table's rows with real keys and failed on each gap first.
+93. **No reading time in the status bar** (2026-12-03, asked for). The "min read" estimate from decision 69 is
+    gone; the word count stays.
 
 ## Friction log
 

@@ -48,7 +48,7 @@ backlinks, notebook sessions and folder breadcrumbs.
   block you're in, pinned at the top while scrolling.
 - [x] **A scrollbar overview or minimap** showing search hits, headings and
   problems.
-- [x] **A status bar** with word count, cursor position, reading time, Vim
+- [x] **A status bar** with word count, cursor position, Vim
   mode, whether a code session is running, and the git branch.
 - [x] **Fold and unfold everything**, and folding for code blocks and list
   items, not only headings.

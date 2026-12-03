@@ -5,15 +5,9 @@
 
 const FRONTMATTER = /^---\n[\s\S]*?\n---(?:\n|$)/
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
-/** An adult's silent reading speed, the figure reading-time estimates commonly use. */
-const WORDS_PER_MINUTE = 230
 
 export function countWords(markdown: string): number {
   return markdown.replace(FRONTMATTER, '').match(WORD)?.length ?? 0
-}
-
-export function readingMinutes(words: number): number {
-  return Math.ceil(words / WORDS_PER_MINUTE)
 }
 
 export interface StatusInput {
@@ -37,7 +31,6 @@ export function statusItems(input: StatusInput): string[] {
     else if (selected) items.push(selected)
   }
   items.push(`${input.words} ${input.words === 1 ? 'word' : 'words'}`)
-  if (input.words > 0) items.push(`${readingMinutes(input.words)} min read`)
   if (input.vim) items.push('Vim')
   for (const session of input.sessions) items.push(`${session} running`)
   return items

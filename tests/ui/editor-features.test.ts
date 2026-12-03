@@ -56,7 +56,7 @@ describe('1. the status bar', () => {
   it('shows where the cursor is, how long the note is, and follows the cursor', async () => {
     await open('Status/Count.md', { 'Status/Count.md': 'one two three\nfour five\n' })
     caretTo('four five')
-    await until(statusText, (text) => /Ln 2, Col \d+/.test(text) && text.includes('5 words') && text.includes('1 min read'))
+    await until(statusText, (text) => /Ln 2, Col \d+/.test(text) && text.includes('5 words') && !text.includes('min read'))
     ok(dir, 'type', ' six')
     await until(statusText, (text) => text.includes('6 words'))
   })
