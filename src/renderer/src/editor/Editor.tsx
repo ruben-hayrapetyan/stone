@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { codeBlockGuides } from './code-guides'
 import { languageServerFeatures, lspComplete } from './lsp'
 import { debuggerMarks } from './breakpoints'
+import { pairEditing } from './pair-keys'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -15,7 +16,6 @@ import {
   acceptCompletion,
   autocompletion,
   closeBrackets,
-  closeBracketsKeymap,
   completionKeymap,
   insertCompletionText,
   type Completion,
@@ -667,6 +667,7 @@ export function Editor({
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
+      pairEditing(),
       closeComments(),
       autocompletion({
         override: [
@@ -765,7 +766,6 @@ export function Editor({
         // ordinary meaning in prose.
         { key: 'Alt-ArrowUp', run: moveListItemUp },
         { key: 'Alt-ArrowDown', run: moveListItemDown },
-        ...closeBracketsKeymap,
         // Above the list keys: Enter belongs to the open completion menu first.
         ...completionKeymap,
         // Tab accepts too, as in VS Code, before it can indent or leave the editor.

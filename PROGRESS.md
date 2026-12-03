@@ -519,6 +519,24 @@
     against `tests/fixtures/fake-dap.mjs` (which keeps debugpy's order of `initialized` and the launch reply),
     and six scenarios in section 21. Checked by hand against debugpy 1.8.22: breakpoint, step into a function
     and out, output and the end, all as in the tests.
+92. **Brackets and quotes as VS Code types them** (2026-12-02, asked for after batch D). Researched first: VS
+    Code's own `language-configuration.json` for Markdown, TypeScript, Python and shell, and 86 cases typed into
+    Stone. CodeMirror's `closeBrackets` already closed, typed over and exploded pairs much as VS Code does; what
+    differed is now VS Code's. A selection is wrapped by every key the context wraps with, in prose Markdown's
+    marks as well (asterisk, underscore, backtick, tilde, dollar, angle brackets and quotes), so `**` bolds a word
+    where before it deleted it. Quotes do not close in prose. JavaScript, TypeScript and shells close backticks. A
+    single quote and a backtick stay open in a comment, and quotes in a string, per language. Brackets close
+    before `.`, `,` and `=` too (VS Code's list). Backspace takes both halves only of a pair Stone closed while
+    the caret stays in it. Go to Bracket (Shift+Mod+Backslash) also goes from inside a pair to its closer and
+    skips brackets in strings, comments and inline code, and Select to Bracket is in the palette. Asked and
+    answered: VS Code's Backspace rule, no closing quotes in prose, and, the one deliberate difference, `<` does
+    not close in prose, so "a < b" stays as typed. The rules are a table in `@shared/pairs`; the editor gives them
+    to `closeBrackets` per position (`editor/pairs.ts`, keys in `editor/pair-keys.ts`), in notes and code files
+    alike. While testing, a block with no code between its fences was found to take its language's rules on its
+    closing fence line; it is all fence now. stone-ctl gains `select ANCHOR [HEAD] [--text]`, so a scenario sets
+    up an editor without typing. Tested by unit tests over the rules and over a real editor state (100% from
+    examples; fast-check over balanced brackets and over any selection wrapped), and `tests/ui/pairs.test.ts`,
+    which types the table's rows with real keys and failed on each gap first.
 
 ## Friction log
 

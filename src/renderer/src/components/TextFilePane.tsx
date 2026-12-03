@@ -3,7 +3,9 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { closeBrackets } from '@codemirror/autocomplete'
+import { pairContextForFile } from '@shared/pairs'
+import { pairEditing } from '../editor/pair-keys'
 import { LanguageDescription, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { codeHighlight } from '../editor/Editor'
@@ -57,11 +59,12 @@ export function TextFilePane({ absPath }: { absPath: string }) {
               indentOnInput(),
               bracketMatching(),
               closeBrackets(),
+              pairEditing(pairContextForFile(absPath.split('/').pop() ?? '')),
               highlightSelectionMatches(),
               syntaxHighlighting(codeHighlight),
               fileGuides,
               language.of([]),
-              keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+              keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
               EditorView.updateListener.of((update) => {
                 if (!update.docChanged) return
                 if (timer) clearTimeout(timer)

@@ -39,6 +39,7 @@ Look
   text TARGET                                an element's text
   state [KEY...]                             the app's state (a summary, or the store keys named)
   doc [PATH]                                 the open note's text, dirty flag and caret
+  select ANCHOR [HEAD] [--text TEXT]         put the caret or a selection in the focused editor, its text replaced first
   tree                                       the vault's files on disk
   logs [--clear] | dialogs [--answer JSON]... [--clear] | external
 
@@ -351,6 +352,12 @@ async function dispatch(verb, positional, flags) {
       return send('state', { keys: positional })
     case 'doc':
       return send('doc', { relPath: positional[0] })
+    case 'select': {
+      const anchor = Number(need(positional[0], 'a position'))
+      const head = positional[1] === undefined ? anchor : Number(positional[1])
+      if (!Number.isInteger(anchor) || !Number.isInteger(head)) throw new Failure('select takes positions as whole numbers: select ANCHOR [HEAD]', EXIT.input)
+      return send('select', { anchor, head, text: flags.text === undefined ? null : String(flags.text) })
+    }
     case 'logs':
       return send('logs', { clear: Boolean(flags.clear) })
     case 'dialogs':

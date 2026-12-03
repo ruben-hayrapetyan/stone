@@ -81,6 +81,9 @@ backlinks, notebook sessions and folder breadcrumbs.
   editing a selection in place with Claude without opening the dialog. (The
   in-place edit is done, decision 86; the grey suggestions were left out.)
 - [x] **Coloured bracket pairs and indent guides** inside code blocks.
+- [x] **Brackets and quotes as VS Code types them**: closing per language,
+  wrapping a selection (Markdown's marks too, so `**` bolds it), Backspace,
+  Go to Bracket and Select to Bracket.
 - [x] **A debugger** that steps through a code block with breakpoints. A big
   job, and less needed given the `algo` figures.
 - [x] **Running code on another machine** over SSH.

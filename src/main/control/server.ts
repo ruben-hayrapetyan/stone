@@ -105,6 +105,7 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
   text: async (args) => ({ text: await page(target(), 'text', args.target) }),
   state: async (args) => page(target(), 'state', args.keys ?? []),
   doc: async (args) => page(target(), 'doc', args.relPath ?? null),
+  select: async (args) => page(target(), 'select', args.anchor, args.head, args.text ?? null),
   commands: async () => ({ commands: await page(target(), 'commands') }),
 
   run: async (args) => withEvents(target(), args.settle, () => page(target(), 'run', args.id, args.query ?? '')),

@@ -106,6 +106,23 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
     }
   },
 
+  /** Sets up an editor for a scenario without typing, so nothing the editor does on input runs. */
+  select: (anchor: number, head: number, text: string | null) => {
+    const view = activeEditor()
+    if (!view) throw new TargetError('No editor has the caret; open a note or click into one first')
+    const size = text?.length ?? view.state.doc.length
+    if (Math.max(anchor, head) > size || Math.min(anchor, head) < 0) {
+      throw new TargetError(`The editor's text is ${size} characters long; ${anchor}..${head} is outside it`)
+    }
+    view.dispatch({
+      ...(text === null ? {} : { changes: { from: 0, to: view.state.doc.length, insert: text } }),
+      selection: { anchor, head },
+      userEvent: 'stone-ctl'
+    })
+    view.focus()
+    return { from: Math.min(anchor, head), to: Math.max(anchor, head) }
+  },
+
   commands: () => {
     const bindings = state().settings?.keybindings ?? {}
     return COMMANDS.map((command) => ({
