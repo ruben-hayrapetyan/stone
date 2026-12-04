@@ -125,3 +125,16 @@ describe('going to a problem', () => {
     await until(message, (m) => m === '')
   })
 })
+
+describe('the Problems key', () => {
+  it('opens the panel from a note while Mod+Shift+M still highlights there', async () => {
+    await addNotesTo(dir, vault, { 'Keys.md': 'mark this word\n' })
+    await open('Keys.md')
+    ok(dir, 'call', 'setSidePanel', '"outline"')
+    ok(dir, 'select', '5', '9')
+    ok(dir, 'press', 'Mod+Shift+M')
+    await until(() => doc().content, (text) => text === 'mark ==this== word\n')
+    ok(dir, 'press', 'Mod+Shift+J')
+    await until(() => ok(dir, 'state').sidePanel as string, (panel) => panel === 'problems')
+  })
+})

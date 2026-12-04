@@ -11,7 +11,8 @@ export const PROBLEM_COMMANDS: CommandDef[] = [
     label: 'Show problems',
     group: 'App',
     icon: IconWarning,
-    defaultKeys: ['Mod+Shift+M'],
+    // Not VS Code's Mod+Shift+M, which highlights in a note; the editor also takes Mod+Shift+U and G.
+    defaultKeys: ['Mod+Shift+J'],
     run: () => useStone.getState().setSidePanel('problems')
   },
   {
