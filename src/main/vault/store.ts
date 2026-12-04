@@ -27,6 +27,8 @@ import type {
 import { embedKind } from '@shared/attachments'
 import { splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
+import { buildLinkIndex, resolveName } from '@shared/link-index'
+import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
@@ -78,6 +80,8 @@ export class Vault extends EventEmitter {
   private tasks = new Map<string, Task[]>()
   private words = new Map<string, number>()
   private hashes = new Map<string, string>()
+  /** Each note's text as last read, so the Problems panel can check links against the index as it is now. */
+  private contents = new Map<string, string>()
   private backlinkMap = new Map<string, Set<string>>()
   /** Resolved frontmatter links: which note names which, under which key. */
   private relationEdges: RelationEdge[] = []
@@ -114,6 +118,7 @@ export class Vault extends EventEmitter {
     this.tasks.clear()
     this.words.clear()
     this.hashes.clear()
+    this.contents.clear()
     this.backlinkMap.clear()
     this.search_.removeAll()
   }
@@ -132,6 +137,7 @@ export class Vault extends EventEmitter {
     this.tasks.clear()
     this.words.clear()
     this.hashes.clear()
+    this.contents.clear()
     this.search_.removeAll()
 
     const docs: IndexedDoc[] = []
@@ -169,6 +175,7 @@ export class Vault extends EventEmitter {
     this.tasks.set(parsed.meta.relPath, parsed.tasks)
     this.words.set(parsed.meta.relPath, countWords(raw))
     this.hashes.set(parsed.meta.relPath, hashContent(raw))
+    this.contents.set(parsed.meta.relPath, raw)
   }
 
   private forget(relPath: string): void {
@@ -176,6 +183,7 @@ export class Vault extends EventEmitter {
     this.tasks.delete(relPath)
     this.words.delete(relPath)
     this.hashes.delete(relPath)
+    this.contents.delete(relPath)
     if (this.search_.has(relPath)) this.search_.discard(relPath)
   }
 
@@ -189,23 +197,7 @@ export class Vault extends EventEmitter {
    * "Review".
    */
   private rebuildLinkIndex(): void {
-    this.linkIndex.clear()
-    const claim = (name: string, relPath: string, overwrite = false): void => {
-      const key = name.trim().toLowerCase()
-      if (!key) return
-      if (overwrite || !this.linkIndex.has(key)) this.linkIndex.set(key, relPath)
-    }
-
-    for (const [relPath, meta] of this.notes) {
-      for (const alias of meta.aliases) claim(alias, relPath)
-      claim(meta.title, relPath)
-    }
-    for (const relPath of this.notes.keys()) {
-      claim(path.basename(relPath, '.md'), relPath)
-    }
-    for (const relPath of this.notes.keys()) {
-      claim(relPath.replace(/\.md$/i, ''), relPath, true)
-    }
+    this.linkIndex = buildLinkIndex(this.notes.values())
   }
 
   /**
@@ -215,9 +207,22 @@ export class Vault extends EventEmitter {
    * miss and silently create a junk file.
    */
   resolveLink(target: string): string | null {
-    const bare = target.split(/[#^]/)[0].replace(/\.md$/i, '').trim().toLowerCase()
-    if (!bare) return null
-    return this.linkIndex.get(bare) ?? null
+    return resolveName(this.linkIndex, target)
+  }
+
+  /**
+   * Every note with something wrong in it, as the Problems panel lists them.
+   * Links are checked against the notes as they are now, so fixing the note a
+   * link points at clears the link's problem without touching the linking note.
+   */
+  problems(savedViews: string[]): NoteProblems[] {
+    const lookup = problemLookup(this.notes.values(), savedViews)
+    const found: NoteProblems[] = []
+    for (const [relPath, raw] of [...this.contents].sort(([a], [b]) => a.localeCompare(b))) {
+      const problems = noteProblems(raw, lookup, this.notes.get(relPath)?.frontmatterError ?? null)
+      if (problems.length > 0) found.push({ relPath, problems })
+    }
+    return found
   }
 
   /**

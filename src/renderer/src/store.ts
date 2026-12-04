@@ -52,6 +52,7 @@ export type SidePanel =
   | 'history'
   | 'code'
   | 'docs'
+  | 'problems'
 
 export interface Toast {
   id: number

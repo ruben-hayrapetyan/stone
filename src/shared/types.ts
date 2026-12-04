@@ -72,6 +72,8 @@ export interface NoteMeta {
   excerpt: string
   /** `YYYY-MM-DD` when this note is anchored to a day (daily note or frontmatter date). */
   date: string | null
+  /** Where the frontmatter stopped parsing, from 0; null when it parsed or there is none. */
+  frontmatterError?: { message: string; line: number } | null
   /** Emoji page icon from frontmatter `icon:`. */
   icon: string | null
   /** Named gradient, or a vault-relative image path, from frontmatter `cover:`. */
@@ -655,8 +657,10 @@ export interface CodeRunPhase {
    * `queued` — the session is busy with an earlier block.
    * `starting` — the session process is coming up, which for a JVM is a second.
    * `running` — the block is in.
+   * `input` — a session block is waiting for a line the user types.
+   * `listening` — a block run on its own takes what the user types for as long as it runs.
    */
-  phase: 'queued' | 'starting' | 'running'
+  phase: 'queued' | 'starting' | 'running' | 'input' | 'listening'
 }
 
 /** A live per-note language session, as the note's blocks need to see it. */

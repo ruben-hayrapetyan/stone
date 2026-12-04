@@ -3,6 +3,9 @@ import { useStone } from '../store'
 import { cursorSnapshot, subscribeCursor } from '../editor/status-feed'
 import { noteSessions, subscribeSessions } from '../editor/run-code'
 import { countWords, statusItems } from '../lib/status-line'
+import { countBySeverity, problemCountLabel } from '@shared/problems'
+import { useVaultProblems } from './ProblemsPanel'
+import { IconWarning, IconX } from '../ui/icons'
 
 /**
  * VS Code's status bar: where the cursor is, how long the note is, and what is
@@ -17,6 +20,9 @@ export function StatusBar() {
   // Sessions change outside the store; the version makes the list read again.
   const sessionsVersion = useSyncExternalStore(subscribeSessions, sessionVersion)
   const words = useMemo(() => (content === null ? 0 : countWords(content)), [content])
+  const problems = useVaultProblems()
+  const counts = useMemo(() => countBySeverity(problems.flatMap((note) => note.problems)), [problems])
+  const setSidePanel = useStone((s) => s.setSidePanel)
 
   const sessions = useMemo(
     () => (relPath ? noteSessions(relPath).map((session) => session.label) : []),
@@ -41,6 +47,15 @@ export function StatusBar() {
 
   return (
     <footer className="status-bar" aria-label="Status bar">
+      <button
+        type="button"
+        className="status-bar__item status-bar__problems"
+        aria-label={problemCountLabel(counts, ['error', 'warning'])}
+        title="Show problems"
+        onClick={() => setSidePanel('problems')}
+      >
+        <IconX size={12} /> {counts.error} <IconWarning size={12} /> {counts.warning}
+      </button>
       {items.map((item) => (
         <span key={item} className="status-bar__item">
           {item}

@@ -81,15 +81,47 @@ export interface CodeKernel {
  * `exec` against one dictionary is the whole of the state-keeping. The rest is
  * notebook manners: a block ending in a bare expression has its value printed,
  * a block that raises prints the traceback and says so without the session
- * dying, and `sys.stdin` is swapped for an empty one so that a block calling
- * `input()` gets an EOF rather than eating the next block off the pipe.
+ * dying, and `sys.stdin` asks the note for each line: the request is a marker
+ * line on stdout, and the answer comes back on the protocol pipe as one JSON
+ * string, or null for the end of input, so a block's `input()` can never eat
+ * the next block off the pipe.
  */
-const PYTHON_DRIVER = `import ast, os, sys, traceback
+const PYTHON_DRIVER = `import ast, io, json, sys, traceback
 
 NONCE = sys.argv[1]
 END = NONCE + ":END"
 protocol = sys.stdin
-sys.stdin = open(os.devnull)
+
+
+class Asking(io.TextIOBase):
+    def __init__(self):
+        self.ended = False
+
+    def readable(self):
+        return True
+
+    def readline(self, size=-1):
+        if self.ended:
+            return ""
+        sys.stderr.flush()
+        sys.stdout.write("\\n" + NONCE + ":INPUT\\n")
+        sys.stdout.flush()
+        answer = json.loads(protocol.readline() or "null")
+        if answer is None:
+            self.ended = True
+            return ""
+        return answer
+
+    def read(self, size=-1):
+        parts = []
+        while True:
+            line = self.readline()
+            if not line:
+                return "".join(parts)
+            parts.append(line)
+
+
+sys.stdin = Asking()
 scope = {"__name__": "__main__"}
 buf = []
 n = 0
@@ -116,6 +148,7 @@ for line in protocol:
     buf = []
     n += 1
     status = "0"
+    sys.stdin.ended = False
     try:
         run(src, "<block " + str(n) + ">")
     except SystemExit:

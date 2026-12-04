@@ -1,0 +1,313 @@
+import { embedKind } from './attachments'
+import { buildLinkIndex, resolveName, type Nameable } from './link-index'
+import { parseQuery } from './query'
+import { splitTarget } from './sections'
+
+/**
+ * What is wrong in a note, as VS Code's Problems panel lists it for code: a
+ * link to a heading or block that is not there, frontmatter that does not
+ * parse or that YAML quietly turns into something else, a task date that is
+ * not on the calendar, and a query block that cannot be read. A link to a note
+ * that does not exist yet is only information, since following it is how a
+ * note gets written.
+ */
+
+export type ProblemSeverity = 'error' | 'warning' | 'info'
+
+export type ProblemCode =
+  | 'missing-note'
+  | 'missing-heading'
+  | 'missing-block'
+  | 'frontmatter'
+  | 'unquoted-time'
+  | 'bad-date'
+  | 'query'
+
+export interface Problem {
+  /** From 0. */
+  line: number
+  /** Columns on that line, `to` exclusive. */
+  from: number
+  to: number
+  severity: ProblemSeverity
+  code: ProblemCode
+  message: string
+}
+
+export interface ProblemLookup {
+  /** The headings and block ids of the note a link names, or null when there is none. */
+  note(name: string): { headings: string[]; blocks: string[] } | null
+  /** Whether a saved view has this name or id. */
+  view(name: string): boolean
+}
+
+const FENCE = /^\s*(```|~~~)\s*([^\s`]*)/
+const COMMENT_FENCE = /^\s*%%\s*$/
+const INLINE_COMMENT = /%%.*?%%/g
+const INLINE_CODE = /(`+)[^`]*?\1/g
+const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
+const HEADING = /^(#{1,6})\s+(.*)$/
+const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
+const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\]/
+const QUERY_FENCES = new Set(['query', 'stone'])
+
+/** Hidden text keeps its width, so columns after it still count from the line's start. */
+const blank = (match: string): string => ' '.repeat(match.length)
+
+/** Heading text as a link compares it: no marks, no trailing block id, any case. */
+export function headingKey(text: string): string {
+  return text
+    .replace(/\s*\^[A-Za-z0-9-]+\s*$/, '')
+    .replace(/[*_`~]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+const RANK: Record<ProblemSeverity, number> = { error: 0, warning: 1, info: 2 }
+
+/** Worst first, then in reading order. */
+export function compareProblems(a: Problem, b: Problem): number {
+  return RANK[a.severity] - RANK[b.severity] || a.line - b.line || a.from - b.from
+}
+
+export function countBySeverity(problems: Problem[]): Record<ProblemSeverity, number> {
+  const counts = { error: 0, warning: 0, info: 0 }
+  for (const p of problems) counts[p.severity]++
+  return counts
+}
+
+/** The line that closes frontmatter opened on the first line, or -1 when there is none. */
+function frontmatterEnd(lines: string[]): number {
+  if (lines[0]?.trimEnd() !== '---') return -1
+  for (let i = 1; i < lines.length; i++) if (lines[i].trimEnd() === '---') return i
+  return -1
+}
+
+export function noteProblems(
+  content: string,
+  lookup: ProblemLookup,
+  frontmatterError: { message: string; line: number } | null = null
+): Problem[] {
+  const lines = content.split('\n')
+  const problems: Problem[] = []
+  const add = (line: number, from: number, to: number, severity: ProblemSeverity, code: ProblemCode, message: string): void => {
+    problems.push({ line, from, to, severity, code, message })
+  }
+
+  const fmEnd = frontmatterEnd(lines)
+  if (frontmatterError) {
+    // YAML often notices a fault only further on, even after the block ends.
+    const at = fmEnd > 0 && frontmatterError.line > 0 ? Math.min(frontmatterError.line, Math.max(fmEnd - 1, 0)) : 0
+    add(at, 0, lines[at].length, 'error', 'frontmatter', `The frontmatter does not parse: ${frontmatterError.message}`)
+  }
+  for (let i = 1; i < fmEnd; i++) unquotedTime(lines[i], i, add)
+
+  const own = ownAnchors(lines, fmEnd)
+  let fence: { line: number; query: boolean } | null = null
+  let queryLines: number[] = []
+  let inComment = false
+  for (let i = fmEnd + 1; i < lines.length; i++) {
+    const text = lines[i]
+    const fenceMatch = FENCE.exec(text)
+    if (fenceMatch && !inComment) {
+      if (fence) {
+        if (fence.query) queryProblems(lines, fence.line, queryLines, lookup, add)
+        fence = null
+      } else {
+        fence = { line: i, query: QUERY_FENCES.has(fenceMatch[2].toLowerCase()) }
+        queryLines = []
+      }
+      continue
+    }
+    if (fence) {
+      queryLines.push(i)
+      continue
+    }
+    if (COMMENT_FENCE.test(text)) {
+      inComment = !inComment
+      continue
+    }
+    if (inComment) continue
+    const visible = text.replace(INLINE_COMMENT, blank).replace(INLINE_CODE, blank)
+    linkProblems(visible, i, own, lookup, add)
+    if (TASK.test(visible)) dateProblems(visible, i, add)
+  }
+  if (fence?.query) queryProblems(lines, fence.line, queryLines, lookup, add)
+
+  return problems.sort((a, b) => a.line - b.line || a.from - b.from)
+}
+
+type Add = (line: number, from: number, to: number, severity: ProblemSeverity, code: ProblemCode, message: string) => void
+
+/** The note's own headings and block ids, for `[[#Heading]]` and `[[^block]]`. */
+function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; blocks: string[] } {
+  const headings: string[] = []
+  const blocks: string[] = []
+  let inFence = false
+  for (let i = fmEnd + 1; i < lines.length; i++) {
+    if (FENCE.test(lines[i])) inFence = !inFence
+    if (inFence || FENCE.test(lines[i])) continue
+    const heading = HEADING.exec(lines[i])
+    if (heading) headings.push(heading[2])
+    const block = BLOCK_ID.exec(lines[i])
+    if (block) blocks.push(block[1])
+  }
+  return { headings, blocks }
+}
+
+function linkProblems(visible: string, line: number, own: { headings: string[]; blocks: string[] }, lookup: ProblemLookup, add: Add): void {
+  WIKILINK.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = WIKILINK.exec(visible)) !== null) {
+    const raw = match[2].split('|')[0]
+    const target = splitTarget(raw)
+    if (!raw.trim() || embedKind(target.name || 'x') !== 'note') continue
+    const start = match.index + match[1].length + 2
+    const self = target.name === ''
+    const note = self ? own : lookup.note(target.name)
+    if (!note) {
+      add(line, match.index, match.index + match[0].length, 'info', 'missing-note', `No note named "${target.name}" yet. Following the link creates it.`)
+      continue
+    }
+    const fragment = { from: start + raw.search(/[#^]/), to: start + raw.length }
+    const whose = self ? 'This note has' : `"${target.name}" has`
+    if (target.block !== null) {
+      if (!note.blocks.includes(target.block)) add(line, fragment.from, fragment.to, 'warning', 'missing-block', `${whose} no block ^${target.block}.`)
+    } else if (target.heading !== null) {
+      const wanted = target.heading.split('#').pop() as string
+      if (!note.headings.some((h) => headingKey(h) === headingKey(wanted))) {
+        add(line, fragment.from, fragment.to, 'warning', 'missing-heading', `${whose} no heading "${wanted.trim()}".`)
+      }
+    }
+  }
+}
+
+/** YAML 1.1 reads `17:00` as base-60 minutes; minutes and seconds must be under 60 for that. */
+const SEXAGESIMAL = /^\d+(?::[0-5]?\d)+$/
+const FRONTMATTER_VALUE = /^(\s*(?:[\w-]+:|-)\s+)([^\s#"']+)\s*(?:#.*)?$/
+
+function unquotedTime(text: string, line: number, add: Add): void {
+  const match = FRONTMATTER_VALUE.exec(text)
+  if (!match || !SEXAGESIMAL.test(match[2])) return
+  const value = match[2]
+  const number = value.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
+  const from = match[1].length
+  add(line, from, from + value.length, 'warning', 'unquoted-time', `${value} is read as the number ${number}. Write "${value}" to keep it a time.`)
+}
+
+const TASK_DATES: { re: RegExp; what: string }[] = [
+  { re: /@(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/g, what: 'due date' },
+  { re: /~(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/g, what: 'scheduled date' },
+  { re: /📅\s*(\d{4}-\d{2}-\d{2})()/gu, what: 'due date' },
+  { re: /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})()/gu, what: 'scheduled date' },
+  { re: /✅\s*(\d{4}-\d{2}-\d{2})()/gu, what: 'done date' }
+]
+
+function realDate(date: string): boolean {
+  const [y, m, d] = date.split('-').map(Number)
+  const day = new Date(Date.UTC(y, m - 1, d))
+  return day.getUTCFullYear() === y && day.getUTCMonth() === m - 1 && day.getUTCDate() === d
+}
+
+const realTime = (time: string): boolean => Number(time.slice(0, 2)) < 24 && Number(time.slice(3)) < 60
+
+function dateProblems(visible: string, line: number, add: Add): void {
+  for (const { re, what } of TASK_DATES) {
+    re.lastIndex = 0
+    let match: RegExpExecArray | null
+    while ((match = re.exec(visible)) !== null) {
+      const [whole, date, time] = match
+      const dateFrom = match.index + whole.indexOf(date)
+      if (!realDate(date)) {
+        add(line, dateFrom, dateFrom + date.length, 'warning', 'bad-date', `${date} is not a date, so the task has no ${what}.`)
+      } else if (time && !realTime(time)) {
+        const timeFrom = match.index + whole.length - time.length
+        add(line, timeFrom, timeFrom + time.length, 'warning', 'bad-date', `${time} is not a time, so the task has no ${what}.`)
+      }
+    }
+  }
+}
+
+/**
+ * Each line of a query block is read on its own, so a warning lands on the
+ * line it is about; what only the whole block can say goes on its fence.
+ */
+function queryProblems(lines: string[], fenceLine: number, body: number[], lookup: ProblemLookup, add: Add): void {
+  const placed = new Set<string>()
+  for (const i of body) {
+    const text = lines[i]
+    const alone = parseQuery(text)
+    for (const warning of alone.warnings) {
+      placed.add(warning)
+      add(i, 0, text.length, 'warning', 'query', warning)
+    }
+    if (alone.viewRef && !lookup.view(alone.viewRef)) {
+      add(i, 0, text.length, 'error', 'query', `There is no saved view named "${alone.viewRef}".`)
+    }
+  }
+  const whole = parseQuery(body.map((i) => lines[i]).join('\n'))
+  for (const warning of whole.warnings) {
+    if (!placed.has(warning)) add(fenceLine, 0, lines[fenceLine].length, 'warning', 'query', warning)
+  }
+}
+
+export interface NoteProblems {
+  relPath: string
+  problems: Problem[]
+}
+
+/** The next problem after the caret (or before it, going back), wrapping round the note as VS Code's F8 does. */
+export function nextProblem(problems: Problem[], caret: { line: number; column: number }, direction: 1 | -1): Problem | null {
+  if (problems.length === 0) return null
+  const ordered = [...problems].sort((a, b) => a.line - b.line || a.from - b.from)
+  const after = (p: Problem): boolean => p.line > caret.line || (p.line === caret.line && p.from > caret.column)
+  const before = (p: Problem): boolean => p.line < caret.line || (p.line === caret.line && p.from < caret.column)
+  if (direction === 1) return ordered.find(after) ?? ordered[0]
+  return [...ordered].reverse().find(before) ?? ordered[ordered.length - 1]
+}
+
+/**
+ * The index reads a note when it is saved; an open editor knows sooner. What
+ * the editor sees replaces the index's list for that note.
+ */
+export function mergeNoteProblems(indexed: NoteProblems[], live: Map<string, Problem[]>): NoteProblems[] {
+  const byPath = new Map(indexed.map((note) => [note.relPath, note.problems]))
+  for (const [relPath, problems] of live) byPath.set(relPath, problems)
+  return [...byPath]
+    .filter(([, problems]) => problems.length > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([relPath, problems]) => ({ relPath, problems: [...problems].sort(compareProblems) }))
+}
+
+export interface Anchored extends Nameable {
+  headings: { text: string }[]
+  blocks: { id: string }[]
+}
+
+/** Links answered from the vault's notes, and query blocks from its saved views (by name or id). */
+export function problemLookup(notes: Iterable<Anchored>, savedViews: string[]): ProblemLookup {
+  const all = [...notes]
+  const index = buildLinkIndex(all)
+  const byPath = new Map(all.map((note) => [note.relPath, note]))
+  const views = new Set(savedViews.map((name) => name.toLowerCase()))
+  return {
+    note: (name) => {
+      const relPath = resolveName(index, name)
+      const note = relPath ? byPath.get(relPath) : undefined
+      return note ? { headings: note.headings.map((h) => h.text), blocks: note.blocks.map((b) => b.id) } : null
+    },
+    view: (name) => views.has(name.toLowerCase())
+  }
+}
+
+/** Each severity's name, one and many, as the panel and the status bar count them. */
+export const SEVERITY_NAMES: Record<ProblemSeverity, [string, string]> = {
+  error: ['error', 'errors'],
+  warning: ['warning', 'warnings'],
+  info: ['note', 'notes']
+}
+
+/** "1 error, 3 warnings", for the severities asked for, in that order. */
+export function problemCountLabel(counts: Record<ProblemSeverity, number>, severities: ProblemSeverity[]): string {
+  return severities.map((s) => `${counts[s]} ${SEVERITY_NAMES[s][counts[s] === 1 ? 0 : 1]}`).join(', ')
+}

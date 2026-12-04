@@ -65,9 +65,10 @@ import {
 import { setCaptureShortcut, setTrayEnabled } from './capture'
 import * as claude from './claude'
 import { objectDiagram } from './java-objects'
-import { cancelRun, runCode } from './run-code'
+import { cancelRun, runCode, sendRunInput } from './run-code'
 import {
   cancelSessionRun,
+  sendSessionInput,
   listSessions,
   restartSession,
   runInSession,
@@ -465,6 +466,7 @@ export function registerIpc(): void {
   })
 
   handle('notes:backlinks', (relPath: string) => vault.backlinks(relPath))
+  handle('notes:problems', (savedViews: string[]) => vault.problems(Array.isArray(savedViews) ? savedViews.map(String) : []))
   handle('notes:mentions', (relPath: string) => vault.unlinkedMentions(relPath))
   handle('notes:linkedMentions', (relPath: string) => vault.linkedMentions(relPath))
 
@@ -1262,6 +1264,8 @@ export function registerIpc(): void {
         // will move it off "waiting for the block above".
         broadcast('code:phase', { id: request.id, phase: 'running' })
       }
+      // Over SSH the code goes in on standard input, so there is none to type into.
+      if (!host) broadcast('code:phase', { id: request.id, phase: 'listening' })
 
       return await runCode({
         id: request.id,
@@ -1278,6 +1282,9 @@ export function registerIpc(): void {
   )
 
   handle('code:cancel', (id: string) => cancelSessionRun(id) || cancelRun(id))
+  handle('code:input', (id: string, text: string | null) =>
+    sendSessionInput(String(id), typeof text === 'string' ? text : null) || sendRunInput(String(id), typeof text === 'string' ? text : null)
+  )
 
   /** Throws away a note's sessions, so the next block starts from nothing. */
   handle('code:session:restart', (request: { notePath: string; langId: string | null }) =>

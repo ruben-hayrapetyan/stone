@@ -28,6 +28,13 @@ export interface ParsedNote {
   content: string
 }
 
+/** js-yaml's own words and line; its line counts from the line after the opening `---`. */
+function yamlFault(error: unknown): { message: string; line: number } {
+  const fault = error as { reason?: string; message?: string; mark?: { line?: number } }
+  const line = typeof fault.mark?.line === 'number' ? fault.mark.line + 1 : -1
+  return { message: fault.reason ?? String(fault.message ?? error).split('\n')[0], line }
+}
+
 function asStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String).filter(Boolean)
   if (typeof value === 'string') {
@@ -87,12 +94,17 @@ export function parseNote(
 ): ParsedNote {
   let frontmatter: Record<string, unknown> = {}
   let body = raw
+  let frontmatterError: NoteMeta['frontmatterError'] = null
   try {
-    const parsed = matter(raw)
+    // Any options turn gray-matter's cache off. It keeps a file before parsing
+    // it, so broken YAML read a second time came back as no frontmatter at all.
+    const parsed = matter(raw, {})
     frontmatter = (parsed.data ?? {}) as Record<string, unknown>
     body = parsed.content
-  } catch {
-    // Malformed YAML: treat the whole file as body rather than losing the note.
+  } catch (error) {
+    // Malformed YAML: treat the whole file as body rather than losing the note,
+    // and keep where it broke for the Problems panel.
+    frontmatterError = yamlFault(error)
   }
 
   // gray-matter strips the frontmatter block, which shifts line numbers.
@@ -187,6 +199,7 @@ export function parseNote(
     ctime: stat.birthtimeMs,
     size: stat.size,
     frontmatter,
+    frontmatterError,
     tags: [...tags],
     links: [...links],
     embeds: [...embeds],

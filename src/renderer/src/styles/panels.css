@@ -2493,3 +2493,74 @@ body.is-resizing .colresizer {
   font-size: var(--t-2xs);
   white-space: pre-wrap;
 }
+
+/* ------------------------------------------------------------- problems */
+
+.problems__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+}
+.problems__filter {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border-faint);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+.problems__filter[aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.problems__note + .problems__note {
+  margin-top: var(--sp-3);
+}
+.problems__head {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  padding: 0 var(--sp-2) var(--sp-1);
+  font-size: var(--t-xs);
+}
+.problems__count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.problems__row {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  gap: var(--sp-2);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--t-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.problems__row:hover {
+  background: var(--bg-hover);
+}
+.problems__icon {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.problems__row--error .problems__icon {
+  background: var(--red);
+}
+.problems__row--warning .problems__icon {
+  background: var(--yellow);
+}
+.problems__where {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

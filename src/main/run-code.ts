@@ -35,6 +35,10 @@ const ANSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`, '
 interface Job {
   child: ChildProcess
   cancelled: boolean
+  /** Whether what the user types can still reach the program. */
+  takesInput: boolean
+  /** A line typed is a person answering, so the time limit starts over. */
+  restartTimer: () => void
 }
 
 const running = new Map<string, Job>()
@@ -92,6 +96,20 @@ export function killTree(child: ChildProcess, signal: NodeJS.Signals): void {
     // The group is already gone, or was never made; the child may not be.
     child.kill(signal)
   }
+}
+
+/** Sends a line the user typed to a running block, or ends its input on null. Returns whether it went anywhere. */
+export function sendRunInput(id: string, text: string | null): boolean {
+  const job = running.get(id)
+  if (!job || !job.takesInput || !job.child.stdin || job.child.stdin.writableEnded) return false
+  if (text === null) {
+    job.takesInput = false
+    job.child.stdin.end()
+  } else {
+    job.child.stdin.write(text)
+    job.restartTimer()
+  }
+  return true
 }
 
 export function cancelRun(id: string): boolean {
@@ -166,7 +184,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
         }
       })
 
-      const job: Job = { child, cancelled: false }
+      const job: Job = { child, cancelled: false, takesInput: !host, restartTimer: () => {} }
       running.set(request.id, job)
 
       let bytes = 0
@@ -196,10 +214,15 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
         fn()
       }
 
-      const timer = setTimeout(() => {
+      const expire = (): void => {
         timedOut = true
         killTree(child, 'SIGKILL')
-      }, request.timeoutMs)
+      }
+      let timer = setTimeout(expire, request.timeoutMs)
+      job.restartTimer = () => {
+        clearTimeout(timer)
+        timer = setTimeout(expire, request.timeoutMs)
+      }
 
       child.on('error', (err) =>
         finish(() => reject(new Error(`${program} could not be started: ${err.message}`)))
@@ -220,11 +243,12 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
         )
       })
 
-      // Nothing is being typed at it: close stdin so a program that reads it
-      // gets an EOF instead of hanging until the timeout. Over SSH the code
-      // itself is what goes in, and the host's scratch file is made from it.
+      // Standard input stays open for what the user types under the block, so
+      // input() works; a program that reads to the end waits for the user to
+      // end input or stop it. Over SSH the code itself is what goes in, and the
+      // host's scratch file is made from it, so there is no input to give.
       child.stdin.on('error', () => undefined)
-      child.stdin.end(host ? text : undefined)
+      if (host) child.stdin.end(text)
     })
   } finally {
     if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {})

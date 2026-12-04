@@ -488,3 +488,11 @@ export const IconBraces = (p: IconProps) => (
     <path d="M9.7 2.75c1.2 0 1.8.6 1.8 1.8v1.2c0 1 .5 1.6 1.3 1.7v.1c-.8.1-1.3.7-1.3 1.7v1.2c0 1.2-.6 1.8-1.8 1.8" />
   </Icon>
 )
+
+export const IconWarning = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 2.5 14 13H2Z" />
+    <path d="M8 6.5v3" />
+    <path d="M8 11.25v.01" />
+  </Icon>
+)

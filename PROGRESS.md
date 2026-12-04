@@ -539,6 +539,40 @@
     which types the table's rows with real keys and failed on each gap first.
 93. **No reading time in the status bar** (2026-12-03, asked for). The "min read" estimate from decision 69 is
     gone; the word count stays.
+94. **What is left of VS Code, chosen** (2026-12-04, from the user). Wanted: a problems panel with squiggles in
+    notes, input for running programs, rich output from blocks, comparing versions, Git, more from language
+    servers (definition, references, rename, quick fixes, formatting), a built-in terminal, plugins that add
+    interface, find in a selection and case-keeping replace, past notifications, theme preview and a
+    high-contrast theme. Turned down: syncing settings and profiles, a screen-reader mode, and other interface
+    languages. Hover previews and searching Settings were already done (decision 40) and are ticked.
+95. **Problems in notes, as VS Code's Problems panel** (2026-12-04, batch E). Checked (`@shared/problems`): a
+    link or embed to a heading or block its note lacks (warning), frontmatter that does not parse (error), an
+    unquoted time YAML turns into minutes, as `17:00` into 1020 (warning), a task date or time not on the
+    calendar (warning), a query block line that cannot be read or names no saved view (warning, error). A link
+    to a note that does not exist yet is information, not a fault, since following it is how notes get
+    written; the panel can hide it. Marks are wavy underlines (information dotted); a link's whole label is
+    marked because live preview hides its `#heading`. The Problems side panel lists the vault by note, worst
+    first; the status bar counts errors and warnings and opens it; Mod+Shift+M shows it; F8 and Shift+F8 step
+    through the note's problems with the message under each, as VS Code's. Main checks every note as saved;
+    an open editor rechecks its note a quarter second after typing stops, and its list replaces main's. Main
+    and the editor share one link resolver (`@shared/link-index`), moved out of the vault store. Found on the
+    way: gray-matter caches a file before parsing it, so the same broken frontmatter read twice came back as
+    none at all; the cache is now off. Tested by unit tests (100% from examples, fast-check that every problem
+    lies inside the note and that a line added on top moves each down one), vault tests against a temporary
+    folder, and `tests/ui/problems.test.ts`.
+96. **Input for running programs** (2026-12-04, batch E). A block run on its own keeps its standard input open:
+    a line under the running block sends what is typed (Enter, with its newline), and Ctrl+D or "End input"
+    ends it, as in a terminal; what was typed shows in the output, set apart, where the prompt left off. Each
+    line sent restarts the time limit, since a person is answering. A Python notebook block's `input()` asks
+    the note through the session's own protocol (a marker line on stdout; the answer comes back as one JSON
+    string, or null for the end of input), so it can never read the next block off the pipe; the bar says
+    "Waiting for input…" and the field keeps focus between questions. Not covered: Node and Java sessions,
+    whose blocks still see the end of input at once, and runs over SSH, whose input carries the code. The cost,
+    chosen: a program that reads to the end, as `cat` or `sort`, now waits for Ctrl+D or Stop rather than
+    ending at once; one that writes to a pipe, as `tr`, may hold its output until then. Tested with real
+    interpreters (`tests/unit/run-input.test.ts`) and `tests/ui/run-input.test.ts`, both seen to fail first on
+    the previous commit. The session file's one literal NUL character, which made grep call it binary, is
+    written as an escape.
 
 ## Friction log
 
@@ -767,6 +801,10 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.
 
 ## Open questions
+
+Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
+the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves
+onto" each fail now and then, on the commit before batch E as well (922e789, three runs); they pass alone.
 
 - **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
   own buttons; see decision 23.

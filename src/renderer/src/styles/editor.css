@@ -973,20 +973,51 @@
 
 .cm-lsp-error,
 .cm-lsp-warning,
-.cm-lsp-info {
+.cm-lsp-info,
+.cm-problem {
   text-decoration-line: underline;
   text-decoration-style: wavy;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.cm-lsp-error {
+.cm-lsp-error,
+.cm-problem--error {
   text-decoration-color: var(--red);
 }
-.cm-lsp-warning {
+.cm-lsp-warning,
+.cm-problem--warning {
   text-decoration-color: var(--yellow);
 }
 .cm-lsp-info {
   text-decoration-color: var(--accent);
+}
+/* A link to a note not written yet is ordinary in a vault; it gets a quieter mark than a fault. */
+.cm-problem--info {
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent);
+}
+
+/* F8's message under the problem, as VS Code's peek. */
+.cm-tooltip.cm-tooltip-above:has(.cm-problem-peek),
+.cm-tooltip:has(.cm-problem-peek) {
+  border: 0;
+  background: none;
+}
+.cm-problem-peek {
+  max-width: 520px;
+  padding: var(--sp-1) var(--sp-2);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: var(--t-xs);
+}
+.cm-problem-peek--error {
+  border-left-color: var(--red);
+}
+.cm-problem-peek--warning {
+  border-left-color: var(--yellow);
 }
 
 .cm-tooltip .cm-lsp-hover,

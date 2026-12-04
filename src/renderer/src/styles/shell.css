@@ -1058,6 +1058,22 @@
   user-select: none;
 }
 
+.status-bar__problems {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.status-bar__problems:hover {
+  color: var(--text);
+}
+
 .snippets {
   display: flex;
   flex-direction: column;

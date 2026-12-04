@@ -2,6 +2,7 @@ import type { MatchSpan } from '@shared/replace-one'
 import type { SessionVariable } from '@shared/variables'
 import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
 import type { VariableRow } from '@shared/debug-lines'
+import type { NoteProblems } from '@shared/problems'
 
 type DebugEventPayload = { id: string } & (
   | { kind: 'paused'; fileLine: number | null; frame: string; variables: VariableRow[] }
@@ -136,6 +137,7 @@ const api = {
     move: (relPath: string, folder: string) =>
       call<{ relPath: string }>('notes:move', relPath, folder),
     duplicate: (relPath: string) => call<{ relPath: string }>('notes:duplicate', relPath),
+    problems: (savedViews: string[]) => call<NoteProblems[]>('notes:problems', savedViews),
     resolveLink: (target: string) =>
       call<{ relPath: string; line: number | null } | null>('notes:resolveLink', target),
     replaceLine: (relPath: string, line: number, text: string) =>
@@ -397,6 +399,7 @@ const api = {
       session: boolean
     }) => call<CodeRunResult>('code:run', request),
     cancel: (id: string) => call<boolean>('code:cancel', id),
+    input: (id: string, text: string | null) => call<boolean>('code:input', id, text),
     /** Throws a note's sessions away; the next block starts from nothing. */
     restartSession: (notePath: string, langId: string | null) =>
       call<boolean>('code:session:restart', { notePath, langId }),

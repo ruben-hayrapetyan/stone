@@ -13,6 +13,7 @@ import { folderDefinedBy, homeFolder } from '@shared/folder-note'
 import { useStone, type SidePanel } from '../store'
 import { CodePanel } from './CodePanel'
 import { DocsPanel } from './DocsPanel'
+import { ProblemsPanel } from './ProblemsPanel'
 import {
   IconBook,
   IconBraces,
@@ -26,6 +27,7 @@ import {
   IconRelation,
   IconRestore,
   IconTrash,
+  IconWarning,
   IconX
 } from '../ui/icons'
 import { describeError } from '../lib/errors'
@@ -57,6 +59,7 @@ const PANELS: {
   { id: 'comments', label: 'Comments', icon: IconComment },
   { id: 'localgraph', label: 'Local graph', icon: IconGraph },
   { id: 'history', label: 'Versions', icon: IconHistory },
+  { id: 'problems', label: 'Problems', icon: IconWarning },
   { id: 'code', label: 'Code', icon: IconBraces, rule: true },
   { id: 'docs', label: 'Docs', icon: IconBook }
 ]
@@ -832,6 +835,7 @@ export function SidePanels() {
             {panel === 'history' && <HistoryPanel />}
             {panel === 'code' && <CodePanel />}
             {panel === 'docs' && <DocsPanel />}
+            {panel === 'problems' && <ProblemsPanel />}
           </div>
         </div>
       )}

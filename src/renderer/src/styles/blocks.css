@@ -854,6 +854,36 @@
   color: var(--red);
 }
 
+/* What the user typed to the program, set apart from what it printed. */
+.cm-run__in {
+  color: var(--accent);
+}
+
+.cm-run__input {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-1);
+}
+.cm-run__input[hidden] {
+  display: none;
+}
+.cm-run__stdin {
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+}
+.cm-run__stdin:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
 .cm-run__consent {
   margin-top: var(--sp-2);
   padding: var(--sp-3);

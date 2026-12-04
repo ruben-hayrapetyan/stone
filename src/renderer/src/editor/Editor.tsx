@@ -3,6 +3,7 @@ import { codeBlockGuides } from './code-guides'
 import { languageServerFeatures, lspComplete } from './lsp'
 import { debuggerMarks } from './breakpoints'
 import { pairEditing } from './pair-keys'
+import { noteProblemMarks } from './note-problems'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -668,6 +669,7 @@ export function Editor({
       bracketMatching(),
       closeBrackets(),
       pairEditing(),
+      noteProblemMarks(),
       closeComments(),
       autocompletion({
         override: [

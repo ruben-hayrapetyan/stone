@@ -6,6 +6,7 @@ import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
 import { createRunRoutes } from '../lib/run-routes'
+import { inputRow } from './run-input'
 
 /**
  * Running a fenced code block from inside the note.
@@ -33,7 +34,8 @@ export const notePathFacet = Facet.define<string, string>({
 })
 
 export interface RunChunk {
-  stream: 'out' | 'err'
+  /** `in` is what the user typed to the program, shown where they typed it. */
+  stream: 'out' | 'err' | 'in'
   text: string
 }
 
@@ -69,6 +71,12 @@ export interface RunState {
   kind: RunKind
   /** A word about what a diagram did, where a run would have printed something. */
   message: string | null
+  /**
+   * Whether what the user types can reach the program: `open` for a block run
+   * on its own, the whole time it runs; `asked` while a session block waits in
+   * `input()`.
+   */
+  input: 'open' | 'asked' | null
 }
 
 export type RunKind = 'run' | 'diagram'
@@ -108,7 +116,8 @@ const IDLE: RunState = {
   notePath: null,
   langId: null,
   kind: 'run',
-  message: null
+  message: null,
+  input: null
 }
 
 /** Notes a user opens in one sitting; the oldest results are dropped first. */
@@ -237,7 +246,11 @@ function listen(): void {
   window.stone.code.onPhase(({ id, phase }) => {
     const key = routes.blockOf(id)
     if (!key) return
-    if (runState(key).runId === id) patch(key, { status: phase })
+    const state = runState(key)
+    if (state.runId !== id) return
+    if (phase === 'input') patch(key, { status: 'running', input: 'asked' })
+    else if (phase === 'listening') patch(key, { status: 'running', input: 'open' })
+    else patch(key, { status: phase, input: state.input === 'asked' ? null : state.input })
   })
 
   window.stone.code.onSessions(setSessions)
@@ -260,7 +273,8 @@ async function launch(key: string, request: RunRequest): Promise<void> {
     notePath: request.notePath,
     langId: request.langId,
     kind: 'run',
-    message: null
+    message: null,
+    input: null
   })
 
   try {
@@ -271,10 +285,10 @@ async function launch(key: string, request: RunRequest): Promise<void> {
       notePath: request.notePath || null,
       session: request.session
     })
-    if (runState(key).runId === id) patch(key, { status: 'done', result, runId: null })
+    if (runState(key).runId === id) patch(key, { status: 'done', result, runId: null, input: null })
   } catch (err) {
     if (runState(key).runId === id) {
-      patch(key, { status: 'done', error: (err as Error).message, runId: null })
+      patch(key, { status: 'done', error: (err as Error).message, runId: null, input: null })
     }
   }
 }
@@ -312,6 +326,19 @@ export function dismissRun(key: string): void {
 export function stopRun(key: string): void {
   const id = runState(key).runId
   if (id) void window.stone.code.cancel(id)
+}
+
+/**
+ * Sends a line the user typed to the running block, or ends its input on null,
+ * and shows the line in the output where the program's prompt left off.
+ */
+export function sendInput(key: string, text: string | null): void {
+  const state = runState(key)
+  if (!state.runId || state.input === null) return
+  void window.stone.code.input(state.runId, text)
+  const shown = text ?? ''
+  const chunks = shown ? [...state.chunks, { stream: 'in' as const, text: shown }] : state.chunks
+  patch(key, { chunks, input: text === null || state.input === 'asked' ? null : state.input })
 }
 
 export function clearRun(key: string): void {
@@ -668,7 +695,7 @@ function statusOf(state: RunState): { text: string; bad: boolean } {
   }
   if (state.status === 'queued') return { text: 'Waiting for the block above…', bad: false }
   if (state.status === 'starting') return { text: 'Starting the session…', bad: false }
-  if (state.status === 'running') return { text: 'Running…', bad: false }
+  if (state.status === 'running') return { text: state.input === 'asked' ? 'Waiting for input…' : 'Running…', bad: false }
   if (state.error) return { text: state.error, bad: true }
 
   const result = state.result
@@ -718,7 +745,8 @@ class RunWidget extends WidgetType {
     output.className = 'cm-run__out'
     const consent = document.createElement('div')
     consent.className = 'cm-run__consent'
-    root.append(bar, aside, output, consent)
+    const input = inputRow(this.key)
+    root.append(bar, aside, output, input.root, consent)
 
     const render = (): void => {
       const state = runState(this.key)
@@ -821,11 +849,12 @@ class RunWidget extends WidgetType {
           span = document.createElement('span')
           output.appendChild(span)
         }
-        span.className = chunk.stream === 'err' ? 'cm-run__err' : 'cm-run__stdout'
+        span.className = chunk.stream === 'err' ? 'cm-run__err' : chunk.stream === 'in' ? 'cm-run__in' : 'cm-run__stdout'
         if (span.textContent !== chunk.text) span.textContent = chunk.text
       })
       output.hidden = state.chunks.length === 0
       if (bottom) output.scrollTop = output.scrollHeight
+      input.update(state)
 
       consent.replaceChildren()
       consent.hidden = state.status !== 'consent'

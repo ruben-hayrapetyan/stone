@@ -13,20 +13,23 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Multiple cursors.** `allowMultipleSelections` is never turned on in
   `Editor.tsx`, so Cmd+D, Alt+click, Cmd+Shift+L and box selection all fall
   back to a single cursor. Probably the cheapest high-value fix on the list.
-- [ ] **Problems panel and squiggles.** Broken `[[links]]`, embeds whose
+- [x] **Problems panel and squiggles.** Broken `[[links]]`, embeds whose
   `#Heading` or `^block` no longer exists, bad frontmatter (such as unquoted
   `17:00`), unparseable task dates and failing query blocks. Show them as
   underlines in the editor, plus a panel listing all of them across the vault.
-- [ ] **Hover previews.** Hovering a `[[wikilink]]` shows the note in a small
+- [x] **Hover previews.** Hovering a `[[wikilink]]` shows the note in a small
   popup; hovering a heading link shows that section.
 - [ ] **Rich output from code blocks.** Output is text only today. Images
   (matplotlib), HTML, tables and SVG would make notebooks really useful.
-- [ ] **Input for running programs.** stdin is closed in `run-code.ts`, so
+- [x] **Input for running programs.** stdin is closed in `run-code.ts`, so
   anything that calls `input()` or `Scanner` can't be used.
 - [ ] **A built-in terminal.** A panel that opens in the vault folder, or in
   the note's folder.
 - [ ] **Git.** The `.git` folder is ignored. Changed-line markers, a source
   control panel, commit, push and pull, and blame.
+- [ ] **More from language servers**: go to definition, find references,
+  rename, quick fixes and formatting. Completion, hover, signatures and errors
+  are done (decision 90).
 - [ ] **Diff view.** The Versions panel lists old versions but can't compare
   them. Add "compare with current", restoring part of a version, and comparing
   any two notes.
@@ -59,9 +62,8 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Zen mode**: hide everything except the text, full screen.
 - [x] **Recent vaults**: a list for switching between vaults. Today there's
   only "Open folder…".
-- [ ] **Searchable settings**, a settings file you can edit as text, and
-  settings per vault versus for the whole app. (Per-vault settings and the
-  files as text are done, decisions 79 and 84; searching them is not.)
+- [x] **Searchable settings**, a settings file you can edit as text, and
+  settings per vault versus for the whole app (decisions 40, 79 and 84).
 - [x] **Better replace**: preview each match and replace them one at a time.
   Today it's only "Replace all".
 - [x] **Recently used commands first** in the command palette.
@@ -88,18 +90,17 @@ backlinks, notebook sessions and folder breadcrumbs.
   job, and less needed given the `algo` figures.
 - [x] **Running code on another machine** over SSH.
 
-## Tier 4: nice but lower priority
+## Tier 4: smaller
 
-- [ ] Syncing settings and keybindings between machines (for example, stored
-  in the vault), and profiles.
 - [ ] Previewing a theme before choosing it, and a high-contrast theme.
-- [ ] A screen-reader mode and other accessibility work.
 - [ ] A list of past notifications (toasts disappear).
 - [ ] Find inside a selection, and replacing while keeping capitalisation.
 - [ ] Editing a note with someone else live (like VS Code's Live Share).
-- [ ] Other interface languages.
+  Not yet decided (decision 94).
 
 ## Left out on purpose
 
 Remote containers, test runners, port forwarding, Emmet and run
-configurations. They suit VS Code and don't fit Stone.
+configurations. They suit VS Code and don't fit Stone. Also turned down
+(decision 94): syncing settings between machines and profiles, a screen-reader
+mode, and other interface languages.

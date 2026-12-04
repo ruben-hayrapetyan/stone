@@ -19,6 +19,7 @@ import { InlineEdit } from './components/InlineEdit'
 import { useZen } from './zen'
 import { followVaultSettings } from './settings-sync'
 import { followLanguageServers } from './lsp-state'
+import { followProblems } from './problems-state'
 import { DebugBar } from './components/DebugBar'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
@@ -60,6 +61,7 @@ export function App() {
 
   useEffect(() => (vaultPath ? followVaultSettings() : undefined), [vaultPath])
   useEffect(() => followLanguageServers(), [])
+  useEffect(() => followProblems(), [])
   const boot = useStone((s) => s.boot)
 
   const sidebarResize = useColumnResizer('sidebar', 'Sidebar width')
