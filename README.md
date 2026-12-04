@@ -1,6 +1,13 @@
+<div align="center">
+
+<img src="docs/banner.svg" alt="Stone: notes over plain markdown files, with code that runs in them" width="100%" />
+
+</div>
+
 # Stone
 
-Notes, tasks, and a calendar over plain markdown files.
+Notes, tasks, and a calendar over plain markdown files, with code that runs in
+the note and an editor that works the way VS Code does.
 
 The premise: a note, a task, and an event are all just things that do or do not
 sit on a date. Obsidian treats the calendar as a plugin afterthought; Notion can
@@ -200,17 +207,22 @@ an evicted file is a file it cannot read.
 
 | Key | Does |
 | --- | --- |
-| `Ctrl/Cmd K` | Search everything, or run a command |
-| `Ctrl/Cmd J` | Quick-add a task from anywhere |
-| `Ctrl/Cmd T` | Jump to today |
+| `Ctrl/Cmd K` or `Ctrl/Cmd Shift P` | Search notes, or run any command |
+| `Ctrl/Cmd P` | Go to a file |
+| `Ctrl/Cmd Shift F` | Search the whole vault, and replace |
+| `Ctrl/Cmd Shift O` / `Ctrl/Cmd T` | Go to a heading in this note / in any note |
 | `Ctrl/Cmd N` | New note |
-| `Ctrl/Cmd 1-8` | Today, Notes, Calendar, Tasks, Graph, Views, Canvas, Documents |
+| `Ctrl/Cmd 1-4` | Notes, Views, Canvas, Documents |
 | `Ctrl/Cmd B` `I` | Bold, italic |
 | `Ctrl/Cmd Shift M` | Highlight |
 | `Ctrl/Cmd Shift 8` | Bullet list |
 | `Tab` `Alt ↑↓` | Nest a list item, move one (with its children) |
 | `Ctrl/Cmd Enter` | Turn the line into a task, or cycle its status |
 | `Ctrl/Cmd Shift Enter` | Run the code block the cursor is in |
+| `F9` / `F5` | Put a breakpoint on a block's line / debug the block |
+| `F10` `F11` `Shift F11` | Step over, into, out |
+| `F8` / `Shift F8` | Next / previous problem in the note |
+| `Ctrl/Cmd Shift J` | Show every problem in the vault |
 
 Every one of those is rebindable. Settings › Keyboard lists each command with the
 chords bound to it; click one to remove it, or record another. A command can
@@ -480,6 +492,37 @@ The document itself is never rewritten, so what you edit is exactly what is on
 disk. Frontmatter folds to a row of property names, because raw `---` fences are
 noise on a page you are reading.
 
+## Problems
+
+Stone checks notes the way VS Code checks code, as you type: a link to a
+heading or block the note does not have, frontmatter that does not parse, a time
+like `17:00` that YAML would read as the number 1020, a task date that is not on
+the calendar, and a query line that cannot be read or names a view that does
+not exist. Each is underlined where it is; a link to a note not written yet is
+only marked lightly, since that is how notes get started. The Problems panel
+lists the whole vault, worst first, the status bar counts errors and warnings,
+and `F8` steps through the note's problems with the message under each.
+
+## Working like VS Code
+
+The editor and the window around it follow VS Code wherever a note allows:
+
+- **Getting around.** Quick open with words in any order, the command palette
+  listing every command, go to a heading here or in any note, Back and Forward
+  by place, `Ctrl/Cmd click` to open a link in a new tab and `Ctrl/Cmd Alt click`
+  beside.
+- **Tabs and splits.** Up to six panes, side by side or above and below; pinned
+  tabs; Open editors; tabs and splits come back on relaunch; zen mode.
+- **Editing.** Multiple cursors, move, duplicate and delete line, toggle comment,
+  sort lines, fold everything, sticky headings, marks along the scrollbar, text
+  snippets with tab stops, and brackets and quotes typed in pairs.
+- **Code.** Line numbers and `Ctrl G`, formatting a block, bracket colours and
+  indent guides, editing a selection with Claude in place, and `.py`, `.json`,
+  `.csv` and other code and data files opened as files.
+- **The window.** A status bar, recent vaults on `Ctrl R`, settings per vault
+  in `.stone/settings.json` laid over the app's, and both settings files open as
+  text.
+
 ## Graph
 
 The Graph view plots every note as a node and every resolved `[[wikilink]]` as
@@ -606,6 +649,63 @@ Settings › Code takes it back.
 Runs stop at a time limit — thirty seconds out of the box — and the whole
 process group is killed, so a shell line that spawns something else does not
 leave it behind.
+
+### Notebooks
+
+A note can be a notebook: its blocks share one running process per language, so
+the fourth block uses what the second declared without the second running again,
+and a Python block ending in a bare expression shows its value. Python,
+JavaScript, Bash, Zsh and Java (through jshell) have sessions. Settings › Code
+makes every note a notebook or none; a note's own `notebook: true` or `false` in
+its frontmatter wins. The code inspector lists the variables each live session
+holds.
+
+### Typing to a program
+
+A program that reads its input gets a line under the running block. Enter sends
+what is typed, and `Ctrl D` or **End input** ends the input, as in a terminal;
+what you typed shows in the output where the prompt left off. In a Python
+notebook, `input()` asks the note directly, so a block can never read the next
+block's code by mistake. A program that reads to the end, such as `sort`, waits
+for `Ctrl D` or Stop.
+
+### Pictures and tables
+
+Output is not only text. A program can send a picture the way iTerm2's `imgcat`
+does, an escape sequence many tools already write, and Stone draws it between
+the lines around it. Python gets more without asking:
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+
+plt.plot([x * x for x in range(20)])
+plt.show()                        # the figure is drawn under the block
+
+pd.DataFrame({"n": [1, 2, 3], "square": [1, 4, 9]})   # in a notebook, a table
+```
+
+matplotlib draws into the note through a backend of Stone's own (unless
+`MPLBACKEND` already names one), `display(x)` shows anything that has an HTML,
+SVG or PNG form, as Jupyter would, and a notebook block's last value is shown
+that way too. HTML goes in a frame with no scripts, so static tables and SVG
+show, and Plotly-style charts drawn by JavaScript do not yet. Pictures do not
+count against the 400 KB text limit; one over 10 MB is left out with a note
+saying so.
+
+### Language servers, a debugger, and another machine
+
+With a language server turned on in Settings › Code (pyright,
+typescript-language-server, rust-analyzer, clangd, gopls, jdtls), blocks get
+completion, hover, the signature of the call being typed, and errors underlined.
+Every block of that language in the note is shown to the server as one program.
+
+`F9` puts a breakpoint on a line of a block and `F5` debugs it: a bar shows
+where it stopped, the names in scope and what it printed, and `F10`, `F11` and
+`Shift F11` step. Python uses debugpy; another adapter can be set per language.
+
+A host in Settings › Code runs every block over SSH instead, in a scratch folder
+that is removed afterwards. Those runs get no input and no pictures.
 
 ### Drawing a Java block's objects
 
@@ -1208,6 +1308,10 @@ draw into. It can add commands, respond to events, and read and write notes.
 - The week view lays overlapping events on top of each other instead of
   side-by-side columns.
 - Plugins cannot draw interface, by design. See **Themes and plugins**.
+- HTML from a block shows with its scripts off, so charts drawn by JavaScript
+  (Plotly, Bokeh) show nothing yet. Images, SVG and static tables show.
+- Blocks run over SSH get no input and no pictures, and run one at a time
+  rather than as a notebook.
 - Canvas has no multi-select marquee or undo of its own yet; deleting a card is
   the one destructive action and it takes the selection, not the board.
 - There is still no mobile app. The vault is markdown in a synced folder, so
