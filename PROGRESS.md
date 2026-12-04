@@ -590,6 +590,23 @@
     run only where python3 has matplotlib, since tests install nothing; run here with matplotlib 3.11, where
     they caught a backend that newer matplotlib refused to show); `tests/ui/rich-output.test.ts`, seen to fail
     on the commit before.
+98. **Git, read only** (2026-12-04, from the user while planning batch F: "i don't wnat the latter", a Git
+    interface, then "1-3"). Stone knows a vault is in a repository and shows: the branch (with ahead and
+    behind) in the status bar, which decision 69 waited for; changed-line markers against the last commit,
+    whose old lines show on a click; and comparing a note with its last commit. Left out: a source control
+    panel, staging, committing, pushing, pulling, discarding, initializing, and blame. Git still runs only
+    after the user allows it once per repository, since even `git status` can start programs a repository's
+    own settings name (fsmonitor, filters), and since commit 8f2a625 nothing a vault sets may.
+99. **Comparing versions, in the note** (2026-12-04, batch F, the user's choice of inline over side by side).
+    The Versions panel's Compare, or "Compare with another note…" in the palette (a prompt that suggests note
+    names), shows the note against the other text with `@codemirror/merge`'s unified view (6.12.3, approved;
+    6.13.0 was nine days old): what the other text had in red where it was, the note's own lines marked, and a
+    Revert on each change that puts that part back as an ordinary edit, saved and undoable. A bar over the note,
+    held in view, says what it is compared with, counts the changes, steps between them and ends it (Done, or
+    "Stop comparing"). No Keep button: keeping a change is leaving it. The comparison lives in a compartment of
+    the note's own editor (`editor/compare.ts`), since a tab holds one file. The Versions panel moved out of
+    SidePanels.tsx into VersionsPanel.tsx. Tested by `tests/ui/compare.test.ts`, seen to fail first, which
+    also checks the file on disk holds exactly what was kept.
 
 ## Friction log
 

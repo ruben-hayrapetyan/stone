@@ -4,6 +4,7 @@ import { languageServerFeatures, lspComplete } from './lsp'
 import { debuggerMarks } from './breakpoints'
 import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
+import { comparisonSlot } from './compare'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -670,6 +671,7 @@ export function Editor({
       closeBrackets(),
       pairEditing(),
       noteProblemMarks(),
+      comparisonSlot(),
       closeComments(),
       autocompletion({
         override: [

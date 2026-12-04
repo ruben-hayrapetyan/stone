@@ -1465,3 +1465,47 @@
 .text-file__editor .cm-focused .cm-selectionBackground {
   background: var(--bg-selected-strong);
 }
+
+/* Comparing with a version or another note (decision 99): a bar over the note, held in view as it scrolls. */
+.cm-panels.cm-panels-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 0;
+  background: transparent;
+}
+.cm-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border-hair);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+  font: 12px/1.4 var(--font-ui);
+  color: var(--text-muted);
+}
+.cm-compare__label {
+  color: var(--text);
+  font-weight: 500;
+}
+.cm-compare__count {
+  margin-right: auto;
+}
+.cm-compare__button,
+.cm-compare__revert {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: 12px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+.cm-compare__button:hover,
+.cm-compare__revert:hover {
+  background: var(--bg-hover);
+}
+.cm-deletedChunk .cm-compare__revert {
+  margin: 2px 0 2px var(--sp-1);
+}

@@ -1,10 +1,12 @@
-import { useId, useMemo, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent } from 'react'
+import { useId, useMemo, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import { moveHighlight, pickSuggestions } from '../lib/suggest'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'list' | 'style'> & {
   value: string
   options: string[]
   onValueChange: (value: string) => void
+  /** Reaches the field itself, for a dialog that focuses it. */
+  ref?: Ref<HTMLInputElement>
   /** Applies to the field as a whole, so a width set here sizes the list too. */
   style?: CSSProperties
 }

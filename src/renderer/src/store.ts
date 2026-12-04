@@ -183,6 +183,8 @@ export interface TextRequest {
   confirmLabel?: string
   /** Why the last answer was refused, shown under the field. */
   error?: string
+  /** Answers to suggest as the field is typed in, such as note names. */
+  options?: string[]
 }
 
 interface StoneState {

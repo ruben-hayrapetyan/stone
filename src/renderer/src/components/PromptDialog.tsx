@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { SuggestInput } from './SuggestInput'
 import { useStone } from '../store'
 import { useFocusTrap } from '../lib/focus-trap'
 
@@ -37,6 +38,19 @@ export function PromptDialog() {
 
   if (!request) return null
 
+  const fieldProps = {
+    placeholder: request.placeholder,
+    'aria-label': request.title,
+    'aria-invalid': request.error ? true : undefined,
+    'aria-describedby': request.error ? 'prompt-error' : undefined,
+    onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        resolveText(null)
+      }
+    }
+  }
+
   const submit = (): void => {
     const trimmed = value.trim()
     if (!trimmed) return
@@ -66,22 +80,18 @@ export function PromptDialog() {
         </header>
 
         <div className="modal__body">
-          <input
-            ref={input}
-            className="field"
-            value={value}
-            placeholder={request.placeholder}
-            aria-label={request.title}
-            aria-invalid={request.error ? true : undefined}
-            aria-describedby={request.error ? 'prompt-error' : undefined}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                resolveText(null)
-              }
-            }}
-          />
+          {request.options ? (
+            <SuggestInput
+              ref={input}
+              className="field"
+              value={value}
+              options={request.options}
+              onValueChange={setValue}
+              {...fieldProps}
+            />
+          ) : (
+            <input ref={input} className="field" value={value} onChange={(e) => setValue(e.target.value)} {...fieldProps} />
+          )}
           {request.error && (
             <p id="prompt-error" className="modal__error" role="alert">
               {request.error}

@@ -25,12 +25,13 @@ backlinks, notebook sessions and folder breadcrumbs.
   anything that calls `input()` or `Scanner` can't be used.
 - [ ] **A built-in terminal.** A panel that opens in the vault folder, or in
   the note's folder.
-- [ ] **Git.** The `.git` folder is ignored. Changed-line markers, a source
-  control panel, commit, push and pull, and blame.
+- [ ] **Git, read only** (decision 98). The branch in the status bar,
+  changed-line markers against the last commit, and comparing a note with its
+  last commit. No Git interface: no staging, committing, pushing or blame.
 - [ ] **More from language servers**: go to definition, find references,
   rename, quick fixes and formatting. Completion, hover, signatures and errors
   are done (decision 90).
-- [ ] **Diff view.** The Versions panel lists old versions but can't compare
+- [x] **Diff view.** The Versions panel lists old versions but can't compare
   them. Add "compare with current", restoring part of a version, and comparing
   any two notes.
 - [ ] **Richer plugins.** Plugins can't draw any interface. Let them add

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import type { Backup, GraphData, Mention, NoteMeta, PropertyType, Snapshot } from '@shared/types'
+import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import {
   isListValue,
   listFrontmatterKeys,
@@ -14,6 +14,7 @@ import { useStone, type SidePanel } from '../store'
 import { CodePanel } from './CodePanel'
 import { DocsPanel } from './DocsPanel'
 import { ProblemsPanel } from './ProblemsPanel'
+import { HistoryPanel } from './VersionsPanel'
 import {
   IconBook,
   IconBraces,
@@ -25,7 +26,6 @@ import {
   IconPlus,
   IconProperties,
   IconRelation,
-  IconRestore,
   IconTrash,
   IconWarning,
   IconX
@@ -677,104 +677,6 @@ function GraphRing({
         )
       })}
     </svg>
-  )
-}
-
-// ------------------------------------------------------------------ history
-
-/**
- * One row per version, not one per store. A save writes a rolling snapshot and
- * a permanent backup of the same text under the same id, so merging on the id
- * is what keeps every version from appearing twice — and it lets a version
- * whose snapshot has since rotated out still show up, on the strength of the
- * backup alone.
- */
-interface Version {
-  id: string
-  savedAt: number
-  size: number
-  permanent: boolean
-}
-
-function mergeVersions(snapshots: Snapshot[], backups: Backup[]): Version[] {
-  const byId = new Map<string, Version>()
-  for (const snapshot of snapshots) {
-    byId.set(snapshot.id, { ...snapshot, permanent: false })
-  }
-  for (const backup of backups) {
-    byId.set(backup.id, { ...backup, permanent: true })
-  }
-  return [...byId.values()].sort((a, b) => b.savedAt - a.savedAt)
-}
-
-function HistoryPanel() {
-  const snapshots = useStone((s) => s.snapshots)
-  const backups = useStone((s) => s.backups)
-  const loadSnapshots = useStone((s) => s.loadSnapshots)
-  const restoreSnapshot = useStone((s) => s.restoreSnapshot)
-  const restoreBackup = useStone((s) => s.restoreBackup)
-  const relPath = useStone((s) => s.activeRelPath)
-  const [preview, setPreview] = useState<{ id: string; body: string } | null>(null)
-
-  const versions = useMemo(() => mergeVersions(snapshots, backups), [snapshots, backups])
-
-  useEffect(() => {
-    void loadSnapshots()
-    setPreview(null)
-  }, [relPath, loadSnapshots])
-
-  if (!relPath) return <p className="panel__empty">Open a note to see its history.</p>
-  if (versions.length === 0) {
-    return (
-      <p className="panel__empty">
-        Versions are kept each time a note is saved with different content. This one has no
-        earlier copies yet.
-      </p>
-    )
-  }
-
-  return (
-    <>
-      <div className="panel__section eyebrow">{versions.length} earlier versions</div>
-      {versions.map((version) => (
-        <div key={version.id} className="version">
-          <button
-            type="button"
-            className="version__main"
-            onClick={() => {
-              if (preview?.id === version.id) {
-                setPreview(null)
-                return
-              }
-              const read = version.permanent
-                ? window.stone.backups.read(relPath, version.id)
-                : window.stone.snapshots.read(relPath, version.id)
-              void read.then((body) => {
-                if (body !== null) setPreview({ id: version.id, body })
-              })
-            }}
-          >
-            <b>{new Date(version.savedAt).toLocaleString()}</b>
-            <span>
-              {(version.size / 1024).toFixed(1)} kB
-              {version.permanent && <span className="version__kept">kept</span>}
-            </span>
-          </button>
-          <button
-            type="button"
-            className="btn btn--sm"
-            data-tip="Replace the note with this version"
-            onClick={() =>
-              void (version.permanent ? restoreBackup(version.id) : restoreSnapshot(version.id))
-            }
-          >
-            <IconRestore size={12} />
-            Restore
-          </button>
-          {preview?.id === version.id && <pre className="version__preview">{preview.body}</pre>}
-        </div>
-      ))}
-    </>
   )
 }
 

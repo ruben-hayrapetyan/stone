@@ -34,6 +34,7 @@ import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
 import { DEBUG_COMMANDS } from './debug-commands'
 import { PROBLEM_COMMANDS } from './problem-commands'
+import { COMPARE_COMMANDS } from './compare-commands'
 import { saveAgain } from './deleted-notes'
 import { cleanNoteName } from './lib/note-name'
 import {
@@ -730,7 +731,8 @@ export const COMMANDS: CommandDef[] = [
   ...APP_COMMANDS,
   ...CODE_COMMANDS,
   ...DEBUG_COMMANDS,
-  ...PROBLEM_COMMANDS
+  ...PROBLEM_COMMANDS,
+  ...COMPARE_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))
