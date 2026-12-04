@@ -5,6 +5,7 @@ import { debuggerMarks } from './breakpoints'
 import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
 import { comparisonSlot } from './compare'
+import { gitMarks } from './git-marks'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -672,6 +673,7 @@ export function Editor({
       pairEditing(),
       noteProblemMarks(),
       comparisonSlot(),
+      gitMarks(),
       closeComments(),
       autocompletion({
         override: [

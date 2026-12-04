@@ -52,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   debugAdapters: {},
   codeRunTimeout: 30,
   codeRunConfirmed: false,
+  gitRepositories: [],
   codeNotebook: true,
   libraryFolders: [],
   favorites: [],

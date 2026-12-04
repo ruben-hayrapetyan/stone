@@ -1509,3 +1509,73 @@
 .cm-deletedChunk .cm-compare__revert {
   margin: 2px 0 2px var(--sp-1);
 }
+
+/* Lines that differ from the last commit (decision 98): a bar out in the margin beside added and
+   changed lines, a wedge where lines went. */
+.cm-line.cm-git-line {
+  position: relative;
+}
+.cm-git-mark {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -18px;
+  width: 4px;
+  border-radius: 1px;
+  cursor: pointer;
+}
+.cm-git-mark--added {
+  background: var(--green);
+}
+.cm-git-mark--modified {
+  background: var(--accent);
+}
+.cm-git-mark--deleted {
+  top: -5px;
+  bottom: auto;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid var(--red);
+  border-radius: 0;
+}
+.cm-tooltip:has(.cm-git-peek) {
+  border: 0;
+  background: none;
+}
+.cm-git-peek {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  align-items: center;
+  max-width: 560px;
+  padding: var(--sp-1) var(--sp-2);
+  border-left: 3px solid var(--red);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: var(--t-xs);
+}
+.cm-git-peek__old {
+  flex-basis: 100%;
+  max-height: 240px;
+  margin: 0 0 var(--sp-1);
+  overflow: auto;
+  color: var(--text-muted);
+  font: 12px/1.45 var(--font-mono);
+  white-space: pre-wrap;
+}
+.cm-git-peek__button {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.cm-git-peek__button:hover {
+  background: var(--bg-hover);
+}

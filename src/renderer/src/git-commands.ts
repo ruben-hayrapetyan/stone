@@ -1,0 +1,46 @@
+import type { CommandDef } from './commands'
+import { useStone } from './store'
+import { editorFor } from './editor/insert'
+import { startComparing } from './editor/compare'
+import { allowGit, gitSnapshot, refreshGit } from './git-state'
+import { IconHistory, IconRefresh } from './ui/icons'
+
+async function compareWithLastCommit(): Promise<void> {
+  const { activeRelPath: relPath, toast } = useStone.getState()
+  const view = relPath ? editorFor(relPath) : null
+  if (!relPath || !view) return
+  const git = gitSnapshot()
+  if (!git.repository) return toast('This vault is not in a Git repository.', 'info')
+  if (!git.allowed) return allowGit()
+  const head = await window.stone.git.headText(relPath)
+  if (head === null) return toast('This note is not in the last commit.', 'info')
+  startComparing(view, head, 'the last commit')
+}
+
+/** Reading Git, as decision 98 allows: no command here changes the repository. */
+export const GIT_COMMANDS: CommandDef[] = [
+  {
+    id: 'compare-with-last-commit',
+    label: 'Compare with the last commit',
+    group: 'Editor',
+    icon: IconHistory,
+    defaultKeys: [],
+    run: () => void compareWithLastCommit()
+  },
+  {
+    id: 'refresh-git',
+    label: 'Refresh Git',
+    group: 'App',
+    icon: IconRefresh,
+    defaultKeys: [],
+    run: () => void refreshGit()
+  },
+  {
+    id: 'allow-git',
+    label: 'Show Git for this vault',
+    group: 'App',
+    icon: IconHistory,
+    defaultKeys: [],
+    run: () => void allowGit()
+  }
+]

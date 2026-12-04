@@ -597,6 +597,20 @@
     panel, staging, committing, pushing, pulling, discarding, initializing, and blame. Git still runs only
     after the user allows it once per repository, since even `git status` can start programs a repository's
     own settings name (fsmonitor, filters), and since commit 8f2a625 nothing a vault sets may.
+    Built: the repository is found by looking for `.git` upward, without running git; until it is allowed the
+    status bar shows a dim "Git" that asks (a native dialog saying why), and the answer is kept in the app's
+    `gitRepositories`, which a vault's settings cannot set (not in VAULT_KEYS). Main runs only
+    `git status --porcelain=v2 --branch -z --untracked-files=no` and `git show HEAD:./<note>`
+    (`src/main/git.ts`), with GIT_OPTIONAL_LOCKS=0 so reading never rewrites the index under a commit made in
+    a terminal (a test touches a file and checks the index is untouched; it fails without the variable).
+    Git is read again on file changes, on window focus, and every five seconds while the window is in front.
+    The marks come from `@shared/line-changes` (Myers over lines, `revertEdit` for a Revert that touches only
+    its lines); the note's editor has no gutter, its text being in the page's column, so each mark is a
+    widget at the start of its line drawn out in the margin. A click shows the old lines with Revert,
+    Compare and Close; "Compare with the last commit" is decision 99's comparison against `HEAD`. Tested by
+    unit tests over the parser and line changes (100% from examples, fast-check), real git against temporary
+    repositories with a bare one as remote (`tests/unit/git.test.ts`), and `tests/ui/git.test.ts`; each
+    seen to fail first.
 99. **Comparing versions, in the note** (2026-12-04, batch F, the user's choice of inline over side by side).
     The Versions panel's Compare, or "Compare with another note…" in the palette (a prompt that suggests note
     names), shows the note against the other text with `@codemirror/merge`'s unified view (6.12.3, approved;
@@ -841,6 +855,9 @@ the twisty", "drops a dragged note in a folder held over" and "moves the cursor 
 onto" each fail now and then, on the commit before batch E as well (922e789, three runs); they pass alone.
 With other Stone windows and a rebuild running beside the suite, four more timed out (a tab's place on
 switching, picking a tab by number, a JavaScript block's log, cancelling a rename) and passed when rerun.
+After batch F's Git work, "13. replacing one match at a time" failed twice in a row (the replace button
+stays at opacity 0 after the pointer moves onto its row), then passed three times running, and passed on
+the commit before; it reads as a race between the hover and the result list redrawing.
 
 - **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
   own buttons; see decision 23.

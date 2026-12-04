@@ -492,6 +492,24 @@ The document itself is never rewritten, so what you edit is exactly what is on
 disk. Frontmatter folds to a row of property names, because raw `---` fences are
 noise on a page you are reading.
 
+## Comparing and Git
+
+**Compare** in the Versions panel shows the note against an earlier version of
+itself, inline: what the version had is shown in red where it was, the note's
+own lines are marked, and each change has a **Revert** that puts that part back
+as an ordinary edit you can undo. A bar over the note steps between the changes
+and ends the comparison. *Compare with another note…* in the palette does the
+same against any note.
+
+A vault inside a Git repository shows a dim **Git** in the status bar. Stone
+runs no `git` there until you click it and allow it, once per repository,
+because a repository's own settings can name programs Git runs. After that the
+status bar shows the branch (`main ↑1 ↓2`), lines that differ from the last
+commit get a mark in the margin, and a click on one shows the old lines with
+Revert. *Compare with the last commit* shows the whole note against it. Stone
+only reads the repository: committing, pushing and the rest stay in your
+terminal or Git app.
+
 ## Problems
 
 Stone checks notes the way VS Code checks code, as you type: a link to a

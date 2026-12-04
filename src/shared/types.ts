@@ -500,6 +500,12 @@ export interface Settings {
   /** Set the first time the user agrees to run code from a note. */
   codeRunConfirmed: boolean
   /**
+   * The Git repositories Stone may run `git` in, by folder: each allowed once
+   * by the user, since a repository's own settings can name programs Git runs.
+   * The app's settings only, never a vault's (decision 98).
+   */
+  gitRepositories: string[]
+  /**
    * Whether a note's blocks share one running session per language, the way
    * the cells of a notebook do: what the third block declares, the fourth can
    * use, without the third being run again.

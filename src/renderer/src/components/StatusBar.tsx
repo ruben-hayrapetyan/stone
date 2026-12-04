@@ -6,6 +6,8 @@ import { countWords, statusItems } from '../lib/status-line'
 import { countBySeverity, problemCountLabel } from '@shared/problems'
 import { useVaultProblems } from './ProblemsPanel'
 import { IconWarning, IconX } from '../ui/icons'
+import { branchLabel } from '@shared/git'
+import { allowGit, gitSnapshot, refreshGit, subscribeGit } from '../git-state'
 
 /**
  * VS Code's status bar: where the cursor is, how long the note is, and what is
@@ -47,6 +49,7 @@ export function StatusBar() {
 
   return (
     <footer className="status-bar" aria-label="Status bar">
+      <GitItem />
       <button
         type="button"
         className="status-bar__item status-bar__problems"
@@ -62,6 +65,35 @@ export function StatusBar() {
         </span>
       ))}
     </footer>
+  )
+}
+
+/** The branch, once Git is allowed for the vault's repository; until then, a button that asks. */
+function GitItem() {
+  const git = useSyncExternalStore(subscribeGit, gitSnapshot)
+  if (!git.repository) return null
+  if (!git.allowed) {
+    return (
+      <button
+        type="button"
+        className="status-bar__item status-bar__git status-bar__git--off"
+        title="This vault is in a Git repository. Show its branch and changed lines"
+        onClick={() => void allowGit()}
+      >
+        Git
+      </button>
+    )
+  }
+  const upstream = git.branch?.upstream
+  return (
+    <button
+      type="button"
+      className="status-bar__item status-bar__git"
+      title={upstream ? `Tracking ${upstream}. Click to read Git again` : 'Click to read Git again'}
+      onClick={() => void refreshGit()}
+    >
+      {git.branch ? branchLabel(git.branch) : ''}
+    </button>
   )
 }
 

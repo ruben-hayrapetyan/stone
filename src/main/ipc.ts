@@ -66,6 +66,7 @@ import { setCaptureShortcut, setTrayEnabled } from './capture'
 import * as claude from './claude'
 import { objectDiagram } from './java-objects'
 import { cancelRun, runCode, sendRunInput } from './run-code'
+import { branchState, findRepository, headText } from './git'
 import type { DisplayItem } from '@shared/display-protocol'
 import {
   cancelSessionRun,
@@ -576,6 +577,25 @@ export function registerIpc(): void {
   })
 
   handle('trash:empty', () => vault.emptyTrash())
+
+  // ------------------------------------------------------------------- git
+
+  // Nothing runs git until the user has allowed this repository (decision 98).
+  const repositoryOf = async (): Promise<{ dir: string; repository: string | null; allowed: boolean } | null> => {
+    const dir = vault.vaultPath
+    if (!dir) return null
+    const repository = await findRepository(dir)
+    return { dir, repository, allowed: repository !== null && peekSettings().gitRepositories.includes(repository) }
+  }
+  handle('git:state', async () => {
+    const found = await repositoryOf()
+    if (!found) return { repository: null, allowed: false, branch: null }
+    return { repository: found.repository, allowed: found.allowed, branch: found.allowed ? await branchState(found.dir) : null }
+  })
+  handle('git:headText', async (relPath: string) => {
+    const found = await repositoryOf()
+    return found?.allowed ? headText(found.dir, relPath) : null
+  })
 
   // ------------------------------------------------------------- snapshots
 

@@ -25,7 +25,7 @@ backlinks, notebook sessions and folder breadcrumbs.
   anything that calls `input()` or `Scanner` can't be used.
 - [ ] **A built-in terminal.** A panel that opens in the vault folder, or in
   the note's folder.
-- [ ] **Git, read only** (decision 98). The branch in the status bar,
+- [x] **Git, read only** (decision 98). The branch in the status bar,
   changed-line markers against the last commit, and comparing a note with its
   last commit. No Git interface: no staging, committing, pushing or blame.
 - [ ] **More from language servers**: go to definition, find references,

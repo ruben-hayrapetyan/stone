@@ -4,6 +4,7 @@ import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
 import type { VariableRow } from '@shared/debug-lines'
 import type { NoteProblems } from '@shared/problems'
 import type { DisplayItem } from '@shared/display-protocol'
+import type { BranchState } from '@shared/git'
 
 type DebugEventPayload = { id: string } & (
   | { kind: 'paused'; fileLine: number | null; frame: string; variables: VariableRow[] }
@@ -169,6 +170,10 @@ const api = {
     empty: () => call<number>('trash:empty')
   },
 
+  git: {
+    state: () => call<{ repository: string | null; allowed: boolean; branch: BranchState | null }>('git:state'),
+    headText: (relPath: string) => call<string | null>('git:headText', relPath)
+  },
   snapshots: {
     list: (relPath: string) => call<Snapshot[]>('snapshots:list', relPath),
     read: (relPath: string, id: string) => call<string | null>('snapshots:read', relPath, id),

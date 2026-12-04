@@ -1105,3 +1105,19 @@
   color: var(--red);
   font-size: var(--t-sm);
 }
+
+/* The branch, at the left as in VS Code; dimmed while Git waits to be allowed (decision 98). */
+.status-bar__git {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.status-bar__git:hover {
+  color: var(--text);
+}
+.status-bar__git--off {
+  color: var(--text-faint);
+}
