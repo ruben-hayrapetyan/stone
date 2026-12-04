@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { commandFor, languageFor } from '@shared/code-langs'
 import type { CodeRunResult } from '@shared/types'
+import { displayParser, type DisplayItem, type Piece } from '@shared/display-protocol'
+import { displayEnv } from './python-display'
 
 /**
  * Running a fenced code block.
@@ -62,6 +64,24 @@ export interface RunCodeRequest {
    */
   note?: string | null
   onChunk: (stream: 'out' | 'err', text: string) => void
+  /** A picture or table the block sent (`@shared/display-protocol`). */
+  onDisplay?: (item: DisplayItem) => void
+}
+
+/**
+ * Hands each piece of a block's output on: text as text, a picture or table
+ * to `onDisplay`, and a word about one that could not be shown as an error.
+ */
+export function deliverPieces(
+  pieces: Piece[],
+  onText: (stream: 'out' | 'err', text: string) => void,
+  onDisplay: ((item: DisplayItem) => void) | undefined
+): void {
+  for (const piece of pieces) {
+    if ('text' in piece) onText('out', piece.text)
+    else if ('display' in piece) onDisplay?.(piece.display)
+    else onText('err', `[${piece.dropped}]\n`)
+  }
 }
 
 /** Quote a path for the shell that will run the line. */
@@ -164,6 +184,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
     args = process.platform === 'win32' ? ['/d', '/s', '/c', line] : ['-lc', line]
   }
   const started = Date.now()
+  // Over SSH the helpers are not on the other machine, so Python there draws nothing.
+  const pictures = host ? {} : await displayEnv(process.env)
 
   try {
     return await new Promise<CodeRunResult>((resolve, reject) => {
@@ -180,7 +202,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
           PYTHONUNBUFFERED: '1',
           FORCE_COLOR: '0',
           NO_COLOR: '1',
-          TERM: 'dumb'
+          TERM: 'dumb',
+          ...pictures
         }
       })
 
@@ -192,15 +215,21 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
       let timedOut = false
       let settled = false
 
-      const emit = (stream: 'out' | 'err', chunk: Buffer): void => {
-        if (stopped) return
-        const text = chunk.toString().replace(ANSI_RE, '')
+      const sendText = (stream: 'out' | 'err', raw: string): void => {
+        if (stopped || !raw) return
+        const text = raw.replace(ANSI_RE, '')
         bytes += text.length
         request.onChunk(stream, text)
         if (bytes >= MAX_OUTPUT) {
           stopped = true
           request.onChunk('err', '\nOutput stopped after 400 KB.\n')
         }
+      }
+      // Pictures come on standard output only, and do not count towards the text limit.
+      const pictureStream = displayParser()
+      const emit = (stream: 'out' | 'err', chunk: Buffer): void => {
+        if (stream === 'err') sendText('err', chunk.toString())
+        else deliverPieces(pictureStream.push(chunk.toString()), sendText, request.onDisplay)
       }
 
       child.stdout.on('data', (chunk: Buffer) => emit('out', chunk))
@@ -229,6 +258,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
       )
 
       child.on('close', (code, signal) => {
+        deliverPieces(pictureStream.end(), sendText, request.onDisplay)
         finish(() =>
           resolve({
             code: code ?? null,

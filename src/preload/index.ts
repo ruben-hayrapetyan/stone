@@ -3,6 +3,7 @@ import type { SessionVariable } from '@shared/variables'
 import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
 import type { VariableRow } from '@shared/debug-lines'
 import type { NoteProblems } from '@shared/problems'
+import type { DisplayItem } from '@shared/display-protocol'
 
 type DebugEventPayload = { id: string } & (
   | { kind: 'paused'; fileLine: number | null; frame: string; variables: VariableRow[] }
@@ -431,6 +432,13 @@ const api = {
       ipcRenderer.on('code:chunk', listener)
       return (): void => {
         ipcRenderer.removeListener('code:chunk', listener)
+      }
+    },
+    onDisplay: (handler: (payload: { id: string; item: DisplayItem }) => void) => {
+      const listener = (_e: unknown, payload: { id: string; item: DisplayItem }): void => handler(payload)
+      ipcRenderer.on('code:display', listener)
+      return (): void => {
+        ipcRenderer.removeListener('code:display', listener)
       }
     },
     /**

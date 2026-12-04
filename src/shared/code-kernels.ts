@@ -122,7 +122,13 @@ class Asking(io.TextIOBase):
 
 
 sys.stdin = Asking()
-scope = {"__name__": "__main__"}
+try:
+    from stone_display import display, rich, show_open_figures
+except Exception:
+    display = print
+    rich = lambda value: False
+    show_open_figures = lambda: None
+scope = {"__name__": "__main__", "display": display}
 buf = []
 n = 0
 
@@ -134,7 +140,7 @@ def run(src, where):
         exec(compile(head, where, "exec"), scope)
         tail = ast.Expression(body=block.body[-1].value)
         value = eval(compile(tail, where, "eval"), scope)
-        if value is not None:
+        if value is not None and not rich(value):
             sys.stdout.write(repr(value) + "\\n")
     else:
         exec(compile(block, where, "exec"), scope)
@@ -151,6 +157,7 @@ for line in protocol:
     sys.stdin.ended = False
     try:
         run(src, "<block " + str(n) + ">")
+        show_open_figures()
     except SystemExit:
         pass
     except BaseException:

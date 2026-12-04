@@ -19,7 +19,7 @@ backlinks, notebook sessions and folder breadcrumbs.
   underlines in the editor, plus a panel listing all of them across the vault.
 - [x] **Hover previews.** Hovering a `[[wikilink]]` shows the note in a small
   popup; hovering a heading link shows that section.
-- [ ] **Rich output from code blocks.** Output is text only today. Images
+- [x] **Rich output from code blocks.** Output is text only today. Images
   (matplotlib), HTML, tables and SVG would make notebooks really useful.
 - [x] **Input for running programs.** stdin is closed in `run-code.ts`, so
   anything that calls `input()` or `Scanner` can't be used.
@@ -95,12 +95,10 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [ ] Previewing a theme before choosing it, and a high-contrast theme.
 - [ ] A list of past notifications (toasts disappear).
 - [ ] Find inside a selection, and replacing while keeping capitalisation.
-- [ ] Editing a note with someone else live (like VS Code's Live Share).
-  Not yet decided (decision 94).
 
 ## Left out on purpose
 
 Remote containers, test runners, port forwarding, Emmet and run
 configurations. They suit VS Code and don't fit Stone. Also turned down
 (decision 94): syncing settings between machines and profiles, a screen-reader
-mode, and other interface languages.
+mode, other interface languages, and editing a note with someone else live.

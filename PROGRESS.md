@@ -543,8 +543,8 @@
     notes, input for running programs, rich output from blocks, comparing versions, Git, more from language
     servers (definition, references, rename, quick fixes, formatting), a built-in terminal, plugins that add
     interface, find in a selection and case-keeping replace, past notifications, theme preview and a
-    high-contrast theme. Turned down: syncing settings and profiles, a screen-reader mode, and other interface
-    languages. Hover previews and searching Settings were already done (decision 40) and are ticked.
+    high-contrast theme. Turned down: syncing settings and profiles, a screen-reader mode, other interface
+    languages, and editing a note with someone else live (asked after, then declined). Hover previews and searching Settings were already done (decision 40) and are ticked.
 95. **Problems in notes, as VS Code's Problems panel** (2026-12-04, batch E). Checked (`@shared/problems`): a
     link or embed to a heading or block its note lacks (warning), frontmatter that does not parse (error), an
     unquoted time YAML turns into minutes, as `17:00` into 1020 (warning), a task date or time not on the
@@ -552,7 +552,7 @@
     to a note that does not exist yet is information, not a fault, since following it is how notes get
     written; the panel can hide it. Marks are wavy underlines (information dotted); a link's whole label is
     marked because live preview hides its `#heading`. The Problems side panel lists the vault by note, worst
-    first; the status bar counts errors and warnings and opens it; Mod+Shift+M shows it; F8 and Shift+F8 step
+    first; the status bar counts errors and warnings and opens it; Mod+Shift+J shows it (first Mod+Shift+M, as VS Code, but that is highlight in a note and the editor won, so the key did nothing while typing; the editor also takes Mod+Shift+U and G; caught after commit be94491 and fixed in the next); F8 and Shift+F8 step
     through the note's problems with the message under each, as VS Code's. Main checks every note as saved;
     an open editor rechecks its note a quarter second after typing stops, and its list replaces main's. Main
     and the editor share one link resolver (`@shared/link-index`), moved out of the vault store. Found on the
@@ -573,6 +573,23 @@
     interpreters (`tests/unit/run-input.test.ts`) and `tests/ui/run-input.test.ts`, both seen to fail first on
     the previous commit. The session file's one literal NUL character, which made grep call it binary, is
     written as an escape.
+97. **Pictures and tables under a block** (2026-12-04, batch E). A program sends one as an escape sequence a
+    terminal would swallow: iTerm2's inline image, which `imgcat` and many tools already write, or Stone's own
+    `ESC ] 5379 ; stone ; <type> ; <base64> BEL` for HTML, SVG and images (`@shared/display-protocol`, read
+    across any chunk split). Python gets helpers on PYTHONPATH, written to a scratch folder once per launch:
+    `display(x)` shows x as Jupyter would (HTML, then SVG, then PNG/JPEG; a matplotlib figure; a PIL image),
+    matplotlib draws through a backend of Stone's own unless MPLBACKEND is already set, and a notebook block
+    shows its last value richly and draws the figures it leaves open, so a DataFrame comes out as a table.
+    Pictures do not count against the 400 KB text limit; one over 10 MB is left out with a word, as is a type
+    Stone cannot show. Images are drawn as images; HTML goes in a frame with no scripts, a change from the
+    plan (scripts, no same origin): a `srcdoc` frame keeps the page's content security policy, so inline
+    scripts would not run there anyway, and without scripts Stone can read the frame's height and size it to
+    the table. So Plotly and other script-drawn charts show nothing yet; static HTML, SVG and images do. Runs
+    over SSH get no helpers. Tested: the parser at 100% from examples with fast-check over chunk splits; the
+    helpers and both runners with real python3 (`tests/unit/python-display.test.ts`, whose matplotlib cases
+    run only where python3 has matplotlib, since tests install nothing; run here with matplotlib 3.11, where
+    they caught a backend that newer matplotlib refused to show); `tests/ui/rich-output.test.ts`, seen to fail
+    on the commit before.
 
 ## Friction log
 
@@ -805,6 +822,8 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
 the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves
 onto" each fail now and then, on the commit before batch E as well (922e789, three runs); they pass alone.
+With other Stone windows and a rebuild running beside the suite, four more timed out (a tab's place on
+switching, picking a tab by number, a JavaScript block's log, cancelling a rename) and passed when rerun.
 
 - **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
   own buttons; see decision 23.

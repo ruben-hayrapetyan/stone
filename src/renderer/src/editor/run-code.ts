@@ -7,6 +7,8 @@ import { describeError } from '../lib/errors'
 import { useStone } from '../store'
 import { createRunRoutes } from '../lib/run-routes'
 import { inputRow } from './run-input'
+import { displayElement } from './run-output'
+import type { DisplayItem } from '@shared/display-protocol'
 
 /**
  * Running a fenced code block from inside the note.
@@ -34,9 +36,10 @@ export const notePathFacet = Facet.define<string, string>({
 })
 
 export interface RunChunk {
-  /** `in` is what the user typed to the program, shown where they typed it. */
-  stream: 'out' | 'err' | 'in'
+  /** `in` is what the user typed to the program, shown where they typed it; `display` a picture or table. */
+  stream: 'out' | 'err' | 'in' | 'display'
   text: string
+  display?: DisplayItem
 }
 
 export interface RunState {
@@ -238,6 +241,12 @@ function listen(): void {
     if (last && last.stream === stream) chunks[chunks.length - 1] = { stream, text: last.text + text }
     else chunks.push({ stream, text })
     patch(key, { chunks })
+  })
+
+  window.stone.code.onDisplay(({ id, item }) => {
+    const key = routes.blockOf(id)
+    if (!key) return
+    patch(key, { chunks: [...runState(key).chunks, { stream: 'display', text: '', display: item }] })
   })
 
   // Where a run has got to before it has anything to print — queued behind an
@@ -845,9 +854,19 @@ class RunWidget extends WidgetType {
       while (output.childElementCount > state.chunks.length) output.lastElementChild?.remove()
       state.chunks.forEach((chunk, i) => {
         let span = output.children[i] as HTMLElement | undefined
-        if (!span) {
-          span = document.createElement('span')
-          output.appendChild(span)
+        if (chunk.display) {
+          // Built once: a picture redrawn on every write would flicker, and a table would lose its scroll.
+          if (span?.dataset.display === 'yes') return
+          const figure = displayElement(chunk.display)
+          if (span) span.replaceWith(figure)
+          else output.appendChild(figure)
+          return
+        }
+        if (!span || span.dataset.display === 'yes') {
+          const fresh = document.createElement('span')
+          if (span) span.replaceWith(fresh)
+          else output.appendChild(fresh)
+          span = fresh
         }
         span.className = chunk.stream === 'err' ? 'cm-run__err' : chunk.stream === 'in' ? 'cm-run__in' : 'cm-run__stdout'
         if (span.textContent !== chunk.text) span.textContent = chunk.text

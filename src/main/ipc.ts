@@ -66,6 +66,7 @@ import { setCaptureShortcut, setTrayEnabled } from './capture'
 import * as claude from './claude'
 import { objectDiagram } from './java-objects'
 import { cancelRun, runCode, sendRunInput } from './run-code'
+import type { DisplayItem } from '@shared/display-protocol'
 import {
   cancelSessionRun,
   sendSessionInput,
@@ -1239,6 +1240,7 @@ export function registerIpc(): void {
       const timeoutMs = Math.max(1, settings.codeRunTimeout) * 1000
       const onChunk = (stream: 'out' | 'err', text: string): void =>
         broadcast('code:chunk', { id: request.id, stream, text })
+      const onDisplay = (item: DisplayItem): void => broadcast('code:display', { id: request.id, item })
 
       const host = settings.codeHost.trim() || null
       let aside: string | null = host ? `Ran on ${host}.` : null
@@ -1254,7 +1256,8 @@ export function registerIpc(): void {
             timeoutMs,
             overrides: settings.codeRunners,
             onChunk,
-            onPhase: (phase) => broadcast('code:phase', { id: request.id, phase })
+            onPhase: (phase) => broadcast('code:phase', { id: request.id, phase }),
+            onDisplay
           })
         }
         // An empty reason is "there is no runner for this at all", which the
@@ -1276,7 +1279,8 @@ export function registerIpc(): void {
         overrides: settings.codeRunners,
         note: aside,
         host,
-        onChunk
+        onChunk,
+        onDisplay
       })
     }
   )

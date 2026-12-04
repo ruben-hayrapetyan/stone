@@ -7,7 +7,9 @@ import path from 'node:path'
 import { commandFor, languageFor, type CodeLanguage } from '@shared/code-langs'
 import { kernelFor, type CodeKernel } from '@shared/code-kernels'
 import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
-import { killTree, quote } from './run-code'
+import { deliverPieces, killTree, quote } from './run-code'
+import { displayEnv } from './python-display'
+import { displayParser, type DisplayItem } from '@shared/display-protocol'
 
 /**
  * One running process per note per language, so a note's blocks can go on from
@@ -49,6 +51,8 @@ export interface SessionRunRequest {
   overrides: Record<string, string>
   onChunk: (stream: 'out' | 'err', text: string) => void
   onPhase: (phase: SessionPhase) => void
+  /** A picture or table the block sent (`@shared/display-protocol`). */
+  onDisplay?: (item: DisplayItem) => void
 }
 
 interface Cell {
@@ -60,6 +64,9 @@ interface Cell {
   timeoutMs: number
   onChunk: (stream: 'out' | 'err', text: string) => void
   onPhase: (phase: SessionPhase) => void
+  onDisplay?: (item: DisplayItem) => void
+  /** Pictures and tables picked out of the block's standard output. */
+  pictures: ReturnType<typeof displayParser>
   /** Set while the block is waiting for a line the user types. */
   waiting: boolean
   settle: (result: CodeRunResult) => void
@@ -317,7 +324,8 @@ async function start(
       PYTHONUNBUFFERED: '1',
       FORCE_COLOR: '0',
       NO_COLOR: '1',
-      TERM: 'dumb'
+      TERM: 'dumb',
+      ...(await displayEnv(process.env))
     }
   })
 
@@ -512,6 +520,7 @@ function pump(session: Session): void {
   const finish = (): void => {
     if (session.current !== cell) return
     if (cell.timer) clearTimeout(cell.timer)
+    deliverPieces(cell.pictures.end(), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay)
     session.current = null
 
     const failed =
@@ -542,7 +551,7 @@ function pump(session: Session): void {
   }
 
   cell.scan = {
-    out: scanner(session.nonce, (text) => deliver(session, cell, 'out', text), complete('out'), () => {
+    out: scanner(session.nonce, (text) => deliverPieces(cell.pictures.push(text), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay), complete('out'), () => {
       cell.waiting = true
       cell.onPhase('input')
     }),
@@ -655,6 +664,8 @@ export async function runInSession(request: SessionRunRequest): Promise<CodeRunR
       timeoutMs: request.timeoutMs,
       onChunk: request.onChunk,
       onPhase: request.onPhase,
+      onDisplay: request.onDisplay,
+      pictures: displayParser(),
       settle: resolve,
       sawOut: false,
       sawErr: false,
@@ -697,6 +708,7 @@ export async function inspectSession(notePath: string, langId: string): Promise<
       timeoutMs: PROBE_TIMEOUT_MS,
       onChunk: () => {},
       onPhase: () => {},
+      pictures: displayParser(),
       settle: (result) => resolve(result.timedOut || result.cancelled ? null : parseVariables(langId, cell.text)),
       sawOut: false,
       sawErr: false,

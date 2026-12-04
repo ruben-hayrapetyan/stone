@@ -854,6 +854,25 @@
   color: var(--red);
 }
 
+/* Pictures and tables a block sent; the output grows to show a plot whole. */
+.cm-run__out:has(.cm-run__figure, .cm-run__html) {
+  max-height: 760px;
+}
+.cm-run__figure {
+  display: block;
+  max-width: 100%;
+  margin: var(--sp-1) 0;
+  border-radius: var(--r-sm);
+}
+.cm-run__html {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: var(--sp-1) 0;
+  border: 0;
+  background: transparent;
+}
+
 /* What the user typed to the program, set apart from what it printed. */
 .cm-run__in {
   color: var(--accent);
