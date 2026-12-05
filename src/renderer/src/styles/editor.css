@@ -1270,7 +1270,7 @@
 }
 
 .seltoolbar__btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -1344,7 +1344,7 @@
 }
 
 .seltoolbar__swatch:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

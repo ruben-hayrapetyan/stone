@@ -1,4 +1,5 @@
 import { canSplit, insertPane, leaveColumn, setColumnSizes, setRowSizes, settleGrid, type SplitDirection } from './lib/pane-grid'
+import { paintedTheme } from '@shared/themes'
 import { closableIds, settlePins } from './lib/tab-pins'
 import { create } from 'zustand'
 import type {
@@ -471,13 +472,7 @@ export function applyEditorSize(px: number): void {
 }
 
 export function applyThemeAttribute(theme: Settings['theme']): void {
-  const resolved =
-    theme === 'system'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light'
-      : theme
-  document.documentElement.dataset.theme = resolved
+  document.documentElement.dataset.theme = paintedTheme(theme, window.matchMedia('(prefers-color-scheme: dark)').matches)
 }
 function makeTab(relPath: string, preview = false): Tab {
   return { id: nextId('tab'), relPath, ...startHistory(relPath), preview }

@@ -90,3 +90,7 @@
      it measure too narrow and pad every character back out, so rows overran the screen. */
   letter-spacing: 0;
 }
+/* xterm paints its scroll area black whatever the theme says, and it shows below the last whole row. */
+.terminal-panel .xterm-viewport {
+  background-color: transparent !important;
+}

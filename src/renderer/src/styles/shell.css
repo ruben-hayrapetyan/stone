@@ -393,7 +393,8 @@
   animation: lift var(--dur-slow) var(--ease-out);
 }
 
-:root[data-theme='light'] .toast {
+:root[data-theme='light'] .toast,
+:root[data-theme='contrast-light'] .toast {
   background: var(--bg-tooltip);
   color: var(--text-tooltip);
 }

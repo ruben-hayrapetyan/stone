@@ -1,0 +1,6 @@
+/* Choosing a theme (decision 105). Six built-in themes do not fit one row of a settings column. */
+.settings-themes {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 360px;
+}

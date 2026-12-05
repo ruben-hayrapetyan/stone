@@ -13,6 +13,7 @@
  */
 
 import type { ReactElement } from 'react'
+import { nextTheme, themeLabel } from '@shared/themes'
 import type { Settings } from '@shared/types'
 import { isDocTarget, useStone } from './store'
 import { exportNoteToPdf } from './export-note'
@@ -35,6 +36,7 @@ import { CODE_COMMANDS } from './code-commands'
 import { LSP_COMMANDS } from './lsp-commands'
 import { NOTIFICATION_COMMANDS } from './notification-commands'
 import { TERMINAL_COMMANDS } from './terminal-commands'
+import { THEME_COMMANDS } from './theme-commands'
 import { DEBUG_COMMANDS } from './debug-commands'
 import { PROBLEM_COMMANDS } from './problem-commands'
 import { COMPARE_COMMANDS } from './compare-commands'
@@ -103,13 +105,6 @@ const noteInFront = (): string | null => {
   return relPath && !isDocTarget(relPath) ? relPath : null
 }
 
-const THEME_NAME = { system: 'system', light: 'light', dark: 'dark', tango: 'Tango' } as const
-
-/** System → light → dark → Tango → system. */
-function nextTheme(theme: Settings['theme']): Settings['theme'] {
-  const order = ['system', 'light', 'dark', 'tango'] as const
-  return order[(order.indexOf(theme) + 1) % order.length]
-}
 
 function focusSplit(number: number): void {
   const pane = indexForNumber(s().panes.length, number)
@@ -672,7 +667,7 @@ export const COMMANDS: CommandDef[] = [
     // first click, and there was no way back to it outside Settings.
     label: () => {
       const next = nextTheme(s().settings?.theme ?? 'system')
-      return next === 'system' ? 'Match the system theme' : `Use the ${THEME_NAME[next]} theme`
+      return next === 'system' ? 'Match the system theme' : `Use the ${themeLabel(next)} theme`
     },
     group: 'App',
     icon: IconSun,
@@ -740,7 +735,8 @@ export const COMMANDS: CommandDef[] = [
   ...GIT_COMMANDS,
   ...LSP_COMMANDS,
   ...NOTIFICATION_COMMANDS,
-  ...TERMINAL_COMMANDS
+  ...TERMINAL_COMMANDS,
+  ...THEME_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

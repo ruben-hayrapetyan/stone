@@ -540,7 +540,9 @@ The editor and the window around it follow VS Code wherever a note allows:
 - **Code.** Line numbers and `Ctrl G`, formatting a block, bracket colours and
   indent guides, editing a selection with Claude in place, and `.py`, `.json`,
   `.csv` and other code and data files opened as files.
-- **The window.** A status bar, recent vaults on `Ctrl R`, settings per vault
+- **The window.** The sidebar, each editor pane, the terminal and the
+  inspector are rounded panels with a small gap between them, and the gaps are
+  where you drag to resize. A status bar, recent vaults on `Ctrl R`, settings per vault
   in `.stone/settings.json` laid over the app's, both settings files open as
   text, and a bell that keeps the notifications you missed.
 - **A terminal.** ``Ctrl ` `` opens your own shell in a panel under the editor,
@@ -1293,9 +1295,17 @@ than its name:
 
 ## Themes and plugins
 
-A **theme** is one `.css` file in the vault's theme folder, chosen in Settings;
-snippets still stack on top of whichever theme is in force. One is replaced, the
-others accumulate — which is the only real difference between them.
+Stone has six built-in themes: Limestone (light), Basalt (dark), Tango, two
+high-contrast themes, dark and light, and System, which follows the operating
+system. *Choose a theme…* in the palette shows each theme as you move to it.
+Enter keeps it and Escape puts back the one you had. Settings previews a theme
+the same way while you hover over it. In the high-contrast themes, text is at
+7:1 or better against its background and every edge is drawn as a solid line.
+
+A **theme** of your own is one `.css` file in the vault's theme folder, chosen
+in Settings or the picker; snippets still stack on top of whichever theme is in
+force. One is replaced, the others accumulate — which is the only real
+difference between them.
 
 A **plugin** is a folder under `.stone/plugins` with a `manifest.json` and a
 `main.js`:

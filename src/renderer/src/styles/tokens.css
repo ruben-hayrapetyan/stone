@@ -66,6 +66,13 @@
   --sp-8: 64px;
   --sp-9: 96px;
 
+  /*
+   * The parts of the window — sidebar, each editor pane, the terminal, the
+   * inspector — sit as rounded cards on a slightly darker ground (decision 107).
+   */
+  --r-pane: 8px;
+  --gap-pane: 6px;
+
   --titlebar-h: 45px;
   /* Defaults only: the shell overwrites these from settings as they are dragged. */
   --sidebar-w: 240px;
@@ -107,6 +114,10 @@
   --bg-input: #f7f7f5;
   /* Below the page rather than on it: the library shelf and the canvas ground. */
   --bg-sunken: #f1f0ee;
+  /* Under the cards the window's parts sit on, a step below the sidebar. */
+  --bg-window: #ebeae7;
+  --pane-border: rgb(55 53 47 / 9%);
+  --focus-ring: var(--accent);
 
   /* Notion's hover greys are ink at low alpha, never a separate colour. */
   --bg-hover: rgb(55 53 47 / 8%);
@@ -199,6 +210,8 @@
   --bg-raised: #2f2f2f;
   --bg-input: #262626;
   --bg-sunken: #141414;
+  --bg-window: #111111;
+  --pane-border: rgb(255 255 255 / 6%);
 
   --bg-hover: rgb(255 255 255 / 5.5%);
   --bg-active: rgb(255 255 255 / 10%);
@@ -278,6 +291,8 @@
   --bg-raised: #414849;
   --bg-input: #383f41;
   --bg-sunken: #232729;
+  --bg-window: #1f2325;
+  --pane-border: rgb(238 238 236 / 7%);
 
   --bg-hover: rgb(238 238 236 / 6%);
   --bg-active: rgb(238 238 236 / 11%);
@@ -336,4 +351,159 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: rgb(10 12 12 / 20%) 0 0 0 1px, rgb(10 12 12 / 40%) 0 3px 6px, rgb(10 12 12 / 60%) 0 9px 24px;
   --shadow-lg: rgb(10 12 12 / 20%) 0 0 0 1px, rgb(10 12 12 / 40%) 0 5px 10px, rgb(10 12 12 / 60%) 0 15px 40px;
+}
+
+/* ------------------------------------------------------- high contrast */
+
+/*
+ * The high-contrast themes (decision 106), after VS Code's: structure drawn in
+ * solid lines rather than tone, text at 7:1 or more on every ground, and
+ * borders and the focus ring at 3:1 or more. `tests/unit/theme-tokens.test.ts`
+ * holds every pair to that, so a colour here changes only with the test green.
+ */
+:root[data-theme='contrast-dark'] {
+  color-scheme: dark;
+
+  --bg-page: #000000;
+  --bg-app: #000000;
+  --bg-sidebar: #000000;
+  --bg-panel: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-raised: #141414;
+  --bg-input: #000000;
+  --bg-sunken: #000000;
+  --bg-window: #000000;
+  --pane-border: #6fc3df;
+  --focus-ring: #fce94f;
+
+  --bg-hover: rgb(255 255 255 / 12%);
+  --bg-active: rgb(255 255 255 / 20%);
+  --bg-selected: rgb(121 216 255 / 22%);
+  --bg-selected-strong: rgb(121 216 255 / 35%);
+  --bg-scrim: rgb(0 0 0 / 70%);
+  --bg-tooltip: #ffffff;
+  --text-tooltip: #000000;
+  --text-tooltip-faint: #333333;
+
+  --border-faint: #4f9cb5;
+  --border-hair: #4f9cb5;
+  --border: #6fc3df;
+  --border-strong: #6fc3df;
+
+  --text: #ffffff;
+  --text-strong: #ffffff;
+  --text-muted: #e0e0e0;
+  --text-faint: #cccccc;
+  --text-ghost: #b4b4b4;
+
+  --accent: #79d8ff;
+  --accent-hover: #a6e6ff;
+  --accent-soft: rgb(121 216 255 / 22%);
+  --accent-ink: #000000;
+  --link: #5fd7ff;
+
+  --green: #89d185;
+  --green-soft: rgb(137 209 133 / 22%);
+  --red: #ff8a8a;
+  --red-soft: rgb(255 138 138 / 22%);
+  --yellow: #ffd23f;
+  --yellow-soft: rgb(255 210 63 / 20%);
+  --purple: #d7a6ff;
+  --purple-soft: rgb(215 166 255 / 22%);
+  --blue-soft: rgb(121 216 255 / 22%);
+  --gray-soft: rgb(255 255 255 / 14%);
+
+  --wash-gray: var(--gray-soft);
+  --wash-yellow: var(--yellow-soft);
+  --wash-blue: var(--blue-soft);
+  --wash-red: var(--red-soft);
+
+  --code-keyword: #d7a6ff;
+  --code-string: #89d185;
+  --code-number: #ffd23f;
+  --code-comment: #9cd28a;
+  --code-function: #79d8ff;
+  --code-type: #4ee6e6;
+  --code-variable: #ffffff;
+  --code-property: #ffb38a;
+  --code-operator: #e0e0e0;
+  --code-invalid: #ff8a8a;
+
+  /* A shadow cannot be seen on black, so floating things get an edge instead. */
+  --shadow-sm: 0 0 0 1px #6fc3df;
+  --shadow-md: 0 0 0 1px #6fc3df;
+  --shadow-lg: 0 0 0 1px #6fc3df;
+}
+
+:root[data-theme='contrast-light'] {
+  color-scheme: light;
+
+  --bg-page: #ffffff;
+  --bg-app: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-surface: #f5f5f5;
+  --bg-raised: #ebebeb;
+  --bg-input: #ffffff;
+  --bg-sunken: #f5f5f5;
+  --bg-window: #ffffff;
+  --pane-border: #0f4a85;
+  --focus-ring: #006bbd;
+
+  --bg-hover: rgb(0 0 0 / 8%);
+  --bg-active: rgb(0 0 0 / 14%);
+  --bg-selected: rgb(15 74 133 / 14%);
+  --bg-selected-strong: rgb(15 74 133 / 24%);
+  --bg-scrim: rgb(0 0 0 / 40%);
+  --bg-tooltip: #000000;
+  --text-tooltip: #ffffff;
+  --text-tooltip-faint: #d0d0d0;
+
+  --border-faint: #5a7da0;
+  --border-hair: #5a7da0;
+  --border: #0f4a85;
+  --border-strong: #0f4a85;
+
+  --text: #000000;
+  --text-strong: #000000;
+  --text-muted: #1f1f1f;
+  --text-faint: #2b2b2b;
+  --text-ghost: #3d3d3d;
+
+  --accent: #0f4a85;
+  --accent-hover: #0b3866;
+  --accent-soft: rgb(15 74 133 / 12%);
+  --accent-ink: #ffffff;
+  --link: #0f4a85;
+
+  --green: #0f5419;
+  --green-soft: rgb(15 84 25 / 12%);
+  --red: #940000;
+  --red-soft: rgb(148 0 0 / 10%);
+  --yellow: #5c4400;
+  --yellow-soft: rgb(240 190 40 / 30%);
+  --purple: #5b1f8f;
+  --purple-soft: rgb(91 31 143 / 12%);
+  --blue-soft: rgb(15 74 133 / 12%);
+  --gray-soft: rgb(0 0 0 / 10%);
+
+  --wash-gray: var(--gray-soft);
+  --wash-yellow: var(--yellow-soft);
+  --wash-blue: var(--blue-soft);
+  --wash-red: var(--red-soft);
+
+  --code-keyword: #5b1f8f;
+  --code-string: #0f5419;
+  --code-number: #6b3500;
+  --code-comment: #2f4a2f;
+  --code-function: #0f4a85;
+  --code-type: #004d4d;
+  --code-variable: #000000;
+  --code-property: #7a1f00;
+  --code-operator: #1f1f1f;
+  --code-invalid: #940000;
+
+  --shadow-sm: 0 0 0 1px #0f4a85;
+  --shadow-md: 0 0 0 1px #0f4a85;
+  --shadow-lg: 0 0 0 1px #0f4a85;
 }

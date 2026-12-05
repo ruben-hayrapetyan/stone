@@ -1,4 +1,5 @@
 import { WidgetType, type EditorView } from '@codemirror/view'
+import { isDarkTheme } from '@shared/themes'
 import { EditorSelection } from '@codemirror/state'
 import katex from 'katex'
 import { sanitizeSvg } from '../lib/svg'
@@ -782,7 +783,7 @@ let mermaidSeq = 0
 function loadMermaid(): Promise<typeof import('mermaid').default> {
   if (!mermaidReady) {
     mermaidReady = import('mermaid').then((module) => {
-      const dark = document.documentElement.dataset.theme !== 'light'
+      const dark = isDarkTheme(document.documentElement.dataset.theme)
       module.default.initialize({
         startOnLoad: false,
         securityLevel: 'strict',

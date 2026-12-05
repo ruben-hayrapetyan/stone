@@ -24,6 +24,7 @@ import { followGit } from './git-state'
 import { followToasts } from './notification-state'
 import { followTerminals } from './terminal-state'
 import { TerminalPanel } from './components/TerminalPanel'
+import { ThemePicker } from './components/ThemePicker'
 import { NotificationList } from './components/NotificationsBell'
 import { DebugBar } from './components/DebugBar'
 import { QuickOpen } from './components/QuickOpen'
@@ -218,16 +219,21 @@ export function App() {
           )}
 
           <main className="pane">
-            {view === 'search' ? (
-              <SearchView />
-            ) : view === 'trash' ? (
-              <TrashView />
-            ) : view === 'views' ? (
-              <DatabaseView />
-            ) : view === 'canvas' ? (
-              <CanvasView />
-            ) : view === 'library' ? (
-              <LibraryView />
+            {/* Each editor pane is its own card; any other view is one card (decision 107). */}
+            {view === 'search' || view === 'trash' || view === 'views' || view === 'canvas' || view === 'library' ? (
+              <div className="pane__card">
+                {view === 'search' ? (
+                  <SearchView />
+                ) : view === 'trash' ? (
+                  <TrashView />
+                ) : view === 'views' ? (
+                  <DatabaseView />
+                ) : view === 'canvas' ? (
+                  <CanvasView />
+                ) : (
+                  <LibraryView />
+                )}
+              </div>
             ) : (
               <Panes />
             )}
@@ -245,6 +251,7 @@ export function App() {
       </div>
 
       <CommandPalette />
+      <ThemePicker />
       <NotificationList />
       <QuickOpen />
       <RecentVaults />

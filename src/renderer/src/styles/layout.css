@@ -1,0 +1,86 @@
+/*
+ * The window's parts as rounded cards (decision 107), after VS Code's newer
+ * layout: the sidebar, each editor pane, the terminal and the inspector sit on
+ * a slightly darker ground with a small gap around each. The title bar and the
+ * status bar stay flat along the window's edges, on that ground. The column
+ * and pane resizers live in the gaps, showing a line only while hovered.
+ *
+ * Loaded after shell.css and panels.css, whose flush layout this replaces.
+ */
+
+.app,
+.titlebar,
+.status-bar {
+  background: var(--bg-window);
+}
+
+.status-bar {
+  border-top: 0;
+}
+
+.app__panes {
+  padding: 0 var(--gap-pane) var(--gap-pane);
+}
+
+.pane {
+  gap: var(--gap-pane);
+  background: transparent;
+}
+
+.sidebar,
+.panes__pane,
+.pane__card,
+.terminal-panel,
+.inspector {
+  border: 1px solid var(--pane-border);
+  border-radius: var(--r-pane);
+  overflow: hidden;
+}
+
+.panes__pane,
+.pane__card {
+  background: var(--bg-page);
+}
+
+.pane__card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Collapsed, the inspector is its rail of icons, and still a card. */
+.inspector,
+.inspector--collapsed {
+  background: var(--bg-sidebar);
+}
+
+.inspector__rail {
+  border-left: 0;
+}
+
+/* The resizers are the gaps themselves; a line down the middle shows while one is hovered or dragged. */
+.colresizer,
+.colresizer:focus-visible,
+.panes__divider {
+  flex-basis: var(--gap-pane);
+  background: transparent;
+}
+
+.colresizer:hover,
+.colresizer:focus-visible,
+body.is-resizing .colresizer,
+.panes__divider:hover,
+body.is-resizing .panes__divider:not(.panes__divider--row) {
+  background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+}
+
+.panes__divider--row:hover,
+body.is-resizing-rows .panes__divider--row {
+  background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat;
+}
+
+.terminal-panel {
+  border-top: 1px solid var(--pane-border);
+}

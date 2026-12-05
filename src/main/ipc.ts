@@ -1019,10 +1019,11 @@ export function registerIpc(): void {
     return listThemes(vault.vaultPath, settings.themeFolder)
   })
 
-  handle('vault:themeCss', async () => {
+  handle('vault:themeCss', async (relPath?: string | null) => {
     if (!vault.vaultPath) return ''
     const settings = await settingsFor(vault.vaultPath)
-    return readTheme(vault.vaultPath, settings.activeTheme)
+    // A name comes from the theme picker previewing; readTheme keeps it inside the vault.
+    return readTheme(vault.vaultPath, relPath === undefined ? settings.activeTheme : relPath)
   })
 
   // ---------------------------------------------------------------- plugins

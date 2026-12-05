@@ -114,7 +114,8 @@ const api = {
     cssSnippets: () => call<{ name: string; css: string }[]>('vault:cssSnippets'),
     pickCssSnippet: () => call<string | null>('vault:pickCssSnippet'),
     themes: () => call<ThemeInfo[]>('vault:themes'),
-    themeCss: () => call<string>('vault:themeCss'),
+    /** The vault theme in force, or the one named, for the theme picker's preview. */
+    themeCss: (relPath?: string | null) => call<string>('vault:themeCss', relPath),
     onEvent: (handler: (event: VaultEvent) => void) => {
       const listener = (_e: unknown, payload: VaultEvent): void => handler(payload)
       ipcRenderer.on('vault:event', listener)
@@ -576,9 +577,9 @@ export type StoneApi = typeof api
  * and can ask main synchronously, so it does.
  */
 function applyInitialTheme(): void {
-  let theme: 'dark' | 'light' | 'tango' = 'dark'
+  let theme = 'dark'
   try {
-    theme = ipcRenderer.sendSync('theme:resolved') as 'dark' | 'light' | 'tango'
+    theme = ipcRenderer.sendSync('theme:resolved') as string
   } catch {
     // A failed hint is a cosmetic problem; the store corrects it on boot.
   }

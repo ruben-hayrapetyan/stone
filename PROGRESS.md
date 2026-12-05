@@ -18,6 +18,7 @@
 | VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
 | VS Code features, batch D: SSH (88), language servers (90), debugger (91) | Done 2026-12-02 |
 | VS Code features, batches E–H (decisions 95–104) | Done 2026-12-04; theme preview and high contrast (G4) left out, plugin interface declined (103) |
+| Themes and the window (decisions 105–107): G4, and rounded panels | Done 2026-12-05 |
 
 ## Decisions
 
@@ -688,6 +689,36 @@
     `tests/unit/terminal.test.ts` (against a real `/bin/sh` in a temporary folder) and
     `tests/ui/terminal.test.ts`, each seen to fail first; a packaged copy was checked to start a shell, but
     not a signed, installed one.
+
+105. **Choosing a theme by looking at it** (2026-12-05, G4, which the user asked for next). "Choose a theme…"
+    in the palette lists the built-in themes and then the vault's, and shows each as the selection reaches it;
+    typing narrows the list, Enter keeps one, Escape or a click outside puts back the one before. Picking a
+    built-in theme shows it alone, without the vault's stylesheet over it, so what is picked is what is
+    seen; picking a vault theme lays it over the built-in one already chosen. Settings previews the same way,
+    while the pointer or the keyboard rests on a theme. A preview never touches the settings; only keeping
+    one saves, and only what changed (`@shared/theme-picker`, fully covered). VS Code's Ctrl+K Ctrl+T would
+    need a second key after Mod+K, which opens the palette here, so the command has no default key. Tested
+    by `tests/unit/theme-picker.test.ts` and `tests/ui/themes.test.ts`, each seen to fail first.
+106. **High contrast, dark and light** (2026-12-05; the user's "yes" to having both). After VS Code's: black
+    or white ground, structure drawn in solid lines rather than tone, a cyan or dark blue edge on every card
+    and control, and a yellow or blue focus ring, now its own token (`--focus-ring`, the accent in the other
+    themes). Every text colour, syntax colour included, is 7:1 or more on every ground, under hover and
+    selection washes, on the accent and in tooltips; borders, the focus ring and card edges are 3:1 or more.
+    `tests/unit/theme-tokens.test.ts` reads `tokens.css` and holds every pair to that, and checks each theme
+    sets every colour rather than inheriting the light one's; it was seen to catch a dim colour, a missing
+    one and a faint border. The page stamps the theme's own name, and "is it dark" is asked of one function
+    (`@shared/themes`, with `@shared/contrast` for the WCAG arithmetic, both fully covered), since several
+    places had read "not light" as dark. The title bar button still steps through the four everyday themes;
+    the high-contrast ones are chosen on purpose.
+107. **The window's parts as rounded cards** (2026-12-05, the user: "the way vscodes' windowing thing is set
+    up where each has a little rounded corner is nice"). The sidebar, each editor pane, any other view, the
+    terminal and the inspector are cards with 8px corners and a 6px gap on a slightly darker ground
+    (`--bg-window`); the title bar and status bar stay flat on that ground. This replaces the flush columns
+    and hairlines of the Notion-style shell. The column and pane resizers are the gaps themselves and show a
+    line only while hovered or dragged. In high contrast the cards keep a solid edge. `styles/layout.css` is
+    loaded last, after the components' own stylesheets. Found on the way: xterm paints its scroll area black
+    whatever the theme, which showed under the terminal's last row; it is made see-through, and a scenario
+    checks it. Tested by `tests/ui/panels.test.ts` (corners, no two parts touching, resizing from the gaps).
 
 ## Friction log
 

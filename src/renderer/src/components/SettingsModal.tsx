@@ -14,17 +14,9 @@ import { SettingsNav } from './SettingsNav'
 import { IconPlus, IconTrash, IconX } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { SettingField } from './SettingField'
+import { BUILT_IN_THEMES } from '@shared/themes'
+import { endPreview, previewLook } from '../theme-preview'
 
-/**
- * System first, because that is what a Mac app is expected to do and what the
- * default now is. The two named themes are the override, not the choice.
- */
-const THEMES = [
-  { id: 'system', label: 'System' },
-  { id: 'light', label: 'Limestone' },
-  { id: 'dark', label: 'Basalt' },
-  { id: 'tango', label: 'Tango' }
-] as const
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
 const MIN_FONT = 11
@@ -160,16 +152,25 @@ export function SettingsModal() {
             <div className="row">
               <div className="row__label">
                 <b>Theme</b>
-                <span>Limestone, basalt, Tango, or whichever the system is using.</span>
+                <span>Each is shown while the pointer or the keyboard rests on it (decision 105).</span>
               </div>
-              <div className="segmented">
-                {THEMES.map(({ id, label }) => (
+              {/* System first, because that is what a Mac app is expected to do and what the default is. */}
+              <div
+                className="segmented settings-themes"
+                onMouseLeave={() => endPreview(null)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) endPreview(null)
+                }}
+              >
+                {BUILT_IN_THEMES.map(({ id, label }) => (
                   <button
                     key={id}
                     type="button"
                     className="segmented__btn"
                     aria-selected={settings.theme === id}
-                    onClick={() => void updateSettings({ theme: id })}
+                    onMouseEnter={() => previewLook({ theme: id, activeTheme: settings.activeTheme ?? null })}
+                    onFocus={() => previewLook({ theme: id, activeTheme: settings.activeTheme ?? null })}
+                    onClick={() => endPreview({ theme: id, activeTheme: settings.activeTheme ?? null })}
                   >
                     {label}
                   </button>

@@ -1,5 +1,6 @@
 import { BrowserWindow, nativeTheme } from 'electron'
 import type { Settings } from '@shared/types'
+import { isDarkTheme, paintedTheme, type PaintedTheme } from '@shared/themes'
 
 /**
  * Colours for the Windows caption buttons drawn by the system into the title
@@ -10,20 +11,25 @@ import type { Settings } from '@shared/types'
 export const OVERLAY = {
   dark: { color: '#191919', symbolColor: '#9b9b9b' },
   tango: { color: '#2e3436', symbolColor: '#babdb6' },
-  light: { color: '#ffffff', symbolColor: '#5f5e5b' }
-} as const
+  light: { color: '#ffffff', symbolColor: '#5f5e5b' },
+  'contrast-dark': { color: '#000000', symbolColor: '#ffffff' },
+  'contrast-light': { color: '#ffffff', symbolColor: '#000000' }
+} as const satisfies Record<PaintedTheme, unknown>
 
 export const CHROME_BG = {
   dark: '#191919',
   tango: '#2e3436',
-  light: '#ffffff'
-} as const
+  light: '#ffffff',
+  'contrast-dark': '#000000',
+  'contrast-light': '#ffffff'
+} as const satisfies Record<PaintedTheme, string>
 
 export type ChromeTheme = keyof typeof OVERLAY
 
-/** What Electron's own chrome should follow: both dark themes are dark. */
+/** What Electron's own chrome should follow: every dark theme is dark, and both light ones light. */
 export function nativeSource(theme: Settings['theme']): 'system' | 'light' | 'dark' {
-  return theme === 'system' || theme === 'light' ? theme : 'dark'
+  if (theme === 'system') return theme
+  return isDarkTheme(theme) ? 'dark' : 'light'
 }
 
 /**
@@ -34,8 +40,7 @@ export function nativeSource(theme: Settings['theme']): 'system' | 'light' | 'da
  * one answer to this question and this is it.
  */
 export function resolveTheme(theme: Settings['theme']): ChromeTheme {
-  if (theme === 'system') return nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
-  return theme
+  return paintedTheme(theme, nativeTheme.shouldUseDarkColors)
 }
 
 /**

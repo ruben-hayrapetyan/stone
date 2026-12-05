@@ -92,7 +92,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 ## Tier 4: smaller
 
-- [ ] Previewing a theme before choosing it, and a high-contrast theme.
+- [x] Previewing a theme before choosing it, and high-contrast themes, dark and light (decisions 105, 106).
 - [x] A list of past notifications (decision 102).
 - [x] Find inside a selection, and replacing while keeping capitalisation (decision 101).
 

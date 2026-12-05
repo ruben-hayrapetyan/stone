@@ -9,6 +9,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/shell.css'
 import './styles/editor.css'
+import './styles/themes.css'
 import './styles/views.css'
 import './styles/graph.css'
 import './styles/canvas.css'
@@ -20,6 +21,8 @@ import './styles/viz.css'
 import './styles/panels.css'
 
 import { App } from './App'
+// After App, whose components bring their own stylesheets: the rounded panels replace their flush edges.
+import './styles/layout.css'
 import { installTooltips } from './ui/tooltip'
 import { installControlBridge } from './control/bridge'
 
