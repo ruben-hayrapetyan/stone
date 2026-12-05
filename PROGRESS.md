@@ -17,6 +17,7 @@
 | VS Code features, batch B: the app (six items, decisions 75–80) | Done 2026-12-02: 6 of 6; scenarios in `tests/ui/app-features.test.ts` |
 | VS Code features, batch C: code (five items, decisions 81–86) | Done 2026-12-02: 5 of 5; scenarios in `tests/ui/code-features.test.ts` |
 | VS Code features, batch D: SSH (88), language servers (90), debugger (91) | Done 2026-12-02 |
+| VS Code features, batches E–H (decisions 95–104) | Done 2026-12-04; theme preview and high contrast (G4) left out, plugin interface declined (103) |
 
 ## Decisions
 
@@ -662,6 +663,31 @@
     may not apply. The log follows the store's toasts from outside it (`notification-state.ts`, with the
     arithmetic in `lib/notification-log.ts`, fully covered), so `store.ts` did not grow. Tested by
     `tests/unit/notification-log.test.ts` and `tests/ui/notifications.test.ts`, each seen to fail first.
+
+103. **No plugins that add interface** (2026-12-04, the user, on batch H's plan: "no plugins."). Plugins stay
+    as they are: commands, events and notes, run in the hidden window with no interface. No status bar
+    items, panels, highlights, settings pages or block renderers from plugins, and no place to browse or
+    install them. Batch H is the terminal alone.
+
+104. **A built-in terminal** (2026-12-04, batch H). Ctrl+` shows and hides a panel under the editor, as in VS
+    Code, on a Mac too; Ctrl+Shift+` opens another terminal, and "New terminal in this note's folder" opens
+    one where the note is. Each terminal is a tab with a close button; a shell that exits closes its tab, and
+    the panel goes with the last one. Hidden, the panel stays in the page, so nothing printed is lost. The
+    shell is the user's own (`$SHELL`, as a login shell, so their profile sets the path); nothing a vault's
+    settings can set chooses it (decision 89). Shells run in pseudo-terminals through node-pty, and the
+    panel draws them with xterm.js, both approved; xterm's fit add-on was not, so the panel works out how
+    many characters fit itself, from xterm's own drawn grid (`@shared/terminal-tabs`, fully covered). Each
+    shell belongs to the window that opened it, which alone can type into it, and ends with that window or
+    when the app quits. Colours follow the theme. Two surprises: the app's tightened letter spacing reached
+    xterm's measuring element, so it padded every character and the last column fell off the edge (reset
+    in `terminal.css`, and a scenario checks a full line fits); and node-pty's prebuilt binaries load in
+    Electron as they are, but electron-builder's rebuild from source failed for want of a Python with
+    `distutils`, which broke `npm install` itself, so nothing is rebuilt (`npmRebuild: false`, and
+    `install-app-deps` left `postinstall`, where it had nothing else to do). `scripts/fix-node-pty.mjs` makes
+    sure node-pty's `spawn-helper` can run. Tested by `tests/unit/terminal-tabs.test.ts`,
+    `tests/unit/terminal.test.ts` (against a real `/bin/sh` in a temporary folder) and
+    `tests/ui/terminal.test.ts`, each seen to fail first; a packaged copy was checked to start a shell, but
+    not a signed, installed one.
 
 ## Friction log
 

@@ -23,8 +23,8 @@ backlinks, notebook sessions and folder breadcrumbs.
   (matplotlib), HTML, tables and SVG would make notebooks really useful.
 - [x] **Input for running programs.** stdin is closed in `run-code.ts`, so
   anything that calls `input()` or `Scanner` can't be used.
-- [ ] **A built-in terminal.** A panel that opens in the vault folder, or in
-  the note's folder.
+- [x] **A built-in terminal** (decision 104). A panel that opens in the vault
+  folder, or in the note's folder.
 - [x] **Git, read only** (decision 98). The branch in the status bar,
   changed-line markers against the last commit, and comparing a note with its
   last commit. No Git interface: no staging, committing, pushing or blame.
@@ -34,9 +34,8 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Diff view.** The Versions panel lists old versions but can't compare
   them. Add "compare with current", restoring part of a version, and comparing
   any two notes.
-- [ ] **Richer plugins.** Plugins can't draw any interface. Let them add
-  sidebar panels, status bar items, editor highlights, custom code-block
-  renderers and settings pages, plus a place to browse and install plugins.
+- [ ] ~~**Richer plugins.**~~ Declined (decision 103): plugins keep to
+  commands, events and notes, with no interface of their own.
 
 ## Tier 2: editor features people will notice are missing
 

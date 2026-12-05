@@ -1,0 +1,138 @@
+import { useEffect, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import '@xterm/xterm/css/xterm.css'
+import '../styles/terminal.css'
+import { gridSize } from '@shared/terminal-tabs'
+import {
+  TERMINAL_FONT_SIZE,
+  closeTerminal,
+  newTerminal,
+  setTerminalHeight,
+  showTerminalTab,
+  subscribeTerminal,
+  terminalFont,
+  terminalSnapshot,
+  toggleTerminal,
+  xtermFor
+} from '../terminal-state'
+import { IconPlus, IconX } from '../ui/icons'
+
+/**
+ * The terminal panel under the editor (PROGRESS.md decision 104), as VS
+ * Code's: tabs along its top, one shell each. It stays in the page while
+ * hidden, so nothing a terminal printed is lost by hiding it.
+ */
+export function TerminalPanel() {
+  const panel = useSyncExternalStore(subscribeTerminal, terminalSnapshot)
+  if (panel.tabs.length === 0) return null
+
+  const startResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    event.preventDefault()
+    const startY = event.clientY
+    const startHeight = panel.height
+    const move = (e: PointerEvent): void => setTerminalHeight(startHeight + startY - e.clientY)
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  return (
+    <section className="terminal-panel" hidden={!panel.open} style={{ height: panel.height }} aria-label="Terminal">
+      <div className="terminal-panel__resize" onPointerDown={startResize} aria-hidden="true" />
+      <header className="terminal-panel__bar">
+        <div className="terminal-panel__tabs" role="tablist">
+          {panel.tabs.map((tab) => (
+            <div
+              key={tab.id}
+              role="tab"
+              className="terminal-panel__tab"
+              aria-selected={tab.id === panel.active}
+              onClick={() => showTerminalTab(tab.id)}
+            >
+              <span className="terminal-panel__name">{tab.name}</span>
+              <button
+                type="button"
+                className="terminal-panel__close"
+                aria-label={`Close ${tab.name}`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  void closeTerminal(tab.id)
+                }}
+              >
+                <IconX size={10} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="terminal-panel__action" aria-label="New terminal" title="New terminal (Ctrl+Shift+`)" onClick={() => void newTerminal(null)}>
+          <IconPlus size={12} />
+        </button>
+        <button type="button" className="terminal-panel__action" aria-label="Hide the terminal panel" title="Hide (Ctrl+`)" onClick={toggleTerminal}>
+          ⌄
+        </button>
+      </header>
+      <div className="terminal-panel__views">
+        {panel.tabs.map((tab) => (
+          <TerminalView key={tab.id} id={tab.id} active={tab.id === panel.active} shown={panel.open} height={panel.height} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Room kept for xterm's scrollbar, which sits over the right edge of the text. */
+const SCROLLBAR = 14
+
+/**
+ * The width of one character and the height of one row. Once xterm has drawn,
+ * its own grid says exactly; a measured string comes out slightly narrower,
+ * which let the last column fall off the edge.
+ */
+function cellSize(host: HTMLElement, cols: number, rows: number): { width: number; height: number } {
+  const screen = host.querySelector('.xterm-screen')?.getBoundingClientRect()
+  if (screen && screen.width > 0 && screen.height > 0) return { width: screen.width / cols, height: screen.height / rows }
+  const probe = document.createElement('span')
+  probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-family:${terminalFont()};font-size:${TERMINAL_FONT_SIZE}px`
+  probe.textContent = 'W'.repeat(64)
+  host.append(probe)
+  const box = probe.getBoundingClientRect()
+  probe.remove()
+  const row = host.querySelector('.xterm-rows > div')?.getBoundingClientRect().height
+  return { width: box.width / 64, height: row || box.height }
+}
+
+function TerminalView({ id, active, shown, height }: { id: string; active: boolean; shown: boolean; height: number }) {
+  const host = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const term = xtermFor(id)
+    if (term && host.current && !term.element) term.open(host.current)
+  }, [id])
+
+  useEffect(() => {
+    const element = host.current
+    const term = xtermFor(id)
+    if (!element || !term || !active || !shown) return
+    const fit = (): void => {
+      if (element.clientWidth === 0) return
+      const style = getComputedStyle(element)
+      const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - SCROLLBAR
+      const tall = element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      const { cols, rows } = gridSize(width, tall, cellSize(element, term.cols, term.rows))
+      element.dataset.cols = String(cols)
+      element.dataset.rows = String(rows)
+      if (cols === term.cols && rows === term.rows) return
+      term.resize(cols, rows)
+      window.stone.terminal.resize(id, cols, rows)
+    }
+    fit()
+    term.focus()
+    const observer = new ResizeObserver(fit)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [id, active, shown, height])
+
+  return <div className="terminal-panel__view" hidden={!active} ref={host} />
+}

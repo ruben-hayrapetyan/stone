@@ -17,6 +17,12 @@ files:
 asarUnpack:
   - resources/**
 
+# The one native dependency, node-pty (the terminal, decision 104), ships
+# prebuilt binaries that load in Electron as they are. Rebuilding it from source
+# needs a working node-gyp and Python toolchain and failed without one, so
+# nothing is rebuilt.
+npmRebuild: false
+
 win:
   target:
     - target: nsis

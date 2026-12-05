@@ -533,13 +533,20 @@ The editor and the window around it follow VS Code wherever a note allows:
   tabs; Open editors; tabs and splits come back on relaunch; zen mode.
 - **Editing.** Multiple cursors, move, duplicate and delete line, toggle comment,
   sort lines, fold everything, sticky headings, marks along the scrollbar, text
-  snippets with tab stops, and brackets and quotes typed in pairs.
+  snippets with tab stops, and brackets and quotes typed in pairs. Find and
+  replace counts the matches, can stay inside a selection, and can keep each
+  match's capitals (`quokka`, `Quokka`, `QUOKKA` all become the same word in
+  the same case).
 - **Code.** Line numbers and `Ctrl G`, formatting a block, bracket colours and
   indent guides, editing a selection with Claude in place, and `.py`, `.json`,
   `.csv` and other code and data files opened as files.
 - **The window.** A status bar, recent vaults on `Ctrl R`, settings per vault
-  in `.stone/settings.json` laid over the app's, and both settings files open as
-  text.
+  in `.stone/settings.json` laid over the app's, both settings files open as
+  text, and a bell that keeps the notifications you missed.
+- **A terminal.** ``Ctrl ` `` opens your own shell in a panel under the editor,
+  in the vault folder; *New terminal in this note's folder* opens one where the
+  note is. Several sit side by side as tabs, and hiding the panel keeps what
+  they printed.
 
 ## Graph
 
@@ -717,6 +724,10 @@ With a language server turned on in Settings › Code (pyright,
 typescript-language-server, rust-analyzer, clangd, gopls, jdtls), blocks get
 completion, hover, the signature of the call being typed, and errors underlined.
 Every block of that language in the note is shown to the server as one program.
+`F12` goes to a definition (one outside the vault, such as a library's, opens
+in a read-only peek), `Shift F12` lists the references, `F2` renames across the
+note and the vault's other files, `Ctrl/Cmd .` offers the server's quick fixes,
+and formatting a block asks the server when no formatter is set.
 
 `F9` puts a breakpoint on a line of a block and `F5` debugs it: a bar shows
 where it stopped, the names in scope and what it printed, and `F10`, `F11` and

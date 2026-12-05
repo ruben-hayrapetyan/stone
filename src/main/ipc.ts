@@ -1,6 +1,6 @@
 import { isHeadlessControl } from './control'
 import type { MatchSpan } from '@shared/replace-one'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, webContents } from 'electron'
 import { errorText } from '@shared/error-text'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs/promises'
@@ -34,6 +34,8 @@ import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettings
 import { listTextFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
 import { applyElsewhere } from './lsp-files'
+import { Terminals } from './terminal'
+import { terminalCwd } from '@shared/terminal-tabs'
 import type { EditTarget, LspFileEdit } from '@shared/lsp-edits'
 import { LanguageServers, type LspDoc } from './lsp'
 import { DebugRun, type DebugAction } from './debug'
@@ -220,6 +222,12 @@ export async function stopDebugging(): Promise<void> {
 }
 
 /** One set of language servers for the app; each window's notes are told only of their own vault's problems by path. */
+/** The terminal panel's shells (decision 104), each sending to the window that opened it. */
+export const terminals = new Terminals({
+  data: (owner, id, data) => webContents.fromId(owner)?.send('terminal:data', { id, data }),
+  exit: (owner, id, code) => webContents.fromId(owner)?.send('terminal:exit', { id, code })
+})
+
 export const languageServers = new LanguageServers({
   diagnostics: (notePath, langId, items) => broadcast('lsp:diagnostics', { notePath, langId, items }),
   problem: (langId, message) => broadcast('lsp:problem', { langId, message })
@@ -1387,6 +1395,31 @@ export function registerIpc(): void {
         } else await writeTextFile(where(target), text, vaultPath, [])
       }
     })
+  })
+
+  // ------------------------------------------------------------ terminal
+
+  const watchedOwners = new Set<number>()
+  handle('terminal:open', (request: { notePath: string | null; cols: number; rows: number }) => {
+    const win = currentWindow()
+    if (!win || !vault.vaultPath) throw new Error('Open a vault first.')
+    const owner = win.webContents.id
+    if (!watchedOwners.has(owner)) {
+      watchedOwners.add(owner)
+      win.webContents.once('destroyed', () => {
+        watchedOwners.delete(owner)
+        void terminals.closeOwner(owner)
+      })
+    }
+    return terminals.open({ owner, cwd: terminalCwd(vault.vaultPath, request.notePath), cols: request.cols, rows: request.rows })
+  })
+  handle('terminal:close', (id: string) => terminals.close(id))
+  // Keystrokes and sizes go one way, as fast as they are typed; a window reaches only its own shells.
+  ipcMain.on('terminal:write', (event, id: string, data: string) => {
+    if (terminals.ownerOf(id) === event.sender.id) terminals.write(id, data)
+  })
+  ipcMain.on('terminal:resize', (event, id: string, cols: number, rows: number) => {
+    if (terminals.ownerOf(id) === event.sender.id) terminals.resize(id, cols, rows)
   })
 
   // ------------------------------------------------------------ debugger

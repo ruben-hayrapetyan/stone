@@ -22,6 +22,8 @@ import { followLanguageServers } from './lsp-state'
 import { followProblems } from './problems-state'
 import { followGit } from './git-state'
 import { followToasts } from './notification-state'
+import { followTerminals } from './terminal-state'
+import { TerminalPanel } from './components/TerminalPanel'
 import { NotificationList } from './components/NotificationsBell'
 import { DebugBar } from './components/DebugBar'
 import { QuickOpen } from './components/QuickOpen'
@@ -67,6 +69,7 @@ export function App() {
   useEffect(() => followProblems(), [])
   useEffect(() => followGit(), [])
   useEffect(() => followToasts(), [])
+  useEffect(() => followTerminals(), [])
   const boot = useStone((s) => s.boot)
 
   const sidebarResize = useColumnResizer('sidebar', 'Sidebar width')
@@ -228,6 +231,7 @@ export function App() {
             ) : (
               <Panes />
             )}
+            <TerminalPanel />
           </main>
 
           {showInspector && (

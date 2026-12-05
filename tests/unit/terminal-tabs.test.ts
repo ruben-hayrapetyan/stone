@@ -1,0 +1,83 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { gridSize, nextActive, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
+
+describe('terminalCwd', () => {
+  it('opens in the vault folder, or in the folder of the note asked about', () => {
+    expect(terminalCwd('/v', null)).toBe('/v')
+    expect(terminalCwd('/v', 'Top.md')).toBe('/v')
+    expect(terminalCwd('/v/', 'Projects/Alpha/Plan.md')).toBe('/v/Projects/Alpha')
+  })
+})
+
+describe('shellFor', () => {
+  it('starts the user’s own shell as a login shell, so it finds what their profile puts on the path', () => {
+    expect(shellFor({ SHELL: '/opt/homebrew/bin/fish' }, 'darwin')).toEqual({ file: '/opt/homebrew/bin/fish', args: ['-l'] })
+  })
+
+  it('falls back to the system’s shell when none is named', () => {
+    expect(shellFor({}, 'darwin')).toEqual({ file: '/bin/zsh', args: ['-l'] })
+    expect(shellFor({ SHELL: ' ' }, 'linux')).toEqual({ file: '/bin/bash', args: ['-l'] })
+  })
+
+  it('starts the command prompt on Windows', () => {
+    expect(shellFor({ COMSPEC: 'C:\\Windows\\system32\\cmd.exe' }, 'win32')).toEqual({ file: 'C:\\Windows\\system32\\cmd.exe', args: [] })
+    expect(shellFor({}, 'win32')).toEqual({ file: 'cmd.exe', args: [] })
+  })
+})
+
+describe('tabName', () => {
+  it('names a tab after its shell, numbering the ones after the first', () => {
+    expect(tabName('/bin/zsh', [])).toBe('zsh')
+    expect(tabName('/bin/zsh', ['zsh'])).toBe('zsh 2')
+    expect(tabName('/bin/zsh', ['zsh', 'zsh 2', 'zsh 4'])).toBe('zsh 3')
+    expect(tabName('C:\\Windows\\system32\\cmd.exe', [])).toBe('cmd')
+  })
+})
+
+describe('gridSize', () => {
+  it('fits as many whole characters as the panel holds', () => {
+    expect(gridSize(800, 240, { width: 8, height: 17 })).toEqual({ cols: 100, rows: 14 })
+    expect(gridSize(805, 250, { width: 8, height: 17 })).toEqual({ cols: 100, rows: 14 })
+  })
+
+  it('never gives a shell less than a sliver, even in a panel that is hidden or tiny', () => {
+    expect(gridSize(0, 0, { width: 8, height: 17 })).toEqual({ cols: 2, rows: 1 })
+    expect(gridSize(800, 240, { width: 0, height: 0 })).toEqual({ cols: 2, rows: 1 })
+  })
+})
+
+describe('nextActive', () => {
+  it('keeps the tab in front when another one closes', () => {
+    expect(nextActive(['a', 'b', 'c'], 'c', 'a')).toBe('a')
+  })
+
+  it('moves to the tab after the one closing, or before it when it was last', () => {
+    expect(nextActive(['a', 'b', 'c'], 'b', 'b')).toBe('c')
+    expect(nextActive(['a', 'b', 'c'], 'c', 'c')).toBe('b')
+  })
+
+  it('has none in front when the last one closes', () => {
+    expect(nextActive(['a'], 'a', 'a')).toBeNull()
+  })
+})
+
+describe('terminal tabs, for any panel and names', () => {
+  it('fits a grid that never spills out of the panel', () => {
+    fc.assert(
+      fc.property(fc.nat(4000), fc.nat(3000), fc.integer({ min: 1, max: 40 }), fc.integer({ min: 1, max: 60 }), (width, height, cw, ch) => {
+        const { cols, rows } = gridSize(width, height, { width: cw, height: ch })
+        if (cols > 2) expect(cols * cw).toBeLessThanOrEqual(width)
+        if (rows > 1) expect(rows * ch).toBeLessThanOrEqual(height)
+      })
+    )
+  })
+
+  it('never gives a new tab a name already taken', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom('zsh', 'zsh 2', 'zsh 3', 'zsh 5', 'bash')), (taken) => {
+        expect(taken).not.toContain(tabName('/bin/zsh', taken))
+      })
+    )
+  })
+})

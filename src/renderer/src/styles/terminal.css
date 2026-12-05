@@ -1,0 +1,92 @@
+/* The terminal panel under the editor (decision 104). */
+.terminal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-faint);
+  background: var(--bg-page);
+}
+.terminal-panel[hidden] {
+  display: none;
+}
+.terminal-panel__resize {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: row-resize;
+  z-index: 1;
+}
+.terminal-panel__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  height: 30px;
+  flex-shrink: 0;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.terminal-panel__tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--sp-1);
+  overflow-x: auto;
+}
+.terminal-panel__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-1) 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.terminal-panel__tab:hover {
+  background: var(--bg-hover);
+}
+.terminal-panel__tab[aria-selected='true'] {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+.terminal-panel__close,
+.terminal-panel__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.terminal-panel__close:hover,
+.terminal-panel__action:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.terminal-panel__views {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.terminal-panel__view {
+  position: absolute;
+  inset: 0;
+  padding: var(--sp-1) var(--sp-2);
+}
+.terminal-panel__view[hidden] {
+  display: none;
+}
+.terminal-panel .xterm {
+  height: 100%;
+  /* xterm measures a character in elements that inherit from here. The app's tightened letter spacing made
+     it measure too narrow and pad every character back out, so rows overran the screen. */
+  letter-spacing: 0;
+}

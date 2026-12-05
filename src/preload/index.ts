@@ -362,6 +362,22 @@ const api = {
    * guess.
    */
   /** Language servers for code blocks; every call answers with nothing while they are off. */
+  terminal: {
+    open: (request: { notePath: string | null; cols: number; rows: number }) => call<{ id: string; name: string }>('terminal:open', request),
+    close: (id: string) => call<void>('terminal:close', id),
+    write: (id: string, data: string) => ipcRenderer.send('terminal:write', id, data),
+    resize: (id: string, cols: number, rows: number) => ipcRenderer.send('terminal:resize', id, cols, rows),
+    onData: (handler: (message: { id: string; data: string }) => void) => {
+      const listener = (_e: unknown, message: { id: string; data: string }): void => handler(message)
+      ipcRenderer.on('terminal:data', listener)
+      return () => void ipcRenderer.removeListener('terminal:data', listener)
+    },
+    onExit: (handler: (message: { id: string; code: number }) => void) => {
+      const listener = (_e: unknown, message: { id: string; code: number }): void => handler(message)
+      ipcRenderer.on('terminal:exit', listener)
+      return () => void ipcRenderer.removeListener('terminal:exit', listener)
+    }
+  },
   lsp: {
     sync: (request: { notePath: string; langId: string; text: string }) => call<void>('lsp:sync', request),
     complete: (request: LspRequest) => call<LspCompletion[] | null>('lsp:complete', request),
