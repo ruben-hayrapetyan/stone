@@ -94,7 +94,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 ## Tier 4: smaller
 
 - [ ] Previewing a theme before choosing it, and a high-contrast theme.
-- [ ] A list of past notifications (toasts disappear).
+- [x] A list of past notifications (decision 102).
 - [x] Find inside a selection, and replacing while keeping capitalisation (decision 101).
 
 ## Left out on purpose

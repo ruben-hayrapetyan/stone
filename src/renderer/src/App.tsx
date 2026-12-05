@@ -21,6 +21,8 @@ import { followVaultSettings } from './settings-sync'
 import { followLanguageServers } from './lsp-state'
 import { followProblems } from './problems-state'
 import { followGit } from './git-state'
+import { followToasts } from './notification-state'
+import { NotificationList } from './components/NotificationsBell'
 import { DebugBar } from './components/DebugBar'
 import { QuickOpen } from './components/QuickOpen'
 import { SettingsModal } from './components/SettingsModal'
@@ -64,6 +66,7 @@ export function App() {
   useEffect(() => followLanguageServers(), [])
   useEffect(() => followProblems(), [])
   useEffect(() => followGit(), [])
+  useEffect(() => followToasts(), [])
   const boot = useStone((s) => s.boot)
 
   const sidebarResize = useColumnResizer('sidebar', 'Sidebar width')
@@ -238,6 +241,7 @@ export function App() {
       </div>
 
       <CommandPalette />
+      <NotificationList />
       <QuickOpen />
       <RecentVaults />
       <InlineEdit />

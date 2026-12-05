@@ -23,6 +23,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/tab-release.ts',
   'src/renderer/src/lib/run-routes.ts',
   'src/renderer/src/lib/save-failure.ts',
+  'src/renderer/src/lib/notification-log.ts',
   'src/renderer/src/lib/line-select.ts',
   'src/renderer/src/lib/link-complete.ts',
   'src/renderer/src/lib/code-indent.ts',

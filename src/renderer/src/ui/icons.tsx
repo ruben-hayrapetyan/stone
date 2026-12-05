@@ -489,6 +489,13 @@ export const IconBraces = (p: IconProps) => (
   </Icon>
 )
 
+export const IconBell = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 11V7a4 4 0 0 1 8 0v4l1.25 1.5H2.75Z" />
+    <path d="M6.75 14h2.5" />
+  </Icon>
+)
+
 export const IconWarning = (p: IconProps) => (
   <Icon {...p}>
     <path d="M8 2.5 14 13H2Z" />

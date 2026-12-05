@@ -33,6 +33,7 @@ import { EDITOR_COMMANDS } from './editor-commands'
 import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
 import { LSP_COMMANDS } from './lsp-commands'
+import { NOTIFICATION_COMMANDS } from './notification-commands'
 import { DEBUG_COMMANDS } from './debug-commands'
 import { PROBLEM_COMMANDS } from './problem-commands'
 import { COMPARE_COMMANDS } from './compare-commands'
@@ -736,7 +737,8 @@ export const COMMANDS: CommandDef[] = [
   ...PROBLEM_COMMANDS,
   ...COMPARE_COMMANDS,
   ...GIT_COMMANDS,
-  ...LSP_COMMANDS
+  ...LSP_COMMANDS,
+  ...NOTIFICATION_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

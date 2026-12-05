@@ -8,6 +8,7 @@ import { useVaultProblems } from './ProblemsPanel'
 import { IconWarning, IconX } from '../ui/icons'
 import { branchLabel } from '@shared/git'
 import { allowGit, gitSnapshot, refreshGit, subscribeGit } from '../git-state'
+import { NotificationsBell } from './NotificationsBell'
 
 /**
  * VS Code's status bar: where the cursor is, how long the note is, and what is
@@ -64,6 +65,7 @@ export function StatusBar() {
           {item}
         </span>
       ))}
+      <NotificationsBell />
     </footer>
   )
 }

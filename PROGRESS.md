@@ -655,6 +655,13 @@
     and part by part for hyphenated or underscored names (`@shared/find-in-note`, fully covered). A
     replace-all is one undo step. The plain-text file pane uses the same bar. Tested by
     `tests/unit/find-in-note.test.ts` and `tests/ui/find-bar.test.ts`, each seen to fail first.
+102. **Past notifications** (2026-12-04, batch G). Every toast is also kept in a log, newest first, the last
+    100, with its time; a message said again in a row is counted, not repeated. A bell at the right of the
+    status bar has a dot until the list is opened; "Show notifications" in the palette opens it too, Escape
+    or a click elsewhere closes it, and Clear all empties it. Buttons such as Undo are not kept: by then they
+    may not apply. The log follows the store's toasts from outside it (`notification-state.ts`, with the
+    arithmetic in `lib/notification-log.ts`, fully covered), so `store.ts` did not grow. Tested by
+    `tests/unit/notification-log.test.ts` and `tests/ui/notifications.test.ts`, each seen to fail first.
 
 ## Friction log
 
@@ -892,6 +899,10 @@ switching, picking a tab by number, a JavaScript block's log, cancelling a renam
 After batch F's Git work, "13. replacing one match at a time" failed twice in a row (the replace button
 stays at opacity 0 after the pointer moves onto its row), then passed three times running, and passed on
 the commit before; it reads as a race between the hover and the result list redrawing.
+In batch G's full run it failed again with "inserts math with Mod+Shift+E" and a launch not ready within
+the minute; all three files passed when rerun. `stone-ctl launch` rebuilds the app when the source is newer
+than the build, so editing source while the suite runs changes what the later files test: an earlier run in
+batch G was spoilt that way and run again.
 
 - **Name new notes inline in the tree, as VS Code does?** (decision 17) Answered 2026-12-01: yes, for the tree's
   own buttons; see decision 23.
