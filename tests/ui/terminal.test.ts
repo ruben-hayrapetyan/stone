@@ -58,11 +58,12 @@ describe('the terminal panel', () => {
   it('draws a full line inside the panel, the last character included', async () => {
     // The app's tightened letter spacing once made xterm pad every character, so rows overran the screen.
     ok(dir, 'type', 'clear; i=0; while [ $i -lt $(tput cols) ]; do printf =; i=$((i+1)); done; echo\n')
-    const overrun = (): number =>
-      evalIn<number>(
-        `(() => { const v = document.querySelector('${view}'); const rows = [...v.querySelectorAll('.xterm-rows > div')]; const full = rows.find((row) => row.textContent.trim() === '='.repeat(Number(v.dataset.cols))); return full ? full.scrollWidth - v.querySelector('.xterm-screen').clientWidth : NaN })()`
+    // Null until the row is drawn; NaN would arrive as undefined, which once ended the wait too early.
+    const overrun = (): number | null =>
+      evalIn<number | null>(
+        `(() => { const v = document.querySelector('${view}'); const rows = [...v.querySelectorAll('.xterm-rows > div')]; const full = rows.find((row) => row.textContent.trim() === '='.repeat(Number(v.dataset.cols))); return full ? full.scrollWidth - v.querySelector('.xterm-screen').clientWidth : null })()`
       )
-    await until(overrun, (n) => !Number.isNaN(n), 10_000)
+    await until(overrun, (n) => typeof n === 'number', 10_000)
     expect(overrun()).toBeLessThanOrEqual(1)
     // Puts the vault's path back on screen for the tests after this one.
     ok(dir, 'type', 'pwd\n')

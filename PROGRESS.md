@@ -19,6 +19,7 @@
 | VS Code features, batch D: SSH (88), language servers (90), debugger (91) | Done 2026-12-02 |
 | VS Code features, batches E–H (decisions 95–104) | Done 2026-12-04; theme preview and high contrast (G4) left out, plugin interface declined (103) |
 | Themes and the window (decisions 105–107): G4, and rounded panels | Done 2026-12-05 |
+| The start page (decision 108) | Done 2026-12-05; scenarios in `tests/ui/start-page.test.ts` |
 
 ## Decisions
 
@@ -719,6 +720,18 @@
     loaded last, after the components' own stylesheets. Found on the way: xterm paints its scroll area black
     whatever the theme, which showed under the terminal's last row; it is made see-through, and a scenario
     checks it. Tested by `tests/ui/panels.test.ts` (corners, no two parts touching, resizing from the gaps).
+108. **A start page in place of "Nothing open"** (2026-12-05, the user: "can you make the first landing page
+    nicer? propose semething", then "yes" to the proposal). An editor pane with nothing open shows Start (new
+    note, search, open another vault, open a folder, each with the key it is bound to now), Recent, Today and
+    Starred, and a line of keys worth knowing along the foot. Two parts of the proposal had nothing to stand
+    on and were changed rather than built: Stone keeps no open times, so Recent lists the notes opened lately
+    and then the ones edited lately, with when each was last edited; and there is no daily-note command or
+    calendar, so Today lists the notes dated today and the open tasks due or scheduled today or earlier,
+    longest waiting first, which can be ticked off in place. A section with nothing in it is left out. Notes
+    are named as the tree and tabs name them, not by their first heading. A vault with no notes shows Start
+    and a welcome with "Open a folder", which replaces the old "This folder is empty". The choosing is
+    `@shared/start-page` (fully covered); the page is `components/StartPage.tsx` with `styles/start.css`.
+    Tested by `tests/unit/start-page.test.ts` and `tests/ui/start-page.test.ts`, each seen to fail first.
 
 ## Friction log
 

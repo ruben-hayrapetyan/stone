@@ -545,6 +545,9 @@ The editor and the window around it follow VS Code wherever a note allows:
   where you drag to resize. A status bar, recent vaults on `Ctrl R`, settings per vault
   in `.stone/settings.json` laid over the app's, both settings files open as
   text, and a bell that keeps the notifications you missed.
+- **A start page.** With nothing open, a pane shows ways to start with their
+  keys, the notes you worked on lately, today's notes and the tasks due or
+  overdue (tick them off there), and your starred notes.
 - **A terminal.** ``Ctrl ` `` opens your own shell in a panel under the editor,
   in the vault folder; *New terminal in this note's folder* opens one where the
   note is. Several sit side by side as tabs, and hiding the panel keeps what

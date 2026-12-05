@@ -94,6 +94,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 - [x] Previewing a theme before choosing it, and high-contrast themes, dark and light (decisions 105, 106).
 - [x] A list of past notifications (decision 102).
+- [x] A start page in place of "Nothing open": ways to start, recent notes, today's tasks and starred notes (decision 108).
 - [x] Find inside a selection, and replacing while keeping capitalisation (decision 101).
 
 ## Left out on purpose

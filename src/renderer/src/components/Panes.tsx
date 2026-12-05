@@ -8,6 +8,7 @@ import { ColumnDivider, RowDivider } from './PaneDividers'
 import { treeLabel } from '../lib/tree-label'
 import { COMMANDS, keysFor } from '../commands'
 import { NoteView } from './NoteView'
+import { StartPage } from './StartPage'
 import { DocumentPane } from './DocumentPane'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { Tip } from '../ui/Tip'
@@ -421,10 +422,6 @@ export function Panes() {
   const activePane = useStone((s) => s.activePane)
   const drag = useStone((s) => s.paneDrag)
   const focusPane = useStone((s) => s.focusPane)
-  const newNote = useStone((s) => s.newNote)
-  const setPalette = useStone((s) => s.setPalette)
-  const isEmptyVault = useStone((s) => s.notes.length === 0)
-  const openFolderHere = useStone((s) => s.openFolderHere)
   const row = useRef<HTMLDivElement>(null)
 
   const renderPane = (index: number) => {
@@ -452,45 +449,8 @@ export function Panes() {
             ) : (
               <NoteView relPath={tab.relPath} paneIndex={index} />
             )
-          ) : isEmptyVault ? (
-            <div className="empty">
-              <div className="empty__inner">
-                <p className="empty__title">This folder is empty</p>
-                <p className="empty__body">
-                  Open the folder you actually want to work in, or start writing here.
-                </p>
-                <div className="empty__actions">
-                  <button type="button" className="btn btn--primary" onClick={() => void openFolderHere()}>
-                    <IconFolder size={13} />
-                    Open a folder
-                  </button>
-                  <button type="button" className="btn" onClick={() => void newNote()}>
-                    <IconPlus size={13} />
-                    New note
-                  </button>
-                </div>
-              </div>
-            </div>
           ) : (
-            <div className="empty">
-              <div className="empty__inner">
-                <p className="empty__title">Nothing open</p>
-                <p className="empty__body">
-                  Pick a note on the left, press{' '}
-                  <span className="mono">{window.stone.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</span> to
-                  search, or start something new.
-                </p>
-                <div className="empty__actions">
-                  <button type="button" className="btn btn--primary" onClick={() => void newNote()}>
-                    <IconPlus size={13} />
-                    New note
-                  </button>
-                  <button type="button" className="btn" onClick={() => setPalette(true)}>
-                    Search
-                  </button>
-                </div>
-              </div>
-            </div>
+            <StartPage />
           )}
 
           <DropZones paneIndex={index} />
