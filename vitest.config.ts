@@ -88,6 +88,7 @@ export const FULLY_COVERED = [
   'src/shared/line-changes.ts',
   'src/shared/lsp-edits.ts',
   'src/shared/lsp-replies.ts',
+  'src/shared/find-in-note.ts',
   'src/shared/git.ts',
   'src/renderer/src/lib/code-guides.ts',
   'src/shared/replace-one.ts',

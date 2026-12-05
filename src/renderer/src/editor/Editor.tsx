@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { codeBlockGuides } from './code-guides'
 import { languageServerFeatures, lspComplete } from './lsp'
 import { languageServerActions } from './lsp-actions'
+import { findBar } from './find-bar'
 import { debuggerMarks } from './breakpoints'
 import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
@@ -186,9 +187,9 @@ const STONE_THEME_SPEC = ({
     whiteSpace: 'normal'
   },
 
-  // The find bar. Styled here rather than in CSS for the same reason as the
-  // rest of this object: CodeMirror's own rules land at a specificity plain
-  // stylesheets cannot beat.
+  // The panels the find bar and the compare bar sit in. Styled here rather
+  // than in CSS for the same reason as the rest of this object: CodeMirror's
+  // own rules land at a specificity plain stylesheets cannot beat.
   '.cm-panels': {
     backgroundColor: 'var(--bg-surface)',
     color: 'var(--text)',
@@ -196,22 +197,6 @@ const STONE_THEME_SPEC = ({
   },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border-hair)' },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border-hair)' },
-  '.cm-panel.cm-search': {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '8px 10px',
-    fontFamily: 'var(--font-ui)',
-    fontSize: 'var(--t-sm)'
-  },
-  '.cm-panel.cm-search label': {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    color: 'var(--text-muted)',
-    fontSize: 'var(--t-xs)'
-  },
   '.cm-textfield': {
     height: '26px',
     padding: '0 8px',
@@ -241,17 +226,6 @@ const STONE_THEME_SPEC = ({
   },
   '.cm-button:hover': { backgroundColor: 'var(--bg-hover)' },
   '.cm-button:active': { backgroundImage: 'none', backgroundColor: 'var(--bg-active)' },
-  '.cm-panel.cm-search [name=close]': {
-    position: 'absolute',
-    top: '6px',
-    right: '8px',
-    padding: '2px 6px',
-    border: 'none',
-    background: 'transparent',
-    color: 'var(--text-faint)',
-    fontSize: '16px',
-    cursor: 'pointer'
-  },
   '.cm-searchMatch': { backgroundColor: 'var(--wash-yellow)' },
   '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'var(--accent-soft)' }
 }) satisfies Parameters<typeof EditorView.theme>[0]
@@ -707,6 +681,7 @@ export function Editor({
       codeBlockGuides,
       languageServerFeatures,
       languageServerActions,
+      findBar(),
       debuggerMarks,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),

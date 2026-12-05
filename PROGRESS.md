@@ -644,6 +644,18 @@
     vault), the file tests against a temporary folder, and `tests/ui/lsp-actions.test.ts`; each seen to fail
     first. Not tried against a real server: none is installed here, and installing one was not done.
 
+101. **Stone's own find bar** (2026-12-04, batch G). CodeMirror's stock panel gave way to a bar
+    (`editor/find-bar.ts`) that counts ("2 of 4", "No results"), goes to the first match from the caret as
+    you type, and has match case, whole word and regular expression (Alt+Mod+C, W, R as in VS Code), find in
+    selection (Alt+Mod+L) and keep case (Alt+Mod+P). Mod+Alt+F opens it at the replace field. Matching is still
+    CodeMirror's: "in selection" is a filter on its query, so the overview ruler and F3 follow it. The
+    selection it limits to is the one there when the bar opened, or one made since, since typing in the bar
+    selects matches; it follows edits, is shaded, and goes when the bar closes. Keep case is VS Code's
+    Preserve Case: capitals for capitals, small letters for small, a first capital for a capitalised match,
+    and part by part for hyphenated or underscored names (`@shared/find-in-note`, fully covered). A
+    replace-all is one undo step. The plain-text file pane uses the same bar. Tested by
+    `tests/unit/find-in-note.test.ts` and `tests/ui/find-bar.test.ts`, each seen to fail first.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.

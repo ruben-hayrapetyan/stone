@@ -95,7 +95,7 @@ backlinks, notebook sessions and folder breadcrumbs.
 
 - [ ] Previewing a theme before choosing it, and a high-contrast theme.
 - [ ] A list of past notifications (toasts disappear).
-- [ ] Find inside a selection, and replacing while keeping capitalisation.
+- [x] Find inside a selection, and replacing while keeping capitalisation (decision 101).
 
 ## Left out on purpose
 

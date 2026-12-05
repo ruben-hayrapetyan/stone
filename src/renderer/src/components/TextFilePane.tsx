@@ -3,6 +3,7 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { findBar } from '../editor/find-bar'
 import { closeBrackets } from '@codemirror/autocomplete'
 import { pairContextForFile } from '@shared/pairs'
 import { pairEditing } from '../editor/pair-keys'
@@ -61,6 +62,7 @@ export function TextFilePane({ absPath }: { absPath: string }) {
               closeBrackets(),
               pairEditing(pairContextForFile(absPath.split('/').pop() ?? '')),
               highlightSelectionMatches(),
+              findBar(),
               syntaxHighlighting(codeHighlight),
               fileGuides,
               language.of([]),
