@@ -1,6 +1,6 @@
 // First, so a controlled app has moved its settings folder before anything reads it.
 import { attachControl, controlMode, controlVault, controlWindowOptions, revealControlWindow, startControl } from './control'
-import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell, systemPreferences } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
@@ -335,6 +335,12 @@ function watchSystemTheme(): void {
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.stone.app')
+
+  // Every window opens blank (see below), so macOS's window restoration has
+  // nothing to give back; all it did was ask, after any copy stopped by force
+  // (every test run's), whether to reopen windows "it unexpectedly quit while
+  // reopening" (decision 109). Read at the next launch, which is the one asked.
+  if (process.platform === 'darwin') systemPreferences.setUserDefault('ApplePersistenceIgnoreState', 'boolean', true)
 
   // A packaged build gets its dock icon from Stone.app; `npm run dev` runs the
   // stock Electron.app instead, whose icon and name are Electron's. The name is

@@ -429,11 +429,14 @@ async function writeDoc(relPath: string): Promise<void> {
   if (!doc || doc.deletedOnDisk) return
   try {
     const result = await window.stone.notes.save(relPath, doc.content, doc.hash ?? undefined)
-    useStone.setState((state) => ({
-      docs: state.docs[relPath]
-        ? { ...state.docs, [relPath]: { ...state.docs[relPath], dirty: false, hash: result.hash } }
-        : state.docs
-    }))
+    // Text typed while the save was on its way is not on disk yet. Called clean,
+    // it was replaced by the disk copy as soon as the watcher saw this write
+    // (decision 110); it stays dirty, and its own save is already scheduled.
+    useStone.setState((state) => {
+      const now = state.docs[relPath]
+      if (!now) return state
+      return { docs: { ...state.docs, [relPath]: { ...now, dirty: now.content !== doc.content, hash: result.hash } } }
+    })
     saveSucceeded(relPath)
   } catch (err) {
     saveFailed(relPath, err)

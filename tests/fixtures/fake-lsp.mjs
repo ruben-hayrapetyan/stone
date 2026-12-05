@@ -5,6 +5,8 @@
  * command line, and reports a problem on any line that says `undefined_name`.
  * It finds definitions, references and renames by matching whole words, and
  * defines `print` in a library outside any vault (`fake-lib/builtins.py`).
+ * Methods named second on its command line, comma-separated, are logged late,
+ * as a server under load would, so a test cannot pass by reading too soon.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,6 +18,8 @@ let nextAsk = 1
 const waiting = new Map()
 
 const log = process.argv[2]
+const late = new Set((process.argv[3] ?? '').split(',').filter(Boolean))
+const LATE_MS = 300
 const docs = new Map()
 let buffer = Buffer.alloc(0)
 
@@ -76,7 +80,9 @@ function publish(uri) {
 }
 
 function handle(message) {
-  if (log) fs.appendFileSync(log, JSON.stringify(message) + '\n')
+  const record = () => fs.appendFileSync(log, JSON.stringify(message) + '\n')
+  if (log && late.has(message.method)) setTimeout(record, LATE_MS)
+  else if (log) record()
   const { id, method, params } = message
   if (!method && waiting.has(id)) {
     waiting.get(id)(message.result)

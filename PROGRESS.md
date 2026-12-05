@@ -20,6 +20,7 @@
 | VS Code features, batches E–H (decisions 95–104) | Done 2026-12-04; theme preview and high contrast (G4) left out, plugin interface declined (103) |
 | Themes and the window (decisions 105–107): G4, and rounded panels | Done 2026-12-05 |
 | The start page (decision 108) | Done 2026-12-05; scenarios in `tests/ui/start-page.test.ts` |
+| Reliable test suites, and the macOS reopen-windows prompt (decisions 109–110) | Done 2026-12-05 |
 
 ## Decisions
 
@@ -732,6 +733,27 @@
     and a welcome with "Open a folder", which replaces the old "This folder is empty". The choosing is
     `@shared/start-page` (fully covered); the page is `components/StartPage.tsx` with `styles/start.css`.
     Tested by `tests/unit/start-page.test.ts` and `tests/ui/start-page.test.ts`, each seen to fail first.
+109. **No more "it unexpectedly quit while reopening windows"** (2026-12-05, the user: "i keep getting 'last
+    time you opened electron…' can you make sure i dont get these notifications again"). Test runs stop their
+    copy of Stone by force, and macOS then offered, at the next launch, to reopen windows Stone never reopens
+    anyway (every window starts blank). Stone now sets `ApplePersistenceIgnoreState` in its own defaults at
+    startup, so macOS keeps no window state to offer; it covers the development copy (`com.github.Electron`),
+    test runs and the installed app. Probably also the cause of "restarts an app that has no window" timing
+    out with an empty log in two full runs: a copy stopped by force came back to that prompt and waited on it.
+    Not confirmed, since confirming it means showing the prompt; 44 runs of that scenario under load passed.
+    Tested by `tests/ui/window-restore.test.ts`, which clears the setting, launches, and reads it back.
+110. **Fixed: typing while a note was being saved could be lost** (2026-12-05, found chasing "inserts math with
+    Mod+Shift+E", which failed 7 times in 9 runs of its file under load). A save that finished marked the
+    note clean even when newer text had arrived while it was being written; the file watcher then saw Stone's
+    own write, found a "clean" note whose disk copy differed, and put the disk copy back in the editor. The
+    keystroke that landed in that window disappeared, and with it the `$$`. A save now marks the note clean
+    only if its text is still what was written. `tests/ui/save-race.test.ts` starts a save and edits in the
+    same tick, so the edit always lands mid-save; it lost the text every time before the fix. The math
+    scenario then passed 9 runs in 9. Also in this batch: the language-server formatting test read the fake
+    server's log before a notification sent after the reply had reached it (it failed 4 times in 24 under
+    parallel load with the same message as in the full runs); the fake server can now log chosen messages
+    late, the test always runs that way, and it waits. The terminal's full-line scenario waited on NaN, which
+    arrives as undefined and ended the wait early (fixed with the start page).
 
 ## Friction log
 
@@ -960,6 +982,19 @@ Found while fixing them: **Stone rejects a promise with an empty `Error` on ever
 `Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.
 
 ## Open questions
+
+Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
+test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three
+copies at once: replacing one match at a time (21 runs), the column selection drag (24 runs of its group and
+file, 40 replays of its steps; it failed 3 times in 12 once, all in the same round, and not again), the
+code-block fold, the drop on a folder held over, the cursor following the pointer and the folder dropped on
+the tree's empty part (3 runs each of their files at once). The notes below are kept for when one comes back.
+The batch's own proof, two full runs in a row with no reruns, was not met: the second was clean (388 of 388),
+the first failed 12. Ten were in `nav-batch`, where the palette and quick open found none of the vault's
+notes (offering "Create note" instead) and the scenarios after them had no note open to click; one was the
+palette's Enter not opening the chosen note (below, 2026-12-01); one a theme previewed on hover not put back.
+No rebuild ran during it and no other copy was left running. Six more runs of those files, three at a time,
+passed. Not yet understood.
 
 Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
 the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves

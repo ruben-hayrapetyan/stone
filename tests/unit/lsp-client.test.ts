@@ -191,8 +191,12 @@ describe('LanguageServers, going to code and changing it', () => {
   })
 
   it('formats a block’s code as a document of its own, and closes it after', async () => {
-    expect(await servers.format(doc(note), 'x=1\ny  =  2\n')).toBe('x = 1\ny = 2\n')
-    const closed = received().filter((m) => m.method === 'textDocument/didClose') as unknown as { params: { textDocument: { uri: string } } }[]
+    // The close is a notification sent after the reply; under load it reached the log after this read it.
+    const slowToLogClose = { ...doc(note), command: `${command()} textDocument/didClose` }
+    expect(await servers.format(slowToLogClose, 'x=1\ny  =  2\n')).toBe('x = 1\ny = 2\n')
+    const closes = () => received().filter((m) => m.method === 'textDocument/didClose') as unknown as { params: { textDocument: { uri: string } } }[]
+    await until(() => closes().length > 0)
+    const closed = closes()
     expect(closed.map((m) => path.basename(m.params.textDocument.uri))).toEqual(['A.md.format.py'])
   })
 })
