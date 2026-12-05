@@ -1579,3 +1579,62 @@
 .cm-git-peek__button:hover {
   background: var(--bg-hover);
 }
+
+/* A language server's places and fixes (decision 100): a list under the cursor, and a read-only peek at a
+   definition outside the vault. */
+.cm-tooltip .cm-lsp-list {
+  max-width: 560px;
+  max-height: 280px;
+  overflow: auto;
+  padding: var(--sp-1) 0;
+  font-size: var(--t-sm);
+}
+.cm-lsp-list__item {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cm-lsp-list__item--active,
+.cm-lsp-list__item:hover {
+  background: var(--bg-selected);
+}
+.cm-lsp-list__where {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cm-lsp-list__text {
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cm-tooltip .cm-lsp-peek {
+  width: min(640px, 80vw);
+  font-size: var(--t-sm);
+}
+.cm-lsp-peek__where {
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-lsp-peek__file {
+  color: var(--text);
+}
+.cm-lsp-peek__code {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--sp-1) 0;
+  font-family: var(--font-mono);
+}
+.cm-lsp-peek__line {
+  padding: 0 var(--sp-2);
+  white-space: pre;
+}
+.cm-lsp-peek__line--target {
+  background: var(--bg-selected);
+}

@@ -32,6 +32,7 @@ import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
+import { LSP_COMMANDS } from './lsp-commands'
 import { DEBUG_COMMANDS } from './debug-commands'
 import { PROBLEM_COMMANDS } from './problem-commands'
 import { COMPARE_COMMANDS } from './compare-commands'
@@ -734,7 +735,8 @@ export const COMMANDS: CommandDef[] = [
   ...DEBUG_COMMANDS,
   ...PROBLEM_COMMANDS,
   ...COMPARE_COMMANDS,
-  ...GIT_COMMANDS
+  ...GIT_COMMANDS,
+  ...LSP_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

@@ -20,7 +20,7 @@ const SYNC_DELAY_MS = 350
 const serversOn = (): boolean => useStone.getState().settings?.languageServers === true
 
 /** What to ask the server about a position, or null when it is not in a block of a language with one. */
-function requestAt(state: EditorState, pos: number) {
+export function requestAt(state: EditorState, pos: number) {
   const notePath = state.facet(notePathFacet)
   if (!notePath || !serversOn()) return null
   const line = state.doc.lineAt(pos)

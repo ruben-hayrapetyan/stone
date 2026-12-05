@@ -1,4 +1,5 @@
-import { blockAt, withBody } from '@shared/code-format'
+import { blockAt, formatterFor, withBody, type CodeBlock } from '@shared/code-format'
+import { languageIdOf } from '@shared/lsp-docs'
 import { isDocTarget, useStone } from '../store'
 import { describeError } from '../lib/errors'
 import { activeEditor } from './insert'
@@ -8,6 +9,18 @@ import { activeEditor } from './insert'
  * through the formatter set for its language and comes back in one undoable
  * change. The block is left alone if it was edited while the formatter ran.
  */
+/**
+ * The block's code as its language server formats it, when no formatter
+ * command is set for the language (PROGRESS.md decision 100); null to use the
+ * command, or to say none is set.
+ */
+async function formatWithServer(block: CodeBlock, notePath: string | null): Promise<string | null> {
+  const settings = useStone.getState().settings
+  const langId = languageIdOf(block.lang.trim().split(/\s+/)[0] ?? '')
+  if (!settings?.languageServers || !notePath || !langId || formatterFor(block.lang, settings.codeFormatters)) return null
+  return await window.stone.lsp.format({ notePath, langId, code: block.body })
+}
+
 export async function formatBlockAtCaret(): Promise<void> {
   const { toast, activeRelPath } = useStone.getState()
   const view = activeEditor()
@@ -24,7 +37,7 @@ export async function formatBlockAtCaret(): Promise<void> {
   const notePath = activeRelPath && !isDocTarget(activeRelPath) ? activeRelPath : null
   let formatted: string
   try {
-    formatted = await window.stone.code.format({ lang: block.lang, code: block.body, notePath })
+    formatted = (await formatWithServer(block, notePath)) ?? (await window.stone.code.format({ lang: block.lang, code: block.body, notePath }))
   } catch (error) {
     toast(describeError(error), 'error')
     return

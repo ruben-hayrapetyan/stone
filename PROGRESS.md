@@ -622,6 +622,28 @@
     SidePanels.tsx into VersionsPanel.tsx. Tested by `tests/ui/compare.test.ts`, seen to fail first, which
     also checks the file on disk holds exactly what was kept.
 
+100. **More from language servers** (2026-12-04, batch G; the user: "you can fix other files" and "do a read
+    only peek under the cursor"). In a code block: go to definition (F12, Mod-click), find references
+    (Shift-F12), rename (F2), quick fixes (Mod-.), and formatting through the server when no formatter
+    command is set. A definition in the same note moves the caret, one in another note opens it at the line,
+    and one anywhere else (a library) shows its lines in a read-only peek under the cursor. A rename or fix
+    may change other files in the vault: other notes (only inside their blocks of that language, and only
+    when the note still holds what the server saw) and plain files; never files outside the vault. The
+    note's own change is one undoable step. Formatting sends the block's code to the server as a document of
+    its own, since the note's blanked-out copy would have the server tidy the blank lines between blocks.
+    The keys are the editor's own, so F2 in the file tree still renames the file. The theme preview (G4)
+    was left out for now (the user: "do g 1-3").
+    Built: `@shared/lsp-edits` (where an edit may go, applying it) and `@shared/lsp-replies` (the shapes a
+    server may answer in), both fully covered; `src/main/lsp-files.ts` makes edits in other files and turns
+    locations into places; the client in `src/main/lsp.ts` asks the new questions, says it can apply edits,
+    and gathers the edits a server asks for while a fix's command runs (`workspace/applyEdit`); the editor
+    side is `editor/lsp-actions.ts`, with palette commands in `lsp-commands.ts`. A list shows note lines as
+    "Ln 4", as the status bar does, since a block numbers its own lines from 1. Other notes are read through
+    the vault, not the text-file reader, which refuses `.md`: the first run of the scenario found that.
+    Tested by unit tests against the fake server (which learnt these requests and has a library outside any
+    vault), the file tests against a temporary folder, and `tests/ui/lsp-actions.test.ts`; each seen to fail
+    first. Not tried against a real server: none is installed here, and installing one was not done.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.

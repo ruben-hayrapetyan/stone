@@ -28,9 +28,9 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] **Git, read only** (decision 98). The branch in the status bar,
   changed-line markers against the last commit, and comparing a note with its
   last commit. No Git interface: no staging, committing, pushing or blame.
-- [ ] **More from language servers**: go to definition, find references,
-  rename, quick fixes and formatting. Completion, hover, signatures and errors
-  are done (decision 90).
+- [x] **More from language servers** (decision 100): go to definition, find
+  references, rename, quick fixes and formatting. Completion, hover,
+  signatures and errors were decision 90.
 - [x] **Diff view.** The Versions panel lists old versions but can't compare
   them. Add "compare with current", restoring part of a version, and comparing
   any two notes.

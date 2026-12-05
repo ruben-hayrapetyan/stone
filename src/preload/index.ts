@@ -1,6 +1,7 @@
 import type { MatchSpan } from '@shared/replace-one'
 import type { SessionVariable } from '@shared/variables'
 import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
+import type { ChangeCounts, LspEdits, LspFileEdit, LspPlace } from '@shared/lsp-edits'
 import type { VariableRow } from '@shared/debug-lines'
 import type { NoteProblems } from '@shared/problems'
 import type { DisplayItem } from '@shared/display-protocol'
@@ -366,6 +367,13 @@ const api = {
     complete: (request: LspRequest) => call<LspCompletion[] | null>('lsp:complete', request),
     hover: (request: LspRequest) => call<string | null>('lsp:hover', request),
     signature: (request: LspRequest) => call<{ before: string; active: string; after: string } | null>('lsp:signature', request),
+    definition: (request: LspRequest) => call<LspPlace[]>('lsp:definition', request),
+    references: (request: LspRequest) => call<LspPlace[]>('lsp:references', request),
+    rename: (request: LspRequest & { newName: string }) => call<LspEdits>('lsp:rename', request),
+    codeActions: (request: LspRequest) => call<{ title: string; action: unknown }[]>('lsp:codeActions', request),
+    runAction: (request: LspRequest & { action: unknown }) => call<LspEdits>('lsp:runAction', request),
+    format: (request: { notePath: string; langId: string; code: string }) => call<string | null>('lsp:format', request),
+    applyElsewhere: (request: { langId: string; files: LspFileEdit[] }) => call<ChangeCounts>('lsp:applyElsewhere', request),
     onDiagnostics: (handler: (payload: { notePath: string; langId: string; items: LspDiagnostic[] }) => void) => {
       const listener = (_e: unknown, payload: { notePath: string; langId: string; items: LspDiagnostic[] }): void => handler(payload)
       ipcRenderer.on('lsp:diagnostics', listener)

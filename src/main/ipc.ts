@@ -33,6 +33,8 @@ import { loadSettings, peekSettings, saveSettings, settingsFile, settingsProblem
 import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, vaultSettingsFile, watchVaultSettings } from './vault-settings'
 import { listTextFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
+import { applyElsewhere } from './lsp-files'
+import type { EditTarget, LspFileEdit } from '@shared/lsp-edits'
 import { LanguageServers, type LspDoc } from './lsp'
 import { DebugRun, type DebugAction } from './debug'
 import { adapterCommand } from '@shared/debug-lines'
@@ -1344,6 +1346,47 @@ export function registerIpc(): void {
   handle('lsp:signature', async (request: LspRequest) => {
     const doc = await lspDoc(request)
     return doc ? await languageServers.signature(doc, at(request)) : null
+  })
+  handle('lsp:definition', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.definition(doc, at(request)) : []
+  })
+  handle('lsp:references', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.references(doc, at(request)) : []
+  })
+  handle('lsp:rename', async (request: LspRequest & { newName: string }) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.rename(doc, at(request), request.newName) : { files: [], skipped: 0 }
+  })
+  handle('lsp:codeActions', async (request: LspRequest) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.codeActions(doc, { start: at(request), end: at(request) }) : []
+  })
+  handle('lsp:runAction', async (request: LspRequest & { action: unknown }) => {
+    const doc = await lspDoc(request)
+    return doc ? await languageServers.runAction(doc, request.action) : { files: [], skipped: 0 }
+  })
+  handle('lsp:format', async (request: { notePath: string; langId: string; code: string }) => {
+    const doc = await lspDoc({ ...request, text: '' })
+    return doc ? await languageServers.format(doc, request.code) : null
+  })
+  /** A rename's or fix's edits to files other than the note in front, which the editor makes itself. */
+  handle('lsp:applyElsewhere', async (request: { langId: string; files: LspFileEdit[] }) => {
+    const vaultPath = vault.vaultPath
+    if (!vaultPath) return { places: 0, files: 0, outsideVault: 0, outsideBlocks: 0, stale: 0 }
+    const where = (target: EditTarget): string => path.join(vaultPath, target.kind === 'note' ? target.notePath : target.kind === 'file' ? target.relPath : '')
+    return await applyElsewhere(request.files, request.langId, {
+      // A note is read as the vault reads it; the text-file reader is for files that are not notes.
+      read: async (target) =>
+        target.kind === 'note' ? ((await vault.getNote(target.notePath).catch(() => null))?.content ?? null) : readTextFile(where(target), vaultPath, []).catch(() => null),
+      write: async (target, text) => {
+        if (target.kind === 'note') {
+          const saved = await vault.saveNote(target.notePath, text)
+          if (!saved.ok) throw new Error(saved.error)
+        } else await writeTextFile(where(target), text, vaultPath, [])
+      }
+    })
   })
 
   // ------------------------------------------------------------ debugger

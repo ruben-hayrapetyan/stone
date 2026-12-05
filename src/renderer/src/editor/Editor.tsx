@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { codeBlockGuides } from './code-guides'
 import { languageServerFeatures, lspComplete } from './lsp'
+import { languageServerActions } from './lsp-actions'
 import { debuggerMarks } from './breakpoints'
 import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
@@ -705,6 +706,7 @@ export function Editor({
       syntaxHighlighting(codeHighlight),
       codeBlockGuides,
       languageServerFeatures,
+      languageServerActions,
       debuggerMarks,
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),

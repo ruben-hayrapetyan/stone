@@ -42,7 +42,7 @@ const USUAL_SERVERS: Record<string, string> = {
   java: 'jdtls'
 }
 
-function languageIdOf(lang: string): string | null {
+export function languageIdOf(lang: string): string | null {
   const name = lang.trim().toLowerCase()
   return CODE_LANGUAGES.find((language) => language.aliases.includes(name))?.id ?? null
 }
