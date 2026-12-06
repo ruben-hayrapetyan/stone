@@ -31,6 +31,7 @@ import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { useResolvedDark } from '../lib/theme'
+import { showTag } from '../tag-actions'
 
 function basename(relPath: string): string {
   return relPath.split('/').pop()!.replace(/\.md$/, '')
@@ -399,10 +400,10 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             </span>
           )}
           {note?.tags.map((tag) => (
-            <span key={tag} className="tagchip">
+            <button key={tag} type="button" className="tagchip" data-tag={tag} data-tip={`Notes tagged #${tag}`} onClick={() => showTag(tag)}>
               <IconHash size={10} />
               {tag}
-            </span>
+            </button>
           ))}
         </div>
 
@@ -413,7 +414,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           notes={notes}
           tags={tags}
           onOpenWikilink={(target, how) => void openTarget(target, how)}
-          onSelectTag={(tag) => toast(`Tagged #${tag}. Filter by it in the sidebar.`, 'info')}
+          onSelectTag={showTag}
           loadEmbed={loadEmbed}
           attachmentsFolder={settings?.attachmentsFolder ?? 'Attachments'}
           vimMode={settings?.vimMode ?? false}

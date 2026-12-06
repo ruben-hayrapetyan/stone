@@ -152,10 +152,22 @@ export function SearchView() {
   useEffect(() => setPlan(null), [draft, options])
 
   // Debounced, because every keystroke otherwise reads every note on disk.
+  const asked = useRef(query)
   useEffect(() => {
-    const timer = setTimeout(() => void runSearch(draft), 180)
+    const timer = setTimeout(() => {
+      asked.current = draft
+      void runSearch(draft)
+    }, 180)
     return () => clearTimeout(timer)
   }, [draft, runSearch])
+
+  // A search asked for from outside, such as a tag clicked in a note, shows in the field too.
+  useEffect(() => {
+    if (query !== asked.current) {
+      asked.current = query
+      setDraft(query)
+    }
+  }, [query])
 
   const preview = usePreview(hits, replacing, replacement)
   const replacingWith = replacing ? { preview, replacement } : null

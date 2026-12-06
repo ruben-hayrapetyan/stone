@@ -1617,62 +1617,6 @@ body.is-resizing * {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.tagrow {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 26px;
-  border-radius: var(--r-sm);
-}
-
-.tagrow:hover {
-  background: var(--bg-hover);
-}
-
-.tagrow__twist {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--text-ghost);
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.tagrow__twist--open {
-  transform: rotate(90deg);
-}
-
-.tagrow__label {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  font-size: var(--t-xs);
-  color: var(--text-muted);
-}
-
-.tagrow:hover .tagrow__label {
-  color: var(--text-strong);
-}
-
-.tagrow__count {
-  padding-right: var(--sp-2);
-  font-size: var(--t-2xs);
-  color: var(--text-ghost);
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;

@@ -23,6 +23,7 @@
 | Reliable test suites, and the macOS reopen-windows prompt (decisions 109–110) | Done 2026-12-05 |
 | Test copies out of the pointer's way, and evidence on every failed wait (decision 111) | Done 2026-12-05 |
 | The friction log checked against the app; the worst open items fixed (decisions 112–117) | Done 2026-12-05 |
+| The sidebar is the vault's files: no Recent/Tags/Docs tabs; tags open where used; the library is a section (118) | Done 2026-12-05 |
 
 ## Decisions
 
@@ -803,6 +804,20 @@
     message, and the update state never reached the window. Both now go through `handle`. The friction log's
     lists by area still showed every audit finding as open; each was checked against the decisions, the
     scenarios and the code, and the lists now say what is fixed and what is still wrong.
+
+118. **The sidebar is the vault's files** (2026-12-05). The user asked what Recent, Tags and Docs were for, and
+    none earned a tab. Recent listed the same notes by last edit, which quick open (by last opened), the
+    start page and Open Editors already cover; it is gone. Tags was a tree that filtered the file tree,
+    while a tag clicked in a note only toasted "filter by it in the sidebar"; now a tag in the text or a tag
+    chip under the title opens the vault search for `tag:name`, and the palette has *Show notes tagged…*
+    (every tag, most used first, with its count) and *Rename a tag everywhere…*. Docs shared its name with
+    the help panel and was an empty call to action for anyone without PDFs; it is now **Library**, a section
+    below the tree that appears only once a folder of documents is added (palette, Settings or the `Cmd 8`
+    gallery), in `LibrarySection.tsx` so `Sidebar.tsx` shrinks from 1149 to under 700 lines. The user did not
+    answer whether to drop the library entirely; it stayed, and removing the section later is small. Tests:
+    `sidebar-files` (no tabs, library hidden then shown, tag in text, tag chip, both palette commands),
+    `tag-choices` unit and fast-check suites; `batch-three`'s reveal-from-elsewhere case now starts from a
+    filtered list.
 
 ## Friction log
 

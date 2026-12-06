@@ -9,7 +9,7 @@ import { InlineName } from './InlineName'
 /**
  * Renaming a note or folder in its own row of the tree, as F2 does in VS Code,
  * instead of in a dialog over the window. Where the tree isn't showing the
- * item (the Recent tab, a search), there is no row to rename in, so the
+ * item (a filter is typed), there is no row to rename in, so the
  * dialog still asks.
  */
 

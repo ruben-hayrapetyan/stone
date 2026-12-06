@@ -1429,11 +1429,11 @@ export const DOC_TOPICS: DocTopic[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Point Stone at a folder of PDFs and they appear in the sidebar under **Docs**, answer to `[[wikilinks]]`, turn up in `Ctrl/Cmd K`, and open in a pane exactly like a note. Nothing is moved, copied or rewritten unless you ask for it.'
+            text: 'Point Stone at a folder of PDFs and they appear in the sidebar under **Library**, below your notes, answer to `[[wikilinks]]`, turn up in `Ctrl/Cmd K`, and open in a pane exactly like a note. Nothing is moved, copied or rewritten unless you ask for it.'
           },
           {
             kind: 'p',
-            text: '**Add folder** is in three places and all three do the same thing: the Docs tab when it is empty, the header of the `Cmd 8` gallery, and Settings › Documents.'
+            text: '**Add folder** is in three places and all three do the same thing: the palette command *Add a PDF folder to the library…*, the header of the `Cmd 8` gallery, and Settings › Documents.'
           }
         ]
       },

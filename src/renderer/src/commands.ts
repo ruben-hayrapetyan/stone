@@ -36,6 +36,7 @@ import { CODE_COMMANDS } from './code-commands'
 import { LSP_COMMANDS } from './lsp-commands'
 import { NOTIFICATION_COMMANDS } from './notification-commands'
 import { TERMINAL_COMMANDS } from './terminal-commands'
+import { TAG_COMMANDS } from './tag-commands'
 import { THEME_COMMANDS } from './theme-commands'
 import { DEBUG_COMMANDS } from './debug-commands'
 import { PROBLEM_COMMANDS } from './problem-commands'
@@ -188,7 +189,7 @@ export const COMMANDS: CommandDef[] = [
   },
   {
     id: 'library-add-folder',
-    label: 'Add a document folder',
+    label: 'Add a PDF folder to the library…',
     group: 'Navigation',
     icon: IconFolder,
     defaultKeys: [],
@@ -736,7 +737,8 @@ export const COMMANDS: CommandDef[] = [
   ...LSP_COMMANDS,
   ...NOTIFICATION_COMMANDS,
   ...TERMINAL_COMMANDS,
-  ...THEME_COMMANDS
+  ...THEME_COMMANDS,
+  ...TAG_COMMANDS
 ]
 
 export const COMMANDS_BY_ID = new Map(COMMANDS.map((c) => [c.id, c]))

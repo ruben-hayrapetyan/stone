@@ -367,10 +367,10 @@ describe('6. the tree follows the open note, and collapses', () => {
     expect(open()).toMatchObject({ Reveal: true, 'Reveal/Deep': true, 'Reveal/Deep/Er': true })
   })
 
-  it('puts focus on the open note’s row with Reveal in tree, from another tab of the sidebar', async () => {
+  it('puts focus on the open note’s row with Reveal in tree, from a filtered list', async () => {
     ok(dir, 'run', 'collapse-all')
     await until(() => open(), (folders) => Object.values(folders).every((isOpen) => !isOpen))
-    ok(dir, 'click', 'css=.sidebar >> text=Recent')
+    ok(dir, 'type', 'zzz', '--into', 'css=.sidebar__filter')
     ok(dir, 'run', 'reveal-in-tree')
     await until(() => noteRow('Reveal/Deep/Er/Note.md'), (row) => row !== null && row.focused && row.inView)
   })

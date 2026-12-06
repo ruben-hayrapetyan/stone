@@ -43,7 +43,7 @@ export function useTreeFollow({
     // Following the note, not the folders: closing one by hand stays closed until another note opens.
   }, [activeRelPath])
 
-  // The Recent tab and search results draw rows for the same notes, so the
+  // A filtered list draws rows for the same notes, so the
   // row to focus is looked for only once the tree itself has been drawn.
   const [revealing, setRevealing] = useState<{ relPath: string } | null>(null)
   useEffect(() => {

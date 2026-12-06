@@ -218,33 +218,6 @@
   background: var(--bg-input);
 }
 
-.tabs {
-  display: flex;
-  gap: 2px;
-}
-
-.tabs__btn {
-  flex: 1;
-  height: 24px;
-  border-radius: var(--r-sm);
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--text-faint);
-  transition:
-    color var(--dur-base) var(--ease-out),
-    background var(--dur-base) var(--ease-out);
-}
-
-.tabs__btn:hover {
-  color: var(--text);
-  background: var(--bg-hover);
-}
-
-.tabs__btn[aria-selected='true'] {
-  color: var(--text);
-  background: var(--bg-hover);
-}
-
 .sidebar__list {
   flex: 1;
   overflow-y: auto;

@@ -449,3 +449,15 @@
 .docpane__link:hover {
   color: var(--text-strong);
 }
+
+/* The library below the notes in the sidebar (decision 118): it scrolls on its own and never takes more than part of the sidebar. */
+.sidebar__library {
+  flex: 0 1 auto;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
+  border-top: 1px solid var(--border-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}

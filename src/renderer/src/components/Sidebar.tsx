@@ -1,7 +1,8 @@
+import { LibrarySection } from './LibrarySection'
 import { OpenEditors } from './OpenEditors'
 import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react'
-import type { LibraryDoc, NoteMeta } from '@shared/types'
-import { docTarget, newNoteFolder, useStone, type OpenOpts } from '../store'
+import type { NoteMeta } from '@shared/types'
+import { newNoteFolder, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
 import { treeLabel } from '../lib/tree-label'
 import { buildNoteTree, counted, definingNotes as findDefiningNotes, notesBeneath, type NoteFolder } from '../lib/note-tree'
@@ -12,8 +13,6 @@ import {
   IconCopy,
   IconFolder,
   IconCollapseAll,
-  IconCloud,
-  IconHash,
   IconNote,
   IconPlus,
   IconPrint,
@@ -31,8 +30,6 @@ import { useTreeDrop, type TreeDrop } from './tree-dnd'
 import { useTreeFollow } from './tree-follow'
 import { useFolderCollapse } from './tree-collapse'
 
-type Tab = 'pages' | 'recent' | 'tags' | 'docs'
-
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
   kind: 'note' | 'folder'
@@ -41,8 +38,6 @@ interface Naming {
   template?: string
 }
 
-const COLLAPSED_TAGS_KEY = 'stone.collapsedTags'
-const COLLAPSED_DOCS_KEY = 'stone.collapsedDocFolders'
 
 function matches(note: NoteMeta, needle: string): boolean {
   if (!needle) return true
@@ -54,43 +49,6 @@ function matches(note: NoteMeta, needle: string): boolean {
     note.aliases.some((a) => a.toLowerCase().includes(q)) ||
     note.excerpt.toLowerCase().includes(q)
   )
-}
-
-/** A `#work/admin` tag tree, so a hierarchy reads as one. */
-interface TagNode {
-  name: string
-  path: string
-  count: number
-  children: TagNode[]
-}
-
-function buildTagTree(tags: { tag: string; count: number }[]): TagNode[] {
-  const roots: TagNode[] = []
-
-  for (const { tag, count } of tags) {
-    const parts = tag.split('/')
-    let level = roots
-    let walked = ''
-    for (const part of parts) {
-      walked = walked ? `${walked}/${part}` : part
-      let node = level.find((n) => n.name === part)
-      if (!node) {
-        node = { name: part, path: walked, count: 0, children: [] }
-        level.push(node)
-      }
-      // A parent's count includes its children, which is what a reader expects
-      // of `#work` when everything is actually filed under `#work/something`.
-      node.count += count
-      level = node.children
-    }
-  }
-
-  const sort = (nodes: TagNode[]): void => {
-    nodes.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    nodes.forEach((n) => sort(n.children))
-  }
-  sort(roots)
-  return roots
 }
 
 function NoteRow({
@@ -301,314 +259,9 @@ function FolderRows({
   )
 }
 
-function TagRows({
-  nodes,
-  depth,
-  collapsed,
-  toggle,
-  onPick,
-  onMenu
-}: {
-  nodes: TagNode[]
-  depth: number
-  collapsed: Set<string>
-  toggle: (path: string) => void
-  onPick: (tag: string) => void
-  onMenu: (event: React.MouseEvent, tag: string) => void
-}) {
-  return (
-    <>
-      {nodes.map((node) => {
-        const isCollapsed = collapsed.has(node.path)
-        return (
-          <div key={node.path}>
-            <div className="tagrow" style={{ paddingLeft: 4 + depth * 12 }}>
-              {node.children.length > 0 ? (
-                <button
-                  type="button"
-                  className={`tagrow__twist ${isCollapsed ? '' : 'tagrow__twist--open'}`}
-                  aria-label={isCollapsed ? `Expand ${node.name}` : `Collapse ${node.name}`}
-                  onClick={() => toggle(node.path)}
-                >
-                  <IconChevronRight size={11} />
-                </button>
-              ) : (
-                <span className="tagrow__twist" />
-              )}
-              <button
-                type="button"
-                className="tagrow__label truncate"
-                onClick={() => onPick(node.path)}
-                onContextMenu={(e) => onMenu(e, node.path)}
-              >
-                <IconHash size={11} />
-                {node.name}
-              </button>
-              <span className="tagrow__count">{node.count}</span>
-            </div>
-            {!isCollapsed && node.children.length > 0 && (
-              <TagRows
-                nodes={node.children}
-                depth={depth + 1}
-                collapsed={collapsed}
-                toggle={toggle}
-                onPick={onPick}
-                onMenu={onMenu}
-              />
-            )}
-          </div>
-        )
-      })}
-    </>
-  )
-}
-
-/**
- * Documents, listed beside the notes rather than behind their own screen.
- *
- * Grouped by the folder they came from, because that is the distinction a
- * person actually holds — "my notebooks" against "papers I downloaded" — and it
- * is the only structure the watched folders give us for free.
- */
-/** A folder within one watched library folder, keyed by `${libraryFolderId}/sub/path`. */
-interface DocFolderNode {
-  name: string
-  path: string
-  folders: DocFolderNode[]
-  docs: LibraryDoc[]
-}
-
-/** Rebuild a watched folder's on-disk subfolders from each document's `folderPath`. */
-function buildDocTree(docs: LibraryDoc[], keyPrefix: string): DocFolderNode {
-  const root: DocFolderNode = { name: '', path: keyPrefix, folders: [], docs: [] }
-
-  const folderAt = (segments: string[]): DocFolderNode => {
-    let cursor = root
-    let walked = keyPrefix
-    for (const part of segments) {
-      walked = `${walked}/${part}`
-      let next = cursor.folders.find((f) => f.name === part)
-      if (!next) {
-        next = { name: part, path: walked, folders: [], docs: [] }
-        cursor.folders.push(next)
-      }
-      cursor = next
-    }
-    return cursor
-  }
-
-  for (const doc of docs) {
-    const target = doc.folderPath ? folderAt(doc.folderPath.split('/')) : root
-    target.docs.push(doc)
-  }
-
-  const sort = (folder: DocFolderNode): void => {
-    folder.folders.sort((a, b) => a.name.localeCompare(b.name))
-    folder.docs.sort((a, b) => a.name.localeCompare(b.name))
-    folder.folders.forEach(sort)
-  }
-  sort(root)
-  return root
-}
-
-function DocRow({
-  doc,
-  depth,
-  active,
-  onOpen
-}: {
-  doc: LibraryDoc
-  depth: number
-  active: boolean
-  onOpen: (path: string, opts: OpenOpts) => void
-}) {
-  return (
-    <button
-      type="button"
-      className="treerow"
-      data-treerow
-      role="treeitem"
-      tabIndex={-1}
-      aria-current={active}
-      style={{ paddingLeft: 6 + depth * 14 }}
-      data-tip={`${doc.name} · ${doc.path}`}
-      onClick={(e) => onOpen(doc.path, { newTab: e.metaKey || e.ctrlKey })}
-      onDoubleClick={() => onOpen(doc.path, { keep: true })}
-      onAuxClick={(e) => {
-        if (e.button === 1) onOpen(doc.path, { newTab: true })
-      }}
-    >
-      <span className="treerow__twist" />
-      <span className="treerow__icon">
-        <span className="treerow__emoji">◫</span>
-      </span>
-      <span className="treerow__label truncate">{doc.name}</span>
-      {doc.evicted ? (
-        <span className="treerow__count" data-tip="Not downloaded from iCloud">
-          <IconCloud size={11} />
-        </span>
-      ) : (
-        doc.pageCount !== null && (
-          <span className="treerow__count" data-tip={`${doc.pageCount} pages`}>
-            {doc.pageCount}
-          </span>
-        )
-      )}
-    </button>
-  )
-}
-
-function DocFolderRows({
-  folder,
-  depth,
-  collapsed,
-  toggle,
-  activeRelPath,
-  onOpen
-}: {
-  folder: DocFolderNode
-  depth: number
-  collapsed: Set<string>
-  toggle: (path: string) => void
-  activeRelPath: string | null
-  onOpen: (path: string, opts: OpenOpts) => void
-}) {
-  return (
-    <>
-      {folder.folders.map((child) => {
-        const isCollapsed = collapsed.has(child.path)
-        const count = child.docs.length + child.folders.length
-        return (
-          <div key={child.path}>
-            <button
-              type="button"
-              className="treerow treerow--folder"
-              style={{ paddingLeft: 6 + depth * 14 }}
-              aria-expanded={!isCollapsed}
-              onClick={() => toggle(child.path)}
-            >
-              <span className={`treerow__twist ${isCollapsed ? '' : 'treerow__twist--open'}`}>
-                <IconChevronRight size={12} />
-              </span>
-              <span className="treerow__label truncate">{child.name}</span>
-              <span className="treerow__count">{count}</span>
-            </button>
-            {!isCollapsed && (
-              <DocFolderRows
-                folder={child}
-                depth={depth + 1}
-                collapsed={collapsed}
-                toggle={toggle}
-                activeRelPath={activeRelPath}
-                onOpen={onOpen}
-              />
-            )}
-          </div>
-        )
-      })}
-      {folder.docs.map((doc) => (
-        <DocRow
-          key={doc.id}
-          doc={doc}
-          depth={depth}
-          active={activeRelPath === docTarget(doc.path)}
-          onOpen={onOpen}
-        />
-      ))}
-    </>
-  )
-}
-
-function DocRows({ filter }: { filter: string }) {
-  const documents = useStone((s) => s.documents)
-  const folders = useStone((s) => s.settings?.libraryFolders ?? [])
-  const openDocument = useStone((s) => s.openDocument)
-  const activeRelPath = useStone((s) => s.activeRelPath)
-  const addLibraryFolder = useStone((s) => s.addLibraryFolder)
-
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(COLLAPSED_DOCS_KEY) ?? '[]') as string[])
-    } catch {
-      return new Set()
-    }
-  })
-  useEffect(() => {
-    localStorage.setItem(COLLAPSED_DOCS_KEY, JSON.stringify([...collapsed]))
-  }, [collapsed])
-  const toggle = (path: string): void => {
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
-  }
-
-  const onOpen = (path: string, opts: OpenOpts): void => {
-    openDocument(path, opts)
-  }
-
-  const q = filter.trim().toLowerCase()
-  const shown = q ? documents.filter((d) => d.name.toLowerCase().includes(q)) : documents
-
-  if (folders.length === 0) {
-    return (
-      <div className="sidebar__list">
-        <div className="empty" style={{ padding: 'var(--sp-5) var(--sp-2)' }}>
-          <div className="empty__inner">
-            <p className="empty__body">
-              Point Stone at the folder your PDFs live in and they appear here, searchable and
-              linkable like any note.
-            </p>
-            <button
-              type="button"
-              className="btn btn--outline"
-              onClick={() => void addLibraryFolder('index')}
-            >
-              <IconPlus size={13} />
-              Add a folder
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="sidebar__list">
-      {shown.length === 0 && (
-        <p className="empty__body" style={{ padding: '8px 6px', textAlign: 'left' }}>
-          {q ? 'No documents match that search.' : 'No documents found in your folders yet.'}
-        </p>
-      )}
-
-      {folders.map((folder) => {
-        const mine = shown.filter((d) => d.folderId === folder.id)
-        if (mine.length === 0) return null
-        const tree = buildDocTree(mine, folder.id)
-        return (
-          <div key={folder.id}>
-            <div className="sidebar__group eyebrow">{folder.label}</div>
-            <DocFolderRows
-              folder={tree}
-              depth={0}
-              collapsed={collapsed}
-              toggle={toggle}
-              activeRelPath={activeRelPath}
-              onOpen={onOpen}
-            />
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 export function Sidebar() {
   const vaultPath = useStone((s) => s.vaultPath)
   const notes = useStone((s) => s.notes)
-  const tags = useStone((s) => s.tags)
   const stats = useStone((s) => s.stats)
   const folderList = useStone((s) => s.folders)
   const templates = useStone((s) => s.templates)
@@ -628,10 +281,8 @@ export function Sidebar() {
   const toast = useStone((s) => s.toast)
   const askText = useStone((s) => s.askText)
 
-  const [tab, setTab] = useState<Tab>('pages')
   const [naming, setNaming] = useState<Naming | null>(null)
   const [filter, setFilter] = useState('')
-  const [tagFilter, setTagFilter] = useState<string | null>(null)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
   const treeRef = useRef<HTMLDivElement>(null)
 
@@ -646,39 +297,11 @@ export function Sidebar() {
     folderList,
     notes.map((n) => n.relPath)
   )
-  const [collapsedTags, setCollapsedTags] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(COLLAPSED_TAGS_KEY) ?? '[]') as string[])
-    } catch {
-      return new Set()
-    }
-  })
-
-  useEffect(() => {
-    localStorage.setItem(COLLAPSED_TAGS_KEY, JSON.stringify([...collapsedTags]))
-  }, [collapsedTags])
-
-  const toggleTag = (path: string): void => {
-    setCollapsedTags((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
-  }
-
   const favorites = settings?.favorites ?? []
 
   const filtered = useMemo(() => {
-    let list = notes.filter((n) => matches(n, filter))
-    // A nested tag filter matches its children too.
-    if (tagFilter) {
-      list = list.filter((n) =>
-        n.tags.some((t) => t === tagFilter || t.startsWith(`${tagFilter}/`))
-      )
-    }
-    return list
-  }, [notes, filter, tagFilter])
+    return notes.filter((n) => matches(n, filter))
+  }, [notes, filter])
 
   /** Folder path → the note defining it, from every note rather than the filtered set. */
   const definingNotes = useMemo(() => findDefiningNotes(notes), [notes])
@@ -687,14 +310,14 @@ export function Sidebar() {
     () => buildNoteTree(filtered, folderList, definingNotes),
     [filtered, folderList, definingNotes]
   )
-  const tagTree = useMemo(() => buildTagTree(tags), [tags])
-  const recent = useMemo(() => filtered.slice(0, 100), [filtered])
+  // A filter lists its matches flat, rather than making you open folders to find them.
+  const matchesShown = useMemo(() => filtered.slice(0, 100), [filtered])
   const searching = filter.trim().length > 0
   // Empty folders are worth drawing too: a vault set up before its first note showed "No pages yet" (decision 116).
-  const hasTree = filtered.length > 0 || (!searching && !tagFilter && folderList.length > 0)
+  const hasTree = filtered.length > 0 || (!searching && folderList.length > 0)
 
   const { renaming, startRenaming, renderRenaming, onRowAction } = useTreeRename({
-    inTree: tab === 'pages' && !searching && hasTree,
+    inTree: !searching && hasTree,
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
@@ -703,11 +326,7 @@ export function Sidebar() {
     activeRelPath,
     reveal,
     collapseAll,
-    showTree: () => {
-      setTab('pages')
-      setFilter('')
-      setTagFilter(null)
-    }
+    showTree: () => setFilter('')
   })
   const favoriteNotes = useMemo(
     () => favorites.map((f) => notes.find((n) => n.relPath === f)).filter((n): n is NoteMeta => Boolean(n)),
@@ -807,13 +426,13 @@ export function Sidebar() {
 
   /**
    * Name a new note or folder in a box where it will appear, as VS Code does.
-   * When the tree isn't on screen (the Recent tab, a search) or the folder
+   * When the tree isn't on screen (a filter is typed) or the folder
    * isn't in it yet, there is no row to put the box on, so the dialog asks.
    */
   const startNaming = (next: Naming): void => {
     const inTree =
       next.folder === '' || folderList.includes(next.folder) || notes.some((n) => n.relPath.startsWith(`${next.folder}/`))
-    if (tab !== 'pages' || searching || !hasTree || !inTree) {
+    if (searching || !hasTree || !inTree) {
       if (next.kind === 'folder') void newFolder(next.folder)
       else if (next.template) void newNoteFromTemplate(next.template)
       else void newNote(next.folder)
@@ -904,43 +523,6 @@ export function Sidebar() {
     openMenu(event, items)
   }
 
-  const tagMenu = (event: React.MouseEvent, tag: string): void => {
-    openMenu(event, [
-      {
-        id: 'filter',
-        label: `Filter by #${tag}`,
-        run: () => {
-          setTagFilter(tag)
-          setTab('pages')
-        }
-      },
-      {
-        id: 'rename',
-        label: 'Rename tag everywhere',
-        run: () => {
-          void (async () => {
-            const next = await askText({
-              title: `Rename #${tag} to`,
-              value: tag,
-              confirmLabel: 'Rename'
-            })
-            if (!next || next === tag) return
-            try {
-              const result = await window.stone.vault.renameTag(tag, next)
-              await refreshVault()
-              toast(
-                `Renamed across ${result.notes} note${result.notes === 1 ? '' : 's'}.`,
-                'success'
-              )
-            } catch (err) {
-              toast(describeError(err), 'error')
-            }
-          })()
-        }
-      }
-    ])
-  }
-
   const newNoteMenu = (event: React.MouseEvent): void => {
     const folder = newNoteFolder()
     if (templates.length === 0) {
@@ -968,65 +550,11 @@ export function Sidebar() {
             onChange={(e) => setFilter(e.target.value)}
             aria-label="Search pages"
           />
-          <div className="tabs" role="tablist" aria-label="Sidebar mode">
-            {(['pages', 'recent', 'tags', 'docs'] as Tab[]).map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                className="tabs__btn"
-                aria-selected={tab === id}
-                onClick={() => setTab(id)}
-              >
-                {id === 'pages'
-                  ? 'Pages'
-                  : id === 'recent'
-                    ? 'Recent'
-                    : id === 'tags'
-                      ? 'Tags'
-                      : 'Docs'}
-              </button>
-            ))}
-          </div>
         </div>
 
         <OpenEditors />
 
-        {tagFilter && (
-          <div style={{ padding: '6px 8px 0' }}>
-            <button type="button" className="tagchip" onClick={() => setTagFilter(null)}>
-              <IconHash size={11} />
-              {tagFilter}
-              <b>clear</b>
-            </button>
-          </div>
-        )}
-
-        {tab === 'docs' ? (
-          <DocRows filter={filter} />
-        ) : tab === 'tags' ? (
-          <div className="sidebar__list">
-            {tags.length === 0 ? (
-              <p className="empty__body" style={{ padding: '8px 6px', textAlign: 'left' }}>
-                Tags appear once you write <code>#something</code> in a note. Use a slash for a
-                hierarchy — <code>#work/admin</code>.
-              </p>
-            ) : (
-              <TagRows
-                nodes={tagTree}
-                depth={0}
-                collapsed={collapsedTags}
-                toggle={toggleTag}
-                onPick={(tag) => {
-                  setTagFilter(tag)
-                  setTab('pages')
-                }}
-                onMenu={tagMenu}
-              />
-            )}
-          </div>
-        ) : (
-          <div
+        <div
             className="sidebar__list"
             ref={treeRef}
             role="tree"
@@ -1035,7 +563,7 @@ export function Sidebar() {
             data-drop-root={drop.target === ''}
             {...drop.dropProps('')}
           >
-            {favoriteNotes.length > 0 && tab === 'pages' && !searching && (
+            {favoriteNotes.length > 0 && !searching && (
               <>
                 <div className="sidebar__group eyebrow">Favourites</div>
                 {favoriteNotes.map((note) => (
@@ -1073,8 +601,8 @@ export function Sidebar() {
             )}
 
             {/* A search should show hits directly, not make you expand folders. */}
-            {tab === 'recent' || searching
-              ? recent.map((note) => (
+            {searching
+              ? matchesShown.map((note) => (
                   <NoteRow
                     key={note.relPath}
                     note={note}
@@ -1106,7 +634,8 @@ export function Sidebar() {
                   />
                 )}
           </div>
-        )}
+
+        <LibrarySection filter={filter} />
 
         <div className="sidebar__foot">
           <button
