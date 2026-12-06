@@ -3,7 +3,7 @@
  * the real app. The numbers match that list.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
+import { addNotes as addNotesTo, ctl, newSession, ok, until, KEYS } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -39,10 +39,10 @@ describe('1. one name per note', () => {
 
   it('shows the heading again when the caret goes up to it, and hides it when the caret leaves', () => {
     ok(dir, 'click', 'has=The site goes live')
-    ok(dir, 'press', 'Mod+ArrowUp')
+    ok(dir, 'press', KEYS.docStart)
     expect(ok(dir, 'doc').selection.line).toBe(1)
     expect(shownLines().some((line) => line.includes('Launch plan'))).toBe(true)
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     expect(shownLines().some((line) => line.includes('Launch plan'))).toBe(false)
   })
 

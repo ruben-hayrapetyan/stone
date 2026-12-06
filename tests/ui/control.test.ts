@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until } from './ctl'
+import { ctl, newSession, ok, until, KEYS } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -44,7 +44,7 @@ describe('acting like a user', () => {
 
   it('types into the editor, and the text reaches the file', async () => {
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     ok(dir, 'type', '\nTyped by stone-ctl.')
     const content = await until(() => read('Welcome.md'), (c) => c.includes('Typed by stone-ctl.'))
     expect(content).toContain('Typed by stone-ctl.')

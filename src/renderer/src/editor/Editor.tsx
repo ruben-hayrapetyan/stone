@@ -91,6 +91,8 @@ import {
 import { useStone } from '../store'
 import { describeError } from '../lib/errors'
 import { findEmoji } from '../lib/emoji'
+import { leftToApp } from '../lib/editor-keys'
+import { IS_MAC } from '../lib/keys'
 
 /**
  * Which grammar highlights a fence.
@@ -724,7 +726,7 @@ export function Editor({
       ...blockHandles(),
       fileHandlers,
       release.extension,
-      keymap.of([
+      keymap.of(leftToApp([
         { key: 'Mod-b', run: (v) => wrapSelection(v, '**') },
         { key: 'Mod-i', run: (v) => wrapSelection(v, '*') },
         // Markdown has no underline, so this writes the `<u>` tag the exporter
@@ -779,7 +781,7 @@ export function Editor({
           },
           shift: (v) => outdentListItem(v) || indentWithTab.shift!(v)
         }
-      ]),
+      ], IS_MAC)),
       EditorView.updateListener.of((update) => {
         // Where the caret is goes to the store on every selection change, so
         // the Code panel can follow it. It is a no-op when the line has not

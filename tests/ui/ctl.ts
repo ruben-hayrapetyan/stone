@@ -1,3 +1,4 @@
+import { it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -114,3 +115,21 @@ export async function addNotes(session: string, vault: string, files: Record<str
     (known) => wanted.every((relPath) => known.includes(relPath))
   )
 }
+
+export const IS_MAC = process.platform === 'darwin'
+
+/**
+ * Keys that differ by platform, as Stone and CodeMirror bind them: the Mac's
+ * on a Mac, VS Code's Windows and Linux keys elsewhere. Scenarios press these
+ * by name so the suite runs on both.
+ */
+export const KEYS = IS_MAC
+  ? { docStart: 'Mod+ArrowUp', docEnd: 'Mod+ArrowDown', back: 'Ctrl+-', forward: 'Ctrl+Shift+-', findInSelection: 'Alt+Mod+L', keepCase: 'Alt+Mod+P' }
+  : { docStart: 'Mod+Home', docEnd: 'Mod+End', back: 'Alt+ArrowLeft', forward: 'Alt+ArrowRight', findInSelection: 'Alt+L', keepCase: 'Alt+P' }
+
+/**
+ * For scenarios about what only macOS does: an app that stays running with no
+ * window (elsewhere closing the last window quits Stone, and its control
+ * server with it) and the application menu's own items.
+ */
+export const onMacIt = it.runIf(IS_MAC)

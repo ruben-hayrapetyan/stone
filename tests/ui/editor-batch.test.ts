@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
+import { addNotes as addNotesTo, ctl, newSession, ok, until, KEYS } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -246,10 +246,10 @@ describe('5. one key, one action', () => {
     ok(dir, 'call', 'openNote', '"Ed/Back/Second.md"')
     await until(() => doc().relPath, (p) => p === 'Ed/Back/Second.md')
     clickText('second note')
-    press('Ctrl+-')
+    press(KEYS.back)
     await until(() => doc().relPath, (p) => p !== 'Ed/Back/Second.md')
     ok(dir, 'click', 'css=.cm-content')
-    press('Ctrl+Shift+-')
+    press(KEYS.forward)
     await until(() => doc().relPath, (p) => p === 'Ed/Back/Second.md')
   })
 

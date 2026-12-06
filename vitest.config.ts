@@ -26,6 +26,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/run-routes.ts',
   'src/renderer/src/lib/save-failure.ts',
   'src/renderer/src/lib/tag-choices.ts',
+  'src/renderer/src/lib/editor-keys.ts',
   'src/renderer/src/lib/new-note-folder.ts',
   'src/renderer/src/lib/move-targets.ts',
   'src/renderer/src/lib/side-panels.ts',

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { leftToFields } from '../../src/shared/chords'
+import { chordOnPlatform, leftToFields } from '../../src/shared/chords'
 
 describe('leftToFields', () => {
   it('leaves a bare key to the field being typed in, since it may be text or the field’s own key', () => {
@@ -26,6 +26,47 @@ describe('leftToFields, for any chord', () => {
     fc.assert(
       fc.property(fc.array(mod, { minLength: 1, maxLength: 3 }), fc.string({ minLength: 1, maxLength: 6 }), (mods, key) => {
         expect(leftToFields([...mods, key.replace(/\+/g, 'x')].join('+'))).toBe(false)
+      })
+    )
+  })
+})
+
+describe('chordOnPlatform', () => {
+  it('keeps Ctrl apart from Mod on a Mac, where they are two keys', () => {
+    expect(chordOnPlatform('Ctrl+`', true)).toBe('Ctrl+`')
+    expect(chordOnPlatform('Mod+Ctrl+F', true)).toBe('Mod+Ctrl+F')
+  })
+
+  it('reads Ctrl as Mod elsewhere, where a Ctrl press is Mod and a Ctrl binding could never fire', () => {
+    expect(chordOnPlatform('Ctrl+`', false)).toBe('Mod+`')
+    expect(chordOnPlatform('Ctrl+Shift+`', false)).toBe('Mod+Shift+`')
+    expect(chordOnPlatform('ctrl+Alt+Enter', false)).toBe('Mod+Alt+Enter')
+  })
+
+  it('does not name the one key twice when a binding has both', () => {
+    expect(chordOnPlatform('Mod+Ctrl+F', false)).toBe('Mod+F')
+  })
+
+  it('leaves a chord without Ctrl as it is, the + key included', () => {
+    expect(chordOnPlatform('Mod+Shift+K', false)).toBe('Mod+Shift+K')
+    expect(chordOnPlatform('Mod++', false)).toBe('Mod++')
+    expect(chordOnPlatform('Ctrl++', false)).toBe('Mod++')
+    expect(chordOnPlatform('F5', false)).toBe('F5')
+  })
+})
+
+describe('chordOnPlatform, for any chord', () => {
+  const modifier = fc.constantFrom('Mod', 'Ctrl', 'Alt', 'Shift')
+  const key = fc.constantFrom('A', 'F5', '`', '-', '+', 'Enter', 'ArrowLeft')
+  const chord = fc.tuple(fc.uniqueArray(modifier), key).map(([mods, k]) => [...mods, k].join('+'))
+
+  it('has no Ctrl off the Mac, keeps its key, and changes nothing on a Mac', () => {
+    fc.assert(
+      fc.property(chord, (text) => {
+        const elsewhere = chordOnPlatform(text, false)
+        expect(elsewhere.split('+').slice(0, -1)).not.toContain('Ctrl')
+        expect(elsewhere.endsWith(text.slice(text.lastIndexOf('+', text.length - 2) + 1))).toBe(true)
+        expect(chordOnPlatform(text, true)).toBe(text)
       })
     )
   })

@@ -17,6 +17,8 @@ npm run typecheck    # tsc over main, preload and renderer
 npm test             # unit tests (Vitest, tests/unit)
 npm run test:ui      # scenarios that drive the real app headless (tests/ui)
 npm run check        # typecheck, token check and unit tests; must be green before a commit
+npm run check:remote    # the same on the Linux box, through remote-run
+npm run test:ui:remote  # the UI scenarios on the Linux box, under a virtual display
 npm run ctl -- help  # stone-ctl: drive a headless copy of Stone from the terminal
 ```
 

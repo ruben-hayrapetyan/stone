@@ -25,6 +25,7 @@
 | The friction log checked against the app; the worst open items fixed (decisions 112–117) | Done 2026-12-05 |
 | The sidebar is the vault's files: no Recent/Tags/Docs tabs; tags open where used; the library is a section (118) | Done 2026-12-05 |
 | Files and app basics: new-note folder, name rules, Move to…, side panel kept, unreadable vault, panel commands (119) | Done 2026-12-06 |
+| Heavy suites on the Linux box (`check:remote`, `test:ui:remote`); Ctrl bindings and editor keys fixed off the Mac (120) | Done 2026-12-06 |
 
 ## Decisions
 
@@ -842,6 +843,26 @@
       vault), so opening a recent vault that has gone says so rather than making an empty one.
     - *Commands* for Links, Relations, Comments, Local graph and Versions (`panel-commands.ts`).
     `stone-ctl launch --as-is` leaves a missing or unreadable vault as it is, for the scenarios.
+
+120. **The heavy suites run on the Linux box, and Stone's keys work off the Mac** (2026-12-06). The user's rule is
+    that heavy work runs on `debian` through `remote-run`; `npm run check:remote` and `npm run test:ui:remote`
+    (`scripts/remote.sh`) now do that, the UI scenarios under Xvfb with the box's own Node. Asked whether the Mac
+    should then run only its own scenarios, the user said to run the full suite on both. A first run there
+    passed 406 of 429, and its 19 failures were:
+    - *A bug in Stone.* Off the Mac a Ctrl press reads as `Mod`, so a binding written with `Ctrl`, such as the
+      terminal's Ctrl+`, could never fire. `chordOnPlatform` (`shared/chords.ts`) reads a binding's Ctrl as Mod
+      there.
+    - *Two more of the same kind.* Inside a note the editor took Ctrl+` (inline code) and Alt+Left/Right
+      (CodeMirror's caret moves) before the terminal and Back/Forward could; off the Mac the editor now leaves
+      those keys to the app (`lib/editor-keys.ts`). Inline code keeps its button on the selection toolbar there.
+    - *A race in stone-ctl.* A command that reloads the window failed when the next call landed after the old
+      page went and before the new one counted as loaded; a bridge that answered before the action and is
+      missing after it now counts as a reload (`control/events.ts`).
+    - *Scenarios pressing Mac keys* now take them from `KEYS` in `tests/ui/ctl.ts`.
+    - *What only macOS does* is marked `onMacIt`: the application menu's own items, and an app that stays
+      running with no window (elsewhere closing the last window quits Stone, so its File menu has Exit and no
+      Close Window).
+    The Mac's Node is 26 and the box's is 24; Electron's installer unpacked nothing under 26 on Linux.
 
 ## Friction log
 

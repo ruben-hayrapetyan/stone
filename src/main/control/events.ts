@@ -28,6 +28,9 @@ export interface EventSources {
 const LOST_PAGE =
   /Execution context was destroyed|Cannot find context with specified id|Inspected target navigated or closed|target closed|Object has been destroyed|No window is open/i
 
+/** What the driver says when a page has no control bridge (yet). */
+const NO_BRIDGE = /has not loaded its control bridge yet/
+
 /** Whether an error only says the page went away under the command. */
 export function isLostPage(error: unknown): boolean {
   return error instanceof Error && LOST_PAGE.test(error.message)
@@ -43,7 +46,11 @@ export async function withEvents(
   settleMs: number,
   act: () => Promise<unknown>
 ): Promise<Record<string, any>> {
-  const lastToast = await page.call<number>('lastToastId').catch(() => 0)
+  let hadBridge = true
+  const lastToast = await page.call<number>('lastToastId').catch(() => {
+    hadBridge = false
+    return 0
+  })
   const loadsBefore = page.loads()
   const mark = {
     console: sources.console.length,
@@ -59,7 +66,10 @@ export async function withEvents(
     await page.settle(settleMs)
   } catch (error) {
     const pageWentAway = page.isClosed() || page.loads() !== loadsBefore
-    if (!isLostPage(error) && !pageWentAway) throw error
+    // A reload's new page exists a moment before it counts as loaded or has its bridge. A bridge that
+    // answered before the action and is missing after it means the page was replaced under it.
+    const replaced = hadBridge && error instanceof Error && NO_BRIDGE.test(error.message)
+    if (!isLostPage(error) && !pageWentAway && !replaced) throw error
     lostPage = error
   }
 

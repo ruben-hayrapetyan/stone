@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { spawn } from 'node:child_process'
-import { CLI, ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
+import { CLI, ctl, ctlText, newSession, ok, until, writeVault, KEYS, onMacIt } from './ctl'
 
 const { dir, vault } = newSession()
 writeVault(
@@ -59,7 +59,7 @@ describe('typing', () => {
   it('presses Enter for a typed backslash-n, as the help says', async () => {
     ok(dir, 'click', 'css=.sidebar__list >> text=Note 01')
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     ok(dir, 'type', 'Line one\\nLine two')
     const content = await until(() => ok(dir, 'doc').content as string, (c) => c.includes('Line two'))
     expect(content).toContain('Line one\nLine two')
@@ -126,7 +126,7 @@ describe('clicking what a person would click', () => {
   it('sends a triple click, which selects a whole line in the editor', () => {
     ok(dir, 'click', 'css=.sidebar__list >> text=Note 02')
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     ok(dir, 'type', '\nA whole line to select')
     ok(dir, 'click', 'css=.cm-content >> has=A whole line to select', '--count', '3')
     const doc = ok(dir, 'doc')
@@ -175,7 +175,7 @@ describe('menu items macOS handles itself', () => {
     expect([doc.selection.from, doc.selection.to]).toEqual([0, doc.content.length])
   })
 
-  it('refuse, rather than report ok, an item no one can press from here', () => {
+  onMacIt('refuse, rather than report ok, an item no one can press from here', () => {
     const about = ok(dir, 'menu').items.find((item: { path: string }) => item.path.endsWith('> About Stone')).path
     const result = ctl(dir, 'menu', about)
     expect(result.code).toBe(1)
@@ -250,22 +250,22 @@ describe('a window that reloads or closes', () => {
     expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(other))
   })
 
-  it('reports a window the command closed, not an error', () => {
+  onMacIt('reports a window the command closed, not an error', () => {
     const result = ok(session.dir, 'run', 'close-window')
     expect(result.events.window).toBe('closed')
   })
 
-  it('closes the window from the menu bar', () => {
+  onMacIt('closes the window from the menu bar', () => {
     ok(session.dir, 'launch', '--restart', '--vault', session.vault)
     const result = ok(session.dir, 'menu', 'File > Close Window')
     expect(result.events.window).toBe('closed')
   }, 120_000)
 
-  it('answers status with no window open', () => {
+  onMacIt('answers status with no window open', () => {
     expect(ok(session.dir, 'status')).toMatchObject({ windows: 0, ready: false })
   })
 
-  it('restarts an app that has no window', () => {
+  onMacIt('restarts an app that has no window', () => {
     const { pid } = ok(session.dir, 'status')
     expect(ok(session.dir, 'launch', '--restart', '--vault', session.vault).ready).toBe(true)
     expect(alive(pid)).toBe(false)

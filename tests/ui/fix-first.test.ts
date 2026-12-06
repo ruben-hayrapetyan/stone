@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { addNotes as addNotesTo, ctl, ctlText, newSession, ok, until, writeVault } from './ctl'
+import { addNotes as addNotesTo, ctl, ctlText, newSession, ok, until, writeVault, KEYS, onMacIt, IS_MAC } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -33,7 +33,7 @@ describe('1. switching vaults', () => {
     writeVault(other, { 'Other.md': '# Other\n' })
     ok(dir, 'click', 'css=.sidebar__list >> text=Welcome')
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     // Typed and switched at once: well inside the 900 ms autosave delay.
     ok(dir, 'type', '\\nUnsaved line XYZ', '--settle', '0')
     expect(ok(dir, 'doc').dirty).toBe(true)
@@ -54,7 +54,7 @@ describe('2. moving notes and renaming folders', () => {
   it('keeps an open note on its new path when its folder is renamed, so edits reach the right file', async () => {
     ok(dir, 'call', 'openNote', '"Projects/Website.md"')
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     // Unsaved when the rename happens: the save still waiting must not re-create the old folder.
     ok(dir, 'type', '\\nBefore the rename.', '--settle', '0')
     ok(dir, 'click', 'css=.sidebar__list >> text=Projects', '--right')
@@ -64,7 +64,7 @@ describe('2. moving notes and renaming folders', () => {
     expect(ok(dir, 'state').activeRelPath).toBe('Work/Website.md')
 
     ok(dir, 'click', 'css=.cm-content')
-    ok(dir, 'press', 'Mod+ArrowDown')
+    ok(dir, 'press', KEYS.docEnd)
     ok(dir, 'type', '\\nAfter the rename.')
     const content = await until(() => read(path.join(vault, 'Work/Website.md')) ?? '', (c) => c.includes('After the rename.'))
     expect(content).toContain('Before the rename.')
@@ -256,11 +256,12 @@ describe('6. closing, reopening and switching tabs from the keyboard', () => {
     const items: { path: string; accelerator?: string }[] = ok(dir, 'menu').items
     const chord = (path: string) => items.find((item) => item.path === path)?.accelerator
     expect(chord('File > Close this tab')).toBe('CommandOrControl+W')
-    expect(chord('File > Close Window')).toBe('CommandOrControl+Shift+W')
+    // Off the Mac the File menu has Exit instead: closing the last window there quits Stone.
+    if (IS_MAC) expect(chord('File > Close Window')).toBe('CommandOrControl+Shift+W')
     expect(items.filter((item) => item.accelerator === 'CommandOrControl+W').map((item) => item.path)).toEqual(['File > Close this tab'])
   })
 
-  it('closes the window with Mod+Shift+W, or with Mod+W once no tab is open', () => {
+  onMacIt('closes the window with Mod+Shift+W, or with Mod+W once no tab is open', () => {
     for (const keys of ['Mod+Shift+W', 'Mod+W']) {
       const session = newSession()
       try {

@@ -126,6 +126,21 @@ describe('withEvents', () => {
     )
   })
 
+  it('reports a reload caught after the old page went and before the new one counts as loaded', async () => {
+    const page = fakePage()
+    page.settle = async () => { throw new Error('The page has not loaded its control bridge yet') }
+    page.waitUntilLoaded = async () => page.reload([{ id: 1, message: 'Opened', tone: 'success' }])
+    const result = await withEvents(page, emptySources(), 0, async () => ({ id: 'open-folder' }))
+    expect(result).toMatchObject({ id: 'open-folder', events: { window: 'reloaded', toasts: [{ id: 1 }] } })
+  })
+
+  it('passes on a missing bridge when the page had none to begin with, since the action never ran', async () => {
+    const page = fakePage()
+    const noBridge = new Error('The page has not loaded its control bridge yet')
+    page.call = (async () => { throw noBridge }) as ActionPage['call']
+    await expect(withEvents(page, emptySources(), 0, async () => { throw noBridge })).rejects.toThrow('control bridge')
+  })
+
   it('starts counting toasts from zero when the page had no bridge yet', async () => {
     const page = fakePage()
     page.call = (async (name: string) => {

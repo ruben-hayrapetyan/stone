@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { ctl, newSession, ok, until, writeVault, KEYS } from './ctl'
 
 const { dir, vault } = newSession()
 const NOTE = 'quokka one\nQuokka two\nQUOKKA three\nquokka four\n'
@@ -88,7 +88,7 @@ describe('finding in a selection', () => {
     await until(focusedLabel, (label) => label === 'Find')
     ok(dir, 'press', 'Mod+A')
     ok(dir, 'type', 'quokka')
-    ok(dir, 'press', 'Alt+Mod+L')
+    ok(dir, 'press', KEYS.findInSelection)
     await until(() => pressed('Find in selection'), (on) => on)
     await until(count, (text) => text.endsWith('of 2') || text === '2 results')
     ok(dir, 'press', 'Mod+Alt+F')
@@ -117,7 +117,7 @@ describe('replacing while keeping case', () => {
     ok(dir, 'click', `css=${bar} [aria-label="Replace"]`)
     ok(dir, 'press', 'Mod+A')
     ok(dir, 'type', 'wallaby')
-    ok(dir, 'press', 'Alt+Mod+P')
+    ok(dir, 'press', KEYS.keepCase)
     await until(() => pressed('Keep case'), (on) => on)
     ok(dir, 'click', `css=${bar} [aria-label="Replace all"]`)
     await until(() => doc().content, (text) => text === 'wallaby one\nWallaby two\nWALLABY three\nwallaby four\n')
