@@ -104,6 +104,7 @@ import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } 
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
 import { readLayout, writeLayout } from './layouts'
+import { openProblemOf, rememberOpenProblem, vaultProblem } from './vault/check'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -401,12 +402,16 @@ export function registerIpc(): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
-  handle('vault:open', async (vaultPath: string) => {
+  handle('vault:open', async (vaultPath: string, create?: boolean) => {
+    // Only a folder Stone was asked to make may be missing; a recent vault that has gone is said, not made again.
+    const problem = create === true ? null : await vaultProblem(vaultPath)
+    if (problem) throw new Error(problem)
     // A save still waiting in the window's autosave timer would otherwise land
     // in the new vault, under the old note's path.
     const win = currentWindow()
     if (win) await flushRendererSaves([win])
     await vault.open(vaultPath)
+    rememberOpenProblem(requireVault(), null)
     await vaultOpened(vaultPath)
     // Plugins live inside the vault, so opening one is what makes them exist.
     // A failure here is the plugin's problem, not the vault's — it is reported
@@ -423,7 +428,7 @@ export function registerIpc(): void {
    * several now. Asked once at boot, and again after `vault:open` reloads
    * the window, so the renderer never has to guess from global settings.
    */
-  handle('vault:currentPath', () => ({ vaultPath: vault.vaultPath }))
+  handle('vault:currentPath', () => ({ vaultPath: vault.vaultPath, problem: openProblemOf(requireVault()) }))
 
   // The tabs and splits this window's vault had open, to bring back when it opens again.
   const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')

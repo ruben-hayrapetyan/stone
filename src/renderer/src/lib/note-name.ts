@@ -6,24 +6,37 @@
  * these rules say what a name may be, in words the dialog can show.
  */
 
-const MAX_LENGTH = 200
-const FORBIDDEN = /[<>:"|?*]/
+import { forbiddenCharacter, MAX_NAME_LENGTH } from '@shared/file-names'
+
 const CONTROL = /[\u0000-\u001f\u007f]/
 
-/** The name as it will be used: trimmed, without a typed `.md`, which is added for you. */
+/** Why a character has no place in a name, for the ones links read as their own. */
+const LINK_MEANING: Record<string, string> = {
+  '#': '#: a link uses it to point at a heading.',
+  '^': '^: a link uses it to point at a block.',
+  '[': '[ or ]: links are written between [[ and ]].',
+  ']': '[ or ]: links are written between [[ and ]].'
+}
+
+/** The name as it will be used: trimmed, runs of spaces as one, without a typed `.md`, which is added for you. */
 export function cleanNoteName(raw: string): string {
-  return raw.trim().replace(/\.md$/i, '').trim()
+  return collapse(raw).replace(/\.md$/i, '').trim()
+}
+
+function collapse(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim()
 }
 
 /** What no file or folder name may be, in words for the person typing it. */
-function nameRuleBroken(name: string, kind: 'note' | 'folder'): string | null {
+function nameRuleBroken(raw: string, name: string, kind: 'note' | 'folder'): string | null {
+  // Looked for before spaces are collapsed, which would turn a tab into a space.
+  if (CONTROL.test(raw)) return 'A name can’t contain control characters.'
   if (name === '') return `A ${kind} needs a name.`
   if (/[\\/]/.test(name)) return 'A name can’t contain / or \\.'
-  if (CONTROL.test(name)) return 'A name can’t contain control characters.'
-  const forbidden = FORBIDDEN.exec(name)
-  if (forbidden) return `A name can’t contain ${forbidden[0]}`
+  const forbidden = forbiddenCharacter(name)
+  if (forbidden) return `A name can’t contain ${LINK_MEANING[forbidden] ?? forbidden}`
   if (name.startsWith('.')) return `A name can’t start with a dot: the ${kind === 'note' ? 'file' : 'folder'} would be hidden.`
-  if (name.length > MAX_LENGTH) return `That name is too long; keep it under ${MAX_LENGTH} characters.`
+  if (name.length > MAX_NAME_LENGTH) return `That name is too long; keep it to ${MAX_NAME_LENGTH} characters.`
   return null
 }
 
@@ -31,14 +44,14 @@ function nameRuleBroken(name: string, kind: 'note' | 'folder'): string | null {
 export function noteNameProblem(raw: string, taken: string[]): string | null {
   const name = cleanNoteName(raw)
   const clash = taken.find((existing) => existing.toLowerCase() === name.toLowerCase())
-  return nameRuleBroken(name, 'note') ?? (clash === undefined ? null : `There’s already a note called “${clash}” here.`)
+  return nameRuleBroken(raw, name, 'note') ?? (clash === undefined ? null : `There’s already a note called “${clash}” here.`)
 }
 
 /** The same for a new folder; `.md` is part of a folder's name, not an extension to drop. */
 export function folderNameProblem(raw: string, taken: string[]): string | null {
-  const name = raw.trim()
+  const name = collapse(raw)
   const clash = taken.find((existing) => existing.toLowerCase() === name.toLowerCase())
-  return nameRuleBroken(name, 'folder') ?? (clash === undefined ? null : `There’s already a folder called “${clash}” here.`)
+  return nameRuleBroken(raw, name, 'folder') ?? (clash === undefined ? null : `There’s already a folder called “${clash}” here.`)
 }
 
 /**

@@ -24,8 +24,10 @@ import type {
   ReplaceCount
 } from '@shared/types'
 import { setFrontmatterKey } from '@shared/frontmatter'
-import { folderNotePath, parentFolder } from '@shared/folder-note'
+import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
+import { folderForNewNote } from './lib/new-note-folder'
+import { treeSelection } from './tree-selection'
 import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
 import { saveFailed, saveSucceeded } from './save-retry'
@@ -43,17 +45,8 @@ export type View =
   | 'views'
   | 'canvas'
   | 'library'
-export type SidePanel =
-  | 'backlinks'
-  | 'outline'
-  | 'properties'
-  | 'relations'
-  | 'comments'
-  | 'localgraph'
-  | 'history'
-  | 'code'
-  | 'docs'
-  | 'problems'
+import type { SidePanel } from './lib/side-panels'
+export type { SidePanel }
 
 export interface Toast {
   id: number
@@ -602,8 +595,9 @@ function settle(
  * with nothing open yet, falls back to the inbox setting.
  */
 export function newNoteFolder(): string {
-  const { activeRelPath, settings } = useStone.getState()
-  return activeRelPath !== null ? parentFolder(activeRelPath) : (settings?.inboxFolder ?? 'Notes')
+  const { activeRelPath, settings, folders, notes } = useStone.getState()
+  const where = { selected: treeSelection(), activeRelPath, inbox: settings?.inboxFolder ?? 'Notes', folders }
+  return folderForNewNote({ ...where, notes: notes.map((note) => note.relPath) })
 }
 
 /** Ask for a new note's name until it is one the folder can take, or null when dismissed. */
@@ -1839,8 +1833,12 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   async openVault(vaultPath) {
-    await window.stone.vault.open(vaultPath)
-    window.location.reload()
+    try {
+      await window.stone.vault.open(vaultPath)
+      window.location.reload()
+    } catch (err) {
+      get().toast(describeError(err), 'error')
+    }
   },
 
   async openNewWindow(vaultPath) {

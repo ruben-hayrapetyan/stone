@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { layoutToRestore, layoutToSave } from '../../src/renderer/src/lib/workspace'
+import { layoutToRestore, layoutToSave, panelToRestore, panelToSave } from '../../src/renderer/src/lib/workspace'
 import type { Pane } from '../../src/renderer/src/store'
 
 let seq = 0
@@ -239,5 +239,23 @@ describe('saving and restoring, for any layout', () => {
         expect(restored.panes.reduce((sum, p) => sum + p.size, 0)).toBeCloseTo(restored.panes.length)
       })
     )
+  })
+})
+
+describe('the side panel', () => {
+  it('is saved as it is, open or closed', () => {
+    expect(panelToSave(true, 'comments')).toEqual({ open: true, which: 'comments' })
+    expect(panelToSave(false, 'outline')).toEqual({ open: false, which: 'outline' })
+  })
+
+  it('comes back as it was saved, beside the tabs', () => {
+    expect(panelToRestore({ version: 1, panes: [], panel: { open: true, which: 'history' } })).toEqual({ open: true, which: 'history' })
+  })
+
+  it('comes back as nothing from a layout saved before panels were, or written badly', () => {
+    expect(panelToRestore({ version: 1, panes: [] })).toBeNull()
+    expect(panelToRestore(null)).toBeNull()
+    expect(panelToRestore({ panel: { open: 'yes', which: 'outline' } })).toBeNull()
+    expect(panelToRestore({ panel: { open: true, which: 'a panel since removed' } })).toBeNull()
   })
 })

@@ -29,7 +29,7 @@ const USER_DATA = path.join(SESSION, 'user-data')
 const HELP = `stone-ctl: drive Stone from a terminal
 
 Start and stop
-  launch [--vault DIR] [--visible] [--size 1280x820] [--settings JSON] [--fresh] [--restart] [--no-build] [--timeout SECONDS]
+  launch [--vault DIR] [--as-is] [--visible] [--size 1280x820] [--settings JSON] [--fresh] [--restart] [--no-build] [--timeout SECONDS]
   quit                                       returns once the app has exited, forcing it if it must
   status
 
@@ -232,7 +232,8 @@ async function launch(flags) {
   }
 
   const vault = path.resolve(flags.vault && flags.vault !== true ? flags.vault : path.join(SESSION, 'vault'))
-  fs.mkdirSync(vault, { recursive: true })
+  // --as-is leaves a missing or unreadable vault as it is, to see what Stone says about it.
+  if (!flags['as-is']) fs.mkdirSync(vault, { recursive: true })
 
   if (!flags['no-build'] && buildIsStale()) build()
 
@@ -278,7 +279,7 @@ async function launch(flags) {
     while (Date.now() < deadline) {
       if (!isAlive(child.pid)) throw await giveUp(`Stone exited while starting (${exit ?? 'no exit code'})`)
       const status = await send('status', {}, 5000).catch(() => null)
-      if (status?.ready && status.vault) return { ...status, session: SESSION, log: LOG_FILE }
+      if (status?.ready && (status.vault || flags['as-is'])) return { ...status, session: SESSION, log: LOG_FILE }
       await sleep(Math.min(250, Math.max(0, deadline - Date.now())))
     }
     throw await giveUp(`Stone did not become ready within ${timeoutSeconds}s`)

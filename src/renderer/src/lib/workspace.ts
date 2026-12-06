@@ -1,6 +1,7 @@
 import { startHistory } from './nav-history'
 import { columnsOf, settleGrid } from './pane-grid'
 import type { Pane, Tab } from '../store'
+import { SIDE_PANELS, type SidePanel } from './side-panels'
 
 /**
  * The tabs and splits a vault had open, saved as they change and brought back
@@ -21,6 +22,13 @@ export interface SavedLayout {
     height?: number
     tabs: { relPath: string; preview: boolean; pinned?: true }[]
   }[]
+  /** Whether the side panel was open, and on which panel; layouts saved before decision 119 have none. */
+  panel?: SavedPanel
+}
+
+interface SavedPanel {
+  open: boolean
+  which: SidePanel
 }
 
 export function layoutToSave(panes: Pane[], activePane: number): SavedLayout {
@@ -100,4 +108,16 @@ export function layoutToRestore(
   const active = panes[nearestKept(restored.map(Boolean), clampIndex(raw.activePane, restored.length))]
   const settled = settleGrid(panes)
   return { panes: settled, activePane: settled.findIndex((pane) => pane.id === active.id) }
+}
+
+export function panelToSave(open: boolean, which: SidePanel): SavedPanel {
+  return { open, which }
+}
+
+/** The side panel as it was left, or null when the layout has none that this version knows. */
+export function panelToRestore(raw: unknown): SavedPanel | null {
+  const panel = isRecord(raw) ? raw.panel : null
+  if (!isRecord(panel) || typeof panel.open !== 'boolean') return null
+  const which = SIDE_PANELS.find((known) => known === panel.which)
+  return which ? { open: panel.open, which } : null
 }

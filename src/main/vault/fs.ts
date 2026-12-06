@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { sanitizeFilename } from '../../shared/file-names'
 
 /** Directories never worth walking, and sync-engine bookkeeping we must not touch. */
 const IGNORED_DIRS = new Set([
@@ -515,16 +516,7 @@ export async function appendLine(
   await fs.appendFile(absPath, `${sep}${line}\n`, 'utf8')
 }
 
-/** Turn a title into a filename that is legal on both Windows and macOS. */
-export function sanitizeFilename(title: string): string {
-  return (
-    title
-      .replace(/[\\/:*?"<>|#^[\]]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 120) || 'Untitled'
-  )
-}
+export { sanitizeFilename }
 
 /**
  * Append ` 2`, ` 3`, … until the path is free.

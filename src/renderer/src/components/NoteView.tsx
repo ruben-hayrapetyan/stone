@@ -32,6 +32,7 @@ import { closeDeleted, saveAgain } from '../deleted-notes'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
+import { moveNoteTo } from '../move-note'
 
 function basename(relPath: string): string {
   return relPath.split('/').pop()!.replace(/\.md$/, '')
@@ -44,7 +45,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const doc = useStone((s) => s.docs[relPath])
   const notes = useStone((s) => s.notes)
   const tags = useStone((s) => s.tags)
-  const folders = useStone((s) => s.folders)
   const settings = useStone((s) => s.settings)
   const activePane = useStone((s) => s.activePane)
   const setDoc = useStone((s) => s.setDoc)
@@ -52,7 +52,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const openTarget = useStone((s) => s.openTarget)
   const renameNote = useStone((s) => s.renameNote)
   const deleteNote = useStone((s) => s.deleteNote)
-  const moveNote = useStone((s) => s.moveNote)
   const openFolderNote = useStone((s) => s.openFolderNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
   const toggleFavorite = useStone((s) => s.toggleFavorite)
@@ -218,19 +217,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
       icon: <IconCopy size={13} />,
       run: () => void duplicateNote(relPath)
     },
-    {
-      id: 'move',
-      label: 'Move to',
-      icon: <IconFolder size={13} />,
-      children: [
-        { id: 'move-root', label: 'Vault root', run: () => void moveNote(relPath, '') },
-        ...folders.map((f) => ({
-          id: `move-${f}`,
-          label: f,
-          run: () => void moveNote(relPath, f)
-        }))
-      ]
-    },
+    { id: 'move', label: 'Move to…', icon: <IconFolder size={13} />, run: () => void moveNoteTo(relPath) },
     {
       id: 'insert-file',
       label: 'Embed an image or a PDF…',

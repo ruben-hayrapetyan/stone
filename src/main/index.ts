@@ -5,6 +5,7 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import { createWindowVault, handle, languageServers, registerIpc, stopDebugging, setNewWindowHandler, terminals, vaultOpened } from './ipc'
+import { rememberOpenProblem, vaultProblem } from './vault/check'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -200,20 +201,22 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
     openWindowSlots.delete(slot)
   })
 
-  // Only reopen a remembered path that still exists. `Vault.open` creates
+  // Only reopen a remembered vault that can be read. `Vault.open` creates
   // whatever directory it's given, which is right when the user just chose
   // one — but not here: a folder that vanished (moved, deleted, an unmounted
-  // drive) should not come back on next launch as a blank folder standing in
-  // for it. Falling through to Welcome is the honest answer.
-  if (vaultPath && (await fileExists(vaultPath))) {
+  // drive) should not come back as a blank folder standing in for it. The
+  // window opens to Welcome, which says why (decision 119).
+  const problem = vaultPath ? await vaultProblem(vaultPath) : null
+  if (vaultPath && problem) rememberOpenProblem(winVault, { vaultPath, message: problem })
+  else if (vaultPath) {
     try {
       await winVault.open(vaultPath)
       await vaultOpened(vaultPath)
       if (settings.enabledPlugins.length > 0) {
         void reloadPlugins(vaultPath, settings.enabledPlugins).catch(() => undefined)
       }
-    } catch {
-      // Opened with a bad remembered path — the window still opens, to Welcome.
+    } catch (err) {
+      rememberOpenProblem(winVault, { vaultPath, message: (err as Error).message })
     }
   }
 

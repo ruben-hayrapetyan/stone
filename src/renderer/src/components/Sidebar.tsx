@@ -29,6 +29,8 @@ import { useTreeRename, type RenameTarget } from './tree-rename'
 import { useTreeDrop, type TreeDrop } from './tree-dnd'
 import { useTreeFollow } from './tree-follow'
 import { useFolderCollapse } from './tree-collapse'
+import { selectTreeRow } from '../tree-selection'
+import { moveNoteTo } from '../move-note'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -275,7 +277,6 @@ export function Sidebar() {
   const openFolderNote = useStone((s) => s.openFolderNote)
   const deleteNote = useStone((s) => s.deleteNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
-  const moveNote = useStone((s) => s.moveNote)
   const toggleFavorite = useStone((s) => s.toggleFavorite)
   const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
@@ -321,6 +322,15 @@ export function Sidebar() {
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
+  // A new note goes where the tree's selection is, as in VS Code; opening a note elsewhere moves the selection to it.
+  useEffect(() => {
+    if (activeRelPath !== null) selectTreeRow({ kind: 'note', path: activeRelPath })
+  }, [activeRelPath])
+  const selectFocusedRow = (event: React.FocusEvent): void => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-treerow]')
+    const kind = row?.dataset.kind
+    if (row?.dataset.path !== undefined && (kind === 'note' || kind === 'folder')) selectTreeRow({ kind, path: row.dataset.path })
+  }
   const drop = useTreeDrop(reveal)
   useTreeFollow({
     activeRelPath,
@@ -366,15 +376,7 @@ export function Sidebar() {
         keys: 'F2',
         run: () => startRenaming({ kind: 'note', path: note.relPath })
       },
-      {
-        id: 'move',
-        label: 'Move to',
-        icon: <IconFolder size={13} />,
-        children: [
-          { id: 'root', label: 'Vault root', run: () => void moveNote(note.relPath, '') },
-          ...folderList.map((f) => ({ id: f, label: f, run: () => void moveNote(note.relPath, f) }))
-        ]
-      },
+      { id: 'move', label: 'Move to…', icon: <IconFolder size={13} />, run: () => void moveNoteTo(note.relPath) },
       {
         id: 'export-pdf',
         label: 'Export as PDF',
@@ -560,6 +562,7 @@ export function Sidebar() {
             role="tree"
             aria-label="Notes"
             onKeyDown={onTreeKeyDown}
+            onFocus={selectFocusedRow}
             data-drop-root={drop.target === ''}
             {...drop.dropProps('')}
           >

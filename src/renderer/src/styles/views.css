@@ -320,6 +320,23 @@
   max-width: 48ch;
 }
 
+.welcome__problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--text);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+.welcome__problem-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
 .welcome__targets {
   display: flex;
   flex-direction: column;

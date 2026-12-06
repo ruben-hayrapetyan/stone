@@ -22,25 +22,33 @@ export function Welcome() {
   const boot = useStone((s) => s.boot)
   const [targets, setTargets] = useState<CloudTargetWithAdvice[]>([])
   const [busy, setBusy] = useState(false)
+  // The vault this window was to open and why it couldn't (decision 119); it used to fall through to here unsaid.
+  const [problem, setProblem] = useState<{ vaultPath: string; message: string } | null>(null)
 
   useEffect(() => {
     void window.stone.vault
       .cloudTargets()
       .then(setTargets)
       .catch(() => setTargets([]))
+    void window.stone.vault
+      .currentPath()
+      .then(({ problem }) => setProblem(problem))
+      .catch(() => undefined)
   }, [])
 
-  const open = async (path: string): Promise<void> => {
+  /** `create` for a sync folder's suggested vault, which may not exist yet. */
+  const open = async (path: string, create = false): Promise<void> => {
     setBusy(true)
     try {
-      await window.stone.vault.open(path)
+      await window.stone.vault.open(path, create)
       // `boot()` already knows how to bring the app up, and React swaps this
       // screen for the shell as soon as the vault path lands in the store.
       // Reloading the renderer instead threw away the whole process — fonts,
       // bundle, and all — for the sake of re-running the same function.
       await boot()
     } catch (err) {
-      toast(describeError(err), 'error')
+      if (problem?.vaultPath === path) setProblem({ vaultPath: path, message: describeError(err) })
+      else toast(describeError(err), 'error')
       setBusy(false)
     }
   }
@@ -70,6 +78,20 @@ export function Welcome() {
           builds the rest around them.
         </p>
 
+        {problem && (
+          <div className="welcome__problem" role="alert">
+            <p>{problem.message}</p>
+            <div className="welcome__problem-actions">
+              <button type="button" className="btn btn--sm btn--primary" disabled={busy} onClick={() => void open(problem.vaultPath)}>
+                Try again
+              </button>
+              <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void browse()}>
+                Choose another vault
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="welcome__targets">
           {targets.map((target) => (
             <button
@@ -77,7 +99,7 @@ export function Welcome() {
               type="button"
               className="target"
               disabled={busy}
-              onClick={() => void open(`${target.path}${separator}Stone`)}
+              onClick={() => void open(`${target.path}${separator}Stone`, true)}
             >
               <span className="target__icon">
                 {busy ? <IconSpinner /> : target.kind === 'local' ? <IconFolder /> : <IconCloud />}

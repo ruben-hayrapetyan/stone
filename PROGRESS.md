@@ -24,6 +24,7 @@
 | Test copies out of the pointer's way, and evidence on every failed wait (decision 111) | Done 2026-12-05 |
 | The friction log checked against the app; the worst open items fixed (decisions 112–117) | Done 2026-12-05 |
 | The sidebar is the vault's files: no Recent/Tags/Docs tabs; tags open where used; the library is a section (118) | Done 2026-12-05 |
+| Files and app basics: new-note folder, name rules, Move to…, side panel kept, unreadable vault, panel commands (119) | Done 2026-12-06 |
 
 ## Decisions
 
@@ -819,6 +820,29 @@
     `tag-choices` unit and fast-check suites; `batch-three`'s reveal-from-elsewhere case now starts from a
     filtered list.
 
+119. **Files and app basics from the friction log** (2026-12-06). Six medium items, each with a scenario in
+    `files-basics`:
+    - *Where a new note goes.* Into the folder selected in the tree, or the folder of the note selected there,
+      then the open note's folder, then the inbox, as in VS Code (`lib/new-note-folder.ts`). The selection is
+      the row last focused in the tree, moved by opening a note, and kept when the last tab closes.
+      A folder counts as there when it is in the folder list or holds a note: the list can trail the disk by a
+      moment, and trusting it alone sent a note beside a just-added one to the inbox (caught by `fix-first`).
+    - *Names.* The name box and main disagreed: the box took `#^[]` and 200 characters, main dropped those
+      characters and cut at 120. Both now read one rule in `shared/file-names.ts`; the box refuses `#`, `^`,
+      `[` and `]` saying what links use them for, and stops at 120. A fast-check suite holds that a name the
+      box accepts reaches the disk unchanged.
+    - *Move to…* is a prompt that narrows as you type, leaves out the note's own folder, and makes a folder
+      typed new (`lib/move-targets.ts`), in place of a submenu of every folder.
+    - *The side panel* is saved with the tabs and splits, open or closed and on which panel, and comes back on
+      relaunch. Layouts saved before have no panel and leave it as it was.
+    - *A vault that can't be opened.* A remembered vault that had gone fell through to Welcome without a word,
+      and one Stone may not read opened as an empty vault, because the walk skips folders it can't read. Main
+      now checks the folder first (`vault/check.ts`); Welcome says what is wrong, with Try again and Choose
+      another vault. `vault:open` no longer makes a missing folder unless asked to (a sync folder's suggested
+      vault), so opening a recent vault that has gone says so rather than making an empty one.
+    - *Commands* for Links, Relations, Comments, Local graph and Versions (`panel-commands.ts`).
+    `stone-ctl launch --as-is` leaves a missing or unreadable vault as it is, for the scenarios.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -918,12 +942,7 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: reveal and Collapse all (9; 46, b3), folder notes in the tree (16; 29, b2), numbers sorted in counting
   order (18; 51), path links on rename and move (12; 62), the title rename (8; 63), rename, move and
   duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
-- M Where a new note lands: with nothing open it goes to the inbox folder and ignores the focused tree row
-  (10; code, `store.ts` newNote)
-- M Some characters still vanish from names: `#^[]` are accepted, then stripped (11; code, `fs.ts`
-  sanitizeFilename)
 - M No multi-select, so no bulk move or delete (14)
-- M "Move to" lists every folder, the current one included, with no search (15; dragging works, 45)
 - L Right-clicked row not highlighted; no indent guides; breadcrumb hides the folders under 560 px; folder
   rows announce only a count to screen readers (17, 19–21; code)
 
@@ -933,7 +952,6 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   scroll on opening (6; 43). Scenarios in `fix-first` and b3.
 - Fixed: keys for tabs and panes (7; 16, 25, 27, b2), overflowing tabs (9; 48, b3), tabs and splits restored
   (17; 49, b3).
-- M The side panel is closed again after a relaunch (app 11; code)
 - L Active pane not shown; same-name tabs look identical; the split limit (now six, decision 75) is still
   silent; narrow panes clip their title (nav 18, 19, 21, 22; code)
 
@@ -960,9 +978,7 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - M Errors still expire, and success toasts push them out; the bell keeps them (14; 102)
 - M Trash: palette only, no Escape or Back, no preview (15)
 - M Minimum window 940×620 (16)
-- M A vault that can't be read shows no error (17; code)
 - M Keybinding editor: silent conflicts, no chords, no search by key (7)
-- M Links, Relations, Comments, Local graph and Versions have no command (19)
 - L New window shows the first-run card (10); invalid frontmatter leaves Properties looking empty (18; the
   Problems panel lists it, 95); "Backup restored." after a version restore (20); no F6 between regions (22);
   Settings names ⌘7 for Canvas, which is ⌘3 (23)
@@ -970,6 +986,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 ### The editor
 
 - Fixed, H: a URL no longer turns live preview off (editor 1; 21, `fix-first`).
+- Fixed, M (decision 119, `files-basics`): where a new note lands (files 10), characters vanishing from names
+  (files 11), "Move to" (files 15), the side panel after a relaunch (app 11), a vault that can't be read
+  (app 17), commands for Links, Relations, Comments, Local graph and Versions (app 19).
 - Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, though not seeded
   from the word at the caret), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
   heading gap (25; 35).

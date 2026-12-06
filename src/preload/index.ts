@@ -97,9 +97,10 @@ const api = {
   vault: {
     cloudTargets: () => call<CloudTargetWithAdvice[]>('vault:cloudTargets'),
     choose: () => call<string | null>('vault:choose'),
-    open: (vaultPath: string) => call<{ vaultPath: string; stats: VaultStats }>('vault:open', vaultPath),
+    /** `create` for a folder Stone suggested making; without it a missing folder is an error rather than a new empty vault. */
+    open: (vaultPath: string, create?: boolean) => call<{ vaultPath: string; stats: VaultStats }>('vault:open', vaultPath, create === true),
     /** What this window has open — there can be more than one now. */
-    currentPath: () => call<{ vaultPath: string | null }>('vault:currentPath'),
+    currentPath: () => call<{ vaultPath: string | null; problem: { vaultPath: string; message: string } | null }>('vault:currentPath'),
     reindex: () => call<VaultStats>('vault:reindex'),
     stats: () => call<VaultStats>('vault:stats'),
     graph: () => call<GraphData>('vault:graph'),

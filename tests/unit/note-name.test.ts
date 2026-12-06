@@ -39,9 +39,21 @@ describe('noteNameProblem', () => {
     expect(noteNameProblem('.secret', [])).toBe('A name can’t start with a dot: the file would be hidden.')
   })
 
-  it('refuses a name too long for a file', () => {
-    expect(noteNameProblem('x'.repeat(201), [])).toBe('That name is too long; keep it under 200 characters.')
-    expect(noteNameProblem('x'.repeat(200), [])).toBeNull()
+  it('refuses a name longer than the file it would become', () => {
+    expect(noteNameProblem('x'.repeat(121), [])).toBe('That name is too long; keep it to 120 characters.')
+    expect(noteNameProblem('x'.repeat(120), [])).toBeNull()
+  })
+
+  it('refuses the characters links give a meaning to, rather than dropping them from the file', () => {
+    expect(noteNameProblem('Q#1', [])).toBe('A name can’t contain #: a link uses it to point at a heading.')
+    expect(noteNameProblem('a^b', [])).toBe('A name can’t contain ^: a link uses it to point at a block.')
+    expect(noteNameProblem('[draft]', [])).toBe('A name can’t contain [ or ]: links are written between [[ and ]].')
+    expect(folderNameProblem('Q#1', [])).toBe('A name can’t contain #: a link uses it to point at a heading.')
+  })
+
+  it('reads runs of spaces as one, as the file will have them', () => {
+    expect(cleanNoteName('  Big   plan  ')).toBe('Big plan')
+    expect(noteNameProblem('Big   plan', ['Big plan'])).toBe('There’s already a note called “Big plan” here.')
   })
 
   it('refuses a name already used in the folder, whatever its case', () => {
@@ -73,7 +85,7 @@ describe('folderNameProblem', () => {
     expect(folderNameProblem('.hidden', [])).toBe('A name can’t start with a dot: the folder would be hidden.')
     expect(folderNameProblem('a:b', [])).toBe('A name can’t contain :')
     expect(folderNameProblem('a\u0007b', [])).toBe('A name can’t contain control characters.')
-    expect(folderNameProblem('x'.repeat(201), [])).toBe('That name is too long; keep it under 200 characters.')
+    expect(folderNameProblem('x'.repeat(121), [])).toBe('That name is too long; keep it to 120 characters.')
   })
 
   it('refuses a folder already there, whatever its case, naming it as it is', () => {
