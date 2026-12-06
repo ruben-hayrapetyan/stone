@@ -29,7 +29,10 @@ import { useTreeRename, type RenameTarget } from './tree-rename'
 import { useTreeDrop, type TreeDrop } from './tree-dnd'
 import { useTreeFollow } from './tree-follow'
 import { useFolderCollapse } from './tree-collapse'
-import { selectTreeRow } from '../tree-selection'
+import { isSelected, selectTreeRow, useTreeSelection } from '../tree-selection'
+import { useTreeSelect } from './tree-select'
+import { actedOn, type Row } from '../lib/tree-multi'
+import { bulkMenu } from '../tree-bulk'
 import { moveNoteTo } from '../move-note'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
@@ -74,6 +77,7 @@ function NoteRow({
   onMenu: (event: React.MouseEvent, note: NoteMeta) => void
 }) {
   const open = note.taskCount - note.doneCount
+  const selected = useTreeSelection((selection) => isSelected(selection, 'note', note.relPath))
   return (
     <button
       type="button"
@@ -84,6 +88,7 @@ function NoteRow({
       role="treeitem"
       tabIndex={-1}
       aria-current={active}
+      aria-selected={selected}
       {...drop.dragProps({ kind: 'note', path: note.relPath })}
       // A drop on a note lands in the folder it sits in, as in VS Code.
       {...(takesDrops && drop.dropProps(note.relPath.includes('/') ? note.relPath.slice(0, note.relPath.lastIndexOf('/')) : ''))}
@@ -147,6 +152,7 @@ function FolderRows({
   renaming: RenameTarget | null
   renderRenaming: (depth: number) => ReactNode
 }) {
+  const selection = useTreeSelection()
   return (
     <>
       {naming?.folder === folder.path && renderNaming(depth)}
@@ -165,6 +171,7 @@ function FolderRows({
               data-kind="folder"
               role="treeitem"
               tabIndex={-1}
+              aria-selected={isSelected(selection, 'folder', child.path)}
               aria-expanded={!isCollapsed}
               data-drop={drop.target === child.path}
               style={{ paddingLeft: 6 + depth * 14 }}
@@ -322,15 +329,15 @@ export function Sidebar() {
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
-  // A new note goes where the tree's selection is, as in VS Code; opening a note elsewhere moves the selection to it.
+  const select = useTreeSelect(treeRef)
+  // A new note goes where the tree's selection is, as in VS Code; opening a note elsewhere moves the selection
+  // to it, unless it is one of several selected, which opening one of them should not undo.
   useEffect(() => {
-    if (activeRelPath !== null) selectTreeRow({ kind: 'note', path: activeRelPath })
+    if (activeRelPath === null) return
+    const selection = useTreeSelection.getState()
+    if (selection.rows.length > 1 && isSelected(selection, 'note', activeRelPath)) return
+    selectTreeRow({ kind: 'note', path: activeRelPath })
   }, [activeRelPath])
-  const selectFocusedRow = (event: React.FocusEvent): void => {
-    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-treerow]')
-    const kind = row?.dataset.kind
-    if (row?.dataset.path !== undefined && (kind === 'note' || kind === 'folder')) selectTreeRow({ kind, path: row.dataset.path })
-  }
   const drop = useTreeDrop(reveal)
   useTreeFollow({
     activeRelPath,
@@ -347,7 +354,15 @@ export function Sidebar() {
     void openNote(relPath, opts)
   }
 
+  /** With several rows selected and this one among them, the menu is about all of them. */
+  const menuForSeveral = (event: React.MouseEvent, row: Row): boolean => {
+    const rows = actedOn(useTreeSelection.getState(), row)
+    if (rows.length > 1) openMenu(event, bulkMenu(rows))
+    return rows.length > 1
+  }
+
   const noteMenu = (event: React.MouseEvent, note: NoteMeta): void => {
+    if (menuForSeveral(event, { kind: 'note', path: note.relPath })) return
     const items: MenuItem[] = [
       { id: 'open-tab', label: 'Open in a new tab', run: () => void openNote(note.relPath, { newTab: true }) },
       {
@@ -479,6 +494,7 @@ export function Sidebar() {
     )
 
   const folderMenu = (event: React.MouseEvent, path: string): void => {
+    if (menuForSeveral(event, { kind: 'folder', path })) return
     const items: MenuItem[] = [
       {
         id: 'folder-note',
@@ -561,8 +577,13 @@ export function Sidebar() {
             ref={treeRef}
             role="tree"
             aria-label="Notes"
-            onKeyDown={onTreeKeyDown}
-            onFocus={selectFocusedRow}
+            aria-multiselectable
+            onKeyDown={select.withShift(onTreeKeyDown)}
+            onFocus={select.onFocus}
+            onMouseDownCapture={select.onMouseDownCapture}
+            onMouseUpCapture={select.onMouseUpCapture}
+            onClickCapture={select.onClickCapture}
+            onContextMenuCapture={select.onContextMenuCapture}
             data-drop-root={drop.target === ''}
             {...drop.dropProps('')}
           >

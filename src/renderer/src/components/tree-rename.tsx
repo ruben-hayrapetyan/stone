@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStone } from '../store'
+import { actedOn } from '../lib/tree-multi'
+import { trashRows } from '../tree-bulk'
+import { useTreeSelection } from '../tree-selection'
 import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem, takenBesides } from '../lib/note-name'
 import { onTreeRequest } from '../lib/tree-requests'
 import { parentFolder } from '../lib/tree-folders'
@@ -106,7 +109,10 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
     const kind = row.dataset.kind
     if (!path || (kind !== 'note' && kind !== 'folder')) return
     const { deleteNote, deleteFolder } = useStone.getState()
+    // Delete on one of several selected rows trashes them all; F2 renames only the row it is on.
+    const rows = actedOn(useTreeSelection.getState(), { kind, path })
     if (action === 'rename') startRenaming({ kind, path })
+    else if (rows.length > 1) void trashRows(rows)
     else void (kind === 'note' ? deleteNote(path) : deleteFolder(path))
   }
 

@@ -26,6 +26,7 @@
 | The sidebar is the vault's files: no Recent/Tags/Docs tabs; tags open where used; the library is a section (118) | Done 2026-12-05 |
 | Files and app basics: new-note folder, name rules, Move to…, side panel kept, unreadable vault, panel commands (119) | Done 2026-12-06 |
 | Heavy suites on the Linux box (`check:remote`, `test:ui:remote`); Ctrl bindings and editor keys fixed off the Mac (120) | Done 2026-12-06 |
+| Several rows selected in the file tree, moved or trashed together (121) | Done 2026-12-06 |
 
 ## Decisions
 
@@ -864,6 +865,20 @@
       Close Window).
     The Mac's Node is 26 and the box's is 24; Electron's installer unpacked nothing under 26 on Linux.
 
+121. **Several rows selected in the file tree** (2026-12-06), as in VS Code's explorer. A plain click selects one
+    row and opens it as before; Cmd-click (Ctrl-click off the Mac) adds or removes a row; Shift-click selects
+    from the row last clicked; Shift+Up/Down extends from the keyboard. Selected rows are highlighted, one
+    included, which also shows where a new note will go (decision 119). Delete, a drag, and the right-click
+    menu act on every selected row when the row they start from is one of them, and on that row alone when it
+    is not: the menu then offers only *Move N items to…* and *Move N items to trash*. Trashing asks once and
+    leaves one toast whose Undo restores all of them. A folder selected with rows inside it stands for them.
+    Cmd-click on a note used to open it in a new tab; as in VS Code it now selects, and a new tab is a
+    middle-click or *Open in a new tab* in the menu. The selection is a small store of its own
+    (`tree-selection.ts`), its rules are `lib/tree-multi.ts`, and the tree takes the clicks in the capture
+    phase (`components/tree-select.ts`) so the rows did not have to change. The store's `deleteNote` and
+    `deleteFolder` gained a quiet form for one of several. Tests: `tree-multi` unit and fast-check suites,
+    `tests/ui/tree-multi` (nine scenarios).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -963,7 +978,6 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: reveal and Collapse all (9; 46, b3), folder notes in the tree (16; 29, b2), numbers sorted in counting
   order (18; 51), path links on rename and move (12; 62), the title rename (8; 63), rename, move and
   duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
-- M No multi-select, so no bulk move or delete (14)
 - L Right-clicked row not highlighted; no indent guides; breadcrumb hides the folders under 560 px; folder
   rows announce only a count to screen readers (17, 19–21; code)
 
@@ -1010,6 +1024,7 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed, M (decision 119, `files-basics`): where a new note lands (files 10), characters vanishing from names
   (files 11), "Move to" (files 15), the side panel after a relaunch (app 11), a vault that can't be read
   (app 17), commands for Links, Relations, Comments, Local graph and Versions (app 19).
+- Fixed, M (decision 121, `tree-multi`): several rows selected at once, moved or trashed together (files 14).
 - Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, though not seeded
   from the word at the caret), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
   heading gap (25; 35).

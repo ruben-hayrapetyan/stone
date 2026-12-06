@@ -1,16 +1,28 @@
-import type { TreeRow } from './lib/new-note-folder'
+import { create } from 'zustand'
+import { clickSelection, NOTHING_SELECTED, type Row, type Selection } from './lib/tree-multi'
 
 /**
- * The row last selected in the file tree: the one focused there, or the note
- * opened since. Kept outside the store because nothing is drawn from it; only
- * a new note asks where it should go.
+ * The rows selected in the file tree (decision 121). In a small store of its
+ * own: the rows draw from it, moving and trashing act on it, and a new note
+ * goes beside the row last clicked.
  */
-let selected: TreeRow | null = null
+export const useTreeSelection = create<Selection>(() => NOTHING_SELECTED)
 
-export function selectTreeRow(row: TreeRow | null): void {
-  selected = row
+/** Select one row, as focusing it or opening its note does. */
+export function selectTreeRow(row: Row | null): void {
+  useTreeSelection.setState(row ? { rows: [row], anchor: row } : NOTHING_SELECTED)
 }
 
-export function treeSelection(): TreeRow | null {
-  return selected
+/** A click on a row; `order` is the rows on screen, top to bottom. */
+export function clickTreeRow(row: Row, how: 'plain' | 'toggle' | 'range', order: Row[]): void {
+  useTreeSelection.setState(clickSelection(useTreeSelection.getState(), row, how, order))
+}
+
+/** The row a new note goes beside: the one last clicked. */
+export function treeSelection(): Row | null {
+  return useTreeSelection.getState().anchor
+}
+
+export function isSelected(selection: Selection, kind: Row['kind'], path: string): boolean {
+  return selection.rows.some((row) => row.kind === kind && row.path === path)
 }

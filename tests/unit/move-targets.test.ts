@@ -14,6 +14,12 @@ describe('moveChoices', () => {
   })
 })
 
+describe('moveChoices, for several rows at once', () => {
+  it('offers the vault root and every folder, since the rows may come from anywhere', () => {
+    expect(moveChoices(folders, null)).toEqual([VAULT_ROOT, 'Archive', 'Projects', 'Projects/2027'])
+  })
+})
+
 describe('moveTarget', () => {
   it('reads a chosen folder', () => {
     expect(moveTarget('Projects/2027')).toEqual({ folder: 'Projects/2027' })

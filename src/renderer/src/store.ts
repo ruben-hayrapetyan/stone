@@ -340,9 +340,11 @@ interface StoneState {
   newNoteFromTemplate: (templateRelPath: string) => Promise<void>
   /** Open the note that defines a folder, writing a starter one if needed. */
   openFolderNote: (folderRel: string, opts?: OpenOpts) => Promise<void>
-  deleteNote: (relPath: string) => Promise<void>
+  /** `quiet` for one of several trashed together: no toast of its own. Both give where it went in the trash. */
+  deleteNote: (relPath: string, quiet?: boolean) => Promise<string | null>
   /** Ask, then move a folder and everything in it to the vault trash, with Undo. */
-  deleteFolder: (relPath: string) => Promise<void>
+  /** `quiet` also skips the question, which was asked once for all of them. */
+  deleteFolder: (relPath: string, quiet?: boolean) => Promise<string | null>
   renameNote: (relPath: string, title: string) => Promise<void>
   moveNote: (relPath: string, folder: string) => Promise<void>
   renameFolder: (relPath: string, name: string) => Promise<void>
@@ -1432,7 +1434,7 @@ export const useStone = create<StoneState>((set, get) => ({
     }
   },
 
-  async deleteNote(relPath) {
+  async deleteNote(relPath, quiet = false) {
     const { trashed } = await window.stone.notes.remove(relPath)
     set((state) => {
       const docs = { ...state.docs }
@@ -1444,17 +1446,18 @@ export const useStone = create<StoneState>((set, get) => ({
       return { docs, ...settle(panes, state.panes[state.activePane]?.id, state.activePane) }
     })
     await get().refreshVault()
-    get().toast('Moved to the vault trash.', 'success', undoTrash(trashed ?? null))
+    if (!quiet) get().toast('Moved to the vault trash.', 'success', undoTrash(trashed ?? null))
+    return trashed ?? null
   },
 
-  async deleteFolder(relPath) {
+  async deleteFolder(relPath, quiet = false) {
     const notes = get().notes.filter((note) => note.relPath.startsWith(`${relPath}/`)).length
-    const confirmed = await window.stone.dialog.confirm({
+    const confirmed = quiet || await window.stone.dialog.confirm({
       message: `Move “${relPath.split('/').pop()}” and everything in it to the trash?`,
       detail: `${notes} note${notes === 1 ? '' : 's'} inside. You can restore it from Trash, or with Undo.`,
       confirmLabel: 'Move to Trash'
     })
-    if (!confirmed) return
+    if (!confirmed) return null
     try {
       await get().flushSaves()
       const { trashed } = await window.stone.folders.remove(relPath)
@@ -1468,9 +1471,11 @@ export const useStone = create<StoneState>((set, get) => ({
         return { docs, ...settle(panes, state.panes[state.activePane]?.id, state.activePane) }
       })
       await get().refreshVault()
-      get().toast('Folder moved to the vault trash.', 'success', undoTrash(trashed))
+      if (!quiet) get().toast('Folder moved to the vault trash.', 'success', undoTrash(trashed))
+      return trashed
     } catch (err) {
       get().toast(describeError(err), 'error')
+      return null
     }
   },
 

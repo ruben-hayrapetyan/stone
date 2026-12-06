@@ -23,6 +23,12 @@
   font-weight: 500;
 }
 
+/* Rows selected in the tree (decision 121): what moving or trashing will act on, and where a new note goes. */
+.treerow[aria-selected='true'] {
+  background: var(--bg-selected);
+  color: var(--text-strong);
+}
+
 .treerow--folder {
   color: var(--text-faint);
   font-weight: 500;

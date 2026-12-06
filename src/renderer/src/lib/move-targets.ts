@@ -12,9 +12,12 @@ function folderOf(relPath: string): string {
   return relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : ''
 }
 
-/** The folders a note can move to: the vault root first, then the rest by name, never its own. */
-export function moveChoices(folders: string[], relPath: string): string[] {
-  const here = folderOf(relPath)
+/**
+ * The folders a note can move to: the vault root first, then the rest by name, never its own.
+ * With no one note in mind (several are moving at once), every folder is offered.
+ */
+export function moveChoices(folders: string[], relPath: string | null): string[] {
+  const here = relPath === null ? null : folderOf(relPath)
   const others = folders.filter((folder) => folder !== here).sort((a, b) => a.localeCompare(b))
   return here === '' ? others : [VAULT_ROOT, ...others]
 }
