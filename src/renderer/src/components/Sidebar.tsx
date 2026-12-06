@@ -689,6 +689,15 @@ export function Sidebar() {
           >
             <IconCollapseAll size={13} />
           </button>
+          <button
+            type="button"
+            className="btn btn--sm btn--icon"
+            aria-label="Trash"
+            data-tip="Open the trash"
+            onClick={() => useStone.getState().setView('trash')}
+          >
+            <IconTrash size={13} />
+          </button>
         </div>
         <div className="sidebar__foot sidebar__foot--stats">
           <span>{counted(stats?.notes ?? 0, 'page')}</span>

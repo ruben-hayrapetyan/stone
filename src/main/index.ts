@@ -170,8 +170,9 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
     height: state.height,
     x: state.x,
     y: state.y,
-    minWidth: 940,
-    minHeight: 620,
+    // Small enough for two windows side by side on a laptop; the side panel folds below what it needs (decision 122).
+    minWidth: 600,
+    minHeight: 400,
     show: false,
     backgroundColor: CHROME_BG[theme],
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',

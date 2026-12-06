@@ -48,12 +48,15 @@ export function layered<T extends object>(app: T, vault: Values): T {
   return { ...app, ...vault } as T
 }
 
+/** Keys that name this vault's own notes, so they are never the app's: there they showed in every vault. */
+const ALWAYS_VAULT = ['favorites']
+
 /** Where each changed key is written: the vault's file when it already sets the key, the app's otherwise. */
 export function splitPatch(patch: Values, vault: Values): { app: Values; vault: Values } {
   const toApp: Values = {}
   const toVault: Values = {}
   for (const [key, value] of Object.entries(patch)) {
-    if (key in vault) toVault[key] = value
+    if (key in vault || ALWAYS_VAULT.includes(key)) toVault[key] = value
     else toApp[key] = value
   }
   return { app: toApp, vault: toVault }

@@ -1,0 +1,49 @@
+/* The trash's list beside the preview of the row clicked (decision 122). */
+
+.trash__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.trash__body > .tasks__list {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+
+.trashrow {
+  cursor: default;
+}
+
+.trashrow[aria-selected='true'] {
+  background: var(--bg-selected-strong);
+}
+
+.trash__preview {
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0 var(--sp-6) var(--sp-7) var(--sp-4);
+  border-left: 1px solid var(--border-hair);
+}
+
+.trash__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--text);
+}
+
+.trash__notes {
+  margin: 0;
+  padding-left: var(--sp-4);
+  font-size: var(--t-sm);
+  color: var(--text);
+}
+
+.trash__problem {
+  font-size: var(--t-sm);
+  color: var(--text-ghost);
+}

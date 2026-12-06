@@ -19,6 +19,7 @@ import './styles/audio.css'
 import './styles/blocks.css'
 import './styles/viz.css'
 import './styles/panels.css'
+import './styles/trash.css'
 
 import { App } from './App'
 // After App, whose components bring their own stylesheets: the rounded panels replace their flush edges.

@@ -48,6 +48,7 @@ import type {
   Task,
   TaskStatus,
   TrashEntry,
+  TrashPreview,
   ThemeInfo,
   VaultEvent,
   VaultStats,
@@ -170,7 +171,8 @@ const api = {
   trash: {
     list: () => call<TrashEntry[]>('trash:list'),
     restore: (relPath: string) => call<{ relPath: string }>('trash:restore', relPath),
-    empty: () => call<number>('trash:empty')
+    empty: () => call<number>('trash:empty'),
+    preview: (relPath: string) => call<TrashPreview>('trash:preview', relPath)
   },
 
   git: {

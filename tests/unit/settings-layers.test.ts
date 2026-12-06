@@ -62,7 +62,11 @@ describe('splitPatch', () => {
   })
 
   it('sends everything to the app when the vault sets nothing', () => {
-    expect(splitPatch({ favorites: [] }, {})).toEqual({ app: { favorites: [] }, vault: {} })
+    expect(splitPatch({ inboxFolder: 'In', theme: 'light' }, {})).toEqual({ app: { inboxFolder: 'In', theme: 'light' }, vault: {} })
+  })
+
+  it('always sends favourites to the vault: they name its notes, and in the app’s file they showed in every vault', () => {
+    expect(splitPatch({ favorites: ['Plan.md'], theme: 'dark' }, {})).toEqual({ app: { theme: 'dark' }, vault: { favorites: ['Plan.md'] } })
   })
 })
 

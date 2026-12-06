@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import type { TrashPreview } from '@shared/types'
 import { assertInsideVault, assertNotBackup, ensureDir, exists, toAbsPath, toRelPath, uniquePath } from './fs'
 
 export interface TrashedItem {
@@ -150,4 +151,22 @@ export async function emptyTrash(vaultPath: string): Promise<number> {
     }
   }
   return removed
+}
+
+const PREVIEW_CHARS = 20_000
+
+async function notesUnder(dir: string, prefix = ''): Promise<string[]> {
+  const found: string[] = []
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) found.push(...(await notesUnder(path.join(dir, entry.name), `${prefix}${entry.name}/`)))
+    else if (entry.name.toLowerCase().endsWith('.md')) found.push(`${prefix}${entry.name}`)
+  }
+  return found
+}
+
+export async function previewTrashed(vaultPath: string, trashRelPath: string): Promise<TrashPreview> {
+  const source = path.resolve(vaultPath, trashRelPath)
+  if (!source.startsWith(path.join(vaultPath, '.trash') + path.sep)) throw new Error('Only what is in the trash can be previewed.')
+  if ((await fs.stat(source)).isDirectory()) return { kind: 'folder', notes: (await notesUnder(source)).sort() }
+  return { kind: 'note', text: (await fs.readFile(source, 'utf8')).slice(0, PREVIEW_CHARS) }
 }

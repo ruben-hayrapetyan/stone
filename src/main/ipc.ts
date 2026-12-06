@@ -593,6 +593,8 @@ export function registerIpc(): void {
 
   handle('trash:empty', () => vault.emptyTrash())
 
+  handle('trash:preview', (relPath: string) => vault.previewTrash(relPath))
+
   // ------------------------------------------------------------------- git
 
   // Nothing runs git until the user has allowed this repository (decision 98).

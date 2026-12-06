@@ -22,6 +22,7 @@ import { followLanguageServers } from './lsp-state'
 import { followProblems } from './problems-state'
 import { followGit } from './git-state'
 import { followToasts } from './notification-state'
+import { followWindowWidth } from './window-width'
 import { followTerminals } from './terminal-state'
 import { TerminalPanel } from './components/TerminalPanel'
 import { ThemePicker } from './components/ThemePicker'
@@ -64,12 +65,14 @@ export function App() {
   const vaultPath = useStone((s) => s.vaultPath)
   const view = useStone((s) => s.view)
   const zen = useZen((s) => s.on)
+  const sidebarOpen = useStone((s) => s.sidebarOpen)
 
   useEffect(() => (vaultPath ? followVaultSettings() : undefined), [vaultPath])
   useEffect(() => followLanguageServers(), [])
   useEffect(() => followProblems(), [])
   useEffect(() => followGit(), [])
   useEffect(() => followToasts(), [])
+  useEffect(() => followWindowWidth(), [])
   useEffect(() => followTerminals(), [])
   const boot = useStone((s) => s.boot)
 
@@ -202,7 +205,7 @@ export function App() {
 
   if (!vaultPath) return <Welcome />
 
-  const showSidebar = view === 'notes' && !zen
+  const showSidebar = view === 'notes' && !zen && sidebarOpen
   const showInspector = view === 'notes' && !zen
 
   return (

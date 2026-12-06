@@ -340,6 +340,9 @@ export interface TrashEntry {
   size: number
 }
 
+/** What a trashed item holds, to look at before restoring it: a note's text, or the notes in a folder. */
+export type TrashPreview = { kind: 'note'; text: string } | { kind: 'folder'; notes: string[] }
+
 /** A point-in-time copy kept under `.stone/snapshots`. */
 export interface Snapshot {
   id: string

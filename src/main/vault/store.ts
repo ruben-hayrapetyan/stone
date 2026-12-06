@@ -21,6 +21,7 @@ import type {
   Snapshot,
   Task,
   TrashEntry,
+  TrashPreview,
   VaultEvent,
   VaultStats
 } from '@shared/types'
@@ -57,7 +58,7 @@ import {
   writeNoteAtomic,
   writeSnapshot
 } from './fs'
-import { emptyTrash, listTrash, restoreFromTrash, trashFolder, trashNote } from './trash'
+import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
@@ -883,6 +884,8 @@ export class Vault extends EventEmitter {
       const hash = hashContent(content)
       this.hashes.set(relPath, hash)
       if (result.conflictBackup) {
+        // Indexed before it is announced: the notice's Compare reads it straight away.
+        await this.reloadFile(result.conflictBackup)
         this.emitEvent({
           type: 'conflict',
           relPath,
@@ -1300,6 +1303,11 @@ export class Vault extends EventEmitter {
     } catch (err) {
       return { error: (err as Error).message }
     }
+  }
+
+  async previewTrash(trashRelPath: string): Promise<TrashPreview> {
+    if (!this.vaultPath) throw new Error('No vault is open.')
+    return previewTrashed(this.vaultPath, trashRelPath)
   }
 
   async emptyTrash(): Promise<number> {

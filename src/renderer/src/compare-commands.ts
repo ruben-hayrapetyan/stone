@@ -5,6 +5,7 @@ import { editorFor } from './editor/insert'
 import { startComparing, stopComparing } from './editor/compare'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
 import { IconHistory } from './ui/icons'
+import { conflictCopyName } from './lib/conflict-notice'
 
 /** The editor of the note in front, which a comparison is shown in. */
 function frontEditor(): ReturnType<typeof editorFor> {
@@ -39,6 +40,23 @@ async function compareWithNote(): Promise<void> {
   if (!other || !view) return
   const note = await window.stone.notes.get(other)
   if (note) startComparing(view, note.content, other.replace(/\.md$/, ''))
+}
+
+/** The note's editor, once the tab just opened for it has mounted one. */
+async function mountedEditor(relPath: string): Promise<ReturnType<typeof editorFor>> {
+  for (let frame = 0; frame < 60; frame++) {
+    const view = editorFor(relPath)
+    if (view) return view
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  return null
+}
+
+/** Show the copy a save conflict kept beside the note, from the toast that reported it. */
+export async function compareWithConflictCopy(relPath: string, backupPath: string): Promise<void> {
+  await useStone.getState().openNote(relPath)
+  const [view, copy] = await Promise.all([mountedEditor(relPath), window.stone.notes.get(backupPath)])
+  if (view && copy) startComparing(view, copy.content, conflictCopyName(backupPath))
 }
 
 export const COMPARE_COMMANDS: CommandDef[] = [

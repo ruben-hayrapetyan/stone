@@ -52,6 +52,8 @@ export async function saveSettingsFor(vaultPath: string | null, patch: Partial<S
     const raw = await readRaw(vaultPath)
     const whole = raw.trim() ? (JSON.parse(raw) as Record<string, unknown>) : {}
     const tmp = `${file}.tmp`
+    // Favourites always live in the vault (decision 122), so the first one may come before any `.stone` folder.
+    await fs.mkdir(path.dirname(file), { recursive: true })
     await fs.writeFile(tmp, `${JSON.stringify({ ...whole, ...vault }, null, 2)}\n`, 'utf8')
     await fs.rename(tmp, file)
   }

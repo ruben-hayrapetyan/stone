@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { COMMANDS, commandLabel, keysFor, type CommandGroup } from '../commands'
 import { chordFromEvent, formatChord } from '../lib/keys'
+import { bindingMatches, clashText } from '../lib/keybinding-search'
 import { useStone } from '../store'
 import { IconPlus, IconX } from '../ui/icons'
 
@@ -61,10 +62,17 @@ export function KeybindingSettings() {
     setRecording(null)
   }
 
-  const query = filter.trim().toLowerCase()
-  const visible = COMMANDS.filter(
-    (c) => !query || commandLabel(c, { query: '' }).toLowerCase().includes(query)
-  )
+  const labelOf = (id: string): string => {
+    const command = COMMANDS.find((c) => c.id === id)
+    return command ? commandLabel(command, { query: '' }) : id
+  }
+
+  /** The other commands answering to one of these keys, by name. */
+  const sharing = (id: string, keys: string[]): string[] => [
+    ...new Set(keys.flatMap((k) => clashes.get(k) ?? []).filter((other) => other !== id).map(labelOf))
+  ]
+
+  const visible = COMMANDS.filter((c) => bindingMatches(filter, commandLabel(c, { query: '' }), keysFor(c, overrides)))
 
   return (
     <section>
@@ -76,13 +84,14 @@ export function KeybindingSettings() {
         <div className="row__label">
           <b>Shortcuts</b>
           <span>
-            Click a chord to remove it, or add another. A command can answer to more than one.
+            Click a chord to remove it, or add another. A command can answer to more than one. Search by name or by keys, such as “cmd k”.
           </span>
         </div>
         <input
           className="field"
           style={{ width: 180 }}
           placeholder="Filter commands…"
+          aria-label="Filter commands by name or key"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -99,15 +108,12 @@ export function KeybindingSettings() {
             {rows.map((command) => {
               const keys = keysFor(command, overrides)
               const custom = overrides[command.id] !== undefined
+              const clash = clashText(sharing(command.id, keys))
               return (
                 <div className="row" key={command.id} style={{ marginTop: 'var(--sp-2)' }}>
                   <div className="row__label">
                     <b>{commandLabel(command, { query: '' })}</b>
-                    {keys.some((k) => (clashes.get(k)?.length ?? 0) > 1) && (
-                      <span style={{ color: 'var(--red)' }}>
-                        Also bound to another command — the last one wins.
-                      </span>
-                    )}
+                    {clash && <span style={{ color: 'var(--red)' }}>{clash}</span>}
                   </div>
 
                   <div className="chips" style={{ justifyContent: 'flex-end' }}>

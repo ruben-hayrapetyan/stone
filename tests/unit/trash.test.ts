@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  deletedAtOf, emptyTrash, listTrash, restoreFromTrash, trashEntryName, trashFolder, trashNote, trashStamp
+  deletedAtOf, emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashEntryName, trashFolder, trashNote, trashStamp
 } from '../../src/main/vault/trash'
 
 let vault: string
@@ -225,5 +225,35 @@ describe('the trash, for any notes and folders deleted in any order', () => {
       ),
       { numRuns: 60 }
     )
+  })
+})
+
+describe('previewTrashed', () => {
+  it('gives a trashed note’s text', async () => {
+    write({ 'Plan.md': '# Plan\n\nShip it.\n' })
+    await trashNote(vault, path.join(vault, 'Plan.md'))
+    const [entry] = await listTrash(vault)
+    expect(await previewTrashed(vault, entry.relPath)).toEqual({ kind: 'note', text: '# Plan\n\nShip it.\n' })
+  })
+
+  it('gives the notes a trashed folder holds, by path inside it', async () => {
+    write({ 'Box/One.md': '1', 'Box/Deep/Two.md': '2', 'Box/picture.png': 'x' })
+    await trashFolder(vault, 'Box')
+    const [entry] = await listTrash(vault)
+    expect(await previewTrashed(vault, entry.relPath)).toEqual({ kind: 'folder', notes: ['Deep/Two.md', 'One.md'] })
+  })
+
+  it('cuts a very long note short', async () => {
+    write({ 'Long.md': 'x'.repeat(50_000) })
+    await trashNote(vault, path.join(vault, 'Long.md'))
+    const [entry] = await listTrash(vault)
+    const preview = await previewTrashed(vault, entry.relPath)
+    expect(preview.kind === 'note' && preview.text.length).toBe(20_000)
+  })
+
+  it('reads only what is in the trash', async () => {
+    write({ 'Private.md': 'secret' })
+    await expect(previewTrashed(vault, 'Private.md')).rejects.toThrow(/trash/)
+    await expect(previewTrashed(vault, '.trash/../Private.md')).rejects.toThrow(/trash/)
   })
 })

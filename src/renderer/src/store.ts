@@ -34,6 +34,8 @@ import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
+import { conflictMessage } from './lib/conflict-notice'
+import { stackToasts, staysUntilDismissed } from './lib/toast-stack'
 import { startHistory, step, visit, type Place } from './lib/nav-history'
 import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closeInPane, closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
@@ -444,11 +446,12 @@ const TOAST_MS = 10_000
 const toastTimers = new Map<number, ReturnType<typeof setTimeout>>()
 let toastsHeld = false
 
-/** Restart a toast's dismissal countdown, unless the pointer is holding the stack. */
+/** Restart a toast's dismissal countdown, unless the pointer is holding the stack or it is an error, which waits to be dismissed. */
 function scheduleToastDismiss(id: number, get: () => StoneState): void {
   const existing = toastTimers.get(id)
   if (existing) clearTimeout(existing)
-  if (toastsHeld) return
+  const toast = get().toasts.find((t) => t.id === id)
+  if (toastsHeld || !toast || staysUntilDismissed(toast.tone)) return
   toastTimers.set(
     id,
     setTimeout(() => {
@@ -744,10 +747,11 @@ export const useStone = create<StoneState>((set, get) => ({
 
     window.stone.vault.onEvent((event) => {
       if (event.type === 'conflict') {
-        get().toast(
-          `Another device had also changed this note. The remote version was kept as ${event.backupPath}.`,
-          'error'
-        )
+        const { relPath, backupPath } = event
+        get().toast(conflictMessage(backupPath), 'error', {
+          label: 'Compare',
+          run: () => void import('./compare-commands').then((compare) => compare.compareWithConflictCopy(relPath, backupPath))
+        })
       }
       if (event.type === 'reminder') {
         get().toast(`${event.title} — ${event.body}`, 'info')
@@ -838,8 +842,8 @@ export const useStone = create<StoneState>((set, get) => ({
 
     const id = ++toastSeq
     set((state) => ({
-      // Oldest first out. Four is what fits without the stack becoming the UI.
-      toasts: [...state.toasts, { id, message, tone, count: 1, ...(action ? { action } : {}) }].slice(-MAX_TOASTS)
+      // Four is what fits without the stack becoming the UI.
+      toasts: stackToasts(state.toasts, { id, message, tone, count: 1, ...(action ? { action } : {}) }, MAX_TOASTS)
     }))
     scheduleToastDismiss(id, get)
   },
@@ -862,12 +866,15 @@ export const useStone = create<StoneState>((set, get) => ({
       toastTimers.delete(id)
     }
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
+    // A stack that empties under the pointer never sees it leave, and stayed held for every toast after.
+    if (get().toasts.length === 0) toastsHeld = false
   },
 
   dismissAllToasts() {
     for (const timer of toastTimers.values()) clearTimeout(timer)
     toastTimers.clear()
     set({ toasts: [] })
+    toastsHeld = false
   },
 
   async refreshVault() {

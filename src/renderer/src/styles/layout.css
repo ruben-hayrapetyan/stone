@@ -84,3 +84,13 @@ body.is-resizing-rows .panes__divider--row {
 .terminal-panel {
   border-top: 1px solid var(--pane-border);
 }
+
+/* In a narrow window the sidebar gives way, down to its smallest width, before the note does (decision 122). */
+.sidebar {
+  flex-shrink: 1;
+  min-width: 180px;
+}
+
+.pane {
+  min-width: 300px;
+}

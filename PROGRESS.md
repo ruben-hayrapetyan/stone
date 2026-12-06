@@ -27,6 +27,7 @@
 | Files and app basics: new-note folder, name rules, Move to…, side panel kept, unreadable vault, panel commands (119) | Done 2026-12-06 |
 | Heavy suites on the Linux box (`check:remote`, `test:ui:remote`); Ctrl bindings and editor keys fixed off the Mac (120) | Done 2026-12-06 |
 | Several rows selected in the file tree, moved or trashed together (121) | Done 2026-12-06 |
+| The app shell's medium items: conflicts, errors, trash, keybindings, favourites, a 600×400 window (122) | Done 2026-12-06 |
 
 ## Decisions
 
@@ -879,6 +880,37 @@
     `deleteFolder` gained a quiet form for one of several. Tests: `tree-multi` unit and fast-check suites,
     `tests/ui/tree-multi` (nine scenarios).
 
+122. **The app shell's medium items** (2026-12-06), six from the friction log, and two bugs met on the way.
+    - *Save conflicts* say what happened: "This note was changed outside Stone while you were editing it. Your
+      version was saved, and the other one is kept as “Note (conflict …)”." The old text blamed another device
+      when the other writer is as often a program on the same machine. The notice's *Compare* opens the note
+      against the copy in the diff view versions already use. Main indexes the copy before announcing it, so
+      Compare can read it straight away (`lib/conflict-notice.ts`, `compareWithConflictCopy`).
+    - *Errors stay until dismissed*, and making room in the stack of four drops the oldest toast that is not
+      an error; only a stack of errors loses its oldest (`lib/toast-stack.ts`). The bell's list still has them.
+    - *A stack that empties under the pointer* stayed held: Compare's toast went from under it, the pointer
+      never "left", and no toast expired again. The hold now ends when the stack is empty.
+    - *The trash* has a button at the foot of the sidebar, leaves with Escape (a pending Empty is cancelled
+      first) or Back, and shows what the clicked row holds: a note's text, or the notes in a folder, read
+      from `.trash` only (`previewTrashed`). Back from the trash returns to the notes; Back elsewhere is
+      unchanged.
+    - *The keybinding list* names the command a chord clashes with ("Also bound to “Toggle the side panel”")
+      and finds commands by their keys as well as their names: "cmd k", "⌘K", "ctrl+shift+f"; Ctrl and
+      Command count as one there (`lib/keybinding-search.ts`). Chord sequences remain unsupported.
+    - *Favourites belong to the vault*: they are always written to `.stone/settings.json`. A vault without a
+      list of its own still shows the app's old one (filtered, as before, to notes it has), so nobody's
+      favourites vanish on upgrade; the first star in a vault starts its own list. The first one in a vault
+      with no `.stone` folder failed to save until the folder was made first, found by the start page's
+      scenario (`tests/unit/vault-settings`).
+    - *The window* goes down to 600×400. Below what the sidebar, the side panel and 400 px of note need, the
+      panel folds to its rail and opens again when there is room; a panel the person opens or closes meanwhile
+      is left as they set it (`lib/panel-fold.ts`, `window-width.ts`). The sidebar gives way down to 180 px
+      before the note goes under 300.
+    - *Toggle the sidebar (Mod+Shift+B) hid nothing*, and never had: it flipped a store flag no component
+      read, and its scenario checked only the flag. The sidebar now follows it.
+    Tests: unit and fast-check suites for the four new modules, `previewTrashed`, favourites in
+    `settings-layers` and `vault-settings`; `tests/ui/app-shell` (17 scenarios).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -978,8 +1010,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: reveal and Collapse all (9; 46, b3), folder notes in the tree (16; 29, b2), numbers sorted in counting
   order (18; 51), path links on rename and move (12; 62), the title rename (8; 63), rename, move and
   duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
-- L Right-clicked row not highlighted; no indent guides; breadcrumb hides the folders under 560 px; folder
-  rows announce only a count to screen readers (17, 19–21; code)
+- L No indent guides; breadcrumb hides the folders under 560 px; folder rows announce only a count to screen
+  readers (19–21; code). A right-clicked row is highlighted since decision 121 (17).
 
 ### Tabs
 
@@ -1007,13 +1039,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: Escape closes Settings (6; 24, b2), the theme picker (24; 105), unsaved state shown (25; 55, 69),
   the empty-folder first launch (26; 108), hand edits to settings.json kept and taken up (8; 113,
   `settings-file`), no uncaught error at launch (117, `launch-errors`).
-- M Favourites go to the app's settings unless the vault's file already sets them, so they show in another
-  vault with a note of the same name (9; code, `vault-settings.ts`)
-- M Save conflicts still say "another device" and offer no Compare (12; editor 24)
-- M Errors still expire, and success toasts push them out; the bell keeps them (14; 102)
-- M Trash: palette only, no Escape or Back, no preview (15)
-- M Minimum window 940×620 (16)
-- M Keybinding editor: silent conflicts, no chords, no search by key (7)
+- Fixed, M (decision 122, `app-shell`): favourites per vault (9), save conflicts with Compare (12), errors
+  that stay (14), the trash (15), a 600×400 window (16), the keybinding list's clashes and key search (7).
+- L The keybinding list has no chord sequences such as VS Code's ⌘K ⌘S (7)
 - L New window shows the first-run card (10); invalid frontmatter leaves Properties looking empty (18; the
   Problems panel lists it, 95); "Backup restored." after a version restore (20); no F6 between regions (22);
   Settings names ⌘7 for Canvas, which is ⌘3 (23)
