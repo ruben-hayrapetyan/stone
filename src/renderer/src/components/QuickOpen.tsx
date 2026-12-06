@@ -99,7 +99,8 @@ export function QuickOpen() {
     const pane = paneIndex ?? 0
     setQuickOpen(null)
     useStone.getState().focusPane(pane)
-    if (mode === 'split') useStone.getState().splitPane()
+    // The new split starts on the chosen note, not on a copy of the tab in front (decision 115).
+    if (mode === 'split') useStone.getState().splitPane('right', note)
     const target = mode === 'split' ? useStone.getState().activePane : pane
     into(target, mode === 'tab')
     // Closing the dialog hands focus back to where it was, the editor the

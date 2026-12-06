@@ -14,6 +14,7 @@ export const FULLY_COVERED = [
   'src/main/control/menu.ts',
   'src/main/control/mouse.ts',
   'src/main/control/placement.ts',
+  'src/shared/search-lines.ts',
   'src/main/control/log-text.ts',
   'src/main/control/events.ts',
   'scripts/lib/failure.mjs',

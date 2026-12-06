@@ -309,7 +309,8 @@ interface StoneState {
   /** Keep whichever tab is showing this target, wherever it is. */
   keepOpen: (target: string) => void
   focusPane: (paneIndex: number) => void
-  splitPane: (direction?: SplitDirection) => void
+  /** Opens `relPath` in the new pane, or the note in front when none is given. */
+  splitPane: (direction?: SplitDirection, relPath?: string) => void
   closePane: (paneIndex: number) => void
   /** Tabs closed in this window, newest last, for reopening. */
   closedTabs: ClosedTab[]
@@ -1179,13 +1180,13 @@ export const useStone = create<StoneState>((set, get) => ({
     })
   },
 
-  splitPane(direction = 'right') {
+  splitPane(direction = 'right', relPath) {
     set((state) => {
       if (!canSplit(state.panes, direction)) return state
       const current = state.panes[state.activePane]
       const tab = current?.tabs[current.active]
       if (!tab) return state
-      const pane: Pane = { id: nextId('pane'), tabs: [makeTab(tab.relPath)], active: 0, size: 1, height: current.height }
+      const pane: Pane = { id: nextId('pane'), tabs: [makeTab(relPath ?? tab.relPath)], active: 0, size: 1, height: current.height }
       // Beside or below what it came from, not at the far end: a split is a
       // companion to the thing you were already reading.
       return settle(insertPane(state.panes, state.activePane, pane, direction), pane.id)
@@ -1481,9 +1482,9 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async renameNote(relPath, title) {
     try {
-      const next = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.rename(relPath, title))
+      // Open tabs follow the file; opening it as well took the reader away from the note in front (decision 114).
+      await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.rename(relPath, title))
       await get().refreshVault()
-      await get().openNote(next)
     } catch (err) {
       get().toast(describeError(err), 'error')
     }
@@ -1491,9 +1492,8 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async moveNote(relPath, folder) {
     try {
-      const next = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.move(relPath, folder))
+      await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.move(relPath, folder))
       await get().refreshVault()
-      if (next !== relPath) await get().openNote(next)
       get().toast(`Moved to ${folder || 'the vault root'}.`, 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
@@ -1524,7 +1524,7 @@ export const useStone = create<StoneState>((set, get) => ({
     try {
       const { relPath: copy } = await window.stone.notes.duplicate(relPath)
       await get().refreshVault()
-      await get().openNote(copy)
+      if (get().activeRelPath === relPath) await get().openNote(copy)
     } catch (err) {
       get().toast(describeError(err), 'error')
     }

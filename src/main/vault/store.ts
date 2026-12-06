@@ -60,6 +60,7 @@ import {
 import { emptyTrash, listTrash, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
+import { lineMatches } from '@shared/search-lines'
 
 interface IndexedDoc {
   id: string
@@ -577,7 +578,7 @@ export class Vault extends EventEmitter {
           score: found.count,
           excerpt: meta.excerpt,
           matchedTerms: [],
-          matches: found.shown.slice(0, 6),
+          matches: found.shown,
           count: found.count
         })
         if (hits.length >= limit) break
@@ -597,7 +598,7 @@ export class Vault extends EventEmitter {
         score: result.score,
         excerpt: meta.excerpt,
         matchedTerms: result.terms,
-        matches: found.shown.slice(0, 4),
+        matches: found.shown,
         count: found.count
       })
       if (hits.length >= limit) break
@@ -605,7 +606,7 @@ export class Vault extends EventEmitter {
     return hits
   }
 
-  /** The first matching lines to show, and how many matches the whole note holds. */
+  /** Every match to list, and how many matches the whole note holds. */
   private async matchesIn(meta: NoteMeta, matcher: RegExp): Promise<{ shown: SearchMatch[]; count: number }> {
     let raw: string
     try {
@@ -614,21 +615,7 @@ export class Vault extends EventEmitter {
       return { shown: [], count: 0 }
     }
     const count = countMatches(raw, new RegExp(matcher.source, `${matcher.flags}g`))
-    const out: SearchMatch[] = []
-    const lines = raw.split('\n')
-    for (let i = 0; i < lines.length && out.length < 12; i++) {
-      matcher.lastIndex = 0
-      const m = matcher.exec(lines[i])
-      if (!m) continue
-      out.push({
-        line: i,
-        text: lines[i].trim().slice(0, 240),
-        from: m.index,
-        to: m.index + m[0].length,
-        matched: m[0]
-      })
-    }
-    return { shown: out, count }
+    return { shown: lineMatches(raw, matcher), count }
   }
 
   /**

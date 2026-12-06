@@ -22,6 +22,7 @@
 | The start page (decision 108) | Done 2026-12-05; scenarios in `tests/ui/start-page.test.ts` |
 | Reliable test suites, and the macOS reopen-windows prompt (decisions 109–110) | Done 2026-12-05 |
 | Test copies out of the pointer's way, and evidence on every failed wait (decision 111) | Done 2026-12-05 |
+| The friction log checked against the app; the worst open items fixed (decisions 112–117) | Done 2026-12-05 |
 
 ## Decisions
 
@@ -772,6 +773,36 @@
     and names the folder in the failure (`tests/ui/evidence.ts`). Ruled out on the way: arrow keys counted
     from a stale row. Keys sent from one script in one go do lose presses in the theme picker, but real
     keystrokes always reach a redrawn list, so it was not changed.
+112. **The vault search lists every match** (2026-12-05, friction log nav 12). It showed a note's first four
+    lines (six for a regular expression), marked only the first match on each, and put the number of lines
+    shown on the note, so a note with 160 matches read "4"; an indented line was marked nowhere, its offsets
+    counting from the untrimmed line. Decision 20 kept the four lines on purpose and fixed only the total; as
+    in VS Code, every match is now a row of its own, up to 1000 a note, each marked and each with its own
+    Replace, and the note shows its full count (`shared/search-lines.ts`). A row's key carries its column, as
+    two can share a line.
+113. **Hand edits to the app's settings.json stick** (2026-12-05, friction log app 8). Main read the file once
+    and kept it, so an edit by hand or in Stone's own "Open the settings file" was ignored while Stone ran,
+    and the next change in Settings wrote the old copy back over it. Stone now remembers the text of its
+    own recent writes: a save that finds anything else in the file reads it first, and a watcher on it
+    (`main/settings-watch.ts`) tells the windows to read the settings again, as the vault's own file already
+    did. Saves now run one at a time. On the way: re-reading the file on every save made replies to fast
+    typing arrive out of order, and Settings lost the last key typed (`settings-fields` caught it); and
+    overlapping saves shared one temporary file, so one could fail outright (`tests/unit/settings-save`).
+114. **Acting on another note leaves yours in front** (2026-12-05, friction log files 13). Renaming, moving
+    or duplicating a note from the tree opened it. Open tabs already follow a renamed or moved file, so
+    nothing more is opened; duplicating the note being read still opens the copy, as the palette's
+    "Duplicate this note" is a request to work on one.
+115. **Quick open's Shift+Enter puts only the chosen note beside** (2026-12-05, friction log nav 13). The new
+    split began as a copy of the tab in front and the chosen note was added to it. `splitPane` takes the note
+    to start on.
+116. **A vault of empty folders shows them** (2026-12-05, friction log files 22). The tree was drawn only when
+    there was a note.
+117. **No uncaught error at launch, and the friction log matches the app** (2026-12-05). Every launch logged
+    `Uncaught (in promise) Error (no message)`: main answered `update:state` and `update:check` bare, without
+    the `{ ok, data }` envelope every other call has, so the preload read each reply as a failure with no
+    message, and the update state never reached the window. Both now go through `handle`. The friction log's
+    lists by area still showed every audit finding as open; each was checked against the decisions, the
+    scenarios and the code, and the lists now say what is fixed and what is still wrong.
 
 ## Friction log
 
@@ -860,90 +891,79 @@ The user asked which parts of the UI need a redesign rather than a fix. From scr
 10. L An error toast can show raw IPC text ("Error processing argument at index 0, conversion failure from
    undefined"), seen when stone-ctl called an action with a bad argument. Fixed; see decision 41.
 
+Checked against the app on 2026-12-05 (decision 117). Every H item is fixed; each M and L item says whether it
+is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui/batch-two`, `batch-three` and
+`batch-ui`. Open items marked (code) were found by reading the code and are not yet seen in the app.
+
 ### Files
 
-- Fixed 2026-12-02 (decisions 62, 63): path links on rename and move (files 12), the title rename (files 8).
-- H No inline naming for new notes; keystrokes after creating are lost (files 1)
-- H Folder click and New folder write a folder note into the vault (files 2)
-- H Tree labels are H1s, not filenames (files 3)
-- H Rename or move leaves tabs on the old path; edits re-create the old file (files 4)
-- H Folder delete: no confirmation, no undo, not restorable (files 5)
-- H Drag and drop only covers a note onto a folder row: not to the root, not folders, no hover-expand (files 6)
-- H No keyboard file operations (F2, Delete), no undo, no palette commands for files (files 7)
-- M New and moved items are never revealed or selected; no Reveal active file, no Collapse all (files 9)
-- M Where a new note lands is surprising (files 10)
-- M Bad or duplicate names are changed silently ("Site" to "Site 2", "x:y" to "xy") (files 11)
-- M Rename, move and duplicate take you away from the note you were reading (files 13)
-- M No multi-select, so no bulk move or delete (files 14)
-- M "Move to" is a flat list of every folder (files 15)
-- M A note sharing its folder's name disappears from the tree (files 16)
-- M A vault with folders but no notes shows no folders (files 22)
-- L Right-clicked row not highlighted; sort not numeric-aware; no indent guides; breadcrumb drops the path;
-  folder rows announce only a count to screen readers (files 17–21)
+- Fixed, H: inline naming (files 1; decisions 17, 30), folder clicks (2; 18), filenames in the tree (3; 19),
+  tabs following a rename or move (4; cf5d6c5), folder delete with undo (5; 6183f40), drag and drop anywhere
+  (6; 45), F2 and Delete (7; 44). Scenarios in `fix-first` and b3.
+- Fixed: reveal and Collapse all (9; 46, b3), folder notes in the tree (16; 29, b2), numbers sorted in counting
+  order (18; 51), path links on rename and move (12; 62), the title rename (8; 63), rename, move and
+  duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
+- M Where a new note lands: with nothing open it goes to the inbox folder and ignores the focused tree row
+  (10; code, `store.ts` newNote)
+- M Some characters still vanish from names: `#^[]` are accepted, then stripped (11; code, `fs.ts`
+  sanitizeFilename)
+- M No multi-select, so no bulk move or delete (14)
+- M "Move to" lists every folder, the current one included, with no search (15; dragging works, 45)
+- L Right-clicked row not highlighted; no indent guides; breadcrumb hides the folders under 560 px; folder
+  rows announce only a count to screen readers (17, 19–21; code)
 
 ### Tabs
 
-- H Mod+W closes the window, and the tab menu advertises Mod+W for Close (nav 2, app 4)
-- H Closing a background tab to the left of the active one switches notes (nav 4)
-- H "Close others" and "Close to the right" leave the closed note active (nav 5)
-- H A newly opened note inherits the previous note's scroll; `NoteView` has no `key` (nav 6)
-- M No keys to switch tabs or panes, close a tab or reopen one (nav 7)
-- M Overflowing tabs are hidden and the wheel can't reach them (nav 9)
-- M Tabs and splits are not restored on relaunch (nav 17, app 11)
-- L Active pane not shown; same-name tabs identical; splitting at 3 panes does nothing silently; narrow panes
-  clip headers (nav 18, 19, 21, 22)
+- Fixed, H: Mod+W (nav 2; 16), closing a tab to the left (4; 42), Close others and to the right (5; 42),
+  scroll on opening (6; 43). Scenarios in `fix-first` and b3.
+- Fixed: keys for tabs and panes (7; 16, 25, 27, b2), overflowing tabs (9; 48, b3), tabs and splits restored
+  (17; 49, b3).
+- M The side panel is closed again after a relaunch (app 11; code)
+- L Active pane not shown; same-name tabs look identical; the split limit (now six, decision 75) is still
+  silent; narrow panes clip their title (nav 18, 19, 21, 22; code)
 
 ### Navigation
 
-- H Palette Enter creates a note (nav 1, app 5)
-- H Replace all miscounts and can't be undone; search shows at most 4 lines per note (nav 3, 12)
-- M Focus is lost after opening from quick open, so typing goes nowhere (nav 8)
-- M Quick open Shift+Enter copies the current tab into the split too (nav 13)
-- Fixed 2026-12-02 (decisions 60–67, `tests/ui/nav-batch.test.ts`): Mod+Shift+P (nav 10), the palette
-  (11), quick open's words, `@`, `:` and recent order (14; `#` for symbols is not done), jumps within a note
-  (15), Mod+click on links (16) and backlinks at the mention (20).
-- L A link preview card got stuck once (nav 23, 24)
+- Fixed, H: palette Enter (nav 1; 13), Replace all (3; 20). Scenarios in `fix-first`.
+- Fixed: focus after quick open (8; 47, b3), quick open's Shift+Enter (13; 115, `quick-open-split`), every
+  search match listed and marked (12; 112, `search-every-match`), Mod+[ (24e; 56), and the 2026-12-02 batch
+  (decisions 60–67, `nav-batch`).
+- L A link preview card can stay up after a click (23; code); a search hit opens its line without selecting
+  the match (24a); a double-click in the tree leaves focus there (24b); tabs have no accessible name (24d).
+  Closing a tab activating its right neighbour is a choice, decision 42.
 
 ### The app
 
-- Fixed 2026-12-01 (decision 50): **Local storage never reached disk**, so the tree's open and closed
-  folders and tags were lost on relaunch. Each window's session was in memory only (no `persist:` prefix)
-  since 2026-09-25; the installed Stone's storage was last written on 22 September. Scenarios in
-  `tests/ui/remembered.test.ts`.
-- H Switching vaults moves an unsaved edit into the other vault (app 1)
-- H A settings.json typo resets everything, then erases the file (app 2)
-- H Typing in a datalist field crashes the window (app 3)
-- M Escape doesn't close Settings (app 6)
-- M Keybinding editor: silent conflicts, no two-step chords, no search by key (app 7)
-- M Settings can't be searched or edited as text; hand edits are ignored then overwritten (app 8)
-- M All settings are global, so favourites leak between vaults (app 9)
-- M No recent vaults; New window opens the first-run screen (app 10)
-- Fixed 2026-12-02 (decision 61): a note deleted on disk showed no sign and typing recreated it (app 13).
-- M Save conflicts: misleading "another device" message, no compare, copy titled like the original (app 12)
-- M Errors vanish after 10 s with no history; success toasts push errors out (app 14)
-- M Trash is reachable only from the palette and is hard to leave (app 15)
-- M Minimum window 940×620; layout breaks below about 1100 px with a split and side panel (app 16)
-- M Vault errors swallowed or shown as "empty" (app 17)
-- M Invalid frontmatter gets no warning (app 18)
-- M Side panel rail is icon-only and most panels have no command or key (app 19)
-- M Version history can't compare versions (app 20)
-- L No way to jump between regions by keyboard; confusing UI text; theme is a blind cycle; unsaved state barely
-  visible; first launch on an empty folder says "go elsewhere" (app 22–26)
+- Fixed, H: switching vaults (app 1; af61ec8), settings.json typos (2; 0e91143), datalist fields (3; 22).
+  Scenarios in `fix-first`.
+- Fixed: Escape closes Settings (6; 24, b2), the theme picker (24; 105), unsaved state shown (25; 55, 69),
+  the empty-folder first launch (26; 108), hand edits to settings.json kept and taken up (8; 113,
+  `settings-file`), no uncaught error at launch (117, `launch-errors`).
+- M Favourites go to the app's settings unless the vault's file already sets them, so they show in another
+  vault with a note of the same name (9; code, `vault-settings.ts`)
+- M Save conflicts still say "another device" and offer no Compare (12; editor 24)
+- M Errors still expire, and success toasts push them out; the bell keeps them (14; 102)
+- M Trash: palette only, no Escape or Back, no preview (15)
+- M Minimum window 940×620 (16)
+- M A vault that can't be read shows no error (17; code)
+- M Keybinding editor: silent conflicts, no chords, no search by key (7)
+- M Links, Relations, Comments, Local graph and Versions have no command (19)
+- L New window shows the first-run card (10); invalid frontmatter leaves Properties looking empty (18; the
+  Problems panel lists it, 95); "Backup restored." after a version restore (20); no F6 between regions (22);
+  Settings names ⌘7 for Canvas, which is ⌘3 (23)
 
 ### The editor
 
-- H A URL turns live preview off for the whole note (editor 1)
-- Fixed 2026-12-01 (decisions 52–59, `tests/ui/editor-batch.test.ts`): code-block output lost (editor 2),
-  no multi-cursor (3), the Escape trap (4), Python's 2-space indent (9), Mod+Enter in code and Mod+Shift+E
-  doing two things (10, 11), line keys (12), a failed save reading "Saving" (14), no line numbers or Ctrl+G
-  (15), and link suggestions (7, 8). Still open below: 5, 6, 13, 16–26.
-- M Formatted lines reflow under the mouse, so clicks land wrong; code blocks jump on their fence line
-  (editor 5, 6)
-- M Stock find panel: no count, no find in selection, not seeded from the word (editor 13)
-- M Code wraps with no hanging indent, and wrapping can't be turned off (editor 16)
-- L Undo is time-based; `*` over a selection replaces it; stray space after leaving a list; large notes slow;
-  one click on a wikilink follows it; Tab in prose indents the line; unresolved links look resolved; disk
-  changes lose to local edits silently; heading gap; run bar repeats the language (editor 17–26)
+- Fixed, H: a URL no longer turns live preview off (editor 1; 21, `fix-first`).
+- Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, though not seeded
+  from the word at the caret), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
+  heading gap (25; 35).
+- M Formatted lines reflow under a click, so it lands wrong; a code block's label swaps for its fence
+  (5, 6)
+- M Code wraps with no hanging indent, and wrapping can't be turned off (16)
+- L Undo is time-based (17); a stray space after leaving a list (19); large notes slow (20); Tab in prose
+  indents the line (22); output below the fold not scrolled into view (26). One click following a wikilink is
+  a choice, decision 67.
 
 ### stone-ctl problems found by the audit
 
@@ -995,9 +1015,6 @@ after quick open. Not yet understood. Looked at with that item (2026-12-01): 40 
 on a quiet machine, half pressing Enter before any row showed, all opened the note; the pending-Enter logic in
 `CommandPalette.tsx` reads as sound. Then found in a full run, with state captured: the row under the pointer, left resting where an earlier
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
-
-Found while fixing them: **Stone rejects a promise with an empty `Error` on every launch.** `logs` shows
-`Uncaught (in promise) Error (no message) at …/out/renderer/index.html:1:1`. Medium, under The app.
 
 ## Open questions
 

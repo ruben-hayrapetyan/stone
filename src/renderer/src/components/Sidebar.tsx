@@ -690,9 +690,11 @@ export function Sidebar() {
   const tagTree = useMemo(() => buildTagTree(tags), [tags])
   const recent = useMemo(() => filtered.slice(0, 100), [filtered])
   const searching = filter.trim().length > 0
+  // Empty folders are worth drawing too: a vault set up before its first note showed "No pages yet" (decision 116).
+  const hasTree = filtered.length > 0 || (!searching && !tagFilter && folderList.length > 0)
 
   const { renaming, startRenaming, renderRenaming, onRowAction } = useTreeRename({
-    inTree: tab === 'pages' && !searching && filtered.length > 0,
+    inTree: tab === 'pages' && !searching && hasTree,
     reveal
   })
   const onTreeKeyDown = useTreeKeyboard(treeRef, onRowAction)
@@ -811,7 +813,7 @@ export function Sidebar() {
   const startNaming = (next: Naming): void => {
     const inTree =
       next.folder === '' || folderList.includes(next.folder) || notes.some((n) => n.relPath.startsWith(`${next.folder}/`))
-    if (tab !== 'pages' || searching || filtered.length === 0 || !inTree) {
+    if (tab !== 'pages' || searching || !hasTree || !inTree) {
       if (next.kind === 'folder') void newFolder(next.folder)
       else if (next.template) void newNoteFromTemplate(next.template)
       else void newNote(next.folder)
@@ -1052,7 +1054,7 @@ export function Sidebar() {
               </>
             )}
 
-            {filtered.length === 0 && (
+            {!hasTree && (
               <div className="empty" style={{ padding: 'var(--sp-5) var(--sp-2)' }}>
                 <div className="empty__inner">
                   <p className="empty__body">
@@ -1084,7 +1086,7 @@ export function Sidebar() {
                     drop={drop}
                   />
                 ))
-              : filtered.length > 0 && (
+              : hasTree && (
                   <FolderRows
                     folder={tree}
                     depth={0}

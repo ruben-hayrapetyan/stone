@@ -13,8 +13,7 @@ import { IconSearch, IconX } from '../ui/icons'
  */
 
 function Highlight({ text, from, to, insert }: { text: string; from: number; to: number; insert?: string }) {
-  // Offsets are measured against the raw line; the display text is trimmed, so
-  // fall back to a plain render rather than highlighting the wrong span.
+  // A match past the end of a line cut short for display is shown unmarked rather than marked in the wrong place.
   if (from < 0 || to > text.length || from >= to) return <>{text}</>
   // With a replacement typed, the match shows struck through and its replacement beside it, as in VS Code.
   return (
@@ -39,7 +38,8 @@ interface Replacing {
   replacement: string
 }
 
-const matchKey = (relPath: string, match: SearchMatch): string => `${relPath}:${match.line}`
+// Two matches can share a line, so the column is part of the key.
+const matchKey = (relPath: string, match: SearchMatch): string => `${relPath}:${match.line}:${match.from}`
 
 function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | null }) {
   const openNote = useStone((s) => s.openNote)
@@ -51,7 +51,7 @@ function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | nul
         <button type="button" className="hit__head" onClick={() => setExpanded((v) => !v)}>
           <b className="truncate">{hit.title}</b>
           <span className="hit__path truncate">{hit.relPath.replace(/\.md$/, '')}</span>
-          {hit.matches.length > 0 && <span className="hit__count">{hit.matches.length}</span>}
+          {hit.count > 0 && <span className="hit__count">{hit.count}</span>}
         </button>
         {replacing && hit.matches.length > 0 && (
           <button
@@ -70,7 +70,7 @@ function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | nul
           hit.matches.map((match) => {
             const insert = replacing?.preview.get(matchKey(hit.relPath, match))
             return (
-              <div key={match.line} className="hit__linerow">
+              <div key={matchKey(hit.relPath, match)} className="hit__linerow">
                 <button
                   type="button"
                   className="hit__line"
@@ -78,7 +78,7 @@ function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | nul
                 >
                   <span className="hit__no">{match.line + 1}</span>
                   <span className="hit__text">
-                    <Highlight text={match.text} from={match.from} to={match.to} insert={insert} />
+                    <Highlight text={match.text} from={match.from - match.indent} to={match.to - match.indent} insert={insert} />
                   </span>
                 </button>
                 {replacing && insert !== undefined && (

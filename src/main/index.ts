@@ -4,7 +4,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell, syste
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
-import { createWindowVault, languageServers, registerIpc, stopDebugging, setNewWindowHandler, terminals, vaultOpened } from './ipc'
+import { createWindowVault, handle, languageServers, registerIpc, stopDebugging, setNewWindowHandler, terminals, vaultOpened } from './ipc'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -25,6 +25,7 @@ import { cancelAllRuns } from './run-code'
 import { endAllSessions } from './code-session'
 import { registerSpellingMenu } from './spelling'
 import { buildAppMenu, type MenuCommand } from './menu'
+import { watchAppSettings } from './settings-watch'
 import { checkForUpdates, registerUpdater, updateState } from './updater'
 import { flushRendererSaves } from './window-flush'
 import { recoverFromCrashes } from './crash-recovery'
@@ -367,11 +368,13 @@ app.whenReady().then(async () => {
   ipcMain.on('menu:commands', (_event, commands: MenuCommand[]) => buildAppMenu(commands))
 
   registerUpdater()
-  ipcMain.handle('update:check', () => {
+  watchAppSettings()
+  // Through the same envelope as every other call: answered bare, the preload read each reply as a failure.
+  handle('update:check', () => {
     checkForUpdates(true)
     return updateState()
   })
-  ipcMain.handle('update:state', () => updateState())
+  handle('update:state', () => updateState())
 
   if (controlMode) {
     // A controlled app must not claim the user's `stone://` links, capture

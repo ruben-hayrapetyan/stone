@@ -689,7 +689,10 @@ export interface VaultStats {
 /** One matching line inside a search hit, with the match offsets in it. */
 export interface SearchMatch {
   line: number
+  /** The line as shown: trimmed, and cut short if very long. */
   text: string
+  /** How much leading space the shown text dropped; `from` and `to` count from the raw line. */
+  indent: number
   from: number
   to: number
   /** The text matched, for replacing just this one. */

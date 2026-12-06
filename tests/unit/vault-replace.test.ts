@@ -29,12 +29,12 @@ afterEach(async () => {
 })
 
 describe('search counts', () => {
-  it('gives each note its full count, however few lines it shows', async () => {
+  it('gives each note its full count, and lists every match in it', async () => {
     await openWith({ 'Long.md': LONG })
     for (const options of [{}, { regex: true }]) {
       const [hit] = await vault.search('maybe', options)
       expect(hit.count).toBe(160)
-      expect(hit.matches.length).toBeLessThan(160)
+      expect(hit.matches).toHaveLength(160)
     }
   })
 })

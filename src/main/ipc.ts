@@ -152,7 +152,7 @@ const vault: Vault = new Proxy({} as Vault, {
 /** Every handler returns `{ ok, data }` or `{ ok: false, error }` so the renderer never sees a raw throw. */
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
 
-function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): void {
+export function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): void {
   ipcMain.handle(channel, async (event, ...args) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const winVault = win ? vaultForWindow(win.id) : undefined

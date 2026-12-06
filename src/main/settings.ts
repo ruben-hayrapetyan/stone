@@ -92,6 +92,8 @@ export async function loadSettings(): Promise<Settings> {
       }
     }
   }
+  // A save may have filled the cache while this read was on its way, and is newer than what was read.
+  if (cache) return cache
   const read = readSettingsText(raw, DEFAULT_SETTINGS)
   cache = read.settings
   problem ??= read.problem
@@ -109,7 +111,38 @@ export function peekSettings(): Settings {
   return cache ?? DEFAULT_SETTINGS
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+/** Read settings.json again next time: it was changed by hand, or by Stone's own editor for it. */
+export function forgetSettings(): void {
+  cache = null
+  problem = null
+}
+
+/**
+ * The texts of Stone's own recent writes, which the file's watcher has no need
+ * to report. Recent, not just the last: typing saves on every key, and the
+ * watcher can read the file while a later save is still on its way.
+ */
+const written: string[] = []
+const WRITES_REMEMBERED = 50
+
+export function writtenByStone(text: string): boolean {
+  return written.includes(text)
+}
+
+// One save at a time: two in flight shared one temporary file, and each could
+// build on the file before the other's change reached it.
+let saving: Promise<unknown> = Promise.resolve()
+
+export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+  const run = saving.then(() => writeSettings(patch))
+  saving = run.catch(() => undefined)
+  return run
+}
+
+async function writeSettings(patch: Partial<Settings>): Promise<Settings> {
+  // A file Stone did not write was edited by hand; the change lands on that, never on a copy from before it.
+  const onDisk = await fs.readFile(settingsFile(), 'utf8').catch(() => null)
+  if (onDisk !== null && !writtenByStone(onDisk)) forgetSettings()
   const current = await loadSettings()
   if (problem && !problem.writable) {
     throw new Error("settings.json has an error Stone can't read around, so it won't overwrite it. Fix or delete the file, then change the setting again.")
@@ -120,7 +153,10 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   await fs.mkdir(path.dirname(file), { recursive: true })
   // Temp-and-rename so a crash mid-write cannot leave unparseable settings.
   const tmp = `${file}.tmp`
-  await fs.writeFile(tmp, JSON.stringify(next, null, 2), 'utf8')
+  const text = JSON.stringify(next, null, 2)
+  written.push(text)
+  if (written.length > WRITES_REMEMBERED) written.shift()
+  await fs.writeFile(tmp, text, 'utf8')
   await fs.rename(tmp, file)
   problem = null
   return next
