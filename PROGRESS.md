@@ -21,6 +21,7 @@
 | Themes and the window (decisions 105–107): G4, and rounded panels | Done 2026-12-05 |
 | The start page (decision 108) | Done 2026-12-05; scenarios in `tests/ui/start-page.test.ts` |
 | Reliable test suites, and the macOS reopen-windows prompt (decisions 109–110) | Done 2026-12-05 |
+| Test copies out of the pointer's way, and evidence on every failed wait (decision 111) | Done 2026-12-05 |
 
 ## Decisions
 
@@ -754,6 +755,23 @@
     parallel load with the same message as in the full runs); the fake server can now log chosen messages
     late, the test always runs that way, and it waits. The terminal's full-line scenario waited on NaN, which
     arrives as undefined and ended the wait early (fixed with the start page).
+111. **Hidden test copies sit off every display; a failed wait leaves evidence** (2026-12-05). The rare hover
+    and palette failures in full runs came from the user's own mouse. A headless copy was invisible,
+    click-through and always on top in the middle of the screen, and macOS still delivered the pointer
+    passing over it to its page as mouse moves: a probe copy recorded 199 of them, following the user's
+    mouse, while nothing drove it. A move onto a row takes the palette's or the theme picker's selection, so
+    Enter opened something else, and a theme row under the pointer started a preview. It explains why the
+    failures came in bursts and never in loops run while the user was away. Found through the new evidence:
+    the theme picker's failure left a screenshot of the selection on the row where the pointer could be,
+    reached by no key the test sent. A headless copy now goes left of every display
+    (`src/main/control/placement.ts`, with `enableLargerThanScreen`, since macOS otherwise pulls the window
+    back), where no pointer can be; Chromium already keeps drawing covered windows for the screenshots.
+    `stone-ctl status` reports the window's and the displays' bounds, and `tests/ui/hidden-window.test.ts`
+    checks they don't meet. Every wait in `tests/ui` that gives up now saves the app's state, the screen as
+    text and as a PNG, the page's console and the end of the app's output under `test-results/ui/<run>/<test>`,
+    and names the folder in the failure (`tests/ui/evidence.ts`). Ruled out on the way: arrow keys counted
+    from a stale row. Keys sent from one script in one go do lose presses in the theme picker, but real
+    keystrokes always reach a redrawn list, so it was not changed.
 
 ## Friction log
 
@@ -994,7 +1012,9 @@ the first failed 12. Ten were in `nav-batch`, where the palette and quick open f
 notes (offering "Create note" instead) and the scenarios after them had no note open to click; one was the
 palette's Enter not opening the chosen note (below, 2026-12-01); one a theme previewed on hover not put back.
 No rebuild ran during it and no other copy was left running. Six more runs of those files, three at a time,
-passed. Not yet understood.
+passed. Since explained (decision 111): the user's own mouse reached the hidden copies. The palette that found
+no notes is consistent with that, an Enter that ran the command under the pointer rather than the one the
+test chose, but it did not come back to be seen; if it does, its evidence folder will say.
 
 Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
 the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves

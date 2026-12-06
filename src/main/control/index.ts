@@ -7,9 +7,10 @@
  * settings file are touched. A controlled app keeps its settings, window state
  * and lock in the session folder, so it never meets the user's own Stone.
  */
-import { app, type BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
+import { app, screen, type BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
 import path from 'node:path'
 import { attachDriver } from './driver'
+import { outsideDisplays } from './placement'
 import { startServer, trackWindow } from './server'
 import { installStubs } from './stubs'
 
@@ -54,6 +55,8 @@ export function controlWindowOptions(options: BrowserWindowConstructorOptions): 
     x: undefined,
     y: undefined,
     skipTaskbar: headless,
+    // macOS otherwise pulls a window back onto a display, and a hidden one must stay off them all.
+    enableLargerThanScreen: headless,
     webPreferences: {
       ...options.webPreferences,
       additionalArguments: ['--stone-control'],
@@ -62,12 +65,16 @@ export function controlWindowOptions(options: BrowserWindowConstructorOptions): 
   }
 }
 
-/** Show a controlled window: invisible and click-through when headless, never taking focus. */
+/** Show a controlled window: invisible, click-through and off every display when headless, never taking focus. */
 export function revealControlWindow(win: BrowserWindow): void {
   if (headless) {
     win.setOpacity(0)
     win.setIgnoreMouseEvents(true)
     win.setAlwaysOnTop(true, 'floating')
+    const displays = screen.getAllDisplays().map((display) => display.bounds)
+    const [width, height] = win.getSize()
+    const at = outsideDisplays(displays, { width, height })
+    win.setPosition(at.x, at.y)
   }
   win.showInactive()
 }

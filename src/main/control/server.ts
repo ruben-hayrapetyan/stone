@@ -5,7 +5,7 @@
  * because any page in any browser can reach a localhost port, and only the
  * terminal that launched this app can read the folder.
  */
-import { app, BrowserWindow, Menu, type MenuItem } from 'electron'
+import { app, BrowserWindow, Menu, screen, type MenuItem } from 'electron'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -97,7 +97,9 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
       vault: ready.vaultPath ? fs.realpathSync(ready.vaultPath) : null,
       userData: app.getPath('userData'),
       headless: process.env.STONE_CONTROL_HEADLESS === '1',
-      windows: controlled.length
+      windows: controlled.length,
+      window: win ? win.getBounds() : null,
+      displays: screen.getAllDisplays().map((display) => display.bounds)
     }
   },
 

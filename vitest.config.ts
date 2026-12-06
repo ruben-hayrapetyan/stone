@@ -13,6 +13,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/control/format.ts',
   'src/main/control/menu.ts',
   'src/main/control/mouse.ts',
+  'src/main/control/placement.ts',
   'src/main/control/log-text.ts',
   'src/main/control/events.ts',
   'scripts/lib/failure.mjs',

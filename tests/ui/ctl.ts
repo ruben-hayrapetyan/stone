@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { saveEvidence } from './evidence'
 import { RUN_ENV, markSession } from './sessions'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -36,7 +37,11 @@ export function writeVault(vault: string, files: Record<string, string>): void {
   }
 }
 
+// The app a wait that gives up was most likely waiting on.
+let lastSession: string | null = null
+
 export function ctl(session: string, ...args: string[]): CtlResult {
+  lastSession = session
   const run = spawnSync(process.execPath, [CLI, ...args, '--json'], {
     env: { ...process.env, STONE_CTL_DIR: session },
     encoding: 'utf8',
@@ -61,16 +66,26 @@ export function ok(session: string, ...args: string[]): any {
   return result.json
 }
 
-/** Poll until a value is accepted; fails the test on timeout, so a scenario that waits has also checked. */
+/**
+ * Poll until a value is accepted; fails the test on timeout, so a scenario
+ * that waits has also checked. The failure names a folder of evidence from
+ * the last app the test spoke to.
+ */
 export async function until<T>(read: () => T, accept: (value: T) => boolean, timeoutMs = 5000): Promise<T> {
   const deadline = Date.now() + timeoutMs
   let value = read()
   while (!accept(value)) {
-    if (Date.now() >= deadline) throw new Error(`Waited ${timeoutMs} ms; the last value was ${JSON.stringify(value)}`)
+    if (Date.now() >= deadline) throw new Error(gaveUp(timeoutMs, value))
     await new Promise((r) => setTimeout(r, 100))
     value = read()
   }
   return value
+}
+
+function gaveUp(timeoutMs: number, value: unknown): string {
+  const message = `Waited ${timeoutMs} ms; the last value was ${JSON.stringify(value)}`
+  const folder = lastSession ? saveEvidence(lastSession) : null
+  return folder ? `${message}\nEvidence: ${folder}` : message
 }
 
 /** Run a command for its human output, as a person at a terminal sees it. */
