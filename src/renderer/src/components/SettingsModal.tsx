@@ -377,6 +377,18 @@ export function SettingsModal() {
 
             <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
               <div className="row__label">
+                <b>Wrap long lines</b>
+                <span>Off, a long line runs on and the note scrolls sideways. Alt+Z switches it.</span>
+              </div>
+              <Toggle
+                label="Wrap long lines"
+                checked={settings.wordWrap}
+                onChange={(next) => void updateSettings({ wordWrap: next })}
+              />
+            </div>
+
+            <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+              <div className="row__label">
                 <b>Check spelling</b>
                 <span>Uses the operating system dictionaries.</span>
               </div>

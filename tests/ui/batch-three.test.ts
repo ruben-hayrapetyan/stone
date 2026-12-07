@@ -302,6 +302,8 @@ describe('5. dragging notes and folders in the tree', () => {
 
   it('moves a folder to the vault root when it is dropped on the empty part of the tree', async () => {
     await openFolder('Target')
+    // The move before this one is on disk before the tree has caught up, and for a moment shows the folder twice.
+    await until(() => evalIn<number>("[...document.querySelectorAll('.sidebar__list [data-treerow] .treerow__label')].filter((l) => l.textContent === 'Moving').length"), (rows) => rows === 1)
     ok(dir, 'drag', row('Moving'), emptyTree())
     await until(() => exists('Moving/Inside.md'), (moved) => moved)
   })

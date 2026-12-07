@@ -28,6 +28,7 @@
 | Heavy suites on the Linux box (`check:remote`, `test:ui:remote`); Ctrl bindings and editor keys fixed off the Mac (120) | Done 2026-12-06 |
 | Several rows selected in the file tree, moved or trashed together (121) | Done 2026-12-06 |
 | The app shell's medium items: conflicts, errors, trash, keybindings, favourites, a 600×400 window (122) | Done 2026-12-06 |
+| The editor's medium items: text steady under clicks and the caret, code wrapping and Alt+Z (123) | Done 2026-12-06 |
 
 ## Decisions
 
@@ -911,6 +912,32 @@
     Tests: unit and fast-check suites for the four new modules, `previewTrashed`, favourites in
     `settings-layers` and `vault-settings`; `tests/ui/app-shell` (17 scenarios).
 
+123. **Text that stays put, and code that wraps as code** (2026-12-06), the editor's two medium items.
+    - *A click no longer moves the words under it.* What a note shows as markdown is held from the moment
+      the mouse goes down until the click, double- or triple-click is over (half a second after the button
+      comes up), and the clicked line's markup appears then. A key lets go at once. Before, the first click
+      revealed `**` and the second landed on other text: a double-click on "italic" selected "and"
+      (`revealHold` in `editor/live-lines.ts`, `editor/click-hold.ts`). The words still move once the markup
+      appears; only VS Code's kind of editor, with no hidden markup, avoids that entirely.
+    - *A heading's `#` hangs in the margin* while the caret is on it, so its words stay where they were.
+    - *A code block's opening fence* has the header's height whether the header or the raw ```` ```lang ````
+      is drawn, so the block no longer moves as the caret reaches it, and Up or Down onto it keeps the
+      caret's column instead of going to column 0 (`lib/fence-landing.ts`). The closing fence is skipped by
+      the arrow keys and never moved, so it is unchanged.
+    - *A wrapped line of code continues at its own indent*, as VS Code's default `wrappingIndent`
+      (`leadingColumns` in `lib/code-guides.ts`, a hanging indent in CSS); indent guides stay at the line's
+      start.
+    - *Alt+Z stops wrapping long lines*, and again starts it, as VS Code's key (⌥Z on a Mac, which would
+      otherwise type Ω). It is the app setting `wordWrap`, with a row in Settings and a palette command. Off,
+      every line of the note runs on and the page scrolls sideways; CodeMirror did not scroll the page to the
+      caret at the end of a long line, so `editor/word-wrap.ts` does. The setting changes the open editors in
+      place, so the note keeps focus.
+    Tests: `live-lines`, `fence-landing` and `code-guides` unit and fast-check suites;
+    `tests/ui/editor-steady` (five scenarios). `batch-ui` now waits for a clicked line's markup, which comes
+    when the click is over. `batch-three` waits for a moved folder to show once in the tree before dragging
+    it again: on the Linux box the tree showed it in both places for a moment after the move (a race in the
+    test, not new in this batch; the tree settles when the watcher's events arrive).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1056,9 +1083,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, though not seeded
   from the word at the caret), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
   heading gap (25; 35).
-- M Formatted lines reflow under a click, so it lands wrong; a code block's label swaps for its fence
-  (5, 6)
-- M Code wraps with no hanging indent, and wrapping can't be turned off (16)
+- Fixed, M (decision 123, `editor-steady`): a click's line reflowing under the mouse (5), the code block
+  moving as the caret reaches its fence (6), code wrapping to column 0 with no way to turn wrapping off (16).
 - L Undo is time-based (17); a stray space after leaving a list (19); large notes slow (20); Tab in prose
   indents the line (22); output below the fold not scrolled into view (26). One click following a wikilink is
   a choice, decision 67.
@@ -1101,7 +1127,10 @@ so a window that stops drawing for a while would look like this; not yet confirm
 full runs: a `release` (425 s) and the item 3 scenario of `batch-ui` (146 s), each once, and not in the reruns.
 Again in a full run after the third batch's item 3: a `hover` in `batch-three` item 1 got no answer and was
 killed at 150 s; two runs of the file just after were green. It is always a command that never answers, in a
-full run, never the same one.
+full run, never the same one. Seen again 2026-12-06 (decision 123), running `batch-three` on its own: three
+commands in two runs got no answer for 90 s (`call openNote` twice, once a wheel scroll), with the Mac's load
+average at 60 to 79 while the CPU was 70% idle, and a headless Stone left running from an earlier session.
+With that copy quit, the file ran green, as did both full runs before.
 
 Open, 2026-12-01: `batch-two` item 4's first scenario fails whenever it runs on its own (`-t "^4\."`), on the
 committed code too: for five seconds `eval` gives no value, and the palette it opened is still there for the

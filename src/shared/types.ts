@@ -414,6 +414,8 @@ export interface Settings {
    */
   keybindings: Record<string, string[]>
   spellcheck: boolean
+  /** Long lines wrap at the page's edge; off, they run on and the note scrolls sideways, as VS Code's Alt+Z. */
+  wordWrap: boolean
   /** Fire an OS notification when a task falls due. */
   remindersEnabled: boolean
   /** Minutes before a due time to notify. */

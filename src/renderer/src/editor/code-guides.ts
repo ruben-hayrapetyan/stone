@@ -1,12 +1,13 @@
 import { syntaxTree } from '@codemirror/language'
 import { RangeSetBuilder, type Text } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
-import { bracketDepths, indentLevels, indentWidth } from '../lib/code-guides'
+import { TAB_WIDTH, bracketDepths, indentLevels, indentWidth, leadingColumns } from '../lib/code-guides'
 
 /**
  * Bracket pairs coloured by depth and a guide per indent, as VS Code draws
  * them, in a note's code blocks or over the whole of a code file. Colours
- * cycle through three, as VS Code's do.
+ * cycle through three, as VS Code's do. Each indented line also says where its
+ * wrapped rows start.
  */
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*$/
@@ -46,8 +47,14 @@ function decorate(doc: Text, spans: Span[]): DecorationSet {
     let depth = 0
     lines.forEach((text, i) => {
       const line = doc.line(first + i)
-      if (levels[i] > 0) {
-        builder.add(line.from, line.from, Decoration.line({ class: 'cm-guided', attributes: { style: `--guides: ${levels[i]}; --guide-step: ${indentWidth(lines)}ch` } }))
+      const wrapIndent = leadingColumns(text, TAB_WIDTH)
+      const style = [
+        ...(levels[i] > 0 ? [`--guides: ${levels[i]}; --guide-step: ${indentWidth(lines)}ch`] : []),
+        // Where the line's wrapped rows start; the line's CSS turns it into a hanging indent.
+        ...(wrapIndent > 0 && text.trim() ? [`--wrap-indent: ${wrapIndent}ch`] : [])
+      ]
+      if (style.length) {
+        builder.add(line.from, line.from, Decoration.line({ class: levels[i] > 0 ? 'cm-guided' : '', attributes: { style: style.join('; ') } }))
       }
       const result = bracketDepths(text, depth)
       depth = result.depth

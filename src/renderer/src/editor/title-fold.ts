@@ -6,20 +6,21 @@ import { type EditorState, StateField, type Transaction } from '@codemirror/stat
 import { Decoration, type DecorationSet, EditorView } from '@codemirror/view'
 import { notePathFacet } from './run-code'
 import { repeatedTitle } from './title-line'
-import { changesFocus, hasEditorFocus } from './live-lines'
+import { changesReveal, revealing } from './live-lines'
 
 function hideTitle(state: EditorState): DecorationSet {
   const title = repeatedTitle(state.doc, state.facet(notePathFacet))
   if (!title) return Decoration.none
   const from = state.doc.line(title.fromLine).from
   const to = state.doc.line(title.toLine).to
-  if (hasEditorFocus(state) && state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
+  const shown = revealing(state)
+  if (shown.focused && shown.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
   // A block replacement has to come from a state field; CodeMirror refuses one from a view plugin.
   return Decoration.set([Decoration.replace({ block: true }).range(from, to)])
 }
 
 // The note's path is set by reconfiguring, when a remembered editor is reused.
-const changes = (tr: Transaction): boolean => tr.docChanged || Boolean(tr.selection) || tr.reconfigured || changesFocus(tr)
+const changes = (tr: Transaction): boolean => tr.docChanged || Boolean(tr.selection) || tr.reconfigured || changesReveal(tr)
 
 export const titleFold = StateField.define<DecorationSet>({
   create: hideTitle,

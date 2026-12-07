@@ -34,14 +34,19 @@ export function bracketDepths(line: string, depth: number): { marks: BracketMark
   return { marks, depth }
 }
 
-function levelOf(line: string, tabSize: number): number {
+/** The columns of space in front of a line, a tab counted as a full stop: where its wrapped rows start (decision 123). */
+export function leadingColumns(line: string, tabSize: number): number {
   let columns = 0
   for (const ch of line) {
     if (ch === ' ') columns++
-    else if (ch === '\t') columns += tabSize
+    else if (ch === '\t') columns += tabSize - (columns % tabSize)
     else break
   }
-  return Math.floor(columns / tabSize)
+  return columns
+}
+
+function levelOf(line: string, tabSize: number): number {
+  return Math.floor(leadingColumns(line, tabSize) / tabSize)
 }
 
 /**

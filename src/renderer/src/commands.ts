@@ -655,6 +655,15 @@ export const COMMANDS: CommandDef[] = [
     run: () => s().toggleSidebar()
   },
   {
+    id: 'word-wrap',
+    label: () => (s().settings?.wordWrap === false ? 'Wrap long lines' : 'Stop wrapping long lines'),
+    group: 'Editor',
+    icon: IconSettings,
+    // VS Code's key. On a Mac it is ⌥Z, which would otherwise type Ω; letters are read by their key, so it reaches here.
+    defaultKeys: ['Alt+Z'],
+    run: () => void s().updateSettings({ wordWrap: s().settings?.wordWrap === false })
+  },
+  {
     id: 'vim',
     label: () => (s().settings?.vimMode ? 'Turn off vim mode' : 'Turn on vim mode'),
     group: 'Editor',

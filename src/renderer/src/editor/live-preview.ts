@@ -63,7 +63,9 @@ import {
 import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
 import { hiddenMarkEnd } from './heading-mark'
-import { changesFocus, editorFocus, hasEditorFocus, liveLines as caretLines, setEditorFocus } from './live-lines'
+import { changesReveal, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
+import { holdRevealWhileClicking } from './click-hold'
+import { stepOntoFence } from '../lib/fence-landing'
 
 /**
  * Live preview.
@@ -896,7 +898,8 @@ function buildDecorations(
     PROSE_INDENT_WIDTH,
     (n) => fenceInfo.has(n) || n <= frontmatter
   )
-  const rawPrefix = hasEditorFocus(view.state) ? revealedPrefixes(view.state.selection, doc, lists) : new Set<number>()
+  const shown = revealing(view.state)
+  const rawPrefix = shown.focused ? revealedPrefixes(shown.selection, doc, lists) : new Set<number>()
 
   // ---- pass 1: inline tokens Stone owns, which lezer knows nothing about ----
 
@@ -1351,10 +1354,14 @@ function buildDecorations(
 
         if (MARK_NODES.has(name)) {
           // Quote marks keep their gutter feel via the line decoration instead.
-          if (isLive(node.from)) {
+          const line = doc.lineAt(node.from)
+          if (isLive(node.from) && name === 'HeaderMark' && node.from === line.from) {
+            // A heading's opening marks hang in the margin, so its words stay where they were (decision 123).
+            const end = line.from + hiddenMarkEnd(line.text, 0, node.to - line.from)
+            pushMark(state, node.from, end, Decoration.mark({ class: 'tok-mark tok-mark--hang' }))
+          } else if (isLive(node.from)) {
             pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-mark' }))
           } else if (name === 'HeaderMark') {
-            const line = doc.lineAt(node.from)
             pushReplace(state, node.from, line.from + hiddenMarkEnd(line.text, node.from - line.from, node.to - line.from))
           } else {
             pushReplace(state, node.from, node.to)
@@ -1492,7 +1499,8 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     const classes = lineClasses.get(n) ?? []
     return classes.includes('tok-line-code') || classes.includes('tok-line-fm')
   })
-  const rawPrefix = hasEditorFocus(view.state) ? revealedPrefixes(view.state.selection, doc, lists) : new Set<number>()
+  const shown = revealing(view.state)
+  const rawPrefix = shown.focused ? revealedPrefixes(shown.selection, doc, lists) : new Set<number>()
   for (const [lineNumber, item] of lists) {
     add(lineNumber, 'tok-line-list')
     if (!rawPrefix.has(lineNumber)) add(lineNumber, 'tok-line-list--tidy')
@@ -1546,7 +1554,8 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
   const from = doc.line(1).from
   const to = doc.line(closing).to
   // Editing inside the block unfolds it.
-  if (hasEditorFocus(state) && state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
+  const shown = revealing(state)
+  if (shown.focused && shown.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
 
   const keys: string[] = []
   for (let n = 2; n < closing; n++) {
@@ -1562,7 +1571,7 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
 const frontmatterFold = StateField.define<DecorationSet>({
   create: (state) => computeFrontmatterFold(state),
   update: (value, tr) =>
-    tr.docChanged || tr.selection || changesFocus(tr) ? computeFrontmatterFold(tr.state) : value,
+    tr.docChanged || tr.selection || changesReveal(tr) ? computeFrontmatterFold(tr.state) : value,
   provide: (field) => EditorView.decorations.from(field)
 })
 
@@ -1723,6 +1732,20 @@ function blockAwareMove(layer: StateField<BlockLayer>, forward: boolean): Comman
   }
 }
 
+/** Up or Down onto a code block's opening fence, drawn as its header, keeps the caret's column (`lib/fence-landing`). */
+function keepColumnOntoFence(forward: boolean): Command {
+  return (view) => {
+    const range = view.state.selection.main
+    if (!range.empty) return false
+    const headers = new Set<number>()
+    for (const fence of scanFences(view.state.doc).values()) {
+      if (fence.end > fence.start && isPlainCode(fence.lang)) headers.add(fence.start)
+    }
+    const landed = stepOntoFence(view.state.doc, range.head, view.moveVertically(range, forward).head, headers)
+    return landed === null ? false : moveCaret(view, landed)
+  }
+}
+
 /** A fold toggle arrives as an effect, not a doc change, so watch for both. */
 function hasEffects(update: ViewUpdate): boolean {
   return update.transactions.some((tr) => tr.effects.length > 0)
@@ -1739,7 +1762,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
   const blockLayer = StateField.define<BlockLayer>({
     create: (state) => buildBlockLayer(state, handlers),
     update: (value, tr) =>
-      tr.docChanged || tr.selection || changesFocus(tr) ? buildBlockLayer(tr.state, handlers) : value,
+      tr.docChanged || tr.selection || changesReveal(tr) ? buildBlockLayer(tr.state, handlers) : value,
     provide: (field) => EditorView.decorations.from(field, (layer) => layer.set)
   })
 
@@ -1752,7 +1775,13 @@ export function livePreview(handlers: LivePreviewHandlers) {
       }
 
       update(update: ViewUpdate): void {
-        if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged) {
+        if (
+          update.docChanged ||
+          update.viewportChanged ||
+          update.selectionSet ||
+          update.focusChanged ||
+          update.transactions.some(changesReveal)
+        ) {
           this.decorations = buildDecorations(
             update.view,
             handlers,
@@ -1926,6 +1955,8 @@ export function livePreview(handlers: LivePreviewHandlers) {
 
   return [
     editorFocus,
+    revealHold,
+    holdRevealWhileClicking,
     EditorView.focusChangeEffect.of((_, focusing) => setEditorFocus.of(focusing)),
     tableSource,
     foldedLines,
@@ -1944,6 +1975,8 @@ export function livePreview(handlers: LivePreviewHandlers) {
     // their own business.
     Prec.high(
       keymap.of([
+        { key: 'ArrowDown', run: keepColumnOntoFence(true) },
+        { key: 'ArrowUp', run: keepColumnOntoFence(false) },
         { key: 'ArrowDown', run: blockAwareMove(blockLayer, true) },
         { key: 'ArrowUp', run: blockAwareMove(blockLayer, false) },
         { key: 'Shift-Enter', run: finishFigureAtCursor }

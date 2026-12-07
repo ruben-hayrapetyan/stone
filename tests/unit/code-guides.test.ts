@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { bracketDepths, indentLevels, indentWidth } from '../../src/renderer/src/lib/code-guides'
+import { bracketDepths, indentLevels, indentWidth, leadingColumns } from '../../src/renderer/src/lib/code-guides'
 
 describe('bracketDepths', () => {
   it('gives each bracket its depth, a closer the depth of its opener', () => {
@@ -42,6 +42,22 @@ describe('indentLevels', () => {
 
   it('reads two-space indents when the tab size is two', () => {
     expect(indentLevels(['a', '  b', '    c'], 2)).toEqual([0, 1, 2])
+  })
+})
+
+describe('leadingColumns', () => {
+  it('counts the spaces in front of a line, which is where its wrapped rows start', () => {
+    expect(leadingColumns('    return value', 4)).toBe(4)
+    expect(leadingColumns('no indent', 4)).toBe(0)
+  })
+
+  it('counts a tab as a full tab stop', () => {
+    expect(leadingColumns('\t\tdeep', 4)).toBe(8)
+    expect(leadingColumns('\t  mixed', 2)).toBe(4)
+  })
+
+  it('counts a line of nothing but spaces in full', () => {
+    expect(leadingColumns('   ', 4)).toBe(3)
   })
 })
 

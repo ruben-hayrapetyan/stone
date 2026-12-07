@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { codeBlockGuides } from './code-guides'
+import { wordWrap as wrapLines } from './word-wrap'
 import { languageServerFeatures, lspComplete } from './lsp'
 import { languageServerActions } from './lsp-actions'
 import { findBar } from './find-bar'
@@ -8,7 +9,7 @@ import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
 import { comparisonSlot } from './compare'
 import { gitMarks } from './git-marks'
-import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
   keymap,
@@ -360,6 +361,7 @@ export interface EditorProps {
   attachmentsFolder?: string
   vimMode?: boolean
   spellcheck?: boolean
+  wordWrap?: boolean
   /** Drives CodeMirror's own `dark` flag, which its base theme keys off. */
   dark?: boolean
   fontSize?: number
@@ -382,6 +384,7 @@ export function Editor({
   attachmentsFolder = 'Attachments',
   vimMode = false,
   spellcheck = true,
+  wordWrap = true,
   dark = true,
   fontSize = 16,
   revealLine = null,
@@ -398,6 +401,13 @@ export function Editor({
   // note switch from writing the new note's text to the old note's path.
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+
+  const wrapping = useMemo(() => new Compartment(), [])
+  const wordWrapRef = useRef(wordWrap)
+  wordWrapRef.current = wordWrap
+  useEffect(() => {
+    view.current?.dispatch({ effects: wrapping.reconfigure(wrapLines(wordWrap)) })
+  }, [wordWrap, wrapping])
 
   // Which note this view is showing, for the player to follow. In a ref like
   // the rest: `extensions` is deliberately not rebuilt when the note changes.
@@ -685,7 +695,8 @@ export function Editor({
       languageServerActions,
       findBar(),
       debuggerMarks,
-      EditorView.lineWrapping,
+      // A compartment, so Alt+Z changes it in place; rebuilding the editor would take focus from the note.
+      wrapping.of(wrapLines(wordWrapRef.current)),
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),
       livePreview({

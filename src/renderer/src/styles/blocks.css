@@ -1014,3 +1014,8 @@
   background-repeat: no-repeat;
   background-origin: content-box;
 }
+
+/* In a note the content box starts past the wrap indent; the guides belong at the line's own start. */
+.cm-line.tok-line-code.cm-guided {
+  background-position: calc(-1 * var(--wrap-indent, 0ch)) 0;
+}

@@ -1,11 +1,21 @@
 import fc from 'fast-check'
 import { EditorSelection, EditorState, StateEffect } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { changesFocus, editorFocus, hasEditorFocus, liveLines, setEditorFocus } from '../../src/renderer/src/editor/live-lines'
+import {
+  changesFocus,
+  changesReveal,
+  editorFocus,
+  hasEditorFocus,
+  holdReveal,
+  liveLines,
+  revealHold,
+  revealing,
+  setEditorFocus
+} from '../../src/renderer/src/editor/live-lines'
 
 const text = 'one\ntwo\nthree\nfour\nfive'
 const state = (selection: EditorSelection, focused: boolean): EditorState => {
-  const created = EditorState.create({ doc: text, selection, extensions: [editorFocus] })
+  const created = EditorState.create({ doc: text, selection, extensions: [editorFocus, revealHold] })
   return created.update({ effects: setEditorFocus.of(focused) }).state
 }
 const at = (pos: number): EditorSelection => EditorSelection.single(pos)
@@ -82,4 +92,70 @@ describe('liveLines, for any selection', () => {
       })
     )
   })
+})
+
+describe('holding what is revealed while a click is under way', () => {
+  const clickTo = (from: EditorState, pos: number): EditorState => from.update({ selection: at(pos), effects: setEditorFocus.of(true) }).state
+  const hold = (from: EditorState): EditorState => from.update({ effects: holdReveal.of(true) }).state
+  const release = (from: EditorState): EditorState => from.update({ effects: holdReveal.of(false) }).state
+
+  it('keeps the lines shown before the click while it is held, so the text under the mouse stays put', () => {
+    const held = clickTo(hold(state(at(0), true)), 9)
+    expect([...liveLines(held)]).toEqual([1])
+  })
+
+  it('shows the clicked line once the hold is released', () => {
+    expect([...liveLines(release(clickTo(hold(state(at(0), true)), 9)))]).toEqual([3])
+  })
+
+  it('keeps an editor that the click focused counting as unfocused until the hold ends', () => {
+    const held = clickTo(hold(state(at(0), false)), 9)
+    expect([...liveLines(held)]).toEqual([])
+    expect(revealing(held).focused).toBe(false)
+  })
+
+  it('keeps what the first click of a double-click saw, however many holds follow', () => {
+    const twice = hold(clickTo(hold(state(at(0), true)), 9))
+    expect(revealing(twice).selection.main.head).toBe(0)
+  })
+
+  it('lets go when the text changes, since the held positions would no longer be right', () => {
+    const typed = clickTo(hold(state(at(0), true)), 9).update({ changes: { from: 9, insert: 'x' } }).state
+    expect(typed.field(revealHold)).toBeNull()
+    expect([...liveLines(typed)]).toEqual([3])
+  })
+
+  it('lets go when the state is reconfigured for another editor', () => {
+    const held = hold(state(at(0), true))
+    expect(held.update({ effects: StateEffect.reconfigure.of([editorFocus, revealHold]) }).state.field(revealHold)).toBeNull()
+  })
+
+  it('reveals by the live selection in a state without the field', () => {
+    const plain = EditorState.create({ doc: text, selection: at(9), extensions: [editorFocus] }).update({ effects: setEditorFocus.of(true) }).state
+    expect(revealing(plain)).toMatchObject({ focused: true })
+    expect([...liveLines(plain)]).toEqual([3])
+  })
+
+  it('counts focus moves and holds as changes to what is revealed, and nothing else', () => {
+    const plain = state(at(0), true)
+    expect(changesReveal(plain.update({ effects: holdReveal.of(true) }))).toBe(true)
+    expect(changesReveal(plain.update({ effects: setEditorFocus.of(false) }))).toBe(true)
+    expect(changesReveal(plain.update({ selection: at(3) }))).toBe(false)
+  })
+})
+
+describe('holding what is revealed, for any clicks', () => {
+  it('shows the lines from before the hold while held, and the caret’s own once released', () => {
+    fc.assert(
+      fc.property(fc.nat(text.length), fc.array(fc.nat(text.length), { minLength: 1, maxLength: 4 }), (start, clicks) => {
+        let s = hold(state(at(start), true))
+        for (const pos of clicks) s = hold(s.update({ selection: at(pos) }).state)
+        expect([...liveLines(s)]).toEqual([s.doc.lineAt(start).number])
+        const released = s.update({ effects: holdReveal.of(false) }).state
+        expect([...liveLines(released)]).toEqual([s.doc.lineAt(clicks[clicks.length - 1]).number])
+      })
+    )
+  })
+
+  const hold = (from: EditorState): EditorState => from.update({ effects: holdReveal.of(true) }).state
 })

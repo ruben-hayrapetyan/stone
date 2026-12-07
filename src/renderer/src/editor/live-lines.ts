@@ -6,8 +6,12 @@
  * or quick open leaves focus there, so the note opened with one line of `**`
  * and `[[` in it that nobody was editing. Now a line shows its markdown only
  * while the editor has focus, as in Obsidian.
+ *
+ * While a click is under way what was shown before it stays shown (decision
+ * 123): revealing a line's markup moves its words, so the second click of a
+ * double-click landed on other text.
  */
-import { type EditorState, StateEffect, StateField, type Transaction } from '@codemirror/state'
+import { type EditorSelection, type EditorState, StateEffect, StateField, type Transaction } from '@codemirror/state'
 
 export const setEditorFocus = StateEffect.define<boolean>()
 
@@ -32,11 +36,42 @@ export function changesFocus(tr: Transaction): boolean {
   return tr.effects.some((effect) => effect.is(setEditorFocus))
 }
 
+/** What decides the markdown shown: the selection, and whether the editor counts as focused. */
+export interface Revealing {
+  focused: boolean
+  selection: EditorSelection
+}
+
+/** True to hold what is revealed now, false to let go. */
+export const holdReveal = StateEffect.define<boolean>()
+
+/** What was revealed when a click began, while it is under way; null otherwise. */
+export const revealHold = StateField.define<Revealing | null>({
+  create: () => null,
+  update(held, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(holdReveal)) held = effect.value ? (held ?? { focused: hasEditorFocus(tr.startState), selection: tr.startState.selection }) : null
+    }
+    // Held positions would point at the wrong text after an edit, and a reused state belongs to an editor not being clicked.
+    return tr.docChanged || tr.reconfigured ? null : held
+  }
+})
+
+export function revealing(state: EditorState): Revealing {
+  return state.field(revealHold, false) ?? { focused: hasEditorFocus(state), selection: state.selection }
+}
+
+/** A transaction after which other lines may show their markdown, though the selection did not move. */
+export function changesReveal(tr: Transaction): boolean {
+  return tr.effects.some((effect) => effect.is(setEditorFocus) || effect.is(holdReveal))
+}
+
 /** The lines the selection touches while the editor has focus; none while it doesn't. */
 export function liveLines(state: EditorState): Set<number> {
   const lines = new Set<number>()
-  if (!hasEditorFocus(state)) return lines
-  for (const range of state.selection.ranges) {
+  const { focused, selection } = revealing(state)
+  if (!focused) return lines
+  for (const range of selection.ranges) {
     const first = state.doc.lineAt(range.from).number
     const last = state.doc.lineAt(range.to).number
     for (let n = first; n <= last; n++) lines.add(n)

@@ -170,9 +170,10 @@ describe('4. the page’s lines line up', () => {
     expect(new Set(boxes.map(([, top]) => top)).size).toBe(1)
   })
 
-  it('shows no markdown while the editor is not focused, even on the caret’s line', () => {
+  it('shows no markdown while the editor is not focused, even on the caret’s line', async () => {
     ok(dir, 'click', 'has=The bold end')
-    expect(evalIn("[...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes('end')).textContent")).toContain('**bold**')
+    // Once the click is over, as a click holds what is shown (decision 123).
+    await until(() => evalIn<string>("[...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes('end')).textContent"), (line) => line.includes('**bold**'))
     leaveEditor()
     expect(evalIn("[...document.querySelectorAll('.cm-content .cm-line')].find((l) => l.textContent.includes('end')).textContent")).not.toContain('**')
   })

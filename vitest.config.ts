@@ -32,6 +32,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/conflict-notice.ts',
   'src/renderer/src/lib/keybinding-search.ts',
   'src/renderer/src/lib/panel-fold.ts',
+  'src/renderer/src/lib/fence-landing.ts',
   'src/renderer/src/lib/new-note-folder.ts',
   'src/renderer/src/lib/move-targets.ts',
   'src/renderer/src/lib/side-panels.ts',

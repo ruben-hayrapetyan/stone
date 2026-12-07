@@ -497,6 +497,13 @@
   color: var(--text-ghost);
 }
 
+/* A heading's `#` marks, while the caret is on it, sit in the margin so its words do not move (decision 123). */
+.cm-line .tok-mark--hang {
+  position: absolute;
+  transform: translateX(-100%);
+  white-space: pre;
+}
+
 /*
  * The glyph an ASCII arrow is drawn as. A hair of tracking either side keeps
  * "a -> b" from closing up now that two characters have become one, and the
@@ -577,8 +584,10 @@
   font-family: var(--font-mono);
   font-size: 0.85em;
   position: relative;
-  padding-left: var(--sp-4);
+  /* A wrapped line's later rows start at its own indent, as VS Code wraps code (decision 123). */
+  padding-left: calc(var(--sp-4) + var(--wrap-indent, 0ch));
   padding-right: var(--sp-4);
+  text-indent: calc(-1 * var(--wrap-indent, 0ch));
 }
 
 .cm-line.tok-line-code::before {
@@ -590,8 +599,10 @@
   pointer-events: none;
 }
 
+/* The header's padding whether it is drawn or the raw fence is, so the block stays put as the caret reaches it (decision 123). */
 .cm-line.tok-line-code-first {
-  padding-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  padding-bottom: 0;
 }
 
 .cm-line.tok-line-code-first::before {
@@ -608,7 +619,7 @@
 
 /* The block's own line numbers, in a margin of the plate; the number is drawn, not text, so it is never copied. */
 .cm-line.tok-line-code[data-code-line] {
-  padding-left: calc(var(--sp-4) + 2.4em);
+  padding-left: calc(var(--sp-4) + 2.4em + var(--wrap-indent, 0ch));
 }
 
 .cm-line.tok-line-code[data-code-line]::after {
@@ -655,17 +666,6 @@
   font-family: var(--font-ui);
   font-size: var(--t-2xs);
   line-height: 1;
-}
-
-/*
- * The header line's own padding, tighter than the plate's top edge elsewhere.
- *
- * Only when the header is actually drawn: with the cursor on the fence the raw
- * ```` ```lang ```` is back and wants the same metrics as the code under it.
- */
-.cm-line.tok-line-code-first:has(.cm-codehead) {
-  padding-top: var(--sp-2);
-  padding-bottom: 0;
 }
 
 .cm-codehead__lang {

@@ -406,6 +406,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           attachmentsFolder={settings?.attachmentsFolder ?? 'Attachments'}
           vimMode={settings?.vimMode ?? false}
           spellcheck={settings?.spellcheck ?? true}
+          wordWrap={settings?.wordWrap ?? true}
           dark={dark}
           fontSize={settings?.editorFontSize ?? 16}
           revealLine={doc.revealLine}

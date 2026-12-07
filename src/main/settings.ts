@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vimMode: false,
   keybindings: {},
   spellcheck: true,
+  wordWrap: true,
   remindersEnabled: true,
   reminderLeadMinutes: 10,
   snapshotsEnabled: true,
