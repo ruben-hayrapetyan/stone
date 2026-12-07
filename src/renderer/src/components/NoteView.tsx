@@ -66,7 +66,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const [hover, setHover] = useState<{ target: string; rect: DOMRect } | null>(null)
   /** True in a split too narrow for the folder trail to be worth its width. */
   const [narrow, setNarrow] = useState(false)
-  const titleRef = useRef<HTMLInputElement>(null)
+  const titleRef = useRef<HTMLTextAreaElement>(null)
   /**
    * Set by Enter and Escape, which settle the title themselves. The blur that
    * follows them used to commit again: Escape's blur renamed with the text it
@@ -344,14 +344,17 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             {dayTitle(relPath) ?? name.replace('-W', ' · week ')}
           </h1>
         ) : (
-          <input
+          // A text area, one row that grows, so a long title wraps in a narrow split instead of being cut
+          // off mid-word (decision 124). A name is one line, so line breaks pasted in become spaces.
+          <textarea
             ref={titleRef}
             className="note__title"
+            rows={1}
             value={title}
             placeholder="Untitled"
             aria-label="Note title"
             spellCheck={settings?.spellcheck ?? true}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
             onFocus={() => {
               titleSettled.current = false
             }}
@@ -410,6 +413,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           dark={dark}
           fontSize={settings?.editorFontSize ?? 16}
           revealLine={doc.revealLine}
+          revealMatch={doc.revealMatch}
           onRevealed={() => consumeReveal(relPath)}
           onHoverLink={(target, rect) => setHover({ target, rect })}
           onHoverEnd={() => setHover(null)}
@@ -420,7 +424,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
 
   return (
     <div className={`note ${fontClass}`} data-focused={paneIndex === activePane}>
-      <div className="note__head" ref={headRef}>
+      <div className="note__head" ref={headRef} data-narrow={narrow}>
         <div className="note__nav">
           <button
             type="button"
@@ -454,7 +458,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
          */}
         <div
           className="note__crumbs"
-          data-narrow={narrow}
           onClick={() => setQuickOpen(paneIndex)}
         >
           <IconFolder size={13} />
@@ -509,7 +512,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
               </button>
             </>
           ) : (
-            <span>{doc.dirty ? 'Saving' : 'Saved'}</span>
+            <span className="note__saved">{doc.dirty ? 'Saving' : 'Saved'}</span>
           )}
           <span
             className={`note__dot ${doc.saveError ? 'note__dot--failed' : doc.dirty ? 'note__dot--dirty' : ''}`}

@@ -14,6 +14,7 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { Tip } from '../ui/Tip'
 import { IconCopy, IconFolder, IconGrip, IconPin, IconPlus, IconSplit, IconX } from '../ui/icons'
 import { useTabStrip } from './use-tab-strip'
+import { tabAccessibleName, tabFolders } from '../lib/tab-names'
 
 /**
  * Tabs and split panes.
@@ -40,6 +41,9 @@ export function tabLabel(target: string): string {
   // A note is named on its tab as the tree names it, so a daily note reads as its date.
   return treeLabel(target)
 }
+
+/** The path a tab's folder is read from: the note's place in the vault, or the document's on disk. */
+const tabPath = (target: string): string => (isDocTarget(target) ? docPathOf(target) : target)
 
 /** Where a drop would land, as a fraction of the pane's width. */
 type Zone = 'left' | 'center' | 'right'
@@ -161,6 +165,8 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
 
   if (!pane) return null
 
+  const folders = tabFolders(panes.flatMap((p) => p.tabs.map((t) => ({ path: tabPath(t.relPath), name: tabLabel(t.relPath) }))))
+
   const tabMenu = (tabId: string, index: number): MenuItem[] => {
     const [closeKeys] = keysFor(
       COMMANDS.find((c) => c.id === 'close-tab')!,
@@ -278,6 +284,14 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
               draggable
               role="tab"
               aria-selected={index === pane.active}
+              aria-label={tabAccessibleName({
+                name: tabLabel(tab.relPath),
+                folder: folders.get(tabPath(tab.relPath)),
+                dirty: docs[tab.relPath]?.dirty,
+                preview: tab.preview,
+                pinned: tab.pinned
+              })}
+              data-tip={tabPath(tab.relPath)}
               data-preview={tab.preview || undefined}
               data-pinned={tab.pinned || undefined}
               data-deleted={docs[tab.relPath]?.deletedOnDisk || undefined}
@@ -327,7 +341,8 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                 }}
               >
                 {docs[tab.relPath]?.dirty && <span className="tab__dot" />}
-                {tabLabel(tab.relPath)}
+                <span className="tab__name">{tabLabel(tab.relPath)}</span>
+                {folders.has(tabPath(tab.relPath)) && <span className="tab__folder">{folders.get(tabPath(tab.relPath))}</span>}
               </button>
               {tab.pinned ? (
                 <button
@@ -385,18 +400,17 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
             <IconGrip size={13} />
           </div>
         )}
-        {gridCanSplit(panes, 'down') && (
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm btn--icon"
-            aria-label="Split the editor"
-            title="Split the editor (⌥-click to split down)"
-            // As VS Code's button: Alt splits down instead of to the right.
-            onClick={(event) => splitPane(event.altKey || !gridCanSplit(panes, 'right') ? 'down' : 'right')}
-          >
-            <IconSplit size={14} />
-          </button>
-        )}
+        {/* Kept at the limit too, where a click says why it can't split (decision 124). */}
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm btn--icon"
+          aria-label="Split the editor"
+          title="Split the editor (⌥-click to split down)"
+          // As VS Code's button: Alt splits down instead of to the right.
+          onClick={(event) => splitPane(event.altKey || !gridCanSplit(panes, 'right') ? 'down' : 'right')}
+        >
+          <IconSplit size={14} />
+        </button>
         {panes.length > 1 && (
           <button
             type="button"
@@ -460,7 +474,7 @@ export function Panes() {
   }
 
   return (
-    <div className="panes" ref={row} data-dragging={drag?.kind ?? undefined}>
+    <div className="panes" ref={row} data-dragging={drag?.kind ?? undefined} data-split={panes.length > 1}>
       {columnsOf(panes).map((column, c) => (
         <Fragment key={column.column}>
           {c > 0 && <ColumnDivider index={c} row={row} />}

@@ -1837,6 +1837,9 @@ export function livePreview(handlers: LivePreviewHandlers) {
 
   const events = EditorView.domEventHandlers({
     mousedown(event, view) {
+      // A press is not resting on a link: a card waiting to come up would come up after the click had followed it.
+      if (hoverTimer) clearTimeout(hoverTimer)
+      handlers.onHoverEnd?.()
       const target = event.target as HTMLElement | null
       if (!target) return false
 
@@ -1939,7 +1942,8 @@ export function livePreview(handlers: LivePreviewHandlers) {
       if (!target) return false
       if (hoverTimer) clearTimeout(hoverTimer)
       hoverTimer = setTimeout(() => {
-        handlers.onHoverLink?.(target.dataset.wikilink!, target.getBoundingClientRect())
+        // A link redrawn meanwhile has no place on screen, and its card would sit in the window's corner.
+        if (target.isConnected) handlers.onHoverLink?.(target.dataset.wikilink!, target.getBoundingClientRect())
       }, 320)
       return false
     },

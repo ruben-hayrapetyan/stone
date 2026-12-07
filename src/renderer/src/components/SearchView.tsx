@@ -74,7 +74,7 @@ function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | nul
                 <button
                   type="button"
                   className="hit__line"
-                  onClick={() => void openNote(hit.relPath, { line: match.line })}
+                  onClick={() => void openNote(hit.relPath, { line: match.line, match: { from: match.from, to: match.to } })}
                 >
                   <span className="hit__no">{match.line + 1}</span>
                   <span className="hit__text">

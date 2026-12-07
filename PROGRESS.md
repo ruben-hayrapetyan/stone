@@ -29,6 +29,7 @@
 | Several rows selected in the file tree, moved or trashed together (121) | Done 2026-12-06 |
 | The app shell's medium items: conflicts, errors, trash, keybindings, favourites, a 600×400 window (122) | Done 2026-12-06 |
 | The editor's medium items: text steady under clicks and the caret, code wrapping and Alt+Z (123) | Done 2026-12-06 |
+| Tabs and navigation, the low items: tab folders and names, the active split, the split limit, narrow splits, link cards, search hits, tree double-click (124) | Done 2026-12-07 |
 
 ## Decisions
 
@@ -938,6 +939,29 @@
     it again: on the Linux box the tree showed it in both places for a moment after the move (a race in the
     test, not new in this batch; the tree settles when the watcher's events arrive).
 
+124. **Tabs and navigation, the low items** (2026-12-07), eight of the 2026-11-30 audit's findings.
+    - *Tabs that share a name say where each sits*, after the name and dimmed: as far up its folders as it
+      takes to tell them apart and no further, as VS Code's tabs do, or "Vault root" (`lib/tab-names.ts`).
+      Tabs in every split count, not only the split's own as in VS Code, since a split beside you is as easy
+      to mix up. Hovering a tab shows its path.
+    - *Tabs are named for screen readers*: the name, the folder when it is shown, and unsaved, preview or
+      pinned. The name used to be on a button inside the tab.
+    - *The active split shows*, once there are several: its front tab has the accent along the top, as in
+      VS Code, and the other splits' front tabs fall back.
+    - *Splitting past the limit says why*: "Six splits at most" or, at four side by side, "Split down
+      instead" (`splitRefusal` in `lib/pane-grid.ts`). The split button stays at the limit, to say the same.
+    - *A narrow split keeps its header in one row.* "Vault root" no longer wraps over its neighbours, the
+      file's name gives way first, and under 320 px the save state is its dot alone. The title is now a text
+      area that grows, so it wraps instead of being cut off mid-word, and under 420 px the page's margin, the
+      title and the headings step down together so the title wraps between its words and still leads.
+    - *A link's preview card no longer comes up after the click that followed the link*: a press cancels a
+      card waiting on the hover delay, and a card for a link redrawn meanwhile is dropped. That card was the
+      audit's one stuck at the window's corner.
+    - *A search hit selects what it matched*, not only its line (`lib/reveal-range.ts`).
+    - *A double-click in the tree puts the keyboard in the note*, as VS Code does when it pins a file.
+    Tests: `tab-names`, `reveal-range` and `pane-grid` unit and fast-check suites; `tests/ui/tabs-nav`
+    (ten scenarios).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1046,8 +1070,10 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   scroll on opening (6; 43). Scenarios in `fix-first` and b3.
 - Fixed: keys for tabs and panes (7; 16, 25, 27, b2), overflowing tabs (9; 48, b3), tabs and splits restored
   (17; 49, b3).
-- L Active pane not shown; same-name tabs look identical; the split limit (now six, decision 75) is still
-  silent; narrow panes clip their title (nav 18, 19, 21, 22; code)
+- Fixed, L (decision 124, `tabs-nav`): the active split shown (nav 18), same-name tabs (19), the split limit
+  said (21), narrow splits (22).
+- L A tab activated before its strip narrows, as when the side panel opens, can be left scrolled out of
+  sight (seen 2026-12-07).
 
 ### Navigation
 
@@ -1055,9 +1081,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: focus after quick open (8; 47, b3), quick open's Shift+Enter (13; 115, `quick-open-split`), every
   search match listed and marked (12; 112, `search-every-match`), Mod+[ (24e; 56), and the 2026-12-02 batch
   (decisions 60–67, `nav-batch`).
-- L A link preview card can stay up after a click (23; code); a search hit opens its line without selecting
-  the match (24a); a double-click in the tree leaves focus there (24b); tabs have no accessible name (24d).
-  Closing a tab activating its right neighbour is a choice, decision 42.
+- Fixed, L (decision 124, `tabs-nav`): the link preview card after a click (23), a search hit selecting its
+  match (24a), a double-click in the tree focusing the note (24b), tabs' accessible names (24d). Closing a
+  tab activating its right neighbour is a choice, decision 42.
 
 ### The app
 

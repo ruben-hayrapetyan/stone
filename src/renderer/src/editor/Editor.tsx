@@ -94,6 +94,7 @@ import { describeError } from '../lib/errors'
 import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
 import { IS_MAC } from '../lib/keys'
+import { revealRange, type LineMatch } from '../lib/reveal-range'
 
 /**
  * Which grammar highlights a fence.
@@ -367,6 +368,8 @@ export interface EditorProps {
   fontSize?: number
   /** Scroll to this line once after the document loads. */
   revealLine?: number | null
+  /** The words on that line to select with it, from a search hit. */
+  revealMatch?: LineMatch | null
   onRevealed?: () => void
   onHoverLink?: (target: string, rect: DOMRect) => void
   onHoverEnd?: () => void
@@ -388,6 +391,7 @@ export function Editor({
   dark = true,
   fontSize = 16,
   revealLine = null,
+  revealMatch = null,
   onRevealed,
   onHoverLink,
   onHoverEnd
@@ -903,15 +907,15 @@ export function Editor({
     emitted.current = value
   }, [value])
 
-  // A `[[Note#Heading]]` jump lands here: put the caret on the line and centre it.
+  // A `[[Note#Heading]]` jump or a search hit lands here: put the caret on the line, or select what the search
+  // matched on it, and centre it.
   useEffect(() => {
     const instance = view.current
     if (!instance || revealLine === null) return
-    const line = Math.min(Math.max(revealLine + 1, 1), instance.state.doc.lines)
-    const target = instance.state.doc.line(line)
+    const { anchor, head } = revealRange(instance.state.doc, revealLine, revealMatch)
     instance.dispatch({
-      selection: EditorSelection.cursor(target.from),
-      effects: EditorView.scrollIntoView(target.from, { y: 'center' })
+      selection: EditorSelection.single(anchor, head),
+      effects: EditorView.scrollIntoView(anchor, { y: 'center' })
     })
     instance.focus()
     onRevealed?.()

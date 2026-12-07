@@ -1,4 +1,5 @@
-import { canSplit, insertPane, leaveColumn, setColumnSizes, setRowSizes, settleGrid, type SplitDirection } from './lib/pane-grid'
+import { canSplit, insertPane, leaveColumn, setColumnSizes, setRowSizes, settleGrid, splitRefusal, type SplitDirection } from './lib/pane-grid'
+import type { LineMatch } from './lib/reveal-range'
 import { paintedTheme } from '@shared/themes'
 import { closableIds, settlePins } from './lib/tab-pins'
 import { create } from 'zustand'
@@ -118,6 +119,8 @@ export interface OpenOpts {
   inPlace?: boolean
   /** Line to reveal once the note is open, from a `[[Note#Heading]]` jump. */
   line?: number
+  /** The words a search matched on that line, selected once it is revealed (decision 124). */
+  match?: LineMatch
 }
 
 /**
@@ -142,6 +145,8 @@ export interface Doc {
   deletedOnDisk?: boolean
   /** Line the editor should reveal once, from a `[[Note#Heading]]` jump. */
   revealLine: number | null
+  /** The search's match on that line, to select along with it. */
+  revealMatch?: LineMatch | null
 }
 
 /**
@@ -954,7 +959,8 @@ export const useStone = create<StoneState>((set, get) => ({
             content: note.content,
             hash,
             dirty: state.docs[relPath]?.dirty ?? false,
-            revealLine: opts.line ?? null
+            revealLine: opts.line ?? null,
+            revealMatch: opts.match ?? null
           }
         }
       }
@@ -1184,8 +1190,9 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   splitPane(direction = 'right', relPath) {
+    const refusal = splitRefusal(get().panes, direction)
+    if (refusal) return get().toast(refusal)
     set((state) => {
-      if (!canSplit(state.panes, direction)) return state
       const current = state.panes[state.activePane]
       const tab = current?.tabs[current.active]
       if (!tab) return state
@@ -1375,7 +1382,7 @@ export const useStone = create<StoneState>((set, get) => ({
     set((state) => {
       const doc = state.docs[relPath]
       if (!doc || doc.revealLine === null) return state
-      return { docs: { ...state.docs, [relPath]: { ...doc, revealLine: null } } }
+      return { docs: { ...state.docs, [relPath]: { ...doc, revealLine: null, revealMatch: null } } }
     })
   },
 

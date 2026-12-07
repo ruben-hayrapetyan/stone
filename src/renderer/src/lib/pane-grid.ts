@@ -36,9 +36,15 @@ export function columnsOf(panes: GridPane[]): { column: string; panes: number[] 
   return columns
 }
 
+/** Why a split can't be made, said to the person who asked for it (decision 124); null when it can. */
+export function splitRefusal(panes: GridPane[], direction: SplitDirection): string | null {
+  if (panes.length >= MAX_SPLITS) return 'Six splits at most. Close one to split again.'
+  if (direction === 'right' && columnsOf(panes).length >= MAX_COLUMNS) return 'Four splits side by side at most. Split down instead.'
+  return null
+}
+
 export function canSplit(panes: GridPane[], direction: SplitDirection): boolean {
-  if (panes.length >= MAX_SPLITS) return false
-  return direction === 'down' || columnsOf(panes).length < MAX_COLUMNS
+  return splitRefusal(panes, direction) === null
 }
 
 /** A new pane beside the column of the pane at `at`, or just below that pane in its column. */

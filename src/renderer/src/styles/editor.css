@@ -73,8 +73,33 @@
   color: var(--text-ghost);
 }
 
-.note__crumbs[data-narrow='true'] .note__crumb {
+/*
+ * A narrow split keeps its header to one row with nothing on top of anything
+ * (decision 124): the folders go, the root's "Vault root" with them, the file's
+ * name gives up its width before anything else, and in the narrowest the save
+ * state is its dot alone.
+ */
+.note__head[data-narrow='true'] .note__crumb,
+.note__head[data-narrow='true'] .note__crumbs > b {
   display: none;
+}
+
+.note__head {
+  container: note-head / inline-size;
+}
+
+@container note-head (max-width: 320px) {
+  .note__saved {
+    display: none;
+  }
+}
+
+.note__head[data-narrow='true'] .note__crumbs {
+  overflow: hidden;
+}
+
+.note__head[data-narrow='true'] .note__crumb-file {
+  min-width: 0;
 }
 
 /*
@@ -166,6 +191,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  container: note-page / inline-size;
 }
 
 /*
@@ -180,10 +206,15 @@
 }
 
 .note__title {
+  display: block;
   width: 100%;
   background: none;
   border: none;
   padding: 0;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  field-sizing: content;
   margin-bottom: var(--sp-2);
   font-family: var(--font-ui);
   font-size: var(--t-4xl);
@@ -195,6 +226,22 @@
 
 .note__title::placeholder {
   color: var(--text-ghost);
+}
+
+/*
+ * A page in a narrow split gives up some of its margin and some of its title's
+ * size, so the title wraps between its words rather than through them
+ * (decision 124). The margin keeps room for the block handles.
+ */
+@container note-page (max-width: 420px) {
+  .note__wrap {
+    padding-left: var(--sp-5);
+    padding-right: var(--sp-5);
+  }
+
+  .note__title {
+    font-size: var(--t-2xl);
+  }
 }
 
 .note__subline {
@@ -328,6 +375,19 @@
 .tok-h3 {
   font-size: 1.25em;
   font-weight: 600;
+}
+
+/* In a narrow page the headings step down with the title, which keeps the lead (decision 124). */
+@container note-page (max-width: 420px) {
+  .tok-h1 {
+    font-size: 1.5em;
+  }
+  .tok-h2 {
+    font-size: 1.25em;
+  }
+  .tok-h3 {
+    font-size: 1.125em;
+  }
 }
 .tok-h4,
 .tok-h5,

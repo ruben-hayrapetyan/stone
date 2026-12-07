@@ -10,7 +10,9 @@ import {
   setColumnSizes,
   setRowSizes,
   settleGrid,
-  type GridPane
+  splitRefusal,
+  type GridPane,
+  type SplitDirection
 } from '../../src/renderer/src/lib/pane-grid'
 
 const pane = (id: string, extra: Partial<GridPane> = {}): GridPane => ({ id, size: 1, ...extra })
@@ -62,6 +64,36 @@ describe('canSplit', () => {
     expect(canSplit(four, 'down')).toBe(true)
     expect(MAX_SPLITS).toBe(6)
     expect(MAX_COLUMNS).toBe(4)
+  })
+})
+
+describe('splitRefusal', () => {
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => pane(id, { column: 'a' }))
+  const four = ['a', 'b', 'c', 'd'].map((id) => pane(id))
+
+  it('says there are six splits at most, whichever way the split goes', () => {
+    expect(splitRefusal(six, 'down')).toBe('Six splits at most. Close one to split again.')
+    expect(splitRefusal(six, 'right')).toBe('Six splits at most. Close one to split again.')
+  })
+
+  it('says to split down when four columns are side by side already', () => {
+    expect(splitRefusal(four, 'right')).toBe('Four splits side by side at most. Split down instead.')
+    expect(splitRefusal(four, 'down')).toBeNull()
+  })
+
+  it('has nothing to say while there is room', () => {
+    expect(splitRefusal([pane('a')], 'right')).toBeNull()
+  })
+})
+
+describe('splitRefusal, for any layout', () => {
+  it('refuses exactly the splits canSplit turns down', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 5 }), { maxLength: 8 }), fc.constantFrom<SplitDirection>('right', 'down'), (columns, direction) => {
+        const panes = columns.map((column, i) => pane(`p${i}`, { column: `c${column}` }))
+        expect(splitRefusal(panes, direction) === null).toBe(canSplit(panes, direction))
+      })
+    )
   })
 })
 

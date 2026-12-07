@@ -34,6 +34,7 @@ import { useTreeSelect } from './tree-select'
 import { actedOn, type Row } from '../lib/tree-multi'
 import { bulkMenu } from '../tree-bulk'
 import { moveNoteTo } from '../move-note'
+import { focusPaneEditor } from '../lib/pane-focus'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -96,8 +97,12 @@ function NoteRow({
       data-tip={`${note.relPath} · edited ${relativeDay(toISODate(new Date(note.mtime)))}`}
       onClick={(e) => onOpen(note.relPath, { newTab: e.metaKey || e.ctrlKey })}
       // One click previews, two keep it: the second click is what says this is
-      // where you are working rather than something you were looking through.
-      onDoubleClick={() => onOpen(note.relPath, { keep: true })}
+      // where you are working rather than something you were looking through,
+      // so the keyboard goes there too, as in VS Code (decision 124).
+      onDoubleClick={() => {
+        onOpen(note.relPath, { keep: true })
+        focusPaneEditor(useStone.getState().activePane, note.relPath)
+      }}
       onAuxClick={(e) => {
         if (e.button === 1) onOpen(note.relPath, { newTab: true })
       }}
