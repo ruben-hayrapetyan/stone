@@ -30,6 +30,7 @@
 | The app shell's medium items: conflicts, errors, trash, keybindings, favourites, a 600×400 window (122) | Done 2026-12-06 |
 | The editor's medium items: text steady under clicks and the caret, code wrapping and Alt+Z (123) | Done 2026-12-06 |
 | Tabs and navigation, the low items: tab folders and names, the active split, the split limit, narrow splits, link cards, search hits, tree double-click (124) | Done 2026-12-07 |
+| The app and files, the low items: wording, recent vaults in a new window, unreadable frontmatter, F6, indent guides, the split breadcrumb, a narrowed tab strip (125) | Done 2026-12-07 |
 
 ## Decisions
 
@@ -962,6 +963,46 @@
     Tests: `tab-names`, `reveal-range` and `pane-grid` unit and fast-check suites; `tests/ui/tabs-nav`
     (ten scenarios).
 
+125. **The app and files, the low items** (2026-12-07), eight of the 2026-11-30 audit's findings and one seen
+    since.
+    - *What the app says.* Settings named ⌘7 for Canvas, which is ⌘3; the sentence now reads the key from the
+      keymap, so a rebound key shows too. The theme row no longer cites "decision 105". The vault's stylesheet
+      setting is "Vault theme", no longer a second "Theme" beside Appearance's. Restoring a kept version said
+      "Backup restored."; it says "Earlier version restored." like any other, since the Versions panel lists
+      them together. The audit's "708px" beside a slider at 700 and its "1 pages" were already right.
+    - *A note is a note.* The sidebar called notes pages ("New page", "Search pages", "All pages", its
+      count), as did the icon picker, "Edit page properties" and the slash menu's transclusion, while the first
+      screen and the rest of the app said note. Asked which word, the answer was note (2026-12-07); a page now
+      means only a page of a PDF or a web page.
+    - *A new window offers the vaults opened before*: the Welcome screen lists recent vaults first, as VS
+      Code's lists recent folders, with the sync folders under "Or make a new one". A vault the window failed
+      to open stays in the problem block above it and is not listed twice.
+    - *Frontmatter that can't be read says so in Properties*, with the parser's reason, the line and "Show in
+      note"; the panel used to look like a note with no properties and offer to add one. The line is the one
+      the Problems panel names, kept within the block, since YAML often notices a fault past it
+      (`frontmatterFaultLine` in `shared/problems.ts`; for a bracket left open the parser names the line after
+      the block, and both panels now name the bracket's line).
+    - *F6 and Shift+F6 move between the file tree, the note, the side panel and the status bar*, as in VS
+      Code, skipping what is hidden; the tree takes the keyboard on the open note's row. The palette has
+      "Focus the file tree", "the note" and "the side panel", which opens the panel. The order is
+      `lib/focus-regions.ts`; the page side, which region holds the keyboard and where it lands, is
+      `region-focus.ts`.
+    - *The tree draws indent guides*, one per level, and a folder row is announced by its name and how many
+      notes it holds rather than the count alone. Every tree row's indent comes from `lib/tree-indent.ts`,
+      which also gives the guides their depth.
+    - *A split's breadcrumb keeps its nearest folders*: as it narrows it drops outer folders whole, then the
+      nearest truncates, and the file's name gives up nothing while a folder is shown; under 560 px it used to
+      drop every folder. Under 320 px only the name is left. It is CSS alone: the name and the nearest folder
+      come first from the right, each outer folder after them by its `order` (so the page still reads
+      outermost first), and folders that wrap go under a one-line height. The trail is packed left, so room a
+      dropped folder gave up falls after the name rather than inside the trail. The planned unit suite for
+      fitting crumbs went with the measuring it would have tested.
+    - *A tab strip that narrows brings its active tab back into sight*, as when the side panel opens
+      (`use-tab-strip.ts`); it kept its scroll and could leave that tab past its end.
+    - Left out on purpose: two-key chords such as ⌘K ⌘S, a batch of their own.
+    Tests: `focus-regions` (with fast-check), `tree-indent` and `problems` unit suites; `tests/ui/app-files-low`
+    (twelve scenarios).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1061,8 +1102,12 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed: reveal and Collapse all (9; 46, b3), folder notes in the tree (16; 29, b2), numbers sorted in counting
   order (18; 51), path links on rename and move (12; 62), the title rename (8; 63), rename, move and
   duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
-- L No indent guides; breadcrumb hides the folders under 560 px; folder rows announce only a count to screen
-  readers (19–21; code). A right-clicked row is highlighted since decision 121 (17).
+- Fixed, L (decision 125, `app-files-low`): indent guides (19), the breadcrumb in a split (20), folder rows
+  named for screen readers (21). A right-clicked row is highlighted since decision 121 (17).
+- Seen 2026-12-07, not yet looked into (a debian UI run, `batch-three` 5; evidence showed both): after a folder
+  is dragged into another, the tree went on drawing its old place as an empty folder for at least 5 s, though
+  the folder was gone from disk (decision 123 saw it briefly and waited for it); and dragging a note to the
+  vault root raised an error toast, "MiniSearch: duplicate ID Loose.md", the search index taking it twice.
 
 ### Tabs
 
@@ -1072,8 +1117,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   (17; 49, b3).
 - Fixed, L (decision 124, `tabs-nav`): the active split shown (nav 18), same-name tabs (19), the split limit
   said (21), narrow splits (22).
-- L A tab activated before its strip narrows, as when the side panel opens, can be left scrolled out of
-  sight (seen 2026-12-07).
+- Fixed (decision 125, `app-files-low`): a tab left scrolled out of sight when its strip narrows, as when the
+  side panel opens (seen 2026-12-07).
 
 ### Navigation
 
@@ -1095,9 +1140,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed, M (decision 122, `app-shell`): favourites per vault (9), save conflicts with Compare (12), errors
   that stay (14), the trash (15), a 600×400 window (16), the keybinding list's clashes and key search (7).
 - L The keybinding list has no chord sequences such as VS Code's ⌘K ⌘S (7)
-- L New window shows the first-run card (10); invalid frontmatter leaves Properties looking empty (18; the
-  Problems panel lists it, 95); "Backup restored." after a version restore (20); no F6 between regions (22);
-  Settings names ⌘7 for Canvas, which is ⌘3 (23)
+- Fixed, L (decision 125, `app-files-low`): a new window lists recent vaults (10), unreadable frontmatter said
+  in Properties (18), the restore wording (20), F6 between regions (22), Settings' wording: the Canvas key, a
+  decision number, two settings called "Theme", "New page" beside "New note" (23).
 
 ### The editor
 
@@ -1211,3 +1256,11 @@ run in three of `editor-batch.test.ts` (one selection instead of three), on the 
 well as after the navigation batch, and passes when run alone. Not yet looked into. The same day a full UI
 run while the machine's load average was over 40 failed eleven scenarios across four files with "Stone did
 not answer within 90s"; at normal load they pass.
+On 2026-12-07 (decision 125) the same happened once more: an F6 scenario waited 383 s on Stone while another
+program held the Mac's load average at 762, and passed alone once it fell.
+The same day, on debian while another project's job held six of its eight cores, `ctl-fixes` "reports a
+reload the command caused" got no reload event once in four runs: `open-folder` answers before its dialog,
+open and reload are done, so a reload later than the settle window is reported as nothing happening.
+
+Asked and answered 2026-12-07 (decision 125): the sidebar said "New page" and the first screen "New note" for
+the same thing (audit app 23). Stone says note.

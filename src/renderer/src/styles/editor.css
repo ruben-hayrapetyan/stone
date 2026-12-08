@@ -41,18 +41,45 @@
   font-weight: 400;
 }
 
+.note__crumbs > svg {
+  flex: none;
+}
+
 /*
- * Each crumb is a link to that folder's defining note. In a narrow split the
- * folders give up their width long before the file's own name does — the
- * eighth-place shrink factor is what buys that priority, and it beats hiding
- * them outright because the trail stays clickable at any width.
+ * The folders, each a link to its defining note, then the file's own name. In
+ * a narrow split the trail gives up its outer folders first, a whole folder at
+ * a time (decision 125): it is laid out from the right, the name and the
+ * nearest folder first and each outer folder after them (their `order`, so the
+ * page still reads outermost first), and folders that don't fit wrap onto a
+ * second line the trail's height cuts off. Packed to the left, it leaves the
+ * room a dropped folder gave up after the name rather than inside the trail.
  */
+.note__trail {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  column-gap: 5px;
+  min-width: 0;
+  height: calc(1lh + 2px);
+  overflow: hidden;
+}
+
+/* Alone on the first line, the nearest folder truncates before the name gives up anything. */
+.note__near {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .note__crumb {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  flex: 0 8 auto;
+  flex: 0 100000 auto;
 }
 
 .note__crumb-link {
@@ -75,11 +102,10 @@
 
 /*
  * A narrow split keeps its header to one row with nothing on top of anything
- * (decision 124): the folders go, the root's "Vault root" with them, the file's
- * name gives up its width before anything else, and in the narrowest the save
- * state is its dot alone.
+ * (decision 124): the root's "Vault root" goes, the file's name gives up its
+ * width before anything else, and in the narrowest the last folders go and
+ * the save state is its dot alone.
  */
-.note__head[data-narrow='true'] .note__crumb,
 .note__head[data-narrow='true'] .note__crumbs > b {
   display: none;
 }
@@ -89,7 +115,8 @@
 }
 
 @container note-head (max-width: 320px) {
-  .note__saved {
+  .note__saved,
+  .note__crumb {
     display: none;
   }
 }

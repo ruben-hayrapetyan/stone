@@ -35,6 +35,7 @@ import { actedOn, type Row } from '../lib/tree-multi'
 import { bulkMenu } from '../tree-bulk'
 import { moveNoteTo } from '../move-note'
 import { focusPaneEditor } from '../lib/pane-focus'
+import { treeIndent } from '../lib/tree-indent'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -93,7 +94,7 @@ function NoteRow({
       {...drop.dragProps({ kind: 'note', path: note.relPath })}
       // A drop on a note lands in the folder it sits in, as in VS Code.
       {...(takesDrops && drop.dropProps(note.relPath.includes('/') ? note.relPath.slice(0, note.relPath.lastIndexOf('/')) : ''))}
-      style={{ paddingLeft: 6 + depth * 14 }}
+      style={treeIndent(depth)}
       data-tip={`${note.relPath} · edited ${relativeDay(toISODate(new Date(note.mtime)))}`}
       onClick={(e) => onOpen(note.relPath, { newTab: e.metaKey || e.ctrlKey })}
       // One click previews, two keep it: the second click is what says this is
@@ -178,8 +179,9 @@ function FolderRows({
               tabIndex={-1}
               aria-selected={isSelected(selection, 'folder', child.path)}
               aria-expanded={!isCollapsed}
+              aria-label={`${child.name}, ${counted(count, 'note')}`}
               data-drop={drop.target === child.path}
-              style={{ paddingLeft: 6 + depth * 14 }}
+              style={treeIndent(depth)}
               onContextMenu={(e) => onFolderMenu(e, child.path)}
               {...drop.dragProps({ kind: 'folder', path: child.path })}
               {...drop.dropProps(child.path, isCollapsed)}
@@ -568,10 +570,10 @@ export function Sidebar() {
         <div className="sidebar__head">
           <input
             className="field sidebar__filter"
-            placeholder="Search pages"
+            placeholder="Search notes"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            aria-label="Search pages"
+            aria-label="Search notes"
           />
         </div>
 
@@ -607,7 +609,7 @@ export function Sidebar() {
                     drop={drop}
                   />
                 ))}
-                <div className="sidebar__group eyebrow">All pages</div>
+                <div className="sidebar__group eyebrow">All notes</div>
               </>
             )}
 
@@ -615,7 +617,7 @@ export function Sidebar() {
               <div className="empty" style={{ padding: 'var(--sp-5) var(--sp-2)' }}>
                 <div className="empty__inner">
                   <p className="empty__body">
-                    {searching ? 'No pages match that search.' : 'No pages yet.'}
+                    {searching ? 'No notes match that search.' : 'No notes yet.'}
                   </p>
                   <button
                     type="button"
@@ -623,7 +625,7 @@ export function Sidebar() {
                     onClick={() => void newNote()}
                   >
                     <IconPlus size={13} />
-                    New page
+                    New note
                   </button>
                 </div>
               </div>
@@ -671,10 +673,10 @@ export function Sidebar() {
             type="button"
             className="btn btn--sm sidebar__new"
             onClick={newNoteMenu}
-            data-tip={templates.length > 0 ? 'New page, blank or from a template' : 'New page'}
+            data-tip={templates.length > 0 ? 'New note, blank or from a template' : 'New note'}
           >
             <IconPlus size={13} />
-            New page
+            New note
           </button>
           <button
             type="button"
@@ -705,7 +707,7 @@ export function Sidebar() {
           </button>
         </div>
         <div className="sidebar__foot sidebar__foot--stats">
-          <span>{counted(stats?.notes ?? 0, 'page')}</span>
+          <span>{counted(stats?.notes ?? 0, 'note')}</span>
           <span>{counted(stats?.openTasks ?? 0, 'open task')}</span>
         </div>
       </div>

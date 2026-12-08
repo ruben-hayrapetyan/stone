@@ -83,6 +83,20 @@ function frontmatterEnd(lines: string[]): number {
   return -1
 }
 
+/**
+ * The line a frontmatter parse error is shown on. YAML often notices a fault
+ * only further on, even after the block ends, so it is kept within the block;
+ * the Problems and Properties panels both name this line (decision 125).
+ */
+export function frontmatterFaultLine(content: string, fault: { line: number }): number {
+  return faultLineIn(content.split('\n'), fault)
+}
+
+function faultLineIn(lines: string[], fault: { line: number }): number {
+  const fmEnd = frontmatterEnd(lines)
+  return fmEnd > 0 && fault.line > 0 ? Math.min(fault.line, fmEnd - 1) : 0
+}
+
 export function noteProblems(
   content: string,
   lookup: ProblemLookup,
@@ -96,8 +110,7 @@ export function noteProblems(
 
   const fmEnd = frontmatterEnd(lines)
   if (frontmatterError) {
-    // YAML often notices a fault only further on, even after the block ends.
-    const at = fmEnd > 0 && frontmatterError.line > 0 ? Math.min(frontmatterError.line, Math.max(fmEnd - 1, 0)) : 0
+    const at = faultLineIn(lines, frontmatterError)
     add(at, 0, lines[at].length, 'error', 'frontmatter', `The frontmatter does not parse: ${frontmatterError.message}`)
   }
   for (let i = 1; i < fmEnd; i++) unquotedTime(lines[i], i, add)

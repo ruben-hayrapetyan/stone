@@ -35,6 +35,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/fence-landing.ts',
   'src/renderer/src/lib/tab-names.ts',
   'src/renderer/src/lib/reveal-range.ts',
+  'src/renderer/src/lib/focus-regions.ts',
+  'src/renderer/src/lib/tree-indent.ts',
   'src/renderer/src/lib/new-note-folder.ts',
   'src/renderer/src/lib/move-targets.ts',
   'src/renderer/src/lib/side-panels.ts',

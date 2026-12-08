@@ -1796,7 +1796,8 @@ export const useStone = create<StoneState>((set, get) => ({
       await window.stone.backups.restore(relPath, id)
       await get().openNote(relPath)
       await get().loadSnapshots()
-      get().toast('Backup restored.', 'success')
+      // The Versions panel shows kept versions among the rest, so a restore of one says the same (decision 125).
+      get().toast('Earlier version restored.', 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
     }

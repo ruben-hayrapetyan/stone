@@ -131,7 +131,7 @@ export function IconPicker({
   }
 
   return (
-    <div className="picker" ref={ref} role="dialog" aria-label="Choose a page icon">
+    <div className="picker" ref={ref} role="dialog" aria-label="Choose a note icon">
       <div className="picker__head">
         <span className="eyebrow">Icon</span>
         <button type="button" className="btn btn--sm" onClick={onClear}>

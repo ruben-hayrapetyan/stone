@@ -32,7 +32,7 @@ const SET_INLINE = new Set([
   '--swatch',
   '--guides',
   '--guide-step',
-  '--wrap-indent',
+  '--wrap-indent', '--depth',
 ])
 
 function walk(dir) {

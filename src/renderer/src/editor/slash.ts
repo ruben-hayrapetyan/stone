@@ -189,7 +189,7 @@ const BLOCKS: Block[] = [
   { label: 'Link to a note', detail: 'A wikilink', keywords: 'link wikilink reference', snippet: `[[${CARET}]]` },
   {
     label: 'Embed a note',
-    detail: 'Transclude another page',
+    detail: 'Transclude another note',
     keywords: 'embed transclude include',
     snippet: `![[${CARET}]]`
   },

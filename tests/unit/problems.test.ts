@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildLinkIndex, resolveName } from '../../src/shared/link-index'
-import { compareProblems, countBySeverity, mergeNoteProblems, nextProblem, noteProblems, problemCountLabel, problemLookup, type Problem, type ProblemLookup } from '../../src/shared/problems'
+import { compareProblems, countBySeverity, frontmatterFaultLine, mergeNoteProblems, nextProblem, noteProblems, problemCountLabel, problemLookup, type Problem, type ProblemLookup } from '../../src/shared/problems'
 
 const NOTES: Record<string, { headings: string[]; blocks: string[] }> = {
   plan: { headings: ['The **plan**', 'Later ^later', 'Risks'], blocks: ['b1'] },
@@ -102,6 +102,12 @@ describe('noteProblems: frontmatter', () => {
     expect(brief('---\n---', { message: 'bad', line: 1 })).toEqual(['0:0-3 error frontmatter'])
     expect(brief('x', { message: 'bad', line: 5 })).toEqual(['0:0-1 error frontmatter'])
     expect(brief('', { message: 'bad', line: -1 })).toEqual(['0:0-0 error frontmatter'])
+  })
+
+  it('gives the line a parse error is shown on, for the Properties panel to name the same one', () => {
+    expect(frontmatterFaultLine('---\ntitle: Broken\ntags: [a, b\n---\n\nBody.', { message: 'bad', line: 4 })).toBe(2)
+    expect(frontmatterFaultLine('---\ntitle: [oops\n---\n', { message: 'bad', line: 1 })).toBe(1)
+    expect(frontmatterFaultLine('x', { message: 'bad', line: 5 })).toBe(0)
   })
 
   it('warns that an unquoted time is read as a number of minutes', () => {

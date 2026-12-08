@@ -344,6 +344,10 @@
   margin-top: var(--sp-2);
 }
 
+.welcome__targets > .eyebrow {
+  padding: 0 var(--sp-2) var(--sp-1);
+}
+
 .target {
   display: flex;
   align-items: center;

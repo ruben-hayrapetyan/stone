@@ -315,8 +315,8 @@ describe('7. naming a new note', () => {
     expect(notesNamed('Groceries')).toHaveLength(1)
   })
 
-  it('names the note first from the sidebar’s New page (in the tree) and the tab strip’s + (in the dialog), where a space used to press the button again', () => {
-    ok(dir, 'click', 'label=New page')
+  it('names the note first from the sidebar’s New note (in the tree) and the tab strip’s + (in the dialog), where a space used to press the button again', () => {
+    ok(dir, 'click', 'label=New note')
     ok(dir, 'type', 'Meeting notes\\n')
     expect(notesNamed('Meeting notes')).toHaveLength(1)
     ok(dir, 'click', 'css=.tabstrip__new')
@@ -330,7 +330,7 @@ describe('7. naming a new note, from a template', () => {
   it('asks for the name before writing, in the tree since the second batch, and puts the note beside the open one', async () => {
     await addNotes({ 'Templates/Meeting.md': '## Agenda\n', 'Tabs/One.md': '# One\n' })
     ok(dir, 'call', 'openNote', '"Tabs/One.md"')
-    // With a template in the vault, New page offers it.
+    // With a template in the vault, New note offers it.
     ok(dir, 'click', 'css=.sidebar__new')
     ok(dir, 'click', 'css=[role=menuitem] >> text=Meeting')
     expect(ok(dir, 'state').textRequest).toBeNull()

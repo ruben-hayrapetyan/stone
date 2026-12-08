@@ -89,10 +89,10 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   }, [relPath])
 
   /*
-   * Below this the folder trail shrinks to a row of two-pixel stubs, which is
-   * worse than not being there — so it isn't. The file's own name, the status,
-   * and the picker all survive at any width, and the picker is the way back to
-   * anywhere the trail would have led.
+   * Below this a root note's "Vault root" goes and the file's name may shrink;
+   * the trail drops its outer folders as it narrows, and its last in the
+   * narrowest header (editor.css). The picker is the way back to anywhere the
+   * trail would have led.
    */
   useEffect(() => {
     const el = headRef.current
@@ -279,7 +279,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             <button
               type="button"
               className="page__icon"
-              aria-label="Change page icon"
+              aria-label="Change note icon"
               onClick={() => setPicker(picker === 'icon' ? null : 'icon')}
             >
               <PageIcon icon={icon} />
@@ -461,36 +461,30 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           onClick={() => setQuickOpen(paneIndex)}
         >
           <IconFolder size={13} />
-          {crumbs.length === 0 ? (
-            <b>{defines ? 'Vault root' : folder}</b>
-          ) : (
-            crumbs.map((crumb) => (
-              <span key={crumb} className="note__crumb">
-                <button
-                  type="button"
-                  className="note__crumb-link truncate"
-                  data-tip={`Open the folder note for ${crumb}`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    void openFolderNote(crumb)
-                  }}
-                >
-                  {folderName(crumb)}
-                </button>
-                <span className="note__crumb-sep">/</span>
-              </span>
-            ))
-          )}
-          <button
-            type="button"
-            className="note__crumb-file"
-            aria-label="Open another file in this pane"
-            data-tip={`Open another file in this pane (${window.stone.platform === 'darwin' ? '⌘P' : 'Ctrl P'})`}
-          >
-            <span className="truncate">{treeLabel(relPath)}</span>
-            <IconChevronDown size={11} />
-          </button>
-          {defines && <span className="note__crumb-self">folder note</span>}
+          {crumbs.length === 0 && <b>{defines ? 'Vault root' : folder}</b>}
+          {/*
+           * The trail gives up its outer folders first, whole, and keeps the
+           * nearest one beside the file's name (decision 125). Each outer crumb's
+           * `order` lays it out after the nearer ones; see editor.css.
+           */}
+          <span className="note__trail">
+            {crumbs.slice(0, -1).map((crumb, index) => (
+              <FolderCrumb key={crumb} crumb={crumb} order={crumbs.length - 1 - index} onOpen={openFolderNote} />
+            ))}
+            <span className="note__near">
+              {crumbs.length > 0 && <FolderCrumb crumb={crumbs[crumbs.length - 1]} onOpen={openFolderNote} />}
+              <button
+                type="button"
+                className="note__crumb-file"
+                aria-label="Open another file in this pane"
+                data-tip={`Open another file in this pane (${window.stone.platform === 'darwin' ? '⌘P' : 'Ctrl P'})`}
+              >
+                <span className="truncate">{treeLabel(relPath)}</span>
+                <IconChevronDown size={11} />
+              </button>
+              {defines && <span className="note__crumb-self">folder note</span>}
+            </span>
+          </span>
         </div>
 
         <div className="note__status">
@@ -581,5 +575,25 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
       )}
       {menu && <ContextMenu state={menu} onClose={closeMenu} />}
     </div>
+  )
+}
+
+/** A folder in the breadcrumb, a link to that folder's defining note. */
+function FolderCrumb({ crumb, order, onOpen }: { crumb: string; order?: number; onOpen: (folder: string) => unknown }) {
+  return (
+    <span className="note__crumb" style={order === undefined ? undefined : { order }}>
+      <button
+        type="button"
+        className="note__crumb-link truncate"
+        data-tip={`Open the folder note for ${crumb}`}
+        onClick={(event) => {
+          event.stopPropagation()
+          void onOpen(crumb)
+        }}
+      >
+        {folderName(crumb)}
+      </button>
+      <span className="note__crumb-sep">/</span>
+    </span>
   )
 }

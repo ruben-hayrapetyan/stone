@@ -26,6 +26,6 @@ const folderRows = (): string[] => evalIn("[...document.querySelectorAll('[role=
 describe('a vault with folders and no notes', () => {
   it('shows its folders in the tree', async () => {
     await until(folderRows, (rows) => rows.some((row) => row.startsWith('Journal')) && rows.some((row) => row.startsWith('Projects')))
-    expect(evalIn<string>("document.querySelector('[role=tree]').innerText")).not.toContain('No pages yet')
+    expect(evalIn<string>("document.querySelector('[role=tree]').innerText")).not.toContain('No notes yet')
   })
 })

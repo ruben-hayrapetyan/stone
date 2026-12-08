@@ -32,6 +32,8 @@ import {
 } from '../ui/icons'
 import { describeError } from '../lib/errors'
 import { SuggestInput } from './SuggestInput'
+import { FrontmatterFault } from './FrontmatterFault'
+import { frontmatterFaultLine } from '@shared/problems'
 
 /**
  * The right-hand inspector.
@@ -362,12 +364,18 @@ function PropertiesPanel() {
   const docs = useStone((s) => s.docs)
   const setDoc = useStone((s) => s.setDoc)
   const schema = useStone((s) => s.properties)
+  const fault = useStone((s) => s.notes.find((note) => note.relPath === relPath)?.frontmatterError ?? null)
+  const openNote = useStone((s) => s.openNote)
   const [adding, setAdding] = useState(false)
   const [newKey, setNewKey] = useState('')
 
   const content = relPath ? docs[relPath]?.content : null
   if (!relPath || content == null) {
     return <p className="panel__empty">Open a note to edit its properties.</p>
+  }
+  if (fault) {
+    const line = frontmatterFaultLine(content, fault)
+    return <FrontmatterFault message={fault.message} line={line} onShow={() => void openNote(relPath, { line, keep: true })} />
   }
 
   const keys = listFrontmatterKeys(content).filter((k) => !RESERVED_KEYS.has(k))

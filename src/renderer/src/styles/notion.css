@@ -17,6 +17,26 @@
   background: var(--bg-hover);
 }
 
+/*
+ * Indent guides, one per level a row is nested in, under the twisty of each
+ * folder above it, as VS Code's explorer draws them (decision 125). A
+ * pseudo-element, so a row's hover background doesn't paint them out.
+ */
+.treerow {
+  position: relative;
+}
+
+.treerow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12px;
+  width: calc(var(--depth, 0) * 14px);
+  background: repeating-linear-gradient(to right, var(--border-faint) 0 1px, transparent 1px 14px);
+  pointer-events: none;
+}
+
 .treerow[aria-current='true'] {
   background: var(--bg-hover);
   color: var(--text-strong);

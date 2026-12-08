@@ -1,0 +1,74 @@
+import { nextRegion, REGIONS, type Region } from './lib/focus-regions'
+import { focusPaneEditor } from './lib/pane-focus'
+import { isDocTarget, useStone } from './store'
+
+/**
+ * F6 and the focus commands on the page itself (decision 125): which region the
+ * keyboard is in, which are on screen, and where in each the keyboard lands.
+ * The order is in lib/focus-regions.ts.
+ */
+
+const AREA: Record<Region, string> = {
+  tree: '.sidebar',
+  note: '.panes',
+  panel: '.inspector:not(.inspector--collapsed) .inspector__body',
+  status: '.status-bar'
+}
+
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
+const shown = (selector: string): boolean => {
+  const element = document.querySelector(selector)
+  return element !== null && element.getBoundingClientRect().width > 0
+}
+
+function regionOf(element: Element | null): Region | null {
+  return REGIONS.find((region) => element?.closest(AREA[region])) ?? null
+}
+
+/** Somewhere in the region to put the keyboard, once the region has drawn. */
+function landingIn(region: Region): HTMLElement | null {
+  const area = document.querySelector<HTMLElement>(AREA[region])
+  if (!area) return null
+  if (region === 'note') return area.querySelector<HTMLElement>(`.panes__pane[data-active="true"] .panes__body :is(${FOCUSABLE})`)
+  if (region === 'tree') {
+    // The open note's row, as VS Code's explorer does, else the row the tree keeps in the tab order.
+    return (
+      area.querySelector<HTMLElement>('.sidebar__list [data-treerow][aria-current="true"]') ??
+      area.querySelector<HTMLElement>('.sidebar__list [data-treerow][tabindex="0"]') ??
+      area.querySelector<HTMLElement>(FOCUSABLE)
+    )
+  }
+  return area.querySelector<HTMLElement>(FOCUSABLE)
+}
+
+/** A region that is folded away comes out first, as VS Code opens a view it is asked to focus. */
+function bringOut(region: Region): void {
+  const state = useStone.getState()
+  if (region === 'tree' && !state.sidebarOpen) state.toggleSidebar()
+  if (region === 'panel' && !state.panelOpen) state.togglePanel()
+}
+
+const WAIT_FRAMES = 30
+
+export function focusRegion(region: Region): void {
+  bringOut(region)
+  const { activePane, activeRelPath } = useStone.getState()
+  if (region === 'note' && activeRelPath && !isDocTarget(activeRelPath)) {
+    focusPaneEditor(activePane, activeRelPath)
+    return
+  }
+  let frames = 0
+  const attempt = (): void => {
+    const landing = landingIn(region)
+    if (landing) landing.focus()
+    else if (++frames < WAIT_FRAMES) requestAnimationFrame(attempt)
+  }
+  attempt()
+}
+
+export function focusNextRegion(backwards: boolean): void {
+  const onScreen = REGIONS.filter((region) => shown(AREA[region]))
+  const next = nextRegion(regionOf(document.activeElement), onScreen, backwards)
+  if (next) focusRegion(next)
+}

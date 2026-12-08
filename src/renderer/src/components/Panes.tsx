@@ -161,7 +161,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [pane?.active, pane?.tabs.length])
-  useTabStrip(strip, pane?.tabs.length ?? 0)
+  useTabStrip(strip, pane?.tabs.length ?? 0, activeTab)
 
   if (!pane) return null
 

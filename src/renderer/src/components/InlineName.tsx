@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { inlineOutcome, renameOutcome } from '../lib/note-name'
 import { IconFolder, IconNote } from '../ui/icons'
+import { treeIndent } from '../lib/tree-indent'
 
 /**
  * A name box on a new row of the tree, where the note or folder will appear.
@@ -49,7 +50,7 @@ export function InlineName({
 
   return (
     <div data-folder-path={folder}>
-      <div className="treerow treerow--naming" style={{ paddingLeft: 6 + depth * 14 }}>
+      <div className="treerow treerow--naming" style={treeIndent(depth)}>
         <span className="treerow__twist" />
         <span className="treerow__icon">{kind === 'note' ? <IconNote size={15} /> : <IconFolder size={14} />}</span>
         <input

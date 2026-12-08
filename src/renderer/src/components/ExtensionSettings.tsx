@@ -51,7 +51,8 @@ export function ExtensionSettings() {
       <div className="row">
         <div className="row__label">
           <b>
-            <IconPalette size={13} /> Theme
+            {/* Not "Theme", which Appearance's built-in looks are called (decision 125). */}
+            <IconPalette size={13} /> Vault theme
           </b>
           <span>
             Stylesheets in <code>{settings.themeFolder}</code> inside the vault. One is in force at a

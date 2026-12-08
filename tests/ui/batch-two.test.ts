@@ -461,7 +461,7 @@ describe('6. naming new notes and folders in the tree', () => {
     ok(dir, 'press', 'Escape')
   })
 
-  it('names a new page beside the open note from the sidebar’s New page, and a top folder from its button', async () => {
+  it('names a new note beside the open note from the sidebar’s New note, and a top folder from its button', async () => {
     await garden()
     ok(dir, 'click', 'css=.sidebar__new')
     expect(naming()).toMatchObject({ folder: 'Plants', focused: true })

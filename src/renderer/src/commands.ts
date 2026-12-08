@@ -538,7 +538,7 @@ export const COMMANDS: CommandDef[] = [
   },
   {
     id: 'properties',
-    label: 'Edit page properties',
+    label: 'Edit note properties',
     group: 'Note',
     icon: IconProperties,
     defaultKeys: [],

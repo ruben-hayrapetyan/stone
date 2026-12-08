@@ -3,6 +3,7 @@ import type { CloudTargetWithAdvice } from '../../../preload'
 import { useStone } from '../store'
 import { IconCloud, IconFolder, IconSpinner, StoneMark } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { vaultLabels } from '@shared/recent-vaults'
 
 const ICON_FOR: Record<string, string> = {
   icloud: 'iCloud Drive',
@@ -20,6 +21,7 @@ const ICON_FOR: Record<string, string> = {
 export function Welcome() {
   const toast = useStone((s) => s.toast)
   const boot = useStone((s) => s.boot)
+  const recentVaults = useStone((s) => s.settings?.recentVaults ?? [])
   const [targets, setTargets] = useState<CloudTargetWithAdvice[]>([])
   const [busy, setBusy] = useState(false)
   // The vault this window was to open and why it couldn't (decision 119); it used to fall through to here unsaid.
@@ -59,6 +61,8 @@ export function Welcome() {
   }
 
   const separator = window.stone.platform === 'win32' ? '\\' : '/'
+  // The vault this window failed to open is already offered above, with why.
+  const recent = vaultLabels(recentVaults.filter((path) => path !== problem?.vaultPath))
 
   return (
     <div className="welcome">
@@ -92,7 +96,28 @@ export function Welcome() {
           </div>
         )}
 
+        {/*
+         * A new window opens here too, so the vaults opened before come first, as
+         * VS Code's Welcome lists recent folders (decision 125). The sync folders
+         * below are for making a new one.
+         */}
+        {recent.length > 0 && (
+          <div className="welcome__targets welcome__recent">
+            <span className="eyebrow">Open a recent vault</span>
+            {recent.map((vault) => (
+              <button key={vault.path} type="button" className="target" disabled={busy} onClick={() => void open(vault.path)}>
+                <span className="target__icon">{busy ? <IconSpinner /> : <IconFolder />}</span>
+                <span className="target__body">
+                  <b>{vault.name}</b>
+                  <span>{vault.where}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="welcome__targets">
+          {recent.length > 0 && <span className="eyebrow">Or make a new one</span>}
           {targets.map((target) => (
             <button
               key={target.path}

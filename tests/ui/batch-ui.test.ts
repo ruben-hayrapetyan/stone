@@ -105,7 +105,7 @@ describe('2. the tree’s numbers say what they count', () => {
 
   it('says what the footer’s numbers are', () => {
     const footer = evalIn<string>("document.querySelector('.sidebar__foot--stats').textContent")
-    expect(footer).toMatch(/^\d+ pages?\d+ open tasks?$/)
+    expect(footer).toMatch(/^\d+ notes?\d+ open tasks?$/)
   })
 })
 

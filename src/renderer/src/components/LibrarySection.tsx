@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { LibraryDoc } from '@shared/types'
 import { docTarget, useStone, type OpenOpts } from '../store'
 import { IconChevronRight, IconCloud } from '../ui/icons'
+import { treeIndent } from '../lib/tree-indent'
 
 /**
  * The library: documents from folders outside the vault, listed below the
@@ -75,7 +76,7 @@ function DocRow({
       role="treeitem"
       tabIndex={-1}
       aria-current={active}
-      style={{ paddingLeft: 6 + depth * 14 }}
+      style={treeIndent(depth)}
       data-tip={`${doc.name} · ${doc.path}`}
       onClick={(e) => onOpen(doc.path, { newTab: e.metaKey || e.ctrlKey })}
       onDoubleClick={() => onOpen(doc.path, { keep: true })}
@@ -128,7 +129,7 @@ function DocFolderRows({
             <button
               type="button"
               className="treerow treerow--folder"
-              style={{ paddingLeft: 6 + depth * 14 }}
+              style={treeIndent(depth)}
               aria-expanded={!isCollapsed}
               onClick={() => toggle(child.path)}
             >

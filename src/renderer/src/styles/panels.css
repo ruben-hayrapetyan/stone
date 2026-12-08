@@ -524,6 +524,18 @@ body.is-resizing * {
 
 /* ----------------------------------------------------------- properties */
 
+.props__fault {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--text);
+  font-size: var(--t-sm);
+}
+
 .props {
   display: flex;
   flex-direction: column;

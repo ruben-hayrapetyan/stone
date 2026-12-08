@@ -16,6 +16,8 @@ import { useFocusTrap } from '../lib/focus-trap'
 import { SettingField } from './SettingField'
 import { BUILT_IN_THEMES } from '@shared/themes'
 import { endPreview, previewLook } from '../theme-preview'
+import { COMMANDS, keysFor } from '../commands'
+import { formatChord } from '../lib/keys'
 
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
@@ -47,6 +49,8 @@ export function SettingsModal() {
   const open = useStone((s) => s.settingsOpen)
   const setOpen = useStone((s) => s.setSettingsOpen)
   const settings = useStone((s) => s.settings)
+  const [canvasChord] = keysFor(COMMANDS.find((command) => command.id === 'view-canvas')!, settings?.keybindings ?? {})
+  const canvasKey = canvasChord ? formatChord(canvasChord) : ''
   const vaultPath = useStone((s) => s.vaultPath)
   const updateSettings = useStone((s) => s.updateSettings)
   const openFolderHere = useStone((s) => s.openFolderHere)
@@ -152,7 +156,7 @@ export function SettingsModal() {
             <div className="row">
               <div className="row__label">
                 <b>Theme</b>
-                <span>Each is shown while the pointer or the keyboard rests on it (decision 105).</span>
+                <span>Rest the pointer or the keyboard on one to see it.</span>
               </div>
               {/* System first, because that is what a Mac app is expected to do and what the default is. */}
               <div
@@ -254,8 +258,8 @@ export function SettingsModal() {
               <div className="row__label">
                 <b>Show Canvas in the view bar</b>
                 <span>
-                  Off by default. The palette and {window.stone.platform === 'darwin' ? '⌘7' : 'Ctrl 7'}{' '}
-                  still open it either way.
+                  {/* Read from the keymap, as the sentence named ⌘7 long after Canvas moved to ⌘3. */}
+                  Off by default. {canvasKey ? `The palette and ${canvasKey} still open it` : 'The palette still opens it'} either way.
                 </span>
               </div>
               <Toggle
