@@ -1,0 +1,59 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Vault } from '../../src/main/vault/store'
+
+/**
+ * A note added outside Stone, by a sync engine or another editor, appears in
+ * the vault. It did not when the vault was kept under a folder named like one
+ * Stone passes over inside a vault, `node_modules` or a name ending in `.tmp`:
+ * the watcher tested every folder of the full path (PROGRESS.md decision 128).
+ */
+
+let root: string
+let vault: Vault
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-watch-'))
+  vault = new Vault()
+})
+
+afterEach(async () => {
+  await vault.close()
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+/** Opens a vault at `folder` under the test's root, then writes a note into it as another program would. */
+async function addedOutside(folder: string): Promise<boolean> {
+  const vaultPath = path.join(root, folder)
+  fs.mkdirSync(vaultPath, { recursive: true })
+  await vault.open(vaultPath)
+  // The watcher reads the folder once before it reports changes.
+  await new Promise((done) => setTimeout(done, 400))
+  const seen = new Promise<boolean>((done) => {
+    const timer = setTimeout(() => done(false), 5000)
+    vault.on('vault-event', (event: { type: string; note?: { relPath: string } }) => {
+      if (event.type === 'note-changed' && event.note?.relPath === 'Synced.md') {
+        clearTimeout(timer)
+        done(true)
+      }
+    })
+  })
+  fs.writeFileSync(path.join(vaultPath, 'Synced.md'), 'from another machine\n')
+  return seen
+}
+
+describe('a note added outside Stone', () => {
+  it('appears in a vault kept in an ordinary folder', async () => {
+    expect(await addedOutside('Documents/Vault')).toBe(true)
+  }, 10_000)
+
+  it('appears in a vault kept under a folder whose name ends in .tmp', async () => {
+    expect(await addedOutside('notes.tmp/Vault')).toBe(true)
+  }, 10_000)
+
+  it('appears in a vault kept under a node_modules folder', async () => {
+    expect(await addedOutside('node_modules/Vault')).toBe(true)
+  }, 10_000)
+})

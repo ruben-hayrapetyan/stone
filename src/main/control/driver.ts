@@ -64,19 +64,45 @@ export function attachDriver(win: BrowserWindow): void {
  * loading and so never answers while anything is still loading.
  */
 export async function evaluate(win: BrowserWindow, expression: string, options: { repl?: boolean } = {}): Promise<unknown> {
-  // REPL mode is what the DevTools console uses: each call may declare names again.
+  if (options.repl) return evaluateAsConsole(win, expression)
+  const reply = await cdp(win, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true })
+  throwIfFailed(reply)
+  return reply.result.value
+}
+
+const CONSOLE_GROUP = 'stone-ctl-eval'
+
+/**
+ * Run code the way the DevTools console does, where each call may declare
+ * names again. That mode hands back a promise the code gives as it is, which
+ * answered `{}`, so a promise is waited for here (decision 128).
+ */
+async function evaluateAsConsole(win: BrowserWindow, expression: string): Promise<unknown> {
   const reply = await cdp(win, 'Runtime.evaluate', {
     expression,
     awaitPromise: true,
-    returnByValue: true,
+    objectGroup: CONSOLE_GROUP,
     userGesture: true,
-    replMode: options.repl ?? false
+    replMode: true
   })
-  if (reply.exceptionDetails) {
-    const details = reply.exceptionDetails
-    throw new ControlError(details.exception?.description ?? details.text, 'app')
+  try {
+    throwIfFailed(reply)
+    const { objectId, subtype } = reply.result
+    if (objectId === undefined) return reply.result.value
+    const settled =
+      subtype === 'promise'
+        ? await cdp(win, 'Runtime.awaitPromise', { promiseObjectId: objectId, returnByValue: true })
+        : await cdp(win, 'Runtime.callFunctionOn', { objectId, functionDeclaration: 'function () { return this }', returnByValue: true })
+    throwIfFailed(settled)
+    return settled.result.value
+  } finally {
+    await cdp(win, 'Runtime.releaseObjectGroup', { objectGroup: CONSOLE_GROUP })
   }
-  return reply.result.value
+}
+
+function throwIfFailed(reply: { exceptionDetails?: { text: string; exception?: { description?: string } } }): void {
+  const details = reply.exceptionDetails
+  if (details) throw new ControlError(details.exception?.description ?? details.text, 'app')
 }
 
 /** Call a function of the page's control bridge. */

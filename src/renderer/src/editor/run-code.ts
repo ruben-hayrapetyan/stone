@@ -9,6 +9,7 @@ import { createRunRoutes } from '../lib/run-routes'
 import { inputRow } from './run-input'
 import { displayElement } from './run-output'
 import { revealOutput } from './page-scroller'
+import { FENCE_MARK, factsOf } from './line-facts'
 import type { DisplayItem } from '@shared/display-protocol'
 
 /**
@@ -565,7 +566,10 @@ export function runnableFences(doc: Text): RunnableFence[] {
   let start = 0
   let info = ''
 
+  // Only the lines the facts mark as fences are read, not every line (decision 128).
+  const facts = factsOf(doc)
   for (let n = 1; n <= doc.lines; n++) {
+    if (!facts.is(n, FENCE_MARK)) continue
     const fence = /^\s*(```|~~~)\s*(.*)$/.exec(doc.line(n).text)
     if (!fence) continue
     if (!open) {

@@ -40,7 +40,6 @@ import {
   ensureDir,
   exists,
   hashContent,
-  isIgnored,
   listBackups,
   listFolders,
   listSnapshots,
@@ -58,6 +57,7 @@ import {
   writeNoteAtomic,
   writeSnapshot
 } from './fs'
+import { skippedInVault } from './skip-list'
 import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
@@ -351,10 +351,11 @@ export class Vault extends EventEmitter {
    * from another machine.
    */
   private startWatching(): void {
-    if (!this.vaultPath) return
+    const vaultPath = this.vaultPath
+    if (!vaultPath) return
 
-    this.watcher = chokidar.watch(this.vaultPath, {
-      ignored: (p: string) => p.split(/[\\/]/).some(isIgnored),
+    this.watcher = chokidar.watch(vaultPath, {
+      ignored: (p: string) => skippedInVault(vaultPath, p),
       ignoreInitial: true,
       awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 60 },
       depth: 12

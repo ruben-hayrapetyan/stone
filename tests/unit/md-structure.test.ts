@@ -81,3 +81,50 @@ describe('md structure, for any note', () => {
     )
   })
 })
+
+/**
+ * Sticky scroll asks on every keystroke. Each line above the top searched every
+ * code block for one holding it, so the time grew with the lines above times
+ * the blocks in the note (PROGRESS.md decision 128).
+ */
+describe('stickyLines in a long note', () => {
+  /** The search it made, kept as the answer it must agree with. */
+  function oldStickyLines(doc: string[], top: number): Array<{ line: number; text: string; level: number }> {
+    const spans = fenceSpans(doc)
+    const inCode = (line: number) => spans.find((span) => line > span.start && line <= span.end)
+    const chain: Array<{ line: number; text: string; level: number }> = []
+    for (let line = 0; line < top; line++) {
+      const heading = inCode(line) || spans.some((span) => span.start === line) ? null : /^(#{1,6})\s+(.*\S)\s*$/.exec(doc[line])
+      if (!heading) continue
+      const level = heading[1].length
+      while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()
+      chain.push({ line, text: heading[2], level })
+    }
+    const block = inCode(top)
+    if (block) chain.push({ line: block.start, text: doc[block.start].trim(), level: 0 })
+    return chain
+  }
+
+  it('answers near the end of 100,000 lines and 10,000 code blocks in well under a second', () => {
+    const doc = Array.from({ length: 100_000 }, (_, i) => (i % 10 === 0 ? '```' : i % 10 === 5 ? `## Part ${i}` : 'code or prose'))
+    const started = performance.now()
+    const rows = stickyLines(doc, 99_985)
+    // The old search took 0.7 s here on a Mac; the margin is for a slow machine.
+    expect(performance.now() - started).toBeLessThan(150)
+    expect(rows).toEqual([
+      { line: 99_975, text: 'Part 99975', level: 2 },
+      { line: 99_980, text: '```', level: 0 }
+    ])
+  })
+
+  it('pins what the old search pinned, for any note and any top line', () => {
+    const line = fc.constantFrom('# A', '## B', '### C', 'text', '```', '~~~', '````', '  ```', '- item', '')
+    fc.assert(
+      fc.property(fc.array(line, { minLength: 1, maxLength: 40 }), fc.nat(), (doc, at) => {
+        const top = at % doc.length
+        expect(stickyLines(doc, top)).toEqual(oldStickyLines(doc, top))
+      }),
+      { numRuns: 500 }
+    )
+  })
+})

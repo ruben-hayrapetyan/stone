@@ -3,26 +3,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { sanitizeFilename } from '../../shared/file-names'
-
-/** Directories never worth walking, and sync-engine bookkeeping we must not touch. */
-const IGNORED_DIRS = new Set([
-  '.git',
-  '.stone',
-  '.obsidian',
-  '.trash',
-  '.smart-env',
-  'node_modules',
-  '.DS_Store',
-  '__pycache__',
-  '.Trash'
-])
-
-/** iCloud leaves `.foo.md.icloud` stubs for evicted files; they hold no content. */
-const PLACEHOLDER_RE = /\.icloud$|^~\$|\.tmp$|\.crswap$/
-
-export function isIgnored(name: string): boolean {
-  return IGNORED_DIRS.has(name) || PLACEHOLDER_RE.test(name)
-}
+import { isIgnored } from './skip-list'
 
 export function toRelPath(vaultPath: string, absPath: string): string {
   return path.relative(vaultPath, absPath).split(path.sep).join('/')

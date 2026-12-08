@@ -1,4 +1,4 @@
-import { RangeSetBuilder, type Extension } from '@codemirror/state'
+import { RangeSetBuilder, type Extension, type Text } from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -7,6 +7,7 @@ import {
   type ViewUpdate,
   WidgetType
 } from '@codemirror/view'
+import { markedFences } from './line-facts'
 
 /**
  * Block handles.
@@ -93,17 +94,13 @@ function isBlockStart(text: string): boolean {
 }
 
 /** True when the line begins something a handle should be offered for. */
-function startsBlock(view: EditorView, lineNumber: number): boolean {
-  const doc = view.state.doc
+export function startsBlock(doc: Text, lineNumber: number): boolean {
   const text = doc.line(lineNumber).text
   if (!text.trim()) return false
 
-  // Inside a fence, only the opening line gets a handle.
-  let fenceOpen = false
-  for (let n = 1; n < lineNumber; n++) {
-    if (/^\s*(```|~~~)/.test(doc.line(n).text)) fenceOpen = !fenceOpen
-  }
-  if (fenceOpen) return false
+  // Inside a fence, only the opening line gets a handle. Counting the fences
+  // above each line on screen read a long note once per line (decision 128).
+  if (markedFences(doc).inside(lineNumber)) return false
 
   // Frontmatter is not a block a reader reorders.
   if (lineNumber === 1 && text.trim() === '---') return false
@@ -121,7 +118,7 @@ function buildHandles(view: EditorView): DecorationSet {
   for (const { from, to } of view.visibleRanges) {
     let line = doc.lineAt(from)
     while (line.from <= to) {
-      if (startsBlock(view, line.number)) {
+      if (startsBlock(doc, line.number)) {
         builder.add(line.from, line.from, Decoration.widget({ widget: new HandleWidget(), side: -2 }))
       }
       if (line.to >= doc.length) break

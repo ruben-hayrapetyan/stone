@@ -33,6 +33,7 @@
 | The app and files, the low items: wording, recent vaults in a new window, unreadable frontmatter, F6, indent guides, the split breadcrumb, a narrowed tab strip (125) | Done 2026-12-07 |
 | The editor's low items, and a race in reindexing: undo by word, Enter on an empty item, Tab in prose, run output in sight, large notes, a folder moved during a reindex (126) | Done 2026-12-07 |
 | Two-key shortcuts such as ⌘K ⌘S, with ⌘K still opening the palette (127) | Done 2026-12-08 |
+| Large notes, typing lost on opening a note again, the watcher's skip list, `eval`'s promises (128) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1078,6 +1079,47 @@
     ran nothing, no key is let through; after ⌘K a key without ⌘ is answered as if nothing waited; every
     pressable pair runs), two-key cases in the `chords` and `keybinding-search` suites; `tests/ui/key-chords`
     (fifteen scenarios).
+128. **Large notes, typing lost on opening a note again, the watcher's skip list, and `eval`'s promises**
+    (2026-12-08).
+    - *The vault watcher* tested every folder of a path against its skip list, the folders above the vault
+      included, so a vault kept under `node_modules` or a folder ending in `.tmp` never saw a note added
+      outside Stone (found in decision 127). Only the folders inside the vault count now
+      (`main/vault/skip-list.ts`).
+    - *Large notes.* A CPU profile of typing in the middle of a 5,000-line note put the time in five passes:
+      the drag handles (12 ms a keystroke: each line on screen counted the code fences from line 1, so the
+      cost grew with how far down the note it was), the line classes (6), the block layer (5), the inline
+      marks (3.6) and sticky scroll (2.4: each line above the top searched every code block). Now one index
+      per version of the note says what each line is (heading, quote, `%%`, callout, table row, maths or
+      embed alone, ``` or ~~~, quote depth, inline footnotes), built from the last by rereading only the
+      lines an edit touched (`editor/line-facts.ts`). The `%%` blocks, callouts and fence pairs are worked
+      out from it once per version; the line classes are made for the lines drawn only; footnotes are
+      numbered and lists laid out for the lines on screen, a list read from the last line at the margin
+      above them (`bullets.ts`); the block layer and the run bars test the index rather than the text; the
+      handles ask the fence pairs; sticky scroll walks the blocks once. Each pass keeps its own rules,
+      the handles', line plates' and run bars' loose pairing of ``` and ~~~ included.
+    - *Measured* by typing in the middle of the 5,000-line note under a CPU profile: the editor's handling
+      of a keystroke went from 31 ms to 3.6 ms, and all the page's work for it from 45 ms to 14 ms, under
+      a frame's 16 ms. An edit sent straight to the editor went from 23 ms to 3.2 ms (median of 30); near
+      the end of a 45,718-line note it takes 11 ms (not measured before). The writing context
+      (`intellisense.ts`, `scanBlocks`) was left as it is: under 0.1 ms a keystroke before and after.
+      React's own work, about 1.6 ms a keystroke, is now the largest single part left.
+    - *Found on the way: opening a note that was already open lost what was typed in it.* `openNote` put
+      the copy on disk back into the editor, and the next save wrote it over the typing, so anything typed
+      in the 0.9 s before a click on the note in the file tree, quick open, a search hit or a link to one
+      of its own headings was gone. The user chose to fix it in this batch ("Fix it in this batch"). A note
+      waiting to be saved now keeps its text and the version it was read at, so a change made on disk
+      meanwhile still shows as a conflict.
+    - *stone-ctl `eval` waits for a promise* the code gives back, and reports one that fails as it reports
+      code that throws. The console's mode, which lets each call declare its names again, handed the
+      promise back as `{}`.
+    Tests: `line-facts` (examples, an edit reading only the lines it touched, and fast-check: the index
+    after any run of edits against a fresh scan, and the `%%` blocks, callouts, footnote numbers and fence
+    pairs against the line-by-line passes they replaced), `list-geometry` (a span against the whole note's
+    geometry, and the lines read), `block-handles` (against the old check, and two lines read), `md-structure`
+    (sticky scroll against the old search, and 100,000 lines in under 150 ms where it took 0.7 s),
+    `skip-list` and `vault-watch` (a vault under `notes.tmp` and `node_modules`); `tests/ui/large-notes`
+    (six scenarios: footnotes renumbered, a list, a callout, an open `%%` and an open fence far above the
+    lines on screen, sticky scroll far down), three scenarios in `save-race` and three in `ctl-fixes`.
 
 ## Friction log
 
@@ -1233,10 +1275,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   moving as the caret reaches its fence (6), code wrapping to column 0 with no way to turn wrapping off (16).
 - Fixed, L (decision 126, `editor-low`): undo by word (17), a stray space after leaving a list (19), Tab in
   prose (22), output below the fold (26). One click following a wikilink is a choice, decision 67.
-- Large notes (20), in part (decision 126): markup jumped to is drawn, and fences are found once per version.
-  A keystroke in a 5,004-line note still takes about 45 ms, as the line classes, `%%` comment blocks,
-  footnote numbers, list geometry (`live-preview.ts`) and the writing context (`intellisense.ts`,
-  `scanBlocks`) each read every line.
+- Fixed, L (decisions 126 and 128, `editor-low`, `large-notes`): large notes (20). Markup jumped to is drawn,
+  and a keystroke in the middle of a 5,000-line note takes 3.6 ms of editor work, from 31 ms.
+- Fixed (decision 128, `save-race`): opening a note again within 0.9 s of typing in it lost the typing.
 
 ### stone-ctl problems found by the audit
 
@@ -1268,9 +1309,8 @@ it shows, as a person moves the mouse again.
 
 Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
 
-Found 2026-12-07, open: `eval` of an expression that returns a promise answers `{}`, as the console's REPL
-mode hands the promise back unawaited. A top-level `await` waits (`await (async () => …)()`), which
-`move-during-reindex` uses.
+Fixed (decision 128): `eval` of an expression that returns a promise answered `{}`, as the console's REPL
+mode hands the promise back unawaited. It now waits for it.
 
 Open, 2026-12-01: twice in about ten full runs of the UI suite, one command got no answer for a long time (an
 `eval` killed by the test's 150 s limit, and a `press Ctrl+2` that hit stone-ctl's 90 s limit); the app then

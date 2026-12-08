@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { isTextFile, skipFolder } from '@shared/text-files'
-import { isIgnored, toRelPath } from './vault/fs'
+import { toRelPath } from './vault/fs'
+import { isIgnored } from './vault/skip-list'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain

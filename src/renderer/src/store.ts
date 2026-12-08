@@ -944,6 +944,9 @@ export const useStone = create<StoneState>((set, get) => ({
       const front = state.panes[paneIndex]
       const caretLine = caretLineIn(state, front?.tabs[front.active]?.relPath)
       const panes = place(state.panes, paneIndex, relPath, opts, caretLine)
+      // An open note waiting to be saved keeps its text and the version it was
+      // read at: the disk copy put back here was then saved over the typing (decision 128).
+      const waiting = state.docs[relPath]?.dirty ? state.docs[relPath] : null
 
       return {
         panes,
@@ -956,9 +959,10 @@ export const useStone = create<StoneState>((set, get) => ({
         docs: {
           ...state.docs,
           [relPath]: {
-            content: note.content,
-            hash,
-            dirty: state.docs[relPath]?.dirty ?? false,
+            ...waiting,
+            content: waiting?.content ?? note.content,
+            hash: waiting ? waiting.hash : hash,
+            dirty: waiting !== null,
             revealLine: opts.line ?? null,
             revealMatch: opts.match ?? null
           }

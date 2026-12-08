@@ -28,13 +28,7 @@ import { safeColour } from '@shared/text-colour'
 import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '../lib/latex'
-import {
-  TABLE_ROW_RE,
-  TABLE_RULE_RE,
-  alignmentsOf,
-  splitRow,
-  tableSource
-} from './table'
+import { alignmentsOf, splitRow, tableSource } from './table'
 import { listGeometry, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
 import { runWidgetRanges } from './run-code'
@@ -67,6 +61,23 @@ import { changesReveal, editorFocus, liveLines as caretLines, revealHold, reveal
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
 import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from './fence-index'
+import {
+  CALLOUT_OPEN_RE,
+  EMBED,
+  HEADING,
+  INLINE_FOOTNOTE_RE,
+  MATH_ALONE,
+  MATH_ALONE_RE,
+  QUOTE,
+  TABLE_ROW,
+  TABLE_RULE,
+  calloutRuns,
+  commentRanges,
+  factsOf,
+  footnoteNumbers,
+  lineFactsField,
+  markedFences
+} from './line-facts'
 
 /**
  * Live preview.
@@ -118,15 +129,6 @@ const RECUR_TOKEN_RE = /(?:^|\s)(&(?:daily|weekly|fortnightly|monthly|yearly|ann
 const BLOCK_ID_RE = /\s(\^[A-Za-z0-9-]+)\s*$/
 const FOOTNOTE_REF_RE = /\[\^([^\]]+)\]/g
 const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:/
-/**
- * `^[the note itself, right here]`.
- *
- * The form that does not make you go and invent an identifier, keep it unique,
- * and maintain a list at the bottom of the file — which is why it is the one
- * people actually use. Drawn as a numbered marker with the text on hover, and
- * the numbering runs in document order over the whole note.
- */
-const INLINE_FOOTNOTE_RE = /(?<![\\\w])\^\[([^\]\n]+)\]/g
 /**
  * `$…$`. A `\$` is an escaped dollar and a lone `$` is just a dollar, so a
  * price mid-sentence never turns into an equation. Matches the exporter's
@@ -200,8 +202,6 @@ const ARROW_GLYPH: Record<string, string> = {
  * print — see `markdownToHtml`, which drops comments on the way to HTML.
  */
 const COMMENT_RE = /%%([\s\S]*?)%%/g
-/** `%%` alone on a line, opening or closing a comment that spans lines. */
-const COMMENT_FENCE_RE = /^\s*%%\s*$/
 
 /** Inline code spans on a line, as `[start, end)` offsets including the ticks. */
 const INLINE_CODE_RE = /(`+)(?:[^`]|(?!\1)`)+\1/g
@@ -243,118 +243,6 @@ function frontmatterEnd(doc: Text): number {
     if (doc.line(n).text.trim() === '---') return n
   }
   return 0
-}
-
-/**
- * What number each inline footnote is, keyed by where it starts.
- *
- * Counted from the top of the document rather than from the viewport: a
- * footnote's number is its position in the note, and one that renumbered itself
- * as you scrolled would be worse than no number at all.
- */
-function inlineFootnoteNumbers(doc: Text, fences: FenceIndex): Map<number, number> {
-  const numbers = new Map<number, number>()
-  let next = 1
-  for (let n = 1; n <= doc.lines; n++) {
-    if (fences.has(n)) continue
-    const line = doc.line(n)
-    INLINE_FOOTNOTE_RE.lastIndex = 0
-    let hit: RegExpExecArray | null
-    while ((hit = INLINE_FOOTNOTE_RE.exec(line.text)) !== null) {
-      numbers.set(line.from + hit.index, next++)
-    }
-  }
-  return numbers
-}
-
-/**
- * Lines inside a `%%` … `%%` comment block, the fences included.
- *
- * A `%%` inside a code fence is content — a Jinja template, an Erlang macro —
- * so the fence map is consulted rather than trusting the two per cent signs.
- */
-function commentBlocks(doc: Text, fences: FenceIndex): Set<number> {
-  const lines = new Set<number>()
-  let open = 0
-  for (let n = 1; n <= doc.lines; n++) {
-    if (fences.has(n)) continue
-    if (!COMMENT_FENCE_RE.test(doc.line(n).text)) {
-      if (open) lines.add(n)
-      continue
-    }
-    if (open) {
-      for (let i = open; i <= n; i++) lines.add(i)
-      open = 0
-    } else {
-      open = n
-    }
-  }
-  // An unclosed block runs to the end of the note, which is what the writer
-  // sees in Obsidian and what the exporter below will drop.
-  if (open) for (let n = open; n <= doc.lines; n++) lines.add(n)
-  return lines
-}
-
-// --------------------------------------------------------------- callouts
-
-/**
- * A callout opener: `> [!note]`, with the fold marker and title Obsidian
- * writes, and any number of `>` in front of it so a callout can sit inside a
- * quote or inside another callout.
- */
-const CALLOUT_OPEN_RE = /^(\s*(?:>[ \t]*)+)\[!(\w+)\]([-+])?[ \t]?/
-/** The `>` prefix of a quoted line, however deep. */
-const QUOTE_PREFIX_RE = /^(\s*(?:>[ \t]*)+)/
-
-export interface CalloutRun {
-  /** The line carrying `[!kind]`. */
-  start: number
-  /** The last line the callout owns. */
-  end: number
-  kind: string
-  /** How many `>` deep the opener sits. 1 is a callout in ordinary prose. */
-  depth: number
-  /** `-` opens collapsed, `+` opens expanded, `` is not foldable at all. */
-  fold: '' | '-' | '+'
-}
-
-/** How many `>` a line opens with. 0 for a line that is not quoted. */
-function quoteDepth(text: string): number {
-  const prefix = QUOTE_PREFIX_RE.exec(text)
-  if (!prefix) return 0
-  return (prefix[1].match(/>/g) ?? []).length
-}
-
-/**
- * Every callout in the document, innermost last.
- *
- * A run ends at the first line that is not quoted at least as deeply as its
- * opener, which is what lets `> > [!warning]` be a panel inside a panel and
- * still end where the inner quoting stops. Both the tint and the fold read this
- * — they have to agree about where a callout ends, or collapsing one would hide
- * a different number of lines than it drew.
- */
-function calloutRuns(doc: Text): CalloutRun[] {
-  const runs: CalloutRun[] = []
-  for (let n = 1; n <= doc.lines; n++) {
-    const opener = CALLOUT_OPEN_RE.exec(doc.line(n).text)
-    if (!opener) continue
-    const depth = (opener[1].match(/>/g) ?? []).length
-
-    let end = n
-    while (end + 1 <= doc.lines && quoteDepth(doc.line(end + 1).text) >= depth) end++
-
-    runs.push({
-      start: n,
-      end,
-      kind: opener[2].toLowerCase(),
-      depth,
-      fold: (opener[3] as '-' | '+' | undefined) ?? ''
-    })
-  }
-  // Shallow first, so a line covered by two runs takes the innermost one's
-  // colour: whoever writes last wins, and the innermost is written last.
-  return runs.sort((a, b) => a.start - b.start || a.depth - b.depth)
 }
 
 // ---------------------------------------------------------------- folding
@@ -623,7 +511,6 @@ function isPlainCode(lang: string): boolean {
 }
 
 /** `$$…$$` on a single line — display maths without the two extra lines. */
-const MATH_ALONE_RE = /^\$\$(?!\s*$)([\s\S]+?)\$\$$/
 const EMBED_ALONE_RE = /^!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/
 const IMAGE_ALONE_RE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/
 
@@ -679,13 +566,15 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   }
 
   const fences = fencesOf(doc)
+  // What each line is, kept up as the note is edited: the passes below test
+  // these rather than reading every line of the note again (decision 128).
+  const facts = factsOf(doc)
 
   // Whole-fence widgets: mermaid and display maths stand in for the block.
   // Display maths arrives here as either a `$$` region or a ```math fence — the
   // scan labels both `math`, so they render identically.
-  for (let n = 1; n <= doc.lines; n++) {
-    const fence = fences.get(n)
-    if (!fence || fence.start !== n || fence.end <= n) continue
+  for (const fence of fences.regions) {
+    if (fence.end <= fence.start) continue
 
     // `!` in front of the name only turns suggestions off — see `fenceInfo`.
     const lang = readFence(fence.lang).name
@@ -729,7 +618,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   // GFM tables.
   let n = 1
   while (n <= doc.lines) {
-    if (taken.has(n) || fences.has(n) || !TABLE_ROW_RE.test(doc.line(n).text)) {
+    if (!facts.is(n, TABLE_ROW) || taken.has(n) || fences.has(n)) {
       n++
       continue
     }
@@ -738,13 +627,13 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
     while (
       end + 1 <= doc.lines &&
       !fences.has(end + 1) &&
-      TABLE_ROW_RE.test(doc.line(end + 1).text)
+      facts.is(end + 1, TABLE_ROW)
     ) {
       end++
     }
 
     // Two rows minimum, the second being the alignment rule, or it is not a table.
-    if (end > n && TABLE_RULE_RE.test(doc.line(n + 1).text)) {
+    if (end > n && facts.is(n + 1, TABLE_RULE)) {
       // Unlike every other block here, a table stays rendered while the caret
       // is inside it: its cells are editable, so showing source would replace
       // the grid being edited. `showTableSource` is the deliberate way out.
@@ -768,22 +657,19 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   // scan above has already claimed it; this is the shorthand people actually
   // type, and it centres the same way.
   for (let line = 1; line <= doc.lines; line++) {
-    if (taken.has(line) || fences.has(line) || liveLines.has(line)) continue
-    const inline = MATH_ALONE_RE.exec(doc.line(line).text.trim())
-    if (inline) {
-      claim(
-        line,
-        line,
-        Decoration.replace({ widget: new MathWidget(inline[1], true, macros, macrosKey), block: true })
-      )
-    }
+    if (!facts.is(line, MATH_ALONE) || taken.has(line) || fences.has(line) || liveLines.has(line)) continue
+    const inline = MATH_ALONE_RE.exec(doc.line(line).text.trim())!
+    claim(
+      line,
+      line,
+      Decoration.replace({ widget: new MathWidget(inline[1], true, macros, macrosKey), block: true })
+    )
   }
 
   // An embed alone on its line is a figure, not a word inside a sentence.
   for (let line = 1; line <= doc.lines; line++) {
-    if (taken.has(line) || fences.has(line) || liveLines.has(line)) continue
+    if (!facts.is(line, EMBED) || taken.has(line) || fences.has(line) || liveLines.has(line)) continue
     const text = doc.line(line).text.trim()
-    if (!text.startsWith('![')) continue
 
     const wiki = EMBED_ALONE_RE.exec(text)
     if (wiki) {
@@ -831,6 +717,12 @@ function buildBlockLayer(state: EditorState, handlers: LivePreviewHandlers): Blo
   return { claimed, regions, set: Decoration.set(ranges, true) }
 }
 
+/** The first and last lines that ranges of the note cover, or none. */
+function linesIn(doc: Text, ranges: readonly { from: number; to: number }[]): { from: number; to: number } {
+  if (ranges.length === 0) return { from: 1, to: 0 }
+  return { from: doc.lineAt(ranges[0].from).number, to: doc.lineAt(ranges[ranges.length - 1].to).number }
+}
+
 function buildDecorations(
   view: EditorView,
   handlers: LivePreviewHandlers,
@@ -849,13 +741,16 @@ function buildDecorations(
   const isLive = (pos: number): boolean => liveLines.has(doc.lineAt(pos).number)
 
   const fenceInfo = fencesOf(doc)
-  const commentLines = commentBlocks(doc, fenceInfo)
-  const footnoteNumbers = inlineFootnoteNumbers(doc, fenceInfo)
+  const commentLines = commentRanges(doc)
+  // Only the lines on screen are read, numbered and laid out (decision 128).
+  const onScreen = linesIn(doc, view.visibleRanges)
+  const noteNumbers = footnoteNumbers(doc, onScreen.from, onScreen.to)
   const frontmatter = frontmatterEnd(doc)
   const lists = listGeometry(
     doc,
     PROSE_INDENT_WIDTH,
-    (n) => fenceInfo.has(n) || n <= frontmatter
+    (n) => fenceInfo.has(n) || n <= frontmatter,
+    onScreen
   )
   const shown = revealing(view.state)
   const rawPrefix = shown.focused ? revealedPrefixes(shown.selection, doc, lists) : new Set<number>()
@@ -1024,7 +919,7 @@ function buildDecorations(
       while ((inlineNote = INLINE_FOOTNOTE_RE.exec(text)) !== null) {
         const start = base + inlineNote.index
         const end = start + inlineNote[0].length
-        const number = footnoteNumbers.get(start) ?? 1
+        const number = noteNumbers.get(start) ?? 1
         if (live) {
           pushMark(state, start, start + 2, Decoration.mark({ class: 'tok-mark' }))
           pushMark(state, start + 2, end - 1, Decoration.mark({ class: 'tok-footnote-text' }))
@@ -1337,7 +1232,10 @@ function buildDecorations(
 function buildLineDecorations(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
   const doc = view.state.doc
-  const fenceState = { open: false, startLine: 0 }
+  const facts = factsOf(doc)
+  // Only the lines drawn get classes: one off screen is never seen, and
+  // classing every line read the whole note on every keystroke (decision 128).
+  const drawn = linesIn(doc, [view.viewport])
   const lineClasses = new Map<number, string[]>()
   // Custom properties a line needs, as declarations to be joined. More than one
   // thing can want one — a list inside a callout wants both — so they collect
@@ -1360,36 +1258,32 @@ function buildLineDecorations(view: EditorView): DecorationSet {
   // mono so it reads as a property block under the title rather than as body
   // copy the reader has to skip past.
   const frontmatter = frontmatterEnd(doc)
-  for (let n = 1; n <= frontmatter; n++) add(n, 'tok-line-fm')
+  for (let n = drawn.from; n <= Math.min(frontmatter, drawn.to); n++) add(n, 'tok-line-fm')
 
-  // Fences must be tracked from the top of the document, not the viewport,
-  // or a scrolled-into-view code block would lose its plate.
+  // The ``` and ~~~ marks are paired from the top of the note, or a code block
+  // scrolled into view mid-fence would lose its plate.
+  const marks = markedFences(doc)
   const live = caretLines(view.state)
-  for (let n = 1; n <= doc.lines; n++) {
-    const line = doc.line(n)
-    const isFence = /^\s*(```|~~~)/.test(line.text)
-    if (isFence) {
-      if (!fenceState.open) {
-        fenceState.open = true
-        fenceState.startLine = n
-        add(n, 'tok-line-code')
-        add(n, 'tok-line-code-first')
-      } else {
-        fenceState.open = false
-        add(n, 'tok-line-code')
+  for (let n = drawn.from; n <= drawn.to; n++) {
+    const fence = marks.get(n)
+    if (fence && (fence.start === n || fence.end === n)) {
+      add(n, 'tok-line-code')
+      if (fence.start === n) add(n, 'tok-line-code-first')
+      else {
         add(n, 'tok-line-code-last')
         if (!live.has(n)) add(n, 'tok-line-code-shut')
       }
       continue
     }
-    if (fenceState.open) add(n, 'tok-line-code')
-    if (/^\s*>/.test(line.text)) add(n, 'tok-line-quote')
-    if (/^#{1,6}\s/.test(line.text)) add(n, 'tok-line-heading')
+    if (fence) add(n, 'tok-line-code')
+    if (facts.is(n, QUOTE)) add(n, 'tok-line-quote')
+    if (facts.is(n, HEADING)) add(n, 'tok-line-heading')
     if (folded.has(n)) add(n, 'tok-line-folded')
   }
 
   // A `%%` block: a run of lines that are in the file and not in the export.
-  for (const n of commentBlocks(doc, fencesOf(doc))) add(n, 'tok-line-comment')
+  const comments = commentRanges(doc)
+  for (let n = drawn.from; n <= drawn.to; n++) if (comments.has(n)) add(n, 'tok-line-comment')
 
   /*
    * Callouts: a blockquote opening with `> [!note]` becomes a tinted panel with
@@ -1406,7 +1300,8 @@ function buildLineDecorations(view: EditorView): DecorationSet {
    */
   const paintedBy = new Map<number, string>()
   for (const run of calloutRuns(doc)) {
-    for (let i = run.start; i <= run.end; i++) {
+    if (run.end < drawn.from || run.start > drawn.to) continue
+    for (let i = Math.max(run.start, drawn.from); i <= Math.min(run.end, drawn.to); i++) {
       const outer = paintedBy.get(i)
       const classes = lineClasses.get(i)
       if (classes) {
@@ -1435,9 +1330,9 @@ function buildLineDecorations(view: EditorView): DecorationSet {
       }
       paintedBy.set(i, run.kind)
     }
-    add(run.start, 'tok-line-callout-first')
-    add(run.end, 'tok-line-callout-last')
-    if (folded.has(run.start) && run.end > run.start) add(run.start, 'tok-line-callout--collapsed')
+    if (run.start >= drawn.from) add(run.start, 'tok-line-callout-first')
+    if (run.end <= drawn.to) add(run.end, 'tok-line-callout-last')
+    if (run.start >= drawn.from && folded.has(run.start) && run.end > run.start) add(run.start, 'tok-line-callout--collapsed')
   }
 
   /*
@@ -1454,10 +1349,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
    * hanging indent measured for a bullet that is not being drawn would put the
    * text in the wrong place.
    */
-  const lists = listGeometry(doc, PROSE_INDENT_WIDTH, (n) => {
-    const classes = lineClasses.get(n) ?? []
-    return classes.includes('tok-line-code') || classes.includes('tok-line-fm')
-  })
+  const lists = listGeometry(doc, PROSE_INDENT_WIDTH, (n) => n <= frontmatter || marks.has(n), drawn)
   const shown = revealing(view.state)
   const rawPrefix = shown.focused ? revealedPrefixes(shown.selection, doc, lists) : new Set<number>()
   for (const [lineNumber, item] of lists) {
@@ -1920,8 +1812,9 @@ export function livePreview(handlers: LivePreviewHandlers) {
   })
 
   return [
-    // First, so every field after it that asks about fences finds this version's index already made.
+    // First, so every field after it that asks about fences or lines finds this version's index already made.
     fenceField,
+    lineFactsField,
     editorFocus,
     revealHold,
     holdRevealWhileClicking,

@@ -47,16 +47,22 @@ export interface StickyLine {
  */
 export function stickyLines(lines: string[], top: number): StickyLine[] {
   const spans = fenceSpans(lines)
-  const inCode = (line: number): FenceSpan | undefined => spans.find((span) => line > span.start && line <= span.end)
+  // The blocks are in order and do not overlap, so one walk down them serves
+  // every line: searching them all per line grew with lines times blocks (decision 128).
+  let next = 0
+  const blockAt = (line: number): FenceSpan | undefined => {
+    while (next < spans.length && spans[next].end < line) next++
+    return spans[next] !== undefined && spans[next].start <= line ? spans[next] : undefined
+  }
   const chain: StickyLine[] = []
   for (let line = 0; line < top; line++) {
-    const heading = inCode(line) || spans.some((span) => span.start === line) ? null : HEADING.exec(lines[line])
+    const heading = blockAt(line) ? null : HEADING.exec(lines[line])
     if (!heading) continue
     const level = heading[1].length
     while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()
     chain.push({ line, text: heading[2], level })
   }
-  const block = inCode(top)
-  if (block) chain.push({ line: block.start, text: lines[block.start].trim(), level: 0 })
+  const block = blockAt(top)
+  if (block && block.start < top) chain.push({ line: block.start, text: lines[block.start].trim(), level: 0 })
   return chain
 }

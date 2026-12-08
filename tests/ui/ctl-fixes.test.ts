@@ -197,6 +197,26 @@ describe('eval', () => {
     expect(ok(dir, 'eval', 'const v = 41; v + 1').value).toBe(42)
     expect(ok(dir, 'eval', 'const v = 1; v').value).toBe(1)
   })
+
+  // An expression that gave a promise answered `{}`: the console's way of
+  // running code hands the promise back unawaited (decision 128).
+  it('waits for a promise the code gives back, and answers with what it held', () => {
+    expect(ok(dir, 'eval', 'new Promise((done) => setTimeout(() => done({ late: 42 }), 50))').value).toEqual({ late: 42 })
+    expect(ok(dir, 'eval', '(async () => [1, 2])()').value).toEqual([1, 2])
+  })
+
+  it('reports a promise that fails as it reports code that throws, with the error it failed with', () => {
+    const thrown = ctl(dir, 'eval', "throw new Error('it broke')")
+    const rejected = ctl(dir, 'eval', "Promise.reject(new Error('it broke'))")
+    expect(thrown.code).not.toBe(0)
+    expect(rejected.code).toBe(thrown.code)
+    expect(rejected.json.error).toContain('it broke')
+  })
+
+  it('still answers plain values, and nothing for undefined', () => {
+    expect(ok(dir, 'eval', "'text'").value).toBe('text')
+    expect(ok(dir, 'eval', 'undefined').value).toBeUndefined()
+  })
 })
 
 describe('native right-click menus', () => {

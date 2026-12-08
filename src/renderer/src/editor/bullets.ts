@@ -43,13 +43,14 @@ export interface ListLine {
 export function listGeometry(
   doc: Text,
   unit: number,
-  isCode?: (line: number) => boolean
+  isCode?: (line: number) => boolean,
+  span: { from: number; to: number } = { from: 1, to: doc.lines }
 ): Map<number, ListLine> {
   const geometry = new Map<number, ListLine>()
   /** The column each open level starts at, innermost last. */
   const levels: number[] = []
 
-  for (let n = 1; n <= doc.lines; n++) {
+  for (let n = listStart(doc, span.from); n <= span.to; n++) {
     const line = doc.line(n)
     const item = isCode?.(n) ? null : itemAt(line)
 
@@ -68,6 +69,7 @@ export function listGeometry(
     while (levels.length && cols < levels[levels.length - 1]) levels.pop()
     if (!levels.length || cols > levels[levels.length - 1]) levels.push(cols)
 
+    if (n < span.from) continue
     geometry.set(n, {
       depth: levels.length - 1,
       prefix: item.contentStart,
@@ -78,6 +80,19 @@ export function listGeometry(
   }
 
   return geometry
+}
+
+/**
+ * Where a read of the list on line `from` can begin: the last line at or above
+ * it that starts at the margin. A list starts again there whatever came
+ * before, so the lines on screen need not be read from the top (decision 128).
+ */
+function listStart(doc: Text, from: number): number {
+  for (let n = from; n > 1; n--) {
+    const text = doc.line(n).text
+    if (text.trim() !== '' && !/^[ \t]/.test(text)) return n
+  }
+  return 1
 }
 
 /**
