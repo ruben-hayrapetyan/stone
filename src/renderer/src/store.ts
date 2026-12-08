@@ -31,7 +31,8 @@ import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
 import { movePath, movedUnsaved, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
-import { afterRead, keepsOwnText } from './lib/open-doc'
+import { afterRead } from './lib/open-doc'
+import { reloadOpenNote } from './outside-change'
 import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
@@ -768,7 +769,10 @@ export const useStone = create<StoneState>((set, get) => ({
         return
       }
       if (event.type === 'note-removed') noteRemovedOnDisk(event.relPath)
-      if (event.type === 'note-changed') noteBackOnDisk(event.note.relPath)
+      if (event.type === 'note-changed') {
+        noteBackOnDisk(event.note.relPath)
+        void reloadOpenNote(event.note.relPath)
+      }
       void get().refreshVault()
     })
   },
@@ -907,30 +911,7 @@ export const useStone = create<StoneState>((set, get) => ({
     if (active && !isDocTarget(active)) {
       const backlinks = await window.stone.notes.backlinks(active)
       set({ backlinks })
-      // An external edit while the buffer is clean should show through.
-      const doc = get().docs[active]
-      if (doc && !doc.dirty) {
-        const fresh = await window.stone.notes.get(active)
-        // The read took a moment and the buffer is live: typing that landed in
-        // it meanwhile is newer than anything on disk, and writing the disk's
-        // copy over it puts the editor back a few characters and the caret at
-        // the top of the note. Look again, and only replace a buffer that is
-        // still clean and still what it was.
-        const now = get().docs[active]
-        if (!now || keepsOwnText(doc, now)) return
-        if (fresh && fresh.content !== doc.content) {
-          set((state) => ({
-            docs: {
-              ...state.docs,
-              [active]: { ...now, content: fresh.content }
-            }
-          }))
-          const hash = await window.stone.notes.hash(active)
-          set((state) => ({
-            docs: { ...state.docs, [active]: { ...state.docs[active], hash } }
-          }))
-        }
-      }
+      await reloadOpenNote(active)
     }
   },
 

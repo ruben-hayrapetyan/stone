@@ -36,6 +36,7 @@
 | Large notes, typing lost on opening a note again, the watcher's skip list, `eval`'s promises (128) | Done 2026-12-08 |
 | Typing not yet saved, against properties, renames, restores and splits (129) | Done 2026-12-08 |
 | A reload is not an edit: outside changes stay saved, no false conflicts (130) | Done 2026-12-08 |
+| Every open note follows a change made outside Stone, not only the one in front (131) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1168,6 +1169,19 @@
     change shows and the note stays saved and unwritten; a second change straight after the first shows,
     with no conflict copy or notice; a preview tab stays a preview), each seen to fail first; the restore
     scenario in `unsaved-text` again expects the note saved afterwards.
+131. **Every open note follows a change made outside Stone** (2026-12-08, the plan answered "yes"). Each vault
+    event reloaded only the note in front, though the event names the note that changed. A note in another
+    split kept its old text, clicking into that split did not reload it, and typing there saved over the
+    change, which survived only as a conflict copy, with the notice. The changed note is now reloaded
+    wherever it is open, through the read rule of decision 129 (`outside-change.ts`); the refresh of the
+    note in front uses the same function in place of its own copy. A note holding typing not yet saved
+    keeps it, and its save still reports the conflict. Notes in tabs behind others already followed, since
+    choosing a tab reads its note again.
+    Tests: four scenarios in `tests/ui/outside-changes`: a note in the split that is not active shows the
+    change and stays saved, and typing there afterwards is saved on top of it with no conflict copy (both
+    seen to fail first); typing not yet saved in that split is kept and the outside change goes to a
+    conflict copy; a note in a tab behind another shows the change when its tab is chosen (these two
+    passed before and stay as guards).
 
 ## Friction log
 
@@ -1331,6 +1345,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed, M (found in decision 129, fixed in 130, `outside-changes`): a reload from disk came back from the
   editor as an edit, so the note was marked unsaved for 0.9 s and saved again; a second outside write in that
   time was saved over and reported as a conflict.
+- Fixed, M (decision 131, `outside-changes`): a note open in a split that was not active kept its old text
+  after a change made outside Stone, and typing there saved over the change.
 
 ### stone-ctl problems found by the audit
 

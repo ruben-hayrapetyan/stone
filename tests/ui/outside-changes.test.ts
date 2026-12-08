@@ -3,7 +3,9 @@
  * handed every change of its text back to the store as an edit, the one that
  * showed the new copy from disk included: the note was marked unsaved and
  * written again, a second outside change in that time was saved over and
- * reported as a conflict, and a preview tab was kept open.
+ * reported as a conflict, and a preview tab was kept open. And only the note
+ * in front followed such a change (decision 131): one in another split kept
+ * its old text, and typing there saved over the change.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,7 +17,11 @@ const { dir, vault } = newSession()
 const NOTES = {
   'Shown.md': 'Before the change.\n',
   'Twice.md': 'Before both changes.\n',
-  'Preview.md': 'A note only previewed.\n'
+  'Preview.md': 'A note only previewed.\n',
+  'Left.md': 'Left, before.\n',
+  'Right.md': 'Right.\n',
+  'Back.md': 'Back, before.\n',
+  'Front.md': 'Front.\n'
 }
 
 beforeAll(() => {
@@ -80,5 +86,65 @@ describe('a note changed outside Stone while it is open', () => {
     await until(() => doc('Preview.md').content, (content) => content === 'Changed while only previewed.\n', 10_000)
     await pause(300)
     expect(previewed()).toBe(true)
+  }, 30_000)
+})
+
+interface Panes {
+  panes: Array<{ tabs: Array<{ relPath: string }> }>
+}
+const panes = (): Panes['panes'] => (ok(dir, 'state', 'panes') as Panes).panes
+const paneText = (index: number): string =>
+  ok(dir, 'eval', `document.querySelector('.panes__pane[data-pane-index="${index}"] .cm-content')?.innerText ?? ''`).value
+const conflictCopies = (): string[] => fs.readdirSync(vault).filter((name) => name.startsWith('Left (conflict '))
+
+describe('a note changed outside Stone while it is open in the split that is not active', () => {
+  beforeAll(async () => {
+    await open('Left.md')
+    ok(dir, 'call', 'splitPane', '"right"')
+    ok(dir, 'call', 'openNote', '"Right.md"', '{"keep":true,"pane":1}')
+    await until(() => (ok(dir, 'state', 'activeRelPath') as { activeRelPath: string }).activeRelPath, (relPath) => relPath === 'Right.md', 10_000)
+  }, 30_000)
+
+  it('shows the change there and leaves the note saved', async () => {
+    fs.writeFileSync(file('Left.md'), 'Left, changed outside.\n')
+    await until(() => doc('Left.md').content, (content) => content === 'Left, changed outside.\n', 10_000)
+    expect(doc('Left.md').dirty).toBe(false)
+    await until(() => paneText(0), (text) => text.includes('Left, changed outside.'))
+  }, 30_000)
+
+  it('saves typing done there afterwards on top of the change, with no conflict copy', async () => {
+    fs.writeFileSync(file('Left.md'), 'Left, changed again.\n')
+    await pause(1500)
+    ok(dir, 'click', 'css=.panes__pane[data-pane-index="0"] .cm-content >> has=Left')
+    ok(dir, 'press', 'End')
+    ok(dir, 'type', ' Typed.')
+    await until(() => fs.readFileSync(file('Left.md'), 'utf8'), (text) => text.includes('Typed.'), 10_000)
+    expect(fs.readFileSync(file('Left.md'), 'utf8')).toBe('Left, changed again. Typed.\n')
+    expect(conflictCopies()).toEqual([])
+  }, 30_000)
+
+  it('keeps typing not yet saved there, and the change made outside as a conflict copy', async () => {
+    ok(dir, 'call', 'focusPane', '1')
+    const copiesBefore = conflictCopies().length
+    ok(dir, 'call', 'setDoc', '"Left.md"', JSON.stringify('Typed, not yet saved.\n'))
+    fs.writeFileSync(file('Left.md'), 'Left, changed while typing.\n')
+    await until(conflictCopies, (copies) => copies.length === copiesBefore + 1, 10_000)
+    expect(doc('Left.md').content).toBe('Typed, not yet saved.\n')
+    expect(fs.readFileSync(file('Left.md'), 'utf8')).toBe('Typed, not yet saved.\n')
+    expect(conflictCopies().map((name) => fs.readFileSync(file(name), 'utf8'))).toContain('Left, changed while typing.\n')
+  }, 30_000)
+})
+
+describe('a note changed outside Stone while its tab waits behind another', () => {
+  it('shows the change once its tab is chosen', async () => {
+    ok(dir, 'call', 'openNote', '"Back.md"', '{"keep":true,"pane":1}')
+    await until(() => doc('Back.md').content, (content) => content === 'Back, before.\n', 10_000)
+    ok(dir, 'call', 'openNote', '"Front.md"', '{"keep":true,"pane":1}')
+    await until(() => doc('Front.md').content, (content) => content === 'Front.\n', 10_000)
+    fs.writeFileSync(file('Back.md'), 'Back, changed outside.\n')
+    await pause(1000)
+    ok(dir, 'call', 'focusTab', '1', String(panes()[1].tabs.findIndex((tab) => tab.relPath === 'Back.md')))
+    await until(() => paneText(1), (text) => text.includes('Back, changed outside.'), 10_000)
+    expect(doc('Back.md')).toMatchObject({ content: 'Back, changed outside.\n', dirty: false })
   }, 30_000)
 })
