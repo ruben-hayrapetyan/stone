@@ -36,3 +36,14 @@ export function retargetOpenNotes(open: OpenNotes, move: (relPath: string) => st
   const docs = Object.fromEntries(Object.entries(open.docs).map(([relPath, doc]) => [move(relPath), doc]))
   return { panes, docs, activeRelPath: open.activeRelPath === null ? null : move(open.activeRelPath) }
 }
+
+/**
+ * The moved notes still holding typing not yet saved, by their new paths. Their
+ * saves were queued under the old ones and find nothing there once the move is
+ * done, so the typing would stay in the editor unwritten (decision 129).
+ */
+export function movedUnsaved(docs: Record<string, Pick<Doc, 'dirty'>>, move: (relPath: string) => string): string[] {
+  return Object.keys(docs)
+    .filter((relPath) => docs[relPath].dirty && move(relPath) !== relPath)
+    .map(move)
+}

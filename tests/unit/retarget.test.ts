@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { movePath, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
+import { movePath, movedUnsaved, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
 
 const places = (paths: string[]) => paths.map((relPath, line) => ({ relPath, line }))
 const tab = (id: string, relPath: string, history = [relPath]) => ({ id, relPath, history: places(history), index: history.length - 1, preview: false })
@@ -87,7 +87,43 @@ const segment = fc.constantFrom('A', 'B', 'Notes', 'Notes old', 'x')
 const folderPath = fc.array(segment, { minLength: 1, maxLength: 3 }).map((parts) => parts.join('/'))
 const notePath = fc.tuple(fc.array(segment, { maxLength: 3 }), fc.constantFrom('a.md', 'b.md', 'Notes.md')).map(([dirs, name]) => [...dirs, name].join('/'))
 
+// Decision 129: a save queued under the old name found nothing once the note had moved, so typing
+// that landed during a rename stayed in the editor, never written.
+describe('movedUnsaved', () => {
+  const docs = {
+    'Projects/Site.md': doc('# Site\nunsaved', true),
+    'Projects/Plan.md': doc('# Plan'),
+    'Welcome.md': doc('# Welcome\nunsaved', true)
+  }
+
+  it('names each moved note still holding typing not yet saved, by its new path', () => {
+    expect(movedUnsaved(docs, movePath({ kind: 'folder', from: 'Projects', to: 'Work' }))).toEqual(['Work/Site.md'])
+  })
+
+  it('names a renamed note with typing not yet saved', () => {
+    expect(movedUnsaved(docs, movePath({ kind: 'note', from: 'Welcome.md', to: 'Hello.md' }))).toEqual(['Hello.md'])
+  })
+
+  it('names nothing when the moved notes are saved, or the unsaved ones did not move', () => {
+    expect(movedUnsaved(docs, movePath({ kind: 'note', from: 'Projects/Plan.md', to: 'Plan.md' }))).toEqual([])
+  })
+})
+
 describe('retargeting, for any open notes and any folder rename', () => {
+  it('names to be saved exactly the moved notes that held typing not yet saved, by their new paths', () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(notePath, fc.boolean()), { maxLength: 8 }), folderPath, segment, (entries, from, newName) => {
+        const to = [...from.split('/').slice(0, -1), `${newName} renamed`].join('/')
+        const docs = Object.fromEntries(entries.map(([p, dirty]) => [p, doc(p, dirty)]))
+        const move = movePath({ kind: 'folder', from, to })
+        const expected = Object.keys(docs)
+          .filter((p) => docs[p].dirty && p.startsWith(`${from}/`))
+          .map(move)
+        expect(movedUnsaved(docs, move)).toEqual(expected)
+      })
+    )
+  })
+
   it('leaves nothing open under the old folder, moves what was there, and touches nothing else', () => {
     fc.assert(
       fc.property(fc.array(notePath, { minLength: 1, maxLength: 8 }), folderPath, segment, (paths, from, newName) => {

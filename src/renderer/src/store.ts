@@ -29,8 +29,10 @@ import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movePath, retargetOpenNotes, type Move } from './lib/retarget'
+import { movePath, movedUnsaved, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
+import { afterRead, keepsOwnText } from './lib/open-doc'
+import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import type { LinkOpen } from './lib/link-open'
@@ -637,7 +639,10 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
   await useStone.getState().flushSaves()
   return movingOnDisk(async () => {
     const { relPath: to } = await act()
-    useStone.setState((state) => retargetOpenNotes(state, movePath({ ...move, to })))
+    const moved = movePath({ ...move, to })
+    const unsaved = movedUnsaved(useStone.getState().docs, moved)
+    useStone.setState((state) => retargetOpenNotes(state, moved))
+    for (const relPath of unsaved) saves.schedule(relPath)
     return to
   })
 }
@@ -912,7 +917,7 @@ export const useStone = create<StoneState>((set, get) => ({
         // the top of the note. Look again, and only replace a buffer that is
         // still clean and still what it was.
         const now = get().docs[active]
-        if (!now || now.dirty || now.content !== doc.content) return
+        if (!now || keepsOwnText(doc, now)) return
         if (fresh && fresh.content !== doc.content) {
           set((state) => ({
             docs: {
@@ -932,6 +937,7 @@ export const useStone = create<StoneState>((set, get) => ({
   // ------------------------------------------------------------- navigation
 
   async openNote(relPath, opts = {}) {
+    const before = get().docs[relPath]
     const note = await window.stone.notes.get(relPath)
     if (!note) {
       get().toast('That note is no longer in the vault.', 'error')
@@ -944,9 +950,7 @@ export const useStone = create<StoneState>((set, get) => ({
       const front = state.panes[paneIndex]
       const caretLine = caretLineIn(state, front?.tabs[front.active]?.relPath)
       const panes = place(state.panes, paneIndex, relPath, opts, caretLine)
-      // An open note waiting to be saved keeps its text and the version it was
-      // read at: the disk copy put back here was then saved over the typing (decision 128).
-      const waiting = state.docs[relPath]?.dirty ? state.docs[relPath] : null
+      const now = state.docs[relPath]
 
       return {
         panes,
@@ -959,10 +963,9 @@ export const useStone = create<StoneState>((set, get) => ({
         docs: {
           ...state.docs,
           [relPath]: {
-            ...waiting,
-            content: waiting?.content ?? note.content,
-            hash: waiting ? waiting.hash : hash,
-            dirty: waiting !== null,
+            ...now,
+            // The disk copy put back over typing not yet saved was then saved over it (decisions 128, 129).
+            ...afterRead(before, now, { content: note.content, hash }),
             revealLine: opts.line ?? null,
             revealMatch: opts.match ?? null
           }
@@ -1577,14 +1580,14 @@ export const useStone = create<StoneState>((set, get) => ({
       const next = setFrontmatterKey(content, key, value)
       if (next === content) return
 
-      const result = await window.stone.notes.save(relPath, next, open?.hash ?? undefined)
       if (open) {
-        set((state) => ({
-          docs: {
-            ...state.docs,
-            [relPath]: { ...state.docs[relPath], content: next, hash: result.hash, dirty: false }
-          }
-        }))
+        // Changed in the open text, as typing does, and written by its own save.
+        // Saved first and put back afterwards, it took with it whatever was typed
+        // while the save was on its way (decision 129).
+        set((state) => ({ docs: { ...state.docs, [relPath]: { ...state.docs[relPath], content: next, dirty: true } } }))
+        await saves.saveNow(relPath)
+      } else {
+        await window.stone.notes.save(relPath, next)
       }
       // Optimistic, so a dragged card lands in its new column on the same frame
       // rather than after the watcher has caught up.
@@ -1784,8 +1787,7 @@ export const useStone = create<StoneState>((set, get) => ({
     const relPath = get().activeRelPath
     if (!relPath) return
     try {
-      await window.stone.snapshots.restore(relPath, id)
-      await get().openNote(relPath)
+      await restoreVersion(relPath, () => window.stone.snapshots.restore(relPath, id))
       await get().loadSnapshots()
       get().toast('Earlier version restored.', 'success')
     } catch (err) {
@@ -1797,8 +1799,7 @@ export const useStone = create<StoneState>((set, get) => ({
     const relPath = get().activeRelPath
     if (!relPath) return
     try {
-      await window.stone.backups.restore(relPath, id)
-      await get().openNote(relPath)
+      await restoreVersion(relPath, () => window.stone.backups.restore(relPath, id))
       await get().loadSnapshots()
       // The Versions panel shows kept versions among the rest, so a restore of one says the same (decision 125).
       get().toast('Earlier version restored.', 'success')
@@ -2018,6 +2019,7 @@ async function hydrate(
 ): Promise<void> {
   // Navigating back onto a document needs no buffer; the viewer reads the file.
   if (isDocTarget(relPath)) return
+  const before = get().docs[relPath]
   const note = await window.stone.notes.get(relPath)
   if (!note) return
   const hash = await window.stone.notes.hash(relPath)
@@ -2027,9 +2029,7 @@ async function hydrate(
     docs: {
       ...state.docs,
       // Unsaved text in a buffer another pane has open is newer than the disk.
-      [relPath]: open?.dirty
-        ? { ...open, revealLine: line }
-        : { content: note.content, hash, dirty: false, saveError: open?.saveError, revealLine: line }
+      [relPath]: { ...open, ...afterRead(before, open, { content: note.content, hash }), revealLine: line }
     }
   })
   const [backlinks, mentions] = await Promise.all([

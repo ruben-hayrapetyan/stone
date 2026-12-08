@@ -65,6 +65,7 @@ export const FULLY_COVERED = [
   'src/main/settings-file.ts',
   'src/renderer/src/lib/palette-rank.ts',
   'src/renderer/src/lib/save-queue.ts',
+  'src/renderer/src/lib/open-doc.ts',
   'src/renderer/src/lib/tab-moves.ts',
   'src/renderer/src/lib/note-name.ts',
   'src/renderer/src/lib/tree-label.ts',

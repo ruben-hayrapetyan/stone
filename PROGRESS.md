@@ -34,6 +34,7 @@
 | The editor's low items, and a race in reindexing: undo by word, Enter on an empty item, Tab in prose, run output in sight, large notes, a folder moved during a reindex (126) | Done 2026-12-07 |
 | Two-key shortcuts such as ⌘K ⌘S, with ⌘K still opening the palette (127) | Done 2026-12-08 |
 | Large notes, typing lost on opening a note again, the watcher's skip list, `eval`'s promises (128) | Done 2026-12-08 |
+| Typing not yet saved, against properties, renames, restores and splits (129) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1120,6 +1121,35 @@
     `skip-list` and `vault-watch` (a vault under `notes.tmp` and `node_modules`); `tests/ui/large-notes`
     (six scenarios: footnotes renumbered, a list, a callout, an open `%%` and an open fence far above the
     lines on screen, sticky scroll far down), three scenarios in `save-race` and three in `ctl-fixes`.
+129. **Typing not yet saved, against everything else that writes a note or reads it back** (2026-12-08,
+    the plan answered "yes"). The reopen bug of decision 128 had siblings:
+    - *One rule for a copy of the file arriving* (`lib/open-doc.ts`). Opening a note, loading it into a
+      split and picking up a change made outside Stone each decided for themselves whether the copy may
+      replace the open text. Now all three ask one rule: the note keeps its own text while it holds typing
+      not yet saved, and when it held some or its text changed while the file was being read, since a save
+      that finished meanwhile wrote newer text than the copy. Opening a note had missed that last case.
+    - *A property changed from a database view* was saved from its own copy and put back over the open
+      note, marked saved, taking with it whatever was typed while that save was on its way. It now changes
+      the open text, as the Properties panel already did, and the note's own save writes it.
+    - *Typing during a rename or move* had its save queued under the old name, which found nothing once the
+      note had moved: the typing stayed in the editor and was never written, not even on quit. The title
+      box renames on blur, so a click into the note and a quick word was enough. Moved notes still holding
+      such typing now get a save under their new names (`movedUnsaved` in `lib/retarget.ts`).
+    - *Restoring an earlier version with typing not yet saved*: since decision 128 the restore loaded the
+      version as an opened note, so the typing kept it out of the editor and was then saved over it (that
+      fix, committed in d5733ee, caused this). The typing is now saved first, so the restore keeps it among
+      the versions, and the restored text then replaces the editor's (`restore-version.ts`). If that save
+      fails, nothing is restored.
+    - *Found, left open:* the editor hands every change of its text back as an edit, a reload from disk
+      included, so a note changed outside Stone is marked unsaved for 0.9 s and written again with the same
+      text. Nothing is lost, but a second outside write in that time is reported as a save conflict, and a
+      preview tab is kept. In the friction log.
+    Tests: `open-doc` (examples, and fast-check: typing not yet saved is never replaced; the result is the
+    note's own text or the copy, never a mix; the copy is taken only when nothing was typed or saved during
+    the read), `movedUnsaved` in `retarget` (examples and a property over folder renames);
+    `tests/ui/unsaved-text` (four scenarios: a keystroke during a property's save, during a rename, a
+    restore over typing not yet saved, a second split opening the note). The first three failed before the
+    fix; the fourth passed already, decision 128's fix covering it, and stays as a guard.
 
 ## Friction log
 
@@ -1278,6 +1308,10 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed, L (decisions 126 and 128, `editor-low`, `large-notes`): large notes (20). Markup jumped to is drawn,
   and a keystroke in the middle of a 5,000-line note takes 3.6 ms of editor work, from 31 ms.
 - Fixed (decision 128, `save-race`): opening a note again within 0.9 s of typing in it lost the typing.
+- Fixed (decision 129, `unsaved-text`): typing lost to a property changed from a database view, to a rename,
+  and to restoring an earlier version.
+- Open, M (found in decision 129): a reload from disk comes back from the editor as an edit, so the note is
+  marked unsaved for 0.9 s and saved again; a second outside write in that time is reported as a conflict.
 
 ### stone-ctl problems found by the audit
 
