@@ -1631,12 +1631,20 @@ export const DOC_TOPICS: DocTopic[] = [
               ['Ctrl/Cmd Enter', 'Turn the line into a task, or cycle its status'],
               ['Ctrl/Cmd Shift Enter', 'Run the code block the caret is in'],
               ['Shift Enter', 'Leave the code block or diagram the caret is in, onto the line after it'],
-              ['Ctrl/Cmd Shift Space', 'Capture, from any app']
+              ['Ctrl/Cmd Shift Space', 'Capture, from any app'],
+              ['Ctrl/Cmd K, Ctrl/Cmd S', 'Keyboard shortcuts'],
+              ['Ctrl/Cmd K, Ctrl/Cmd T', 'Choose a theme'],
+              ['Ctrl/Cmd K, Ctrl/Cmd Z', 'Zen mode'],
+              ['Ctrl/Cmd K, Ctrl/Cmd W', 'Close all tabs in this split']
             ]
           },
           {
             kind: 'p',
             text: 'Every one is rebindable. Settings › Keyboard lists each command with the chords bound to it; click one to remove it, or record another. Bindings are stored by command id, so they survive an update. Commands with no chord — **Explain the block at the caret**, among others — are still there to bind, and are always reachable from the palette.'
+          },
+          {
+            kind: 'p',
+            text: 'Some shortcuts are two keys pressed in turn, as in VS Code. Ctrl/Cmd K still opens the palette, and a second key held with Ctrl/Cmd straight after it runs the pair instead; a letter goes to the palette as usual. A first key that does nothing of its own waits for the second, and Escape lets go of it. To record a pair in Settings, press its second key straight after the first; Enter keeps the first alone.'
           }
         ]
       }

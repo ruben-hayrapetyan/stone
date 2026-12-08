@@ -31,6 +31,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/toast-stack.ts',
   'src/renderer/src/lib/conflict-notice.ts',
   'src/renderer/src/lib/keybinding-search.ts',
+  'src/renderer/src/lib/key-sequence.ts',
   'src/renderer/src/lib/panel-fold.ts',
   'src/renderer/src/lib/fence-landing.ts',
   'src/renderer/src/lib/tab-names.ts',

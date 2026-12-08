@@ -26,6 +26,7 @@ import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
 import { chordOnPlatform } from '@shared/chords'
 import { IS_MAC, normaliseChord } from './lib/keys'
+import { bindingsOf, type Bindings } from './lib/key-sequence'
 import { focusPaneEditor } from './lib/pane-focus'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber } from './lib/tab-moves'
@@ -133,6 +134,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconSearch,
     // ⌘⇧P as well, the palette's key in VS Code and the one hands reach for.
+    // ⌘K also starts VS Code's pairs, such as ⌘K ⌘S, through the palette it opens (decision 127).
     defaultKeys: ['Mod+K', 'Mod+Shift+P'],
     paletteHidden: true,
     // A second ⌘K closes it — the same key that opens a thing is the
@@ -773,10 +775,6 @@ export function keysFor(command: CommandDef, overrides: Settings['keybindings'])
  * chord twice; the settings screen warns about that rather than silently
  * resolving it, so this is the fallback rather than the mechanism.
  */
-export function buildKeymap(overrides: Settings['keybindings']): Map<string, CommandDef> {
-  const map = new Map<string, CommandDef>()
-  for (const command of COMMANDS) {
-    for (const chord of keysFor(command, overrides)) map.set(chord, command)
-  }
-  return map
+export function buildKeymap(overrides: Settings['keybindings']): Bindings<CommandDef> {
+  return bindingsOf(COMMANDS.flatMap((command) => keysFor(command, overrides).map((binding) => [binding, command] as const)))
 }

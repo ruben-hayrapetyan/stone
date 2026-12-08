@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { chordOnPlatform, leftToFields } from '../../src/shared/chords'
+import { chordOnPlatform, eachKey, leftToFields } from '../../src/shared/chords'
 
 describe('leftToFields', () => {
   it('leaves a bare key to the field being typed in, since it may be text or the field’s own key', () => {
@@ -52,6 +52,21 @@ describe('chordOnPlatform', () => {
     expect(chordOnPlatform('Mod++', false)).toBe('Mod++')
     expect(chordOnPlatform('Ctrl++', false)).toBe('Mod++')
     expect(chordOnPlatform('F5', false)).toBe('F5')
+  })
+})
+
+describe('eachKey', () => {
+  it('applies a change to each key of a two-key shortcut, and puts them back with one space', () => {
+    expect(eachKey('Mod+K  Mod+S ', (key) => key.toLowerCase())).toBe('mod+k mod+s')
+    expect(eachKey('Mod+S', (key) => `[${key}]`)).toBe('[Mod+S]')
+  })
+})
+
+describe('chordOnPlatform with two keys', () => {
+  it('reads each key’s Ctrl as Mod off the Mac, as it would one key’s', () => {
+    expect(chordOnPlatform('Ctrl+K Ctrl+S', false)).toBe('Mod+K Mod+S')
+    expect(chordOnPlatform('Ctrl+K Ctrl+S', true)).toBe('Ctrl+K Ctrl+S')
+    expect(chordOnPlatform('Mod++ Ctrl++', false)).toBe('Mod++ Mod++')
   })
 })
 

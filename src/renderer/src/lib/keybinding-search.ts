@@ -14,10 +14,12 @@ const KEY_NAMES: Record<string, string> = {
 
 const named = (key: string): string => KEY_NAMES[key] ?? key
 
-/** A stored chord such as `Mod+Shift+F` or `Mod++`, as a set of key names. */
-function chordKeys(chord: string): string[] {
-  const keyAt = chord.endsWith('+') ? chord.length - 1 : chord.lastIndexOf('+') + 1
-  return [...chord.slice(0, keyAt).split('+').filter(Boolean), chord.slice(keyAt)].map((key) => named(key.toLowerCase()))
+/** A stored binding such as `Mod+Shift+F`, `Mod++` or the pair `Mod+K Mod+S`, as a set of key names. */
+function chordKeys(binding: string): string[] {
+  return binding.split(' ').flatMap((chord) => {
+    const keyAt = chord.endsWith('+') ? chord.length - 1 : chord.lastIndexOf('+') + 1
+    return [...chord.slice(0, keyAt).split('+').filter(Boolean), chord.slice(keyAt)].map((key) => named(key.toLowerCase()))
+  })
 }
 
 /** What was typed, as key names: symbols, words, and spaces, + or - between them. */

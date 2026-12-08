@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useStone } from './store'
 import { COMMANDS, buildKeymap, commandLabel, keysFor } from './commands'
-import { chordFromEvent, toAccelerator } from './lib/keys'
-import { leftToFields } from '@shared/chords'
+import { toAccelerator } from './lib/keys'
+import { menuKey } from './lib/key-sequence'
+import { ChordNote, followKeys } from './key-dispatch'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { Panes } from './components/Panes'
@@ -37,21 +38,6 @@ import { Welcome } from './components/Welcome'
 import { Toasts } from './components/Toasts'
 import { ColumnResizer, applyColumnWidths, useColumnResizer } from './components/ColumnResizer'
 import { keepWorkspaceSaved, restoreWorkspace } from './workspace-save'
-
-/** True when the keystroke belongs to a field or the editor, not to a shortcut. */
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  if (!el || !el.tagName) return false
-  return (
-    el.tagName === 'INPUT' ||
-    el.tagName === 'TEXTAREA' ||
-    el.tagName === 'SELECT' ||
-    el.isContentEditable
-  )
-}
-
-/** Commands that still work with a dialog open, because they manage dialogs. */
-const ALWAYS_ALLOWED = new Set(['palette', 'settings'])
 
 function platformClass(): string {
   if (window.stone.platform === 'darwin') return 'is-mac'
@@ -124,7 +110,7 @@ export function App() {
   useEffect(() => {
     window.stone.menu.publish(
       COMMANDS.map((command) => {
-        const [chord] = keysFor(command, settings?.keybindings ?? {})
+        const chord = menuKey(keysFor(command, settings?.keybindings ?? {}))
         return {
           id: command.id,
           label: commandLabel(command, { query: '' }),
@@ -141,33 +127,9 @@ export function App() {
     })
   }, [])
 
+  useEffect(() => followKeys(keymap), [keymap])
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      const chord = chordFromEvent(event)
-      if (!chord) return
-      const command = keymap.get(chord)
-      if (!command) return
-
-      // A dialog owns the keyboard while it is open. Without this, a chord
-      // pressed inside the Claude dialog toggled the sidebar behind it and
-      // `Mod+Shift+E` split an editor the user could not see. The palette is
-      // the exception both ways: it opens over anything and closes itself.
-      if (useStone.getState().modalOpen() && !ALWAYS_ALLOWED.has(command.id)) return
-
-      // A binding with no modifier is a letter someone might be typing. The old
-      // handler dodged this by only ever looking at Mod chords; now that any
-      // chord is bindable, text fields and the editor keep the keystroke, all
-      // but the function keys, which type nothing.
-      if (leftToFields(chord) && isTyping(event.target)) return
-
-      // The note's editor already acted on this key, so the app does not act on it
-      // too: Mod+Shift+E inserted math and split the editor, Mod+[ outdented and went back.
-      if (event.defaultPrevented && (event.target as HTMLElement | null)?.closest?.('.cm-editor')) return
-
-      event.preventDefault()
-      command.run({ query: '' })
-    }
-
     // Mouse thumb buttons, which is how most people navigate back.
     const onMouse = (event: MouseEvent): void => {
       if (event.button === 3) {
@@ -180,13 +142,9 @@ export function App() {
       }
     }
 
-    window.addEventListener('keydown', onKey)
     window.addEventListener('mouseup', onMouse)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('mouseup', onMouse)
-    }
-  }, [keymap])
+    return () => window.removeEventListener('mouseup', onMouse)
+  }, [])
 
   if (!ready) {
     return (
@@ -266,6 +224,7 @@ export function App() {
       <ClaudeDialog />
 
       <Toasts />
+      <ChordNote />
     </div>
   )
 }

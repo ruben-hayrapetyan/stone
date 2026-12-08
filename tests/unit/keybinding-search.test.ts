@@ -32,6 +32,12 @@ describe('bindingMatches', () => {
     expect(bindingMatches('shift f', 'x', ['Mod+Shift+F'])).toBe(true)
   })
 
+  it('finds a two-key shortcut by both its keys or by either, as stored or as people say them', () => {
+    const keys = ['Mod+K Mod+S']
+    for (const typed of ['cmd k cmd s', 'Mod+K Mod+S', '⌘K ⌘S', 'cmd k', 'cmd s']) expect(bindingMatches(typed, 'x', keys)).toBe(true)
+    expect(bindingMatches('cmd j', 'x', keys)).toBe(false)
+  })
+
   it('matches everything while nothing is typed', () => {
     expect(bindingMatches('  ', 'x', [])).toBe(true)
   })
@@ -56,7 +62,7 @@ describe('bindingMatches, for any binding', () => {
   it('finds every command by each of its own chords as stored', () => {
     const chord = fc.tuple(fc.subarray(['Mod', 'Ctrl', 'Alt', 'Shift']), fc.constantFrom('A', 'F5', 'Enter', '`', '-')).map(([mods, key]) => [...mods, key].join('+'))
     fc.assert(
-      fc.property(fc.array(chord, { minLength: 1, maxLength: 3 }), (chords) => {
+      fc.property(fc.array(fc.oneof(chord, fc.tuple(chord, chord).map((pair) => pair.join(' '))), { minLength: 1, maxLength: 3 }), (chords) => {
         for (const one of chords) expect(bindingMatches(one, 'some command', chords)).toBe(true)
       })
     )

@@ -5,7 +5,17 @@ import { toggleZen, useZen } from './zen'
 import { openRecentVaults } from './components/RecentVaults'
 import { toggleOpenEditors, useOpenEditors } from './components/OpenEditors'
 import { focusNextRegion, focusRegion } from './region-focus'
-import { IconFolder, IconLayers, IconList, IconNote, IconOutline, IconPin, IconSplit, IconSun } from './ui/icons'
+import { openKeyboardShortcuts } from './components/KeybindingSettings'
+import { closableIds } from './lib/tab-pins'
+import { IconFolder, IconLayers, IconList, IconNote, IconOutline, IconPin, IconSettings, IconSplit, IconSun, IconX } from './ui/icons'
+
+/** VS Code's Close All for one group: every tab of the split in front, the pinned ones aside. */
+function closeAllTabs(): void {
+  const { panes, activePane, closeTabs } = useStone.getState()
+  const pane = panes[activePane]
+  const tab = pane?.tabs[pane.active]
+  if (tab) closeTabs(activePane, closableIds(pane.tabs, 'all', tab.id))
+}
 
 /** VS Code's workbench commands that Stone lacked: split down, pinning, zen mode, recent vaults, open editors, moving between regions. */
 export const APP_COMMANDS: CommandDef[] = [
@@ -25,16 +35,33 @@ export const APP_COMMANDS: CommandDef[] = [
     },
     group: 'Note',
     icon: IconPin,
-    defaultKeys: [],
+    // VS Code's ⌘K ⇧Enter, with ⌘ on the second key so the palette ⌘K opens does not take it (decision 127).
+    defaultKeys: ['Mod+K Mod+Shift+Enter'],
     run: toggleActiveTabPin
+  },
+  {
+    id: 'close-all-tabs',
+    label: 'Close all tabs in this split',
+    group: 'Note',
+    icon: IconX,
+    defaultKeys: ['Mod+K Mod+W'],
+    run: closeAllTabs
   },
   {
     id: 'zen-mode',
     label: () => (useZen.getState().on ? 'Leave zen mode' : 'Zen mode'),
     group: 'App',
     icon: IconSun,
-    defaultKeys: [],
+    defaultKeys: ['Mod+K Mod+Z'],
     run: toggleZen
+  },
+  {
+    id: 'keyboard-shortcuts',
+    label: 'Keyboard shortcuts',
+    group: 'App',
+    icon: IconSettings,
+    defaultKeys: ['Mod+K Mod+S'],
+    run: openKeyboardShortcuts
   },
   {
     id: 'open-recent-vault',

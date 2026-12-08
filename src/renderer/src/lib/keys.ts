@@ -12,6 +12,8 @@
  * does not silently turn `Mod+Shift+1` into `Mod+Shift+!`.
  */
 
+import { eachKey } from '@shared/chords'
+
 export const IS_MAC = navigator.platform.toUpperCase().includes('MAC')
 
 /** Modifier order is fixed so two spellings of the same chord compare equal. */
@@ -54,12 +56,15 @@ export function chordFromEvent(event: KeyboardEvent): string | null {
   return parts.join('+')
 }
 
-export function normaliseChord(chord: string): string {
-  const parts = chord.split('+').map((p) => p.trim()).filter(Boolean)
-  if (parts.length === 0) return ''
-  const key = parts[parts.length - 1]
-  const mods = ORDER.filter((m) => parts.slice(0, -1).some((p) => p.toLowerCase() === m.toLowerCase()))
-  return [...mods, key.length === 1 ? key.toUpperCase() : key].join('+')
+/** One key or a pair of them (decision 127), each spelled the one way. */
+export function normaliseChord(binding: string): string {
+  return eachKey(binding, (chord) => {
+    const parts = chord.split('+').map((p) => p.trim()).filter(Boolean)
+    if (parts.length === 0) return ''
+    const key = parts[parts.length - 1]
+    const mods = ORDER.filter((m) => parts.slice(0, -1).some((p) => p.toLowerCase() === m.toLowerCase()))
+    return [...mods, key.length === 1 ? key.toUpperCase() : key].join('+')
+  })
 }
 
 const SYMBOLS: Record<string, string> = {
@@ -124,10 +129,12 @@ export function fromAccelerator(accelerator: string): string {
   )
 }
 
-/** Render a chord the way the platform writes it: `⌘⇧F`, or `Ctrl+Shift+F`. */
-export function formatChord(chord: string): string {
-  if (!chord) return ''
-  const parts = normaliseChord(chord).split('+')
-  if (IS_MAC) return parts.map((p) => SYMBOLS[p] ?? p).join('')
-  return parts.map((p) => WORDS[p] ?? p).join('+')
+/** Render a chord the way the platform writes it: `⌘⇧F`, or `Ctrl+Shift+F`; a pair as `⌘K ⌘S`. */
+export function formatChord(binding: string): string {
+  if (!binding) return ''
+  return eachKey(normaliseChord(binding), (chord) => {
+    const parts = chord.split('+')
+    if (IS_MAC) return parts.map((p) => SYMBOLS[p] ?? p).join('')
+    return parts.map((p) => WORDS[p] ?? p).join('+')
+  })
 }

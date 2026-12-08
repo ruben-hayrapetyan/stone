@@ -15,14 +15,25 @@ export function leftToFields(chord: string): boolean {
  * and a binding written with it, such as the terminal's Ctrl+`, could never
  * fire: there its Ctrl is read as Mod.
  */
-export function chordOnPlatform(chord: string, isMac: boolean): string {
-  if (isMac) return chord
-  // The key is everything after the last +, or the + itself in a chord such as Mod++.
-  const keyAt = chord.endsWith('+') ? chord.length - 1 : chord.lastIndexOf('+') + 1
-  const modifiers = chord
-    .slice(0, keyAt)
-    .split('+')
-    .filter(Boolean)
-    .map((name) => (name.toLowerCase() === 'ctrl' ? 'Mod' : name))
-  return [...new Set(modifiers), chord.slice(keyAt)].join('+')
+export function chordOnPlatform(binding: string, isMac: boolean): string {
+  if (isMac) return binding
+  return eachKey(binding, (chord) => {
+    // The key is everything after the last +, or the + itself in a chord such as Mod++.
+    const keyAt = chord.endsWith('+') ? chord.length - 1 : chord.lastIndexOf('+') + 1
+    const modifiers = chord
+      .slice(0, keyAt)
+      .split('+')
+      .filter(Boolean)
+      .map((name) => (name.toLowerCase() === 'ctrl' ? 'Mod' : name))
+    return [...new Set(modifiers), chord.slice(keyAt)].join('+')
+  })
+}
+
+/**
+ * A binding is one key, or two pressed one after the other with a space between
+ * them, as VS Code's `Mod+K Mod+S` (decision 127). Whatever is done to a key is
+ * done to each of the two.
+ */
+export function eachKey(binding: string, change: (chord: string) => string): string {
+  return binding.trim().split(/\s+/).map(change).join(' ')
 }

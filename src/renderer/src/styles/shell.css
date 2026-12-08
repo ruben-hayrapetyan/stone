@@ -372,6 +372,21 @@
   color: var(--text-tooltip);
 }
 
+/* Between the two keys of a pair, in the corner VS Code's status bar would use (decision 127). */
+.chord-note {
+  position: fixed;
+  left: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: var(--z-toast);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--t-sm);
+  color: var(--text-strong);
+  pointer-events: none;
+}
+
 /*
  * How many times an identical message arrived. Errors never expire by design,
  * so without this a repeating failure grew an unbounded column of duplicates.

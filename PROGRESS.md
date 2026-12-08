@@ -32,6 +32,7 @@
 | Tabs and navigation, the low items: tab folders and names, the active split, the split limit, narrow splits, link cards, search hits, tree double-click (124) | Done 2026-12-07 |
 | The app and files, the low items: wording, recent vaults in a new window, unreadable frontmatter, F6, indent guides, the split breadcrumb, a narrowed tab strip (125) | Done 2026-12-07 |
 | The editor's low items, and a race in reindexing: undo by word, Enter on an empty item, Tab in prose, run output in sight, large notes, a folder moved during a reindex (126) | Done 2026-12-07 |
+| Two-key shortcuts such as ⌘K ⌘S, with ⌘K still opening the palette (127) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1044,6 +1045,40 @@
     `vault-reindex` against a temporary folder; `tests/ui/editor-low` (eight scenarios) and
     `tests/ui/move-during-reindex`.
 
+127. **Two-key shortcuts, VS Code's chords such as ⌘K ⌘S** (2026-12-08). ⌘K opens the palette, which
+    clashes with VS Code's ⌘K as the first of two keys. Asked to choose between ⌘K starting pairs only (the
+    palette on ⌘⇧P), ⌘K opening the palette with pairs after it, ⌘K kept and no pairs shipped, or no pairs at
+    all, the user chose the second: "do (b)".
+    - *⌘K still opens the palette at once.* A key holding ⌘ pressed straight after it runs the pair and
+      closes the palette; any other key is the palette's as before, so a letter is typed into its search and
+      ⌘V pastes there. Anything else done in between, a click or another key, ends the wait. So VS Code's
+      ⌘K Z for zen mode is ⌘K ⌘Z here, and ⌘K ⇧Enter for pinning is ⌘K ⌘⇧Enter.
+    - *A first key that runs nothing of its own waits*, as in VS Code: a note in the window's corner says so,
+      the second key is taken before the editor sees it, Escape cancels, and a second key no pair has says
+      "⌘J X is not a shortcut." and types nothing. The note is a corner of its own since the status bar is off
+      by default.
+    - *Defaults:* ⌘K ⌘S Keyboard shortcuts (new: Settings at the list, its filter focused), ⌘K ⌘T Choose a
+      theme, ⌘K ⌘Z zen mode, ⌘K ⌘⇧Enter pin the tab, ⌘K ⌘W Close all tabs in this split (new: pinned tabs
+      stay, as with Close others). Ctrl in place of ⌘ off the Mac.
+    - *Settings records a pair* when the second key follows the first; Enter after the first keeps it alone.
+      A pair whose first key runs a command of its own and whose second key has no ⌘ is saved but said to be
+      unpressable, since the palette would take its second key. Searching the list by keys finds a pair by
+      either key. The menu bar shows a command's first one-key shortcut, since a native menu cannot show two.
+    - The logic is `lib/key-sequence.ts`; the window's listeners moved from `App.tsx` to `key-dispatch.tsx`.
+    - *Found on the way: the remote runs left their temporary folders on the debian box*, against the rule
+      that nothing stays there. The tests make them under the system's temp folder, which on the box is
+      `/tmp`, outside the copy remote-run deletes. By 2026-12-08 there were about 1,700 of them, 2.2 GB, in a
+      12 GB `/tmp` held in memory, and this batch's first UI run failed throughout with "no space left on
+      device". `scripts/remote.sh` now points TMPDIR inside the copy, for both suites, at `test-temp`.
+      The first try, `.tmp`, failed 221 UI scenarios and showed an app bug: the vault watcher tests every
+      folder of the vault's full path against its skip list (`.git`, `node_modules`, `.stone`, names ending
+      in `.tmp`…), the folders above the vault included, so a vault kept under any of them is never
+      watched and notes added outside Stone never appear. Left for its own batch, test first.
+    Tests: `key-sequence` unit suite with fast-check (a first key alone never runs a pair; after a key that
+    ran nothing, no key is let through; after ⌘K a key without ⌘ is answered as if nothing waited; every
+    pressable pair runs), two-key cases in the `chords` and `keybinding-search` suites; `tests/ui/key-chords`
+    (fifteen scenarios).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1179,7 +1214,7 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   `settings-file`), no uncaught error at launch (117, `launch-errors`).
 - Fixed, M (decision 122, `app-shell`): favourites per vault (9), save conflicts with Compare (12), errors
   that stay (14), the trash (15), a 600×400 window (16), the keybinding list's clashes and key search (7).
-- L The keybinding list has no chord sequences such as VS Code's ⌘K ⌘S (7)
+- Fixed, L (decision 127, `key-chords`): two-key shortcuts such as VS Code's ⌘K ⌘S (7).
 - Fixed, L (decision 125, `app-files-low`): a new window lists recent vaults (10), unreadable frontmatter said
   in Properties (18), the restore wording (20), F6 between regions (22), Settings' wording: the Canvas key, a
   decision number, two settings called "Theme", "New page" beside "New note" (23).
