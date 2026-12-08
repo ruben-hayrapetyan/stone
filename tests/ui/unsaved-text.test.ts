@@ -96,13 +96,13 @@ describe('typing not yet saved', () => {
       await control.invoke('call', ['restoreBackup', [${JSON.stringify(first.id)}]])
       return true
     })()`)
-    expect(doc(VERSIONS).content).toBe(FIRST)
+    expect(doc(VERSIONS)).toMatchObject({ content: FIRST, dirty: false })
     expect(onDisk(VERSIONS)).toBe(FIRST)
     expect(bodies().some((b) => b.body === TYPED)).toBe(true)
     // Nothing waiting writes the typing back over the restored version afterwards.
     await new Promise((resolve) => setTimeout(resolve, 1500))
     expect(onDisk(VERSIONS)).toBe(FIRST)
-    expect(doc(VERSIONS).content).toBe(FIRST)
+    expect(doc(VERSIONS)).toMatchObject({ content: FIRST, dirty: false })
   })
 
   it('keeps typing not yet saved when a second split opens the note', async () => {

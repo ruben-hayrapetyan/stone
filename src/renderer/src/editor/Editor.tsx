@@ -9,6 +9,7 @@ import { pairEditing } from './pair-keys'
 import { noteProblemMarks } from './note-problems'
 import { comparisonSlot } from './compare'
 import { gitMarks } from './git-marks'
+import { fromStore, isEdit, mirrorChange } from './store-sync'
 import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import {
   EditorView,
@@ -820,7 +821,9 @@ export function Editor({
         if (!update.docChanged) return
         const next = update.state.doc.toString()
         emitted.current = next
-        onChangeRef.current(next)
+        // Text shown from the store is the store's already; handed back, a reload
+        // from disk marked the note unsaved and wrote it again (decision 130).
+        if (isEdit(update.transactions)) onChangeRef.current(next)
       })
     ]
     // Callbacks and vault data are read through refs, so this only needs to
@@ -888,28 +891,8 @@ export function Editor({
     const instance = view.current
     if (!instance) return
     if (value === emitted.current) return
-    const current = instance.state.doc.toString()
-    if (current === value) return
-    // Only the span that differs is replaced. Swapping the whole document maps
-    // a caret anywhere inside it to position 0, which is the note jumping to
-    // the top under someone who is typing.
-    let from = 0
-    const shortest = Math.min(current.length, value.length)
-    while (from < shortest && current[from] === value[from]) from++
-    let tail = 0
-    while (
-      tail < shortest - from &&
-      current[current.length - 1 - tail] === value[value.length - 1 - tail]
-    ) {
-      tail++
-    }
-    instance.dispatch({
-      changes: {
-        from,
-        to: current.length - tail,
-        insert: value.slice(from, value.length - tail)
-      }
-    })
+    const change = mirrorChange(instance.state.doc.toString(), value)
+    if (change) instance.dispatch({ changes: change, annotations: fromStore.of(true) })
     emitted.current = value
   }, [value])
 

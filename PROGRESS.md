@@ -35,6 +35,7 @@
 | Two-key shortcuts such as ⌘K ⌘S, with ⌘K still opening the palette (127) | Done 2026-12-08 |
 | Large notes, typing lost on opening a note again, the watcher's skip list, `eval`'s promises (128) | Done 2026-12-08 |
 | Typing not yet saved, against properties, renames, restores and splits (129) | Done 2026-12-08 |
+| A reload is not an edit: outside changes stay saved, no false conflicts (130) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1150,6 +1151,23 @@
     `tests/ui/unsaved-text` (four scenarios: a keystroke during a property's save, during a rename, a
     restore over typing not yet saved, a second split opening the note). The first three failed before the
     fix; the fourth passed already, decision 128's fix covering it, and stays as a guard.
+130. **A reload is not an edit** (2026-12-08, the plan answered "do that"). The editor handed every change of
+    its text back to the store as an edit, the one it made to show the store's own text included: a copy
+    from disk, a restored version, another split's typing. A note changed outside Stone was marked unsaved
+    for 0.9 s and written again with the same text; a second outside change in that time, which git and sync
+    tools make as they write in steps, was saved over and kept only as a conflict copy, with the conflict
+    notice; and a preview tab was kept open. The change that shows the store's text is now marked, and the
+    editor hands back only the others (`editor/store-sync.ts`, which also holds the smallest-change
+    calculation that used to sit in `Editor.tsx`). Checked first that nothing relied on the echo to be
+    saved: every place that puts text in the store without marking it unsaved puts in a copy already on
+    disk (opening, loading into a split, the refresh after an outside change, a restore); a property change
+    and typing mark it themselves.
+    Tests: `store-sync` (examples, and fast-check: the change turns the editor's text into the store's, is
+    nothing exactly when they match, and leaves the shared start and end alone, so text added at the end
+    goes in at the caret of someone typing there); `tests/ui/outside-changes` (three scenarios: an outside
+    change shows and the note stays saved and unwritten; a second change straight after the first shows,
+    with no conflict copy or notice; a preview tab stays a preview), each seen to fail first; the restore
+    scenario in `unsaved-text` again expects the note saved afterwards.
 
 ## Friction log
 
@@ -1310,8 +1328,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
 - Fixed (decision 128, `save-race`): opening a note again within 0.9 s of typing in it lost the typing.
 - Fixed (decision 129, `unsaved-text`): typing lost to a property changed from a database view, to a rename,
   and to restoring an earlier version.
-- Open, M (found in decision 129): a reload from disk comes back from the editor as an edit, so the note is
-  marked unsaved for 0.9 s and saved again; a second outside write in that time is reported as a conflict.
+- Fixed, M (found in decision 129, fixed in 130, `outside-changes`): a reload from disk came back from the
+  editor as an edit, so the note was marked unsaved for 0.9 s and saved again; a second outside write in that
+  time was saved over and reported as a conflict.
 
 ### stone-ctl problems found by the audit
 

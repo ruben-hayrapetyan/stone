@@ -45,6 +45,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/fence-index.ts',
   'src/renderer/src/editor/line-facts.ts',
   'src/renderer/src/editor/bullets.ts',
+  'src/renderer/src/editor/store-sync.ts',
   'src/renderer/src/lib/new-note-folder.ts',
   'src/renderer/src/lib/move-targets.ts',
   'src/renderer/src/lib/side-panels.ts',
