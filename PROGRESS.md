@@ -31,6 +31,7 @@
 | The editor's medium items: text steady under clicks and the caret, code wrapping and Alt+Z (123) | Done 2026-12-06 |
 | Tabs and navigation, the low items: tab folders and names, the active split, the split limit, narrow splits, link cards, search hits, tree double-click (124) | Done 2026-12-07 |
 | The app and files, the low items: wording, recent vaults in a new window, unreadable frontmatter, F6, indent guides, the split breadcrumb, a narrowed tab strip (125) | Done 2026-12-07 |
+| The editor's low items, and a race in reindexing: undo by word, Enter on an empty item, Tab in prose, run output in sight, large notes, a folder moved during a reindex (126) | Done 2026-12-07 |
 
 ## Decisions
 
@@ -1003,6 +1004,46 @@
     Tests: `focus-regions` (with fast-check), `tree-indent` and `problems` unit suites; `tests/ui/app-files-low`
     (twelve scenarios).
 
+126. **The editor, the low items, and a race in reindexing** (2026-12-07), five of the 2026-11-30 audit's
+    findings and the two files bugs seen on 2026-12-07.
+    - *Mod+Z takes back a word at a time.* Typing done within half a second was one step, so a quick sentence
+      came back whole. A word's first letter and a line break now each start a step, and a word keeps the
+      space typed after it: "one two three" undoes to "one two ", then "one " (`editor/word-undo.ts`). Pastes,
+      deletions and IME composition are left to the history as they were.
+    - *Enter on an empty list item ends it at once.* Nested, the item steps out to its parent's list, numbered
+      after the parent when that list is ordered; at the margin the marker goes and the list ends. The
+      markdown package's command first made the list loose with a blank line above the item, holding a space
+      when it was nested, and took a second Enter. Tasks already worked this way (`continueTask`); plain items
+      now match (`editor/list-enter.ts`). A line typed straight after the list is drawn as a paragraph, though
+      strict CommonMark reads it as part of the last item, as it already did after a task list.
+    - *Tab at a caret in prose moves the text after it to the next two-space stop*, as a word processor's Tab
+      does. It indented the whole line, which in markdown can turn a paragraph into a code block. A selection
+      still indents its lines, a list item still nests and code keeps its own Tab (`editor/prose-tab.ts`).
+    - *A run's output comes into sight* when it lands below the window, scrolled no further than keeps the
+      run bar on screen, and only while the bar is in sight, so a run that finishes after the reader moved on
+      does not pull them back (`lib/output-reveal.ts`). The widget reveals when its output first appears and
+      when the run finishes, never when it is rebuilt over old output. The item's other half, the bar naming
+      the language twice, was already gone.
+    - *Large notes.* Markup jumped to in a long note stayed raw until the caret moved: the marks were drawn
+      before the parser reached those lines and not redrawn when it did. They now are. Eight passes found
+      fences by reading the whole note, several on every keystroke; one index per version of the note now
+      serves them all, built from the last by rereading only from the edit to where the old and new scans
+      agree (`editor/fence-index.ts`). The maths macros are read once per version too. A keystroke in a
+      45,718-line note took 283 ms and takes 126 ms; in a 5,004-line note it is unchanged at about 45 ms,
+      since other passes still read every line (friction log, the editor).
+    - *A reindex no longer collides with another, or with the watcher.* It emptied the search index, read
+      every file, then filled the index again; anything that added a note while it read (the watcher, or a
+      second reindex such as a move's own) made the fill throw "MiniSearch: duplicate ID", and a folder move
+      that hit it returned that error and skipped refreshing the folders, so the tree drew the folder at its
+      old place. Both bugs seen in the debian run were this. A reindex now reads every file first and swaps the
+      index in one synchronous step, and one overtaken by a newer reindex hands over to it rather than
+      applying what it read.
+    - Left out on purpose: two-key chords such as ⌘K ⌘S, a batch of their own.
+    Tests: `word-undo`, `list-enter`, `prose-tab`, `output-reveal` and `fence-index` unit suites, each with
+    fast-check (the fence index against the old line-by-line scan, over random notes and runs of edits);
+    `vault-reindex` against a temporary folder; `tests/ui/editor-low` (eight scenarios) and
+    `tests/ui/move-during-reindex`.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1104,10 +1145,9 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   duplicate leaving you on your note (13; 114, `stay-on-note`), empty folders drawn (22; 116, `empty-folders`).
 - Fixed, L (decision 125, `app-files-low`): indent guides (19), the breadcrumb in a split (20), folder rows
   named for screen readers (21). A right-clicked row is highlighted since decision 121 (17).
-- Seen 2026-12-07, not yet looked into (a debian UI run, `batch-three` 5; evidence showed both): after a folder
-  is dragged into another, the tree went on drawing its old place as an empty folder for at least 5 s, though
-  the folder was gone from disk (decision 123 saw it briefly and waited for it); and dragging a note to the
-  vault root raised an error toast, "MiniSearch: duplicate ID Loose.md", the search index taking it twice.
+- Fixed (decision 126, `move-during-reindex`): seen 2026-12-07 in a debian UI run (`batch-three` 5), a folder
+  dragged into another left its old place drawn as an empty folder, and a note dragged to the vault root
+  raised "MiniSearch: duplicate ID Loose.md". Both were one race between reindexes.
 
 ### Tabs
 
@@ -1156,9 +1196,12 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   heading gap (25; 35).
 - Fixed, M (decision 123, `editor-steady`): a click's line reflowing under the mouse (5), the code block
   moving as the caret reaches its fence (6), code wrapping to column 0 with no way to turn wrapping off (16).
-- L Undo is time-based (17); a stray space after leaving a list (19); large notes slow (20); Tab in prose
-  indents the line (22); output below the fold not scrolled into view (26). One click following a wikilink is
-  a choice, decision 67.
+- Fixed, L (decision 126, `editor-low`): undo by word (17), a stray space after leaving a list (19), Tab in
+  prose (22), output below the fold (26). One click following a wikilink is a choice, decision 67.
+- Large notes (20), in part (decision 126): markup jumped to is drawn, and fences are found once per version.
+  A keystroke in a 5,004-line note still takes about 45 ms, as the line classes, `%%` comment blocks,
+  footnote numbers, list geometry (`live-preview.ts`) and the writing context (`intellisense.ts`,
+  `scanBlocks`) each read every line.
 
 ### stone-ctl problems found by the audit
 
@@ -1189,6 +1232,10 @@ can therefore vanish between `hover` and `click` ("No element matches"). Scenari
 it shows, as a person moves the mouse again.
 
 Not reproduced: one `click "text=New page"` printed `ok` and created nothing, right after launch.
+
+Found 2026-12-07, open: `eval` of an expression that returns a promise answers `{}`, as the console's REPL
+mode hands the promise back unawaited. A top-level `await` waits (`await (async () => …)()`), which
+`move-during-reindex` uses.
 
 Open, 2026-12-01: twice in about ten full runs of the UI suite, one command got no answer for a long time (an
 `eval` killed by the test's 150 s limit, and a `press Ctrl+2` that hit stone-ctl's 90 s limit); the app then

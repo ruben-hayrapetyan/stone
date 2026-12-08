@@ -67,6 +67,9 @@ import {
 } from './lists'
 import { selectionToolbar } from './selection-toolbar'
 import { tabRelease } from './tab-release'
+import { wordUndo } from './word-undo'
+import { endEmptyItem } from './list-enter'
+import { proseTab } from './prose-tab'
 import { multipleCursors } from './multi-cursor'
 import { codeBlockIndent } from './code-indent'
 import { codeLineNumbers } from './code-line-numbers'
@@ -652,6 +655,7 @@ export function Editor({
       makeStoneTheme(dark),
       EditorView.theme({ '&': { fontSize: `${fontSize}px` } }),
       history(),
+      wordUndo,
       drawSelection(),
       ...multipleCursors(),
       codeBlockIndent(),
@@ -771,11 +775,12 @@ export function Editor({
         // Tab accepts too, as in VS Code, before it can indent or leave the editor.
         { key: 'Tab', run: acceptCompletion },
         // A list keeps itself going. Stone's own task handling runs first, then
-        // the markdown package's for plain bullets, numbers and quotes, and
-        // both fall through to a plain newline when the caret is not in a list.
-        // Shift-Enter never reaches them, so it stays the way to break a line
-        // inside an item.
+        // its ending of an empty item, then the markdown package's for plain
+        // bullets, numbers and quotes, and all fall through to a plain newline
+        // when the caret is not in a list. Shift-Enter never reaches them, so it
+        // stays the way to break a line inside an item.
         { key: 'Enter', run: continueTask },
+        { key: 'Enter', run: endEmptyItem },
         { key: 'Enter', run: insertNewlineContinueMarkup },
         { key: 'Backspace', run: removeListMarkup },
         { key: 'Backspace', run: deleteMarkupBackward },
@@ -791,8 +796,9 @@ export function Editor({
           key: 'Tab',
           run: (v) => {
             if (release.takeRelease()) return false
-            // In a list, Tab nests; everywhere else it is still an indent.
-            return indentListItem(v) || indentWithTab.run!(v)
+            // In a list, Tab nests; at a caret in prose it moves the text on to
+            // the next stop; a selection and code still indent.
+            return indentListItem(v) || proseTab(v) || indentWithTab.run!(v)
           },
           shift: (v) => outdentListItem(v) || indentWithTab.shift!(v)
         }

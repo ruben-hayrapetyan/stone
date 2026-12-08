@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view'
+import { outputRevealDelta } from '../lib/output-reveal'
 
 /** What scrolls a note: the page around the editor, or the editor itself where it stands alone. */
 export function pageScroller(view: EditorView): HTMLElement {
@@ -18,4 +19,16 @@ export function jumpToLine(view: EditorView, number: number, y: 'start' | 'cente
   const scroller = pageScroller(view)
   const top = documentOffset(view, scroller) + view.lineBlockAt(line.from).top
   scroller.scrollTo({ top: y === 'start' ? top : top - scroller.clientHeight / 2 })
+}
+
+/** Scroll a run's output into sight under its bar, as far as `outputRevealDelta` allows. */
+export function revealOutput(view: EditorView, bar: HTMLElement, output: HTMLElement): void {
+  const scroller = pageScroller(view)
+  view.requestMeasure({
+    read: () =>
+      outputRevealDelta(scroller.getBoundingClientRect(), bar.getBoundingClientRect(), output.getBoundingClientRect()),
+    write: (delta) => {
+      if (delta > 0) scroller.scrollTop += delta
+    }
+  })
 }

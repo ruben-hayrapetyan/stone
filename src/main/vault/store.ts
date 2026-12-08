@@ -93,6 +93,9 @@ export class Vault extends EventEmitter {
   private linkIndex = new Map<string, string>()
   /** Every folder in the vault, including empty ones the note walk misses. */
   private folderCache: string[] = []
+  /** Counts reindexes, so one that has been overtaken can tell and hand over to the newest. */
+  private reindexRuns = 0
+  private latestReindex: Promise<void> = Promise.resolve()
   /** Keeps a copy of every save under `.stone/snapshots` when enabled. */
   snapshotsEnabled = true
 
@@ -131,18 +134,24 @@ export class Vault extends EventEmitter {
 
   // ---------------------------------------------------------------- indexing
 
-  async reindex(): Promise<void> {
+  /**
+   * Reads every file first and swaps the index in one synchronous step. Clearing
+   * before the reads let anything that added a note while they were awaited (the
+   * watcher, a second reindex) collide with the final fill, which threw on the
+   * duplicate and left a folder move half done. A reindex overtaken by a newer one
+   * read a vault that has since changed, so it waits for that one instead.
+   */
+  reindex(): Promise<void> {
+    const run = this.readAndSwap(++this.reindexRuns)
+    this.latestReindex = run
+    return run
+  }
+
+  private async readAndSwap(run: number): Promise<void> {
     if (!this.vaultPath) return
     const files = await walkMarkdown(this.vaultPath)
 
-    this.notes.clear()
-    this.tasks.clear()
-    this.words.clear()
-    this.hashes.clear()
-    this.contents.clear()
-    this.search_.removeAll()
-
-    const docs: IndexedDoc[] = []
+    const read: Array<{ parsed: ParsedNote; raw: string }> = []
     for (const file of files) {
       try {
         const raw = await readNote(file.absPath)
@@ -151,14 +160,25 @@ export class Vault extends EventEmitter {
           birthtimeMs: file.birthtimeMs,
           size: file.size
         })
-        this.absorb(parsed, raw)
-        docs.push(this.toDoc(parsed, raw))
+        read.push({ parsed, raw })
       } catch {
         // Unreadable file (permissions, eviction). Leave it out of the index.
       }
     }
 
-    this.search_.addAll(docs)
+    if (run !== this.reindexRuns) {
+      await this.latestReindex
+      return
+    }
+
+    this.notes.clear()
+    this.tasks.clear()
+    this.words.clear()
+    this.hashes.clear()
+    this.contents.clear()
+    this.search_.removeAll()
+    for (const { parsed, raw } of read) this.absorb(parsed, raw)
+    this.search_.addAll(read.map(({ parsed, raw }) => this.toDoc(parsed, raw)))
     this.rebuildBacklinks()
     this.emitEvent({ type: 'reindexed', count: this.notes.size })
   }

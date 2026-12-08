@@ -82,7 +82,7 @@ export function itemAt(line: Line): Item | null {
  * A fenced block full of shell script is exactly where a line starting with `-`
  * is a flag and not a bullet, and continuing it would be wrong.
  */
-function inProse(state: EditorState, pos: number): boolean {
+export function outsideCode(state: EditorState, pos: number): boolean {
   if (!markdownLanguage.isActiveAt(state, pos, -1) && !markdownLanguage.isActiveAt(state, pos, 1)) {
     return false
   }
@@ -143,7 +143,7 @@ export const continueTask: Command = (view) => {
   const item = itemAt(line)
   if (!item || !item.checkbox) return false
   if (range.from - line.from < item.contentStart) return false
-  if (!inProse(state, range.from)) return false
+  if (!outsideCode(state, range.from)) return false
 
   // An empty task means the list is finished. Nested, that steps out one level;
   // at the margin it clears the line, so Enter twice ends a list the way it
@@ -204,7 +204,7 @@ export const removeListMarkup: Command = (view) => {
   const line = state.doc.lineAt(range.from)
   const item = itemAt(line)
   if (!item || range.from - line.from !== item.contentStart) return false
-  if (!inProse(state, range.from)) return false
+  if (!outsideCode(state, range.from)) return false
 
   // With no checkbox these are the same column, and the marker itself goes.
   const from = line.from + (item.checkbox ? item.markerEnd : item.indent.length)
@@ -531,7 +531,7 @@ function shiftItems(view: EditorView, target: (cols: number, line: number) => nu
   const unit = getIndentUnit(state)
   const items = selectedItems(state, unit)
   if (items.length === 0) return false
-  if (!inProse(state, state.selection.main.head)) return false
+  if (!outsideCode(state, state.selection.main.head)) return false
 
   const doc = state.doc
   const bounds = listBounds(doc, items[0], unit)
@@ -617,7 +617,7 @@ function moveItem(view: EditorView, forward: boolean): boolean {
   const line = doc.lineAt(range.head).number
   const item = itemAt(doc.line(line))
   if (!item) return false
-  if (!inProse(state, range.head)) return false
+  if (!outsideCode(state, range.head)) return false
 
   const cols = columnsOf(item.indent, unit)
   const end = subtreeEnd(doc, line, unit)

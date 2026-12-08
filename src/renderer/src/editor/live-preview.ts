@@ -66,6 +66,7 @@ import { hiddenMarkEnd } from './heading-mark'
 import { changesReveal, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
+import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from './fence-index'
 
 /**
  * Live preview.
@@ -251,7 +252,7 @@ function frontmatterEnd(doc: Text): number {
  * footnote's number is its position in the note, and one that renumbered itself
  * as you scrolled would be worse than no number at all.
  */
-function inlineFootnoteNumbers(doc: Text, fences: Map<number, Fence>): Map<number, number> {
+function inlineFootnoteNumbers(doc: Text, fences: FenceIndex): Map<number, number> {
   const numbers = new Map<number, number>()
   let next = 1
   for (let n = 1; n <= doc.lines; n++) {
@@ -272,7 +273,7 @@ function inlineFootnoteNumbers(doc: Text, fences: Map<number, Fence>): Map<numbe
  * A `%%` inside a code fence is content — a Jinja template, an Erlang macro —
  * so the fence map is consulted rather than trusting the two per cent signs.
  */
-function commentBlocks(doc: Text, fences: Map<number, Fence>): Set<number> {
+function commentBlocks(doc: Text, fences: FenceIndex): Set<number> {
   const lines = new Set<number>()
   let open = 0
   for (let n = 1; n <= doc.lines; n++) {
@@ -399,7 +400,7 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
   // copy button stays, and so does the run button and output under the block.
   // Checked first, as a `# comment` inside one is code, not a heading.
   if (FENCE_RE.test(text) || MATH_FENCE_RE.test(text) || /^\s*#/.test(text)) {
-    const fence = scanFences(doc).get(lineNumber)
+    const fence = fencesOf(doc).get(lineNumber)
     if (fence && fence.start === lineNumber) return fence.end > 0 ? fence.end - 1 : lineNumber
     if (fence) return lineNumber
   }
@@ -441,7 +442,7 @@ export function isFoldable(state: EditorState, lineNumber: number): boolean {
 /** Every heading, list item, callout and code block that can collapse, as VS Code's Fold All finds them. */
 function foldableStarts(state: EditorState): Set<number> {
   const doc = state.doc
-  const fences = scanFences(doc)
+  const fences = fencesOf(doc)
   const frontmatter = frontmatterEnd(doc)
   const starts = new Set<number>()
   for (let n = frontmatter + 1; n <= doc.lines; n++) {
@@ -528,58 +529,16 @@ export interface LivePreviewHandlers {
 
 // ------------------------------------------------------- block decorations
 
-interface Fence {
-  lang: string
-  start: number
-  /** 0 while the fence is still open at the end of the document. */
-  end: number
-}
+const macrosByVersion = new WeakMap<Text, ReturnType<typeof collectLatexMacros>>()
 
-const FENCE_RE = /^\s*(```|~~~)\s*(\S*)/
-/** `$$` alone on a line, which opens and closes display maths the way ``` does. */
-const MATH_FENCE_RE = /^\s*\$\$\s*$/
-
-/**
- * Fenced regions, mapped line by line from the top of the document. This cannot
- * start at the viewport: a code block scrolled into view mid-fence would
- * otherwise be read as prose and get decorated as markdown.
- *
- * `$$` counts as a fence so that display maths hides its own markup and skips
- * the inline passes, exactly like a ``` block. Only the mark that opened a
- * region can close it — a `$$` inside a code block is content, not a closer.
- */
-function scanFences(doc: Text): Map<number, Fence> {
-  const info = new Map<number, Fence>()
-  let mark = ''
-  let start = 0
-  let lang = ''
-
-  for (let n = 1; n <= doc.lines; n++) {
-    const text = doc.line(n).text
-    const fence = FENCE_RE.exec(text)
-    const math = MATH_FENCE_RE.test(text)
-
-    if (!mark) {
-      if (fence) {
-        mark = fence[1]
-        lang = fence[2] ?? ''
-        start = n
-      } else if (math) {
-        mark = '$$'
-        lang = 'math'
-        start = n
-      }
-      continue
-    }
-
-    if (mark === '$$' ? math : fence !== null && fence[1] === mark) {
-      for (let i = start; i <= n; i++) info.set(i, { lang, start, end: n })
-      mark = ''
-      continue
-    }
-    info.set(n, { lang, start, end: 0 })
+/** The note's maths macros, read once per version of the note rather than by each pass over it. */
+function macrosOf(doc: Text): ReturnType<typeof collectLatexMacros> {
+  let macros = macrosByVersion.get(doc)
+  if (macros === undefined) {
+    macros = collectLatexMacros(doc.toString())
+    macrosByVersion.set(doc, macros)
   }
-  return info
+  return macros
 }
 
 /**
@@ -598,7 +557,7 @@ function scanFences(doc: Text): Map<number, Fence> {
 export function finishFigureAtCursor(view: EditorView): boolean {
   const { doc, selection } = view.state
   const line = doc.lineAt(selection.main.head).number
-  const fence = scanFences(doc).get(line)
+  const fence = fencesOf(doc).get(line)
   if (!fence || fence.end <= fence.start) return false
 
   if (fence.end < doc.lines) {
@@ -632,7 +591,7 @@ function tocRange(body: string): string {
 /** The note's headings, as a contents list. */
 function tocEntries(
   doc: Text,
-  fences: Map<number, Fence>,
+  fences: FenceIndex,
   body: string
 ): Array<{ level: number; text: string; line: number }> {
   const [min, max] = tocRange(body).split('-').map(Number)
@@ -700,7 +659,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   const regions: BlockRegion[] = []
   const attachments = handlers.attachmentsFolder()
   const taken = new Set<number>()
-  const macros = collectLatexMacros(doc.toString())
+  const macros = macrosOf(doc)
   const macrosKey = JSON.stringify(macros)
 
   const liveLines = caretLines(state)
@@ -719,7 +678,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
     regions.push({ fromLine, toLine, deco, table })
   }
 
-  const fences = scanFences(doc)
+  const fences = fencesOf(doc)
 
   // Whole-fence widgets: mermaid and display maths stand in for the block.
   // Display maths arrives here as either a `$$` region or a ```math fence — the
@@ -881,7 +840,7 @@ function buildDecorations(
   const doc = view.state.doc
   const todayISO = toISODate(new Date())
   const attachments = handlers.attachmentsFolder()
-  const macros = collectLatexMacros(doc.toString())
+  const macros = macrosOf(doc)
   const macrosKey = JSON.stringify(macros)
 
   // Lines holding a cursor show their raw markers so they stay editable.
@@ -889,7 +848,7 @@ function buildDecorations(
 
   const isLive = (pos: number): boolean => liveLines.has(doc.lineAt(pos).number)
 
-  const fenceInfo = scanFences(doc)
+  const fenceInfo = fencesOf(doc)
   const commentLines = commentBlocks(doc, fenceInfo)
   const footnoteNumbers = inlineFootnoteNumbers(doc, fenceInfo)
   const frontmatter = frontmatterEnd(doc)
@@ -1430,7 +1389,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
   }
 
   // A `%%` block: a run of lines that are in the file and not in the export.
-  for (const n of commentBlocks(doc, scanFences(doc))) add(n, 'tok-line-comment')
+  for (const n of commentBlocks(doc, fencesOf(doc))) add(n, 'tok-line-comment')
 
   /*
    * Callouts: a blockquote opening with `> [!note]` becomes a tinted panel with
@@ -1587,7 +1546,7 @@ function buildFoldHandles(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
   const folded = view.state.field(foldedLines, false) ?? new Set<number>()
   const doc = view.state.doc
-  const fenceInfo = scanFences(doc)
+  const fenceInfo = fencesOf(doc)
   const frontmatter = frontmatterEnd(doc)
 
   for (const { from, to } of view.visibleRanges) {
@@ -1738,7 +1697,7 @@ function keepColumnOntoFence(forward: boolean): Command {
     const range = view.state.selection.main
     if (!range.empty) return false
     const headers = new Set<number>()
-    for (const fence of scanFences(view.state.doc).values()) {
+    for (const fence of fencesOf(view.state.doc).regions) {
       if (fence.end > fence.start && isPlainCode(fence.lang)) headers.add(fence.start)
     }
     const landed = stepOntoFence(view.state.doc, range.head, view.moveVertically(range, forward).head, headers)
@@ -1780,7 +1739,10 @@ export function livePreview(handlers: LivePreviewHandlers) {
           update.viewportChanged ||
           update.selectionSet ||
           update.focusChanged ||
-          update.transactions.some(changesReveal)
+          update.transactions.some(changesReveal) ||
+          // In a long note the parser is still catching up on what was jumped
+          // to, and the markup it has not reached yet would otherwise stay raw.
+          syntaxTree(update.state) !== syntaxTree(update.startState)
         ) {
           this.decorations = buildDecorations(
             update.view,
@@ -1958,6 +1920,8 @@ export function livePreview(handlers: LivePreviewHandlers) {
   })
 
   return [
+    // First, so every field after it that asks about fences finds this version's index already made.
+    fenceField,
     editorFocus,
     revealHold,
     holdRevealWhileClicking,
