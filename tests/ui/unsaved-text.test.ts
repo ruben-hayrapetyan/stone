@@ -3,7 +3,8 @@
  * note or puts its file back in the editor (decision 129). Each scenario lands
  * a keystroke at the moment that lost it: while a property's save was on its
  * way, while the note was being renamed, just before an earlier version was
- * restored, and as a second split opened the note.
+ * restored, as a second split opened the note, and just before the note was
+ * moved to the trash or its tab closed (decision 132).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,9 +23,21 @@ const SECOND = 'The second version.\n'
 const TYPED = 'Typed and not yet saved.\n'
 const SPLIT = 'Split.md'
 const SPLIT_TEXT = 'Open in two splits.\n'
+const DOOMED = 'Doomed.md'
+const DOOMED_TEXT = 'About to be deleted.\n'
+const CLOSED = 'Closed.md'
+const CLOSED_TEXT = 'About to be closed.\n'
 
 beforeAll(() => {
-  writeVault(vault, { [BOARD]: BOARD_TEXT, [TITLE]: TITLE_TEXT, [VERSIONS]: FIRST, [SPLIT]: SPLIT_TEXT, 'Other.md': 'Another note.\n' })
+  writeVault(vault, {
+    [BOARD]: BOARD_TEXT,
+    [TITLE]: TITLE_TEXT,
+    [VERSIONS]: FIRST,
+    [SPLIT]: SPLIT_TEXT,
+    'Other.md': 'Another note.\n',
+    [DOOMED]: DOOMED_TEXT,
+    [CLOSED]: CLOSED_TEXT
+  })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -120,5 +133,33 @@ describe('typing not yet saved', () => {
     const shown = evalIn<string[]>(`[...document.querySelectorAll('.panes__pane .cm-content')].map((content) => content.innerText)`)
     expect(shown).toHaveLength(2)
     for (const text of shown) expect(text).toContain(TYPED.trim())
+  })
+
+  // Decision 132: the trash got the copy on disk, so Undo brought back the note without that typing.
+  it('moves typing not yet saved to the trash with the note, so Undo brings it back', async () => {
+    await open(DOOMED, DOOMED_TEXT)
+    evalIn(`(async () => {
+      const control = window.__stoneControl
+      control.invoke('call', ['setDoc', [${JSON.stringify(DOOMED)}, ${JSON.stringify(TYPED)}]])
+      const trashed = (await control.invoke('call', ['deleteNote', [${JSON.stringify(DOOMED)}]])).value
+      await control.invoke('call', ['restoreFromTrash', [trashed]])
+      return true
+    })()`)
+    await until(() => onDisk(DOOMED), (text) => text !== null, 10_000)
+    expect(onDisk(DOOMED)).toBe(TYPED)
+  })
+
+  it('saves typing not yet saved when the note’s tab is closed straight after', async () => {
+    await open(CLOSED, CLOSED_TEXT)
+    const panes = (ok(dir, 'state', 'panes') as { panes: Array<{ tabs: Array<{ id: string; relPath: string }> }> }).panes
+    const pane = panes.findIndex((p) => p.tabs.some((tab) => tab.relPath === CLOSED))
+    const tabId = panes[pane].tabs.find((tab) => tab.relPath === CLOSED)!.id
+    evalIn(`(async () => {
+      const control = window.__stoneControl
+      control.invoke('call', ['setDoc', [${JSON.stringify(CLOSED)}, ${JSON.stringify(TYPED)}]])
+      await control.invoke('call', ['closeTab', [${pane}, ${JSON.stringify(tabId)}]])
+      return true
+    })()`)
+    await until(() => onDisk(CLOSED), (text) => text === TYPED, 10_000)
   })
 })

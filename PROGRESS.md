@@ -37,6 +37,7 @@
 | Typing not yet saved, against properties, renames, restores and splits (129) | Done 2026-12-08 |
 | A reload is not an edit: outside changes stay saved, no false conflicts (130) | Done 2026-12-08 |
 | Every open note follows a change made outside Stone, not only the one in front (131) | Done 2026-12-08 |
+| Deleting a note keeps its last typing; the unsaved-typing audit ends (132) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1182,6 +1183,45 @@
     seen to fail first); typing not yet saved in that split is kept and the outside change goes to a
     conflict copy; a note in a tab behind another shows the change when its tab is chosen (these two
     passed before and stay as guards).
+132. **Deleting a note keeps its last typing, and the end of the unsaved-typing audit** (2026-12-08, the plan
+    answered "yes"). A note was moved to the trash as it was on disk, so Undo or Restore brought it back
+    without what had been typed in the 0.9 s before; deleting a folder already wrote waiting saves first.
+    `deleteNote` now saves the note's typing first. Closing a tab right after typing was checked and was
+    already safe: the note's text stays until its save runs.
+    Every path that can drop or replace typing not yet saved, as checked over decisions 128 to 132:
+    - *A save that finishes while more typing arrives* keeps the note unsaved, and its own save follows (110,
+      `save-race`).
+    - *Opening a note already open, loading it into a split, the refresh of the note in front*: one read
+      rule (128, 129; `save-race`, `unsaved-text`, the `open-doc` unit suite).
+    - *A change made outside Stone* reloads the note wherever it is open, unless it holds typing, whose save
+      then keeps the outside version as a conflict copy (131, 122; `outside-changes`).
+    - *The editor showing a reload* is not an edit (130; `outside-changes`).
+    - *A property changed from a database view* (129; `unsaved-text`); from the Properties panel it was
+      already an edit like typing.
+    - *Renaming or moving a note or folder*: waiting saves are written first, and typing during the move is
+      saved under the new name (129; `unsaved-text`).
+    - *Restoring an earlier version*: the typing is saved first and kept among the versions (129;
+      `unsaved-text`).
+    - *Deleting a note* (132; `unsaved-text`) *or a folder* (already): the typing goes to the trash with it.
+    - *Closing a tab or a split*: the text stays until its save runs (132, a guard in `unsaved-text`).
+    - *Closing the window, quitting, switching vault, a vault-wide replace*: every waiting save is written
+      first (already: `beforeunload`, main's flush request, `replace-actions.ts`).
+    - *A note deleted outside Stone while open* holds its autosave until asked (`deleted-notes.ts`); *a save
+      that fails* is retried with the note marked (`save-retry.ts`). Both already.
+    Left, on purpose: typing in the moment between those flushes and the folder's move to the trash or the
+    vault's closing, both asked for at that moment.
+    Tests: two scenarios in `tests/ui/unsaved-text`: typing and deleting at once, then Undo, brings the
+    typing back (seen to fail first); closing the tab straight after typing saves it (a guard).
+    Committed, at the user's OK, with one clean debian UI run of the two the gates ask for: four runs while
+    other projects held debian's load at 4 to 16 on 8 cores, one clean and three failed. Every failure was
+    the `open-folder` race in the open questions (the command answers before its reload, so a late reload is
+    missed), and in two runs it left `fix-first`'s shared app in the wrong vault for its other 29 scenarios.
+    Decision 133 fixes it.
+    *Found on the way: every remote run uploaded `release/`*, the packaged app (978 MB), since 2026-12-06.
+    With other projects' uploads sharing the link, one upload took over two hours. At the user's OK,
+    `remote-run`'s list of paths left out of uploads (`~/.local/bin/remote-run`, outside this repository)
+    now has `^./release`; the `^` keeps tar from also leaving out a `release` folder deeper in a project.
+    Stone's upload is now about 38 MB compressed.
 
 ## Friction log
 
@@ -1347,6 +1387,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   time was saved over and reported as a conflict.
 - Fixed, M (decision 131, `outside-changes`): a note open in a split that was not active kept its old text
   after a change made outside Stone, and typing there saved over the change.
+- Fixed (decision 132, `unsaved-text`): a note deleted within 0.9 s of typing went to the trash without the
+  typing, so Undo brought it back without it.
 
 ### stone-ctl problems found by the audit
 

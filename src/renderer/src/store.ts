@@ -1437,6 +1437,8 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   async deleteNote(relPath, quiet = false) {
+    // Typing not yet saved goes to the trash with the note, as a folder's does, so Undo brings it back (decision 132).
+    if (get().docs[relPath]?.dirty) await get().saveDoc(relPath)
     const { trashed } = await window.stone.notes.remove(relPath)
     set((state) => {
       const docs = { ...state.docs }
