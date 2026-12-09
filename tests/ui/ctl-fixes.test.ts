@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { CLI, ctl, ctlText, newSession, ok, until, writeVault, KEYS, onMacIt } from './ctl'
 
 const { dir, vault } = newSession()
@@ -378,6 +379,29 @@ describe('an interrupted launch', () => {
         const status = ctl(session.dir, 'status')
         expect(status.code).toBe(2)
         expect(status.json.error).toMatch(/Stone is not running/)
+      } finally {
+        ctl(session.dir, 'quit')
+      }
+    }, 90_000)
+  }
+
+  // On debian under load, SIGTERM and SIGINT arrived between stone-ctl saying it had started Stone and its
+  // handlers being in place: stone-ctl died outright and left two copies running (decision 134).
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
+    it(`stops the app when ${signal} comes the moment the launch is announced`, async () => {
+      const session = newSession()
+      const signalOnStart = fileURLToPath(new URL('./signal-on-start.cjs', import.meta.url))
+      const launcher = spawn(process.execPath, ['--require', signalOnStart, CLI, 'launch', '--no-build', '--vault', session.vault, '--json'], {
+        env: { ...process.env, STONE_CTL_DIR: session.dir, STONE_TEST_SIGNAL: signal },
+        stdio: ['ignore', 'ignore', 'pipe']
+      })
+      let stderr = ''
+      launcher.stderr.on('data', (chunk) => (stderr += chunk))
+      const code = await new Promise<number | null>((resolve) => launcher.on('close', (exitCode) => resolve(exitCode)))
+      try {
+        expect(code).toBe(128 + SIGNAL_NUMBER[signal])
+        const pid = Number(/pid (\d+)/.exec(stderr)?.[1])
+        expect(alive(pid)).toBe(false)
       } finally {
         ctl(session.dir, 'quit')
       }

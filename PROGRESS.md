@@ -39,6 +39,7 @@
 | Every open note follows a change made outside Stone, not only the one in front (131) | Done 2026-12-08 |
 | Deleting a note keeps its last typing; the unsaved-typing audit ends (132) | Done 2026-12-08 |
 | stone-ctl waits for the commands it runs, so a slow vault switch's reload is reported (133) | Done 2026-12-08 |
+| stone-ctl keeps its signal handling from the moment it announces a launch (134) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1239,6 +1240,28 @@
     reports the reload (seen to fail first: missed three times in three, while a small vault's was
     reported); `control-events` unit examples for each way the page can go during the toast read (four
     seen to fail first, plus a real failure passed on), and its fast-check property now covers that moment.
+134. **The last two load failures of decision 132's first debian run** (2026-12-08, the plan answered "yes").
+    - *An interrupted launch killed stone-ctl outright and left Stone running.* `stone-ctl launch` said
+      "Started Stone (pid …)" before its SIGINT, SIGTERM and SIGHUP handlers were in place. The scenarios
+      send their signal on seeing that line, and on debian under load two of them landed in the gap: exit
+      code null rather than 143 or 130, and two copies of Stone left for the suite to stop. The handlers now
+      go in first. The plan was to see the gap under load by repeating the scenario on a busy debian;
+      instead a file loaded with `node --require` (`tests/ui/signal-on-start.cjs`) has stone-ctl signal itself
+      as it writes the line, which hits the gap every time and leaves debian's other jobs alone.
+    - *Recent vaults: no change needed.* The plan assumed the scenario's wait could pass before the reload. It
+      can't: the page reads its vault path once, when it loads, so the wait ends in the new page. Only
+      opening a vault reloads the window (crash recovery aside), so the click that failed met its own
+      reload while stone-ctl read the toasts after it, which decision 133 now reports as a reload. Tried by
+      hand: clicking a recent 4,000-note vault with no settle, three times, exited cleanly each time and
+      landed in that vault.
+    - *Left:* a click or key press whose reload comes after stone-ctl has answered is reported as nothing
+      happening; only `run` and `call` wait for the work. Scenarios that click into a vault wait for the
+      new vault, as this one does.
+    Tests: three scenarios in `tests/ui/ctl-fixes`: SIGTERM, SIGINT or SIGHUP the moment the launch is
+    announced stops the app and exits 143, 130 or 129 (all three seen to fail first, with null and the apps
+    left running). The first two full Mac runs failed 6 and 4 scenarios elsewhere, all "Stone did not answer
+    within 90s" or test timeouts, while a program outside Stone held the Mac's load average at 17 to 37; the
+    third, once it fell, was clean.
 
 ## Friction log
 

@@ -264,9 +264,9 @@ async function launch(flags) {
     return new Failure(`${reason}. ${logText ? `Its log:\n${logText}` : 'Its log is empty.'}`, EXIT.app)
   }
 
-  process.stderr.write(`Started Stone (pid ${child.pid}); waiting for it to be ready…\n`)
   // Interrupted while waiting (Ctrl-C, a closed terminal, a test runner's timeout), stone-ctl would exit and
-  // leave a detached, invisible app holding the session. It stops that app first.
+  // leave a detached, invisible app holding the session. It stops that app first. The handlers go in before
+  // the app is announced: a signal sent on seeing that line once killed stone-ctl outright (decision 134).
   const interrupted = async (signal) => {
     if (isAlive(child.pid)) await stop(child.pid, 0).catch(() => undefined)
     fs.rmSync(CONTROL_FILE, { force: true })
@@ -274,6 +274,7 @@ async function launch(flags) {
   }
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
   for (const signal of signals) process.on(signal, interrupted)
+  process.stderr.write(`Started Stone (pid ${child.pid}); waiting for it to be ready…\n`)
   try {
     const deadline = Date.now() + timeoutSeconds * 1000
     while (Date.now() < deadline) {
