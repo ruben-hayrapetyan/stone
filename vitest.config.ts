@@ -17,6 +17,7 @@ export const FULLY_COVERED = [
   'src/shared/search-lines.ts',
   'src/main/control/log-text.ts',
   'src/main/control/events.ts',
+  'src/main/control/page-wait.ts',
   'scripts/lib/failure.mjs',
   'scripts/lib/reply.mjs',
   'scripts/lib/processes.mjs',
@@ -131,7 +132,8 @@ export const FULLY_COVERED = [
   'src/shared/replace-one.ts',
   'src/renderer/src/lib/recent-list.ts',
   'src/renderer/src/lib/quick-query.ts',
-  'src/renderer/src/lib/nav-history.ts'
+  'src/renderer/src/lib/nav-history.ts',
+  'src/renderer/src/lib/vault-switch.ts'
 ]
 
 export default defineConfig({

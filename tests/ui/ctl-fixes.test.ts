@@ -271,16 +271,40 @@ describe('a window that reloads or closes', () => {
     expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(other))
   })
 
-  // On a busy machine the vault switch outlasted the wait after the command, so its reload went unreported and
-  // the next command ran in a page about to go (decision 133). A vault this size is that slow to open anywhere.
-  it('reports a reload that comes after the wait for the page to settle', () => {
-    const large = path.join(session.dir, 'large-vault')
+  /** A vault this size is slow to open anywhere, so its reload comes after the wait for the page to settle. */
+  const largeVault = (name: string): string => {
+    const folder = path.join(session.dir, name)
     const words = 'Some words in a note. '.repeat(80)
-    writeVault(large, Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`Note ${i}.md`, `# Note ${i}\n\n${words}\n`])))
+    writeVault(folder, Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`Note ${i}.md`, `# Note ${i}\n\n${words}\n`])))
+    return folder
+  }
+  const large = largeVault('large-vault')
+  const slow = largeVault('slow-vault')
+
+  // On a busy machine the vault switch outlasted the wait after the command, so its reload went unreported and
+  // the next command ran in a page about to go (decision 133).
+  it('reports a reload that comes after the wait for the page to settle', () => {
     ok(session.dir, 'dialogs', '--answer', JSON.stringify(large))
     const result = ok(session.dir, 'run', 'open-folder', '--settle', '0')
     expect(result.events.window).toBe('reloaded')
     expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(large))
+  }, 60_000)
+
+  // Input is answered once the page has handled it, and a switch it began went on reloading after stone-ctl had
+  // said nothing happened (decision 135).
+  it('reports the reload of a vault opened with a key press', () => {
+    ok(session.dir, 'dialogs', '--answer', JSON.stringify(slow))
+    const result = ok(session.dir, 'press', 'Mod+O', '--settle', '0')
+    expect(result.events.window).toBe('reloaded')
+    expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(slow))
+  }, 60_000)
+
+  it('reports the reload of a recent vault opened with a click', () => {
+    ok(session.dir, 'run', 'open-recent-vault')
+    const result = ok(session.dir, 'click', 'css=[aria-label="Open a recent vault"] .palette__row >> text=large-vault', '--settle', '0')
+    expect(result.events.window).toBe('reloaded')
+    // On debian the new page once had no vault yet when the next command came (decision 135).
+    expect(ok(session.dir, 'status')).toMatchObject({ ready: true, vault: fs.realpathSync(large) })
   }, 60_000)
 
   onMacIt('reports a window the command closed, not an error', () => {

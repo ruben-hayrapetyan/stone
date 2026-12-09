@@ -11,6 +11,7 @@ import type { Aim } from '@shared/control-geometry'
 import { hitPoint } from './hit'
 import { parseTargetChain, TargetError } from './target'
 import { boxOf, describeElement, resolve, snapshot } from './snapshot'
+import { vaultSwitchOver } from '../lib/vault-switch'
 
 type Reply = { ok: true; value: unknown } | { ok: false; error: string; kind: 'target' | 'app' }
 
@@ -153,6 +154,9 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
     state()
       .toasts.filter((toast) => toast.id > lastId)
       .map(({ id, message, tone, action }) => ({ id, message, tone, ...(action ? { action: action.label } : {}) })),
+
+  /** Answers once a vault switch the last action began has failed; one that worked takes the page with it. */
+  vaultSwitchOver: () => vaultSwitchOver(),
 
   lastToastId: () => state().toasts.reduce((max, toast) => Math.max(max, toast.id), 0),
 

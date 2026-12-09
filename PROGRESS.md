@@ -40,6 +40,7 @@
 | Deleting a note keeps its last typing; the unsaved-typing audit ends (132) | Done 2026-12-08 |
 | stone-ctl waits for the commands it runs, so a slow vault switch's reload is reported (133) | Done 2026-12-08 |
 | stone-ctl keeps its signal handling from the moment it announces a launch (134) | Done 2026-12-08 |
+| stone-ctl reports a vault switch's reload whatever began it, a click or a key press too (135) | Done 2026-12-09 |
 
 ## Decisions
 
@@ -1254,14 +1255,53 @@
       reload while stone-ctl read the toasts after it, which decision 133 now reports as a reload. Tried by
       hand: clicking a recent 4,000-note vault with no settle, three times, exited cleanly each time and
       landed in that vault.
-    - *Left:* a click or key press whose reload comes after stone-ctl has answered is reported as nothing
-      happening; only `run` and `call` wait for the work. Scenarios that click into a vault wait for the
-      new vault, as this one does.
+    - *Left, and closed by decision 135:* a click or key press whose reload comes after stone-ctl has
+      answered is reported as nothing happening; only `run` and `call` wait for the work. Scenarios that
+      click into a vault wait for the new vault, as this one does.
     Tests: three scenarios in `tests/ui/ctl-fixes`: SIGTERM, SIGINT or SIGHUP the moment the launch is
     announced stops the app and exits 143, 130 or 129 (all three seen to fail first, with null and the apps
     left running). The first two full Mac runs failed 6 and 4 scenarios elsewhere, all "Stone did not answer
     within 90s" or test timeouts, while a program outside Stone held the Mac's load average at 17 to 37; the
     third, once it fell, was clean.
+135. **stone-ctl reports a vault switch's reload whatever began it** (2026-12-09, the plan answered "yes").
+    - A click or key press is answered once the page has handled it, and the vault switch it began reloaded
+      the page later. Into a 4,000-note vault with no settle, a recent-vault click answered a bare "ok" three
+      times out of three, and ⌘O the same; the next command then met a page about to go.
+    - The page now counts the switches under way (`src/renderer/src/lib/vault-switch.ts`): from the moment ⌘O
+      asks for a folder or a vault is opened until the switch fails, and for good once the page has asked to
+      reload. After every action stone-ctl asks the page to answer once no switch is under way. A failed
+      switch answers, and its error toast is reported; one that worked never answers, because the reload
+      takes the page and the call with it, and `withEvents` already reports that lost page as a reload. The
+      cost is one more call into the page per action.
+    - *Found on the way: a reload was reported before the new page had booted.* stone-ctl took a page as
+      loaded once its control bridge answered, which is before the app in it has its vault, and on debian
+      `status` right after a reported reload found no vault. The driver's wait now asks the page every 100 ms
+      until it says it has booted (`src/main/control/page-wait.ts`), as `launch` already waited for. A page
+      that never boots ends the wait after 15 seconds with "The window did not finish loading". This is the
+      plan's change to the driver's wait, made for this reason rather than the plan's: the old page can't
+      answer it, since stone-ctl only looks for a new page once the old one has gone.
+    - *Tried and dropped: the page answering once it had booted.* That was a wait the page held through its
+      boot. On debian under load, and on the Mac with a garbage collection forced during the wait, Chromium
+      dropped it as "Promise was collected", though the page was alive and the wait still held (on `window`
+      as well, in one try). Waits that never ended survived the same forced collection; only the one that
+      ended mid-boot was lost. Asking again and again keeps nothing waiting in the page. One such failure,
+      in `press`, had first been taken for the reload taking the page, and "Promise was collected" was briefly
+      treated as a lost page; a trail of the window's navigations showed the page had not gone, so that was
+      undone.
+    - *Welcome's buttons:* the plan counted them among the reloads. They don't reload: Welcome opens the vault
+      in place with `boot()`. Such a click on a slow vault is answered before the vault has loaded, as any
+      slow action is, and no page goes under the next command, so it is left.
+    Tests: `tests/unit/vault-switch.test.ts`, examples at 100% and a random suite (switches are over exactly
+    when every one has ended and none reloaded the page); `tests/unit/control-page-wait.test.ts`, examples at
+    100% (booted at once; asked again while the page has not booted or has no bridge; closed; timed out) and a
+    random suite; in `control-events.test.ts` three examples (a switch's reload, a failed switch's toast, a
+    window closed during the switch) and the switch as a fourth moment in its random suite; two scenarios in
+    `tests/ui/ctl-fixes`, ⌘O and a recent-vault click into 4,000-note vaults with no settle, both reported as
+    `reloaded`, with the click's checking that the page is ready in the new vault right after. The examples
+    and the ⌘O scenario were seen to fail first. The click scenario first failed on the ⌘O reload landing
+    under it, and its own miss was seen by hand, three times out of three. The page-wait tests were written
+    before the module; the fault they pin was seen only on debian, where the click scenario's check failed
+    once, since a new stone-ctl process on the Mac starts more slowly than the page boots.
 
 ## Friction log
 

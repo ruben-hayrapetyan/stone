@@ -41,6 +41,7 @@ import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
 import { stackToasts, staysUntilDismissed } from './lib/toast-stack'
 import { startHistory, step, visit, type Place } from './lib/nav-history'
+import { reloadIntoVault, switchingVaults } from './lib/vault-switch'
 import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closeInPane, closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
 
@@ -1836,17 +1837,22 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   async openFolderHere() {
-    const picked = await window.stone.vault.choose()
-    if (picked) await get().openVault(picked)
+    // Choosing the folder is part of the switch, so stone-ctl waits through it as well (decision 135).
+    await switchingVaults(async () => {
+      const picked = await window.stone.vault.choose()
+      if (picked) await get().openVault(picked)
+    })
   },
 
   async openVault(vaultPath) {
-    try {
-      await window.stone.vault.open(vaultPath)
-      window.location.reload()
-    } catch (err) {
-      get().toast(describeError(err), 'error')
-    }
+    await switchingVaults(async () => {
+      try {
+        await window.stone.vault.open(vaultPath)
+        reloadIntoVault()
+      } catch (err) {
+        get().toast(describeError(err), 'error')
+      }
+    })
   },
 
   async openNewWindow(vaultPath) {

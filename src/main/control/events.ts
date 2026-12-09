@@ -103,6 +103,10 @@ export async function withEvents(
   if (now === 'closed') return closed
   if (now === 'reloaded') return reloaded()
   try {
+    // A click or key press is answered once the page has handled it, and a vault switch it began reloads the page
+    // later, on a busy machine long after it settled; the page answers this when the switch failed, or never
+    // (decision 135).
+    await page.call('vaultSwitchOver')
     const toasts = await toastsSince(page, lastToast)
     if (page.loads() === loadsBefore) return { ...shaped, events: { toasts, ...fromMain } }
   } catch (error) {

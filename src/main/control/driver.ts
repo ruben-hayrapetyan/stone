@@ -12,6 +12,7 @@ import { pointIn, type Aim, type Rect } from '@shared/control-geometry'
 import { chordEvents, keyEvents, parseChord, releaseEvents, typingStrokes, type CdpKeyEvent } from './keys'
 import { logEntry, type LogEntry } from './log-text'
 import { clickEvents, dragMoves, straightPath, DRAG_NUDGE, type Button, type MouseEvent, HOLD_BEAT_MS, holdBeats } from './mouse'
+import { waitForPage } from './page-wait'
 
 export class ControlError extends Error {
   constructor(
@@ -119,15 +120,14 @@ export async function page<T>(win: BrowserWindow, name: string, ...args: unknown
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** Wait for a page that reloaded to answer again, or for its window to close. */
+/** Wait for a page that reloaded to answer again with the app in it booted, or for its window to close. */
 export async function waitForBridge(win: BrowserWindow, timeoutMs = 15_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (!win.isDestroyed()) {
-    const ready = await page(win, 'ready').then(() => true, () => false)
-    if (ready) return
-    if (Date.now() > deadline) throw new ControlError('The window did not finish loading', 'app')
-    await wait(100)
+  const window = {
+    isClosed: () => win.isDestroyed(),
+    booted: () => page<{ ready: boolean }>(win, 'ready').then((state) => state.ready)
   }
+  const outcome = await waitForPage(window, { now: Date.now, sleep: wait }, timeoutMs)
+  if (outcome === 'timed out') throw new ControlError('The window did not finish loading', 'app')
 }
 
 export interface Located {

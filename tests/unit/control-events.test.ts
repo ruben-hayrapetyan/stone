@@ -13,13 +13,14 @@ function fakePage(toasts: Toast[] = []) {
   let loads = 1
   let closed = false
   let shown = toasts
-  const page: ActionPage & { reload(next?: Toast[]): void; close(): void } = {
+  const page: ActionPage & { reload(next?: Toast[]): void; close(): void; toast(toast: Toast): void } = {
     isClosed: () => closed,
     loads: () => loads,
     async call<T>(name: string, ...args: unknown[]): Promise<T> {
       if (closed) throw new Error('No window is open')
       if (name === 'lastToastId') return shown.reduce((max, t) => Math.max(max, t.id), 0) as T
       if (name === 'toastsSince') return shown.filter((t) => t.id > (args[0] as number)) as T
+      if (name === 'vaultSwitchOver') return undefined as T
       throw new Error(`unexpected call ${name}`)
     },
     settle: async () => undefined,
@@ -28,6 +29,9 @@ function fakePage(toasts: Toast[] = []) {
       loads++
       shown = next
     },
+    toast(toast) {
+      shown = [...shown, toast]
+    },
     close() {
       closed = true
     }
@@ -35,18 +39,21 @@ function fakePage(toasts: Toast[] = []) {
   return page
 }
 
-/** Make the first toast read meet what `happen` does, as a reload that outlasted the settle would. */
-function onToastRead(page: ReturnType<typeof fakePage>, happen: () => void): void {
+/** Make the first call of `verb` meet what `happen` does, as a reload that outlasted the settle would. */
+function onFirstCall(page: ReturnType<typeof fakePage>, verb: string, happen: () => void): void {
   const call = page.call
   let first = true
   page.call = (async (name: string, ...args: unknown[]) => {
-    if (name === 'toastsSince' && first) {
+    if (name === verb && first) {
       first = false
       happen()
     }
     return call(name, ...args)
   }) as ActionPage['call']
 }
+
+const onToastRead = (page: ReturnType<typeof fakePage>, happen: () => void): void => onFirstCall(page, 'toastsSince', happen)
+const onSwitchWait = (page: ReturnType<typeof fakePage>, happen: () => void): void => onFirstCall(page, 'vaultSwitchOver', happen)
 
 const emptySources = (): EventSources => ({ console: [], dialogs: [], external: [], popups: [] })
 
@@ -191,6 +198,35 @@ describe('withEvents', () => {
     })
   })
 
+  describe('when the action began a vault switch, whose reload can come long after the page settled (decision 135)', () => {
+    it('waits for the switch, and reports its reload with the toasts of the new page', async () => {
+      const page = fakePage([{ id: 3, message: 'old', tone: 'info' }])
+      onSwitchWait(page, () => {
+        page.reload([{ id: 1, message: 'Opened vault', tone: 'success' }])
+        throw new Error('Execution context was destroyed.')
+      })
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events).toMatchObject({ window: 'reloaded', toasts: [{ id: 1, message: 'Opened vault' }] })
+    })
+
+    it('reports a switch that failed as the toasts it left, with no reload', async () => {
+      const page = fakePage([{ id: 3, message: 'old', tone: 'info' }])
+      onSwitchWait(page, () => page.toast({ id: 4, message: 'No folder at /gone', tone: 'error' }))
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events).toEqual({ toasts: [{ id: 4, message: 'No folder at /gone', tone: 'error' }], errors: [], dialogs: [], external: [], popups: [] })
+    })
+
+    it('reports a window that closed during the switch', async () => {
+      const page = fakePage()
+      onSwitchWait(page, () => {
+        page.close()
+        throw new Error('target closed while handling command')
+      })
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events.window).toBe('closed')
+    })
+  })
+
   it('passes on a missing bridge when the page had none to begin with, since the action never ran', async () => {
     const page = fakePage()
     const noBridge = new Error('The page has not loaded its control bridge yet')
@@ -237,7 +273,7 @@ describe('withEvents, for any way an action can end', () => {
       fc.asyncProperty(
         fc.constantFrom('none', 'reload', 'close'),
         fc.constantFrom('nothing', 'lost-page error', 'real error'),
-        fc.constantFrom('during the action', 'while settling', 'while reading toasts'),
+        fc.constantFrom('during the action', 'while settling', 'while waiting for a vault switch', 'while reading toasts'),
         async (effect, failure, when) => {
           const page = fakePage()
           const happen = () => {
@@ -247,6 +283,7 @@ describe('withEvents, for any way an action can end', () => {
             if (failure === 'real error') throw new Error('No element e9')
           }
           if (when === 'while settling') page.settle = async () => happen()
+          if (when === 'while waiting for a vault switch') onSwitchWait(page, happen)
           if (when === 'while reading toasts') onToastRead(page, happen)
           const outcome = await withEvents(page, emptySources(), 0, async () => {
             if (when === 'during the action') happen()
