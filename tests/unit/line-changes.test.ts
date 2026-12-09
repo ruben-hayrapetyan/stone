@@ -28,6 +28,17 @@ function applyChunks(a: string, b: string, chunks: LineChunk[]): string {
   return [...out, ...from.slice(at)].join('\n')
 }
 
+/** How many lines the longest common subsequence of two texts has, the plain way, to check the diff against. */
+function longestShared(a: string[], b: string[]): number {
+  let row = new Array<number>(b.length + 1).fill(0)
+  for (const line of a) {
+    const next = [0]
+    for (let j = 0; j < b.length; j++) next.push(line === b[j] ? row[j] + 1 : Math.max(row[j + 1], next[j]))
+    row = next
+  }
+  return row[b.length]
+}
+
 describe('lineDiff', () => {
   it('finds nothing between equal texts', () => {
     expect(lineDiff('a\nb\n', 'a\nb\n')).toEqual([])
@@ -50,6 +61,28 @@ describe('lineDiff', () => {
     ])
   })
 
+  it('finds a line moved down as one removal and one addition', () => {
+    expect(lineDiff(lines('# Title', 'one', 'two', 'three'), lines('# Title', 'two', 'three', 'one'))).toEqual([
+      { fromA: 1, toA: 2, fromB: 1, toB: 1 },
+      { fromA: 4, toA: 4, fromB: 3, toB: 4 }
+    ])
+  })
+
+  it('adds one line before a text whose lines repeat, rather than redoing it', () => {
+    expect(lineDiff(lines('a', 'b', 'a'), lines('b', 'a', 'b', 'a'))).toEqual([{ fromA: 0, toA: 0, fromB: 0, toB: 1 }])
+  })
+
+  // The example in Myers' paper, whose shortest script has five edits.
+  it('finds the fewest changes when lines repeat and swap places', () => {
+    const chunks = lineDiff(lines('a', 'b', 'c', 'a', 'b', 'b', 'a'), lines('c', 'b', 'a', 'b', 'a', 'c'))
+    expect(chunks).toEqual([
+      { fromA: 0, toA: 1, fromB: 0, toB: 1 },
+      { fromA: 2, toA: 3, fromB: 2, toB: 2 },
+      { fromA: 5, toA: 6, fromB: 4, toB: 4 },
+      { fromA: 7, toA: 7, fromB: 5, toB: 6 }
+    ])
+  })
+
   it('treats a text and the empty text as all added or all removed', () => {
     expect(lineDiff('', 'x\ny')).toEqual([{ fromA: 0, toA: 1, fromB: 0, toB: 2 }])
     expect(lineDiff('x\ny', '')).toEqual([{ fromA: 0, toA: 2, fromB: 0, toB: 1 }])
@@ -61,6 +94,28 @@ describe('lineDiff', () => {
     const started = performance.now()
     expect(lineDiff(`top\n${a}\nend`, `top\n${b}\nend`)).toEqual([{ fromA: 1, toA: 1501, fromB: 1, toB: 1501 }])
     expect(performance.now() - started).toBeLessThan(1500)
+  })
+
+  // Every keystroke in a note under Git diffs it against the last commit, and the search kept a copy of its whole
+  // state at each step: a note mostly rewritten cost 80 ms a keystroke on a Mac and over 2 s on a busy machine, and
+  // 5,000 rewritten lines needed gigabytes (decision 136). The limits leave room for a slow machine.
+  it('diffs a 5,000-line note whose every line was reworded, at once', () => {
+    const a = Array.from({ length: 5000 }, (_, i) => `old ${i}`).join('\n')
+    const b = Array.from({ length: 5000 }, (_, i) => `new ${i}`).join('\n')
+    const started = performance.now()
+    expect(lineDiff(a, b)).toEqual([{ fromA: 0, toA: 5000, fromB: 0, toB: 5000 }])
+    expect(performance.now() - started).toBeLessThan(150)
+  })
+
+  it('diffs a 5,000-line note with every other line reworded, at once', () => {
+    const a = Array.from({ length: 5000 }, (_, i) => `line ${i}`).join('\n')
+    const b = Array.from({ length: 5000 }, (_, i) => (i % 2 ? `line ${i}, reworded` : `line ${i}`)).join('\n')
+    const started = performance.now()
+    const chunks = lineDiff(a, b)
+    expect(performance.now() - started).toBeLessThan(150)
+    expect(chunks).toHaveLength(2500)
+    expect(chunks[0]).toEqual({ fromA: 1, toA: 2, fromB: 1, toB: 2 })
+    expect(chunks[2499]).toEqual({ fromA: 4999, toA: 5000, fromB: 4999, toB: 5000 })
   })
 
   it('counts a final newline as a line of its own, as an editor shows it', () => {
@@ -195,6 +250,17 @@ describe('lineDiff, for any two texts', () => {
       fc.property(text, text, (a, b) => {
         const back = [...lineDiff(a, b)].reverse().reduce((now, chunk) => revertChunk(now, a, chunk), b)
         expect(back).toBe(a)
+      })
+    )
+  })
+
+  it('changes as few lines as can be: all but the longest run of lines both texts share, in order', () => {
+    fc.assert(
+      fc.property(text, text, (a, b) => {
+        const { added, removed } = summarize(lineDiff(a, b))
+        const left = splitLines(a)
+        const right = splitLines(b)
+        expect(added + removed).toBe(left.length + right.length - 2 * longestShared(left, right))
       })
     )
   })

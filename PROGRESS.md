@@ -41,6 +41,7 @@
 | stone-ctl waits for the commands it runs, so a slow vault switch's reload is reported (133) | Done 2026-12-08 |
 | stone-ctl keeps its signal handling from the moment it announces a launch (134) | Done 2026-12-08 |
 | stone-ctl reports a vault switch's reload whatever began it, a click or a key press too (135) | Done 2026-12-09 |
+| The Git gutter's diff stays fast and small on a heavily changed note (136) | Done 2026-12-09 |
 
 ## Decisions
 
@@ -1302,6 +1303,31 @@
     under it, and its own miss was seen by hand, three times out of three. The page-wait tests were written
     before the module; the fault they pin was seen only on debian, where the click scenario's check failed
     once, since a new stone-ctl process on the Mac starts more slowly than the page boots.
+
+136. **The Git gutter's diff on a heavily changed note** (2026-12-09, the plan answered "yes").
+    - Every keystroke in a note under Git diffs the whole note against the last commit (`editor/git-marks.ts`),
+      and the search kept a copy of its whole state at every step, so its memory grew with the number of
+      edits times the note's length. With 1,500 lines changed a keystroke cost 70 to 80 ms on the Mac and over
+      2 s on a busy debian, where the speed test failed twice during decision 135's checks; 5,000 reworded
+      lines took 0.7 s and over a gigabyte.
+    - Lines found in only one text are set aside before the search, since they can never be among the lines
+      both share. The search is then Myers' linear-space one: a run of shared lines in the middle, found from
+      both corners at once, then each side of it in turn, so memory grows with the note. Reworded notes of
+      5,000 lines now take 1 to 4 ms.
+    - The diff is still the shortest. A new random suite checks each one against a plain count of the
+      longest run of lines both texts share, in order; 60,000 random pairs were also run once by hand.
+    - *Left:* lines kept but moved still cost what the shortest diff costs, since nothing can be set aside: a
+      5,000-line note with its paragraphs shuffled takes about 0.5 s a keystroke, and 2,000 lines reversed
+      32 ms (119 ms before). Taking the gutter's diff off the keystroke would cover it.
+    - Grey AI suggestions are dropped, at the user's word ("don't worry about gray ai"); features.md says so,
+      and no feature item is left open there.
+    Tests: in `tests/unit/line-changes.test.ts`, two 5,000-line notes (every line reworded; every other line
+    reworded) diffed within 150 ms, both seen to fail first, at 718 and 342 ms (a first limit of 500 ms let
+    the second pass, so it was tightened); three examples where lines repeat and move (a moved line, a line
+    added before a text that repeats, the example in Myers' paper), which are what reach the new search; and
+    the shortest-diff random suite. The first full Mac run failed 6 scenarios elsewhere, all timeouts, while
+    something outside Stone took the Mac's load average to 118 and the run to 2,308 s; the second, once it
+    fell, was clean.
 
 ## Friction log
 

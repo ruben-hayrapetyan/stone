@@ -79,9 +79,10 @@ backlinks, notebook sessions and folder breadcrumbs.
   names, types and values.
 - [x] **Opening and editing non-markdown files** such as `.py`, `.json`,
   `.csv` and `.txt` in the vault. Right now only `.md` files are indexed.
-- [ ] **AI suggestions as you type**: Copilot-style grey suggestion text, and
-  editing a selection in place with Claude without opening the dialog. (The
-  in-place edit is done, decision 86; the grey suggestions were left out.)
+- [ ] ~~**AI suggestions as you type**~~: Copilot-style grey suggestion text, and
+  editing a selection in place with Claude without opening the dialog. The
+  in-place edit is done (decision 86); the grey suggestions are dropped, at the
+  user's word on 2026-12-09 ("don't worry about gray ai", decision 136).
 - [x] **Coloured bracket pairs and indent guides** inside code blocks.
 - [x] **Brackets and quotes as VS Code types them**: closing per language,
   wrapping a selection (Markdown's marks too, so `**` bolds it), Backspace,

@@ -25,75 +25,110 @@ export function splitLines(text: string): string[] {
   return text.split('\n')
 }
 
-/**
- * The shortest set of line changes from `a` to `b` (Myers' algorithm), after
- * the lines both share at the start and end are set aside.
- */
+/** The shortest set of line changes from `a` to `b`. */
 export function lineDiff(a: string, b: string): LineChunk[] {
   const left = splitLines(a)
   const right = splitLines(b)
-  let start = 0
-  while (start < left.length && start < right.length && left[start] === right[start]) start++
-  let endA = left.length
-  let endB = right.length
-  while (endA > start && endB > start && left[endA - 1] === right[endB - 1]) {
-    endA--
-    endB--
-  }
-  const same = shortestPath(left.slice(start, endA), right.slice(start, endB))
-  return chunksBetween(same, endA - start, endB - start).map((chunk) => ({
-    fromA: chunk.fromA + start,
-    toA: chunk.toA + start,
-    fromB: chunk.fromB + start,
-    toB: chunk.toB + start
-  }))
+  return chunksBetween(sharedLines(left, right), left.length, right.length)
 }
 
-/** The pairs of equal lines on one shortest edit path, as [lineInA, lineInB], in order. */
-function shortestPath(a: string[], b: string[]): [number, number][] {
-  const max = a.length + b.length
-  const offset = max + 1
-  const furthest = new Array<number>(2 * max + 3).fill(0)
-  const trace: number[][] = []
-  let done = max === 0
-  for (let d = 0; d <= max && !done; d++) {
-    trace.push(furthest.slice())
-    for (let k = -d; k <= d; k += 2) {
-      const down = k === -d || (k !== d && furthest[offset + k - 1] < furthest[offset + k + 1])
-      let x = down ? furthest[offset + k + 1] : furthest[offset + k - 1] + 1
+type Pair = [number, number]
+
+/**
+ * The pairs of equal lines on one shortest path of edits, as [lineInA, lineInB], in order. Every keystroke in a
+ * note under Git asks this of the whole note against the last commit. A line found in only one text can never be
+ * one of the pairs, so those are set aside first: a note whose lines were reworded is then answered at once. The
+ * search after that is Myers' linear-space one, whose memory grows with the texts rather than with the number of
+ * edits squared; the version that kept every step's state needed gigabytes for 5,000 rewritten lines
+ * (decision 136).
+ */
+function sharedLines(a: string[], b: string[]): Pair[] {
+  const inA = new Set(a)
+  const inB = new Set(b)
+  const keptA = a.flatMap((line, i) => (inB.has(line) ? [i] : []))
+  const keptB = b.flatMap((line, i) => (inA.has(line) ? [i] : []))
+  const pairs: Pair[] = []
+  walk(
+    keptA.map((i) => a[i]),
+    keptB.map((i) => b[i]),
+    { aLo: 0, aHi: keptA.length, bLo: 0, bHi: keptB.length },
+    pairs
+  )
+  return pairs.map(([x, y]) => [keptA[x], keptB[y]])
+}
+
+interface Span {
+  aLo: number
+  aHi: number
+  bLo: number
+  bHi: number
+}
+
+/** Add the pairs on a shortest path through one span of both texts to `pairs`, in order. */
+function walk(a: string[], b: string[], span: Span, pairs: Pair[]): void {
+  let { aLo, aHi, bLo, bHi } = span
+  while (aLo < aHi && bLo < bHi && a[aLo] === b[bLo]) pairs.push([aLo++, bLo++])
+  let tail = 0
+  while (aHi > aLo && bHi > bLo && a[aHi - 1] === b[bHi - 1]) {
+    aHi--
+    bHi--
+    tail++
+  }
+  if (aLo < aHi && bLo < bHi) {
+    const [x, y, u, v] = middleSnake(a, b, { aLo, aHi, bLo, bHi })
+    walk(a, b, { aLo, aHi: x, bLo, bHi: y }, pairs)
+    for (let i = 0; i < u - x; i++) pairs.push([x + i, y + i])
+    walk(a, b, { aLo: u, aHi, bLo: v, bHi }, pairs)
+  }
+  for (let i = 0; i < tail; i++) pairs.push([aHi + i, bHi + i])
+}
+
+/**
+ * A run of equal lines, possibly empty, on a shortest path through the span with about half the edits on each
+ * side of it, as [x, y, u, v] for the run from (x, y) to (u, v). Paths are searched from both corners at once
+ * until they meet. Diagonal k holds the points where x - y = k; `forward` keeps the furthest x each forward path
+ * has reached on its diagonal, and `backward` the nearest x each path from the far corner has.
+ */
+function middleSnake(a: string[], b: string[], { aLo, aHi, bLo, bHi }: Span): [number, number, number, number] {
+  const n = aHi - aLo
+  const m = bHi - bLo
+  const delta = n - m
+  const odd = delta % 2 !== 0
+  const most = Math.ceil((n + m) / 2)
+  const forward = new Int32Array(2 * most + 3)
+  const backward = new Int32Array(2 * most + 3)
+  const f = (k: number): number => k + most + 1
+  const r = (k: number): number => k - delta + most + 1
+  backward[r(delta - 1)] = n
+  // The paths always meet within `most` rounds, ending the search.
+  let snake: [number, number, number, number] | null = null
+  for (let d = 0; snake === null; d++) {
+    for (let k = -d; k <= d && snake === null; k += 2) {
+      let x = k === -d || (k !== d && forward[f(k - 1)] < forward[f(k + 1)]) ? forward[f(k + 1)] : forward[f(k - 1)] + 1
       let y = x - k
-      while (x < a.length && y < b.length && a[x] === b[y]) {
+      const fromX = x
+      const fromY = y
+      while (x < n && y < m && a[aLo + x] === b[bLo + y]) {
         x++
         y++
       }
-      furthest[offset + k] = x
-      if (x >= a.length && y >= b.length) {
-        done = true
-        break
+      forward[f(k)] = x
+      if (odd && k >= delta - (d - 1) && k <= delta + (d - 1) && x >= backward[r(k)]) snake = [aLo + fromX, bLo + fromY, aLo + x, bLo + y]
+    }
+    for (let k = delta - d; k <= delta + d && snake === null; k += 2) {
+      let x = k === delta + d || (k !== delta - d && backward[r(k + 1)] > backward[r(k - 1)]) ? backward[r(k - 1)] : backward[r(k + 1)] - 1
+      let y = x - k
+      const toX = x
+      const toY = y
+      while (x > 0 && y > 0 && a[aLo + x - 1] === b[bLo + y - 1]) {
+        x--
+        y--
       }
+      backward[r(k)] = x
+      if (!odd && k >= -d && k <= d && x <= forward[f(k)]) snake = [aLo + x, bLo + y, aLo + toX, bLo + toY]
     }
   }
-  const pairs: [number, number][] = []
-  let x = a.length
-  let y = b.length
-  // Step 0 is never walked back through: the lines both texts start with were
-  // set aside, so the path leaves the corner with an edit, not a run of equal lines.
-  for (let d = trace.length - 1; d > 0 && (x > 0 || y > 0); d--) {
-    const before = trace[d]
-    const k = x - y
-    const down = k === -d || (k !== d && before[offset + k - 1] < before[offset + k + 1])
-    const prevK = down ? k + 1 : k - 1
-    const prevX = before[offset + prevK]
-    const prevY = prevX - prevK
-    while (x > prevX && y > prevY) {
-      x--
-      y--
-      pairs.push([x, y])
-    }
-    x = prevX
-    y = prevY
-  }
-  return pairs.reverse()
+  return snake
 }
 
 /** The gaps between runs of equal lines, which are the changes. */
