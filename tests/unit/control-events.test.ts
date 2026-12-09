@@ -35,6 +35,19 @@ function fakePage(toasts: Toast[] = []) {
   return page
 }
 
+/** Make the first toast read meet what `happen` does, as a reload that outlasted the settle would. */
+function onToastRead(page: ReturnType<typeof fakePage>, happen: () => void): void {
+  const call = page.call
+  let first = true
+  page.call = (async (name: string, ...args: unknown[]) => {
+    if (name === 'toastsSince' && first) {
+      first = false
+      happen()
+    }
+    return call(name, ...args)
+  }) as ActionPage['call']
+}
+
 const emptySources = (): EventSources => ({ console: [], dialogs: [], external: [], popups: [] })
 
 describe('withEvents', () => {
@@ -134,6 +147,50 @@ describe('withEvents', () => {
     expect(result).toMatchObject({ id: 'open-folder', events: { window: 'reloaded', toasts: [{ id: 1 }] } })
   })
 
+  describe('when the page goes while its toasts are read, after it settled (decision 133)', () => {
+    it('reports the reload, with the toasts of the new page', async () => {
+      const page = fakePage([{ id: 3, message: 'old', tone: 'info' }])
+      onToastRead(page, () => {
+        page.reload([{ id: 1, message: 'Opened vault', tone: 'success' }])
+        throw new Error('The page has not loaded its control bridge yet')
+      })
+      const result = await withEvents(page, emptySources(), 0, async () => ({ id: 'open-folder' }))
+      expect(result).toMatchObject({ id: 'open-folder', events: { window: 'reloaded', toasts: [{ id: 1, message: 'Opened vault' }] } })
+    })
+
+    it('reports the reload when the old page still answered the read', async () => {
+      const page = fakePage()
+      onToastRead(page, () => page.reload([{ id: 1, message: 'Opened vault', tone: 'success' }]))
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events).toMatchObject({ window: 'reloaded', toasts: [{ id: 1 }] })
+    })
+
+    it('reports a window that closed', async () => {
+      const page = fakePage()
+      onToastRead(page, () => page.close())
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events.window).toBe('closed')
+    })
+
+    it('reads the toasts again when the same page answers once more', async () => {
+      const page = fakePage([{ id: 2, message: 'old', tone: 'info' }])
+      onToastRead(page, () => {
+        throw new Error('Execution context was destroyed.')
+      })
+      const result = await withEvents(page, emptySources(), 0, async () => undefined)
+      expect(result.events.window).toBeUndefined()
+      expect(result.events.toasts).toEqual([])
+    })
+
+    it('passes on a real failure of the read', async () => {
+      const page = fakePage()
+      onToastRead(page, () => {
+        throw new Error('No element e9')
+      })
+      await expect(withEvents(page, emptySources(), 0, async () => undefined)).rejects.toThrow('No element e9')
+    })
+  })
+
   it('passes on a missing bridge when the page had none to begin with, since the action never ran', async () => {
     const page = fakePage()
     const noBridge = new Error('The page has not loaded its control bridge yet')
@@ -180,7 +237,7 @@ describe('withEvents, for any way an action can end', () => {
       fc.asyncProperty(
         fc.constantFrom('none', 'reload', 'close'),
         fc.constantFrom('nothing', 'lost-page error', 'real error'),
-        fc.constantFrom('during the action', 'while settling'),
+        fc.constantFrom('during the action', 'while settling', 'while reading toasts'),
         async (effect, failure, when) => {
           const page = fakePage()
           const happen = () => {
@@ -190,6 +247,7 @@ describe('withEvents, for any way an action can end', () => {
             if (failure === 'real error') throw new Error('No element e9')
           }
           if (when === 'while settling') page.settle = async () => happen()
+          if (when === 'while reading toasts') onToastRead(page, happen)
           const outcome = await withEvents(page, emptySources(), 0, async () => {
             if (when === 'during the action') happen()
           }).then(

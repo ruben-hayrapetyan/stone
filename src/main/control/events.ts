@@ -59,18 +59,33 @@ export async function withEvents(
     popups: sources.popups.length
   }
 
+  /** Whether a failure only says the page went away under the action, or was replaced by a reload. */
+  const goneWithPage = (error: unknown): boolean =>
+    isLostPage(error) ||
+    page.isClosed() ||
+    page.loads() !== loadsBefore ||
+    // A reload's new page exists a moment before it counts as loaded or has its bridge. A bridge that
+    // answered before the action and is missing after it means the page was replaced under it.
+    (hadBridge && error instanceof Error && NO_BRIDGE.test(error.message))
+
+  /** What became of the window, once a page that went away has come back. */
+  async function windowNow(wentAway: boolean): Promise<'closed' | 'reloaded' | 'same'> {
+    if (page.isClosed()) return 'closed'
+    if (!wentAway && page.loads() === loadsBefore) return 'same'
+    await page.waitUntilLoaded()
+    // A window can take a moment to close after its page has gone.
+    if (page.isClosed()) return 'closed'
+    return page.loads() !== loadsBefore ? 'reloaded' : 'same'
+  }
+
   let result: unknown = {}
-  let lostPage: unknown = null
+  let wentAway = false
   try {
     result = (await act()) ?? {}
     await page.settle(settleMs)
   } catch (error) {
-    const pageWentAway = page.isClosed() || page.loads() !== loadsBefore
-    // A reload's new page exists a moment before it counts as loaded or has its bridge. A bridge that
-    // answered before the action and is missing after it means the page was replaced under it.
-    const replaced = hadBridge && error instanceof Error && NO_BRIDGE.test(error.message)
-    if (!isLostPage(error) && !pageWentAway && !replaced) throw error
-    lostPage = error
+    if (!goneWithPage(error)) throw error
+    wentAway = true
   }
 
   const fromMain = {
@@ -80,18 +95,23 @@ export async function withEvents(
     popups: sources.popups.slice(mark.popups)
   }
   const shaped = typeof result === 'object' && result !== null ? result : { value: result }
-
   const closed = { ...shaped, events: { window: 'closed', toasts: [], ...fromMain } }
-  if (page.isClosed()) return closed
+  // A new page numbers its toasts from the start again.
+  const reloaded = async () => ({ ...shaped, events: { window: 'reloaded', toasts: await toastsSince(page, 0), ...fromMain } })
 
-  if (lostPage !== null || page.loads() !== loadsBefore) {
-    await page.waitUntilLoaded()
-    // A window can take a moment to close after its page has gone.
-    if (page.isClosed()) return closed
-    if (page.loads() !== loadsBefore) {
-      // A new page numbers its toasts from the start again.
-      return { ...shaped, events: { window: 'reloaded', toasts: await toastsSince(page, 0), ...fromMain } }
-    }
+  const now = await windowNow(wentAway)
+  if (now === 'closed') return closed
+  if (now === 'reloaded') return reloaded()
+  try {
+    const toasts = await toastsSince(page, lastToast)
+    if (page.loads() === loadsBefore) return { ...shaped, events: { toasts, ...fromMain } }
+  } catch (error) {
+    // A reload can also begin after the page settled, while its toasts are read: on a busy machine a vault
+    // switch outlasted the settle, and was reported as nothing happening (decision 133).
+    if (!goneWithPage(error)) throw error
   }
+  const later = await windowNow(true)
+  if (later === 'closed') return closed
+  if (later === 'reloaded') return reloaded()
   return { ...shaped, events: { toasts: await toastsSince(page, lastToast), ...fromMain } }
 }

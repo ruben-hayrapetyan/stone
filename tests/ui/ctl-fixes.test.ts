@@ -270,6 +270,18 @@ describe('a window that reloads or closes', () => {
     expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(other))
   })
 
+  // On a busy machine the vault switch outlasted the wait after the command, so its reload went unreported and
+  // the next command ran in a page about to go (decision 133). A vault this size is that slow to open anywhere.
+  it('reports a reload that comes after the wait for the page to settle', () => {
+    const large = path.join(session.dir, 'large-vault')
+    const words = 'Some words in a note. '.repeat(80)
+    writeVault(large, Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`Note ${i}.md`, `# Note ${i}\n\n${words}\n`])))
+    ok(session.dir, 'dialogs', '--answer', JSON.stringify(large))
+    const result = ok(session.dir, 'run', 'open-folder', '--settle', '0')
+    expect(result.events.window).toBe('reloaded')
+    expect(ok(session.dir, 'status').vault).toBe(fs.realpathSync(large))
+  }, 60_000)
+
   onMacIt('reports a window the command closed, not an error', () => {
     const result = ok(session.dir, 'run', 'close-window')
     expect(result.events.window).toBe('closed')

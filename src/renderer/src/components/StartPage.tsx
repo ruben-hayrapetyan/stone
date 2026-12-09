@@ -35,7 +35,7 @@ function useKeyFor(): (id: string) => string | null {
   }
 }
 
-const run = (id: string): void => COMMANDS.find((c) => c.id === id)?.run({ query: '' })
+const run = (id: string): void => void COMMANDS.find((c) => c.id === id)?.run({ query: '' })
 
 /**
  * What an editor pane shows with nothing open (decision 108): ways to start,

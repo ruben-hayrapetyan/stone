@@ -98,7 +98,11 @@ export interface CommandDef {
   paletteHidden?: boolean
   /** Acts on whatever is typed, so it matches any query and is listed after real matches. */
   usesQuery?: boolean
-  run: (ctx: CommandContext) => void
+  /**
+   * A promise is waited for by stone-ctl, so a reload or window the work caused is reported as the command's
+   * own (decision 133). One that waits on the user, as a prompt in the page does, must not be returned.
+   */
+  run: (ctx: CommandContext) => void | Promise<unknown>
 }
 
 const s = (): ReturnType<typeof useStone.getState> => useStone.getState()
@@ -197,7 +201,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconFolder,
     defaultKeys: [],
-    run: () => void s().addLibraryFolder('index')
+    run: () => s().addLibraryFolder('index')
   },
   {
     id: 'view-trash',
@@ -663,7 +667,7 @@ export const COMMANDS: CommandDef[] = [
     icon: IconSettings,
     // VS Code's key. On a Mac it is ⌥Z, which would otherwise type Ω; letters are read by their key, so it reaches here.
     defaultKeys: ['Alt+Z'],
-    run: () => void s().updateSettings({ wordWrap: s().settings?.wordWrap === false })
+    run: () => s().updateSettings({ wordWrap: s().settings?.wordWrap === false })
   },
   {
     id: 'vim',
@@ -671,7 +675,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'Editor',
     icon: IconSettings,
     defaultKeys: [],
-    run: () => void s().updateSettings({ vimMode: !s().settings?.vimMode })
+    run: () => s().updateSettings({ vimMode: !s().settings?.vimMode })
   },
 
   // -------------------------------------------------------------------- app
@@ -687,7 +691,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'App',
     icon: IconSun,
     defaultKeys: [],
-    run: () => void s().updateSettings({ theme: nextTheme(s().settings?.theme ?? 'system') })
+    run: () => s().updateSettings({ theme: nextTheme(s().settings?.theme ?? 'system') })
   },
   {
     id: 'reindex',
@@ -723,7 +727,7 @@ export const COMMANDS: CommandDef[] = [
     // The VS Code convention: ⌘O opens a folder into the window you're
     // already looking at, rather than starting a new one.
     defaultKeys: ['Mod+O'],
-    run: () => void s().openFolderHere()
+    run: () => s().openFolderHere()
   },
   {
     id: 'new-window',
@@ -731,7 +735,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'App',
     icon: IconFolder,
     defaultKeys: ['Mod+Shift+N'],
-    run: () => void s().openNewWindow(null)
+    run: () => s().openNewWindow(null)
   },
   {
     id: 'open-folder-new-window',
@@ -739,7 +743,7 @@ export const COMMANDS: CommandDef[] = [
     group: 'App',
     icon: IconFolder,
     defaultKeys: [],
-    run: () => void s().openFolderInNewWindow()
+    run: () => s().openFolderInNewWindow()
   },
   ...EDITOR_COMMANDS,
   ...APP_COMMANDS,

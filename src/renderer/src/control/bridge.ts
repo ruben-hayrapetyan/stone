@@ -134,10 +134,12 @@ const handlers: Record<string, (...args: any[]) => unknown> = {
     }))
   },
 
-  run: (id: string, query: string) => {
+  run: async (id: string, query: string) => {
     const command = COMMANDS.find((c) => c.id === id)
     if (!command) throw new TargetError(`No command "${id}"; \`stone-ctl commands\` lists them`)
-    command.run({ query })
+    // Answering before the work was done let a vault switch's reload land after stone-ctl stopped looking
+    // (decision 133).
+    await command.run({ query })
     return { id }
   },
 

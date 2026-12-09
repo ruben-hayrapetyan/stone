@@ -38,6 +38,7 @@
 | A reload is not an edit: outside changes stay saved, no false conflicts (130) | Done 2026-12-08 |
 | Every open note follows a change made outside Stone, not only the one in front (131) | Done 2026-12-08 |
 | Deleting a note keeps its last typing; the unsaved-typing audit ends (132) | Done 2026-12-08 |
+| stone-ctl waits for the commands it runs, so a slow vault switch's reload is reported (133) | Done 2026-12-08 |
 
 ## Decisions
 
@@ -1222,6 +1223,22 @@
     `remote-run`'s list of paths left out of uploads (`~/.local/bin/remote-run`, outside this repository)
     now has `^./release`; the `^` keeps tar from also leaving out a `release` folder deeper in a project.
     Stone's upload is now about 38 MB compressed.
+133. **stone-ctl waits for the commands it runs** (2026-12-08, the plan answered "ye"). `run` answered as soon
+    as a command started, and `open-folder` starts a dialog, a vault switch and a reload. When the switch
+    outlasted the wait after the command (two frames and 200 ms), the reload was reported as nothing
+    happening, or met the closing toast read and failed with "control bridge not loaded yet". On debian
+    under other projects' load that broke three of decision 132's four UI runs, twice by leaving
+    `fix-first`'s shared app in the wrong vault for its other 29 scenarios.
+    - The page's `run` now waits for a command that returns a promise. The seven commands that dropped theirs
+      with `void` (open folder, either new window, the three settings toggles, add library folder) return
+      it. A command waiting on the user, as a prompt in the page does, must not, or `run` would wait for an
+      answer the next stone-ctl call is meant to give; none does.
+    - `events.ts`: a page that goes while its toasts are read, after it settled, is reported as reloaded or
+      closed, and a reload the old page still answered the read for is reported too.
+    Tests: a scenario in `tests/ui/ctl-fixes`: opening a 4,000-note vault with no wait after the command
+    reports the reload (seen to fail first: missed three times in three, while a small vault's was
+    reported); `control-events` unit examples for each way the page can go during the toast read (four
+    seen to fail first, plus a real failure passed on), and its fast-check property now covers that moment.
 
 ## Friction log
 
@@ -1494,6 +1511,7 @@ program held the Mac's load average at 762, and passed alone once it fell.
 The same day, on debian while another project's job held six of its eight cores, `ctl-fixes` "reports a
 reload the command caused" got no reload event once in four runs: `open-folder` answers before its dialog,
 open and reload are done, so a reload later than the settle window is reported as nothing happening.
+Fixed in decision 133: `run` waits for the command's work.
 
 Asked and answered 2026-12-07 (decision 125): the sidebar said "New page" and the first screen "New note" for
 the same thing (audit app 23). Stone says note.
