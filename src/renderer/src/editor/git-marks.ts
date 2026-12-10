@@ -1,5 +1,5 @@
-import { StateEffect, StateField, type Extension, type Range } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, WidgetType, showTooltip, type Tooltip } from '@codemirror/view'
+import { StateEffect, StateField, type Extension, type Range, type Text } from '@codemirror/state'
+import { Decoration, EditorView, ViewPlugin, WidgetType, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import { chunkAtLine, kindOf, lineDiff, lineMarks, revertEdit, type ChangeKind, type LineChunk } from '@shared/line-changes'
 import { gitSnapshot, subscribeGit } from '../git-state'
 import { notePathFacet } from './run-code'
@@ -13,26 +13,48 @@ import { startComparing } from './compare'
  * at the start of its line, drawn out in the margin. A click shows the change's
  * old lines, with Revert to put them back as an ordinary edit. Nothing shows
  * until the user has allowed Git for the repository.
+ *
+ * Diffing a long note whose lines moved takes about half a second, so it does
+ * not run on every key (decision 137): the marks move with the text as it is
+ * typed and are worked out again once typing pauses, as VS Code's are. A click
+ * on a mark works them out first, so Revert never acts on lines that moved.
  */
+
+const REDIFF_AFTER_MS = 250
 
 interface Diff {
   /** The note as last committed; null when Git is off or the note is not in the last commit. */
   head: string | null
   chunks: LineChunk[]
+  /** Whether the note has changed since `chunks` were worked out. */
+  stale: boolean
 }
 
 const setHead = StateEffect.define<string | null>()
+const setChunks = StateEffect.define<LineChunk[]>()
 const setPeek = StateEffect.define<Tooltip | null>()
 
 const diffField = StateField.define<Diff>({
-  create: () => ({ head: null, chunks: [] }),
+  create: () => ({ head: null, chunks: [], stale: false }),
   update(diff, tr) {
     let head = diff.head
-    for (const effect of tr.effects) if (effect.is(setHead)) head = effect.value
-    if (head === diff.head && !tr.docChanged) return diff
-    return { head, chunks: head === null ? [] : lineDiff(head, tr.state.doc.toString()) }
+    let chunks: LineChunk[] | null = null
+    for (const effect of tr.effects) {
+      if (effect.is(setHead)) head = effect.value
+      if (effect.is(setChunks)) chunks = effect.value
+    }
+    if (head !== diff.head) return { head, chunks: head === null ? [] : lineDiff(head, tr.state.doc.toString()), stale: false }
+    if (chunks !== null) return { head, chunks, stale: false }
+    return tr.docChanged && head !== null ? { ...diff, stale: true } : diff
   }
 })
+
+/** Works the marks out again for the note as it stands, unless nothing has changed since they were. */
+function freshDiff(view: EditorView): Diff {
+  const { head, stale } = view.state.field(diffField)
+  if (stale && head !== null) view.dispatch({ effects: setChunks.of(lineDiff(head, view.state.doc.toString())) })
+  return view.state.field(diffField)
+}
 
 const peekField = StateField.define<Tooltip | null>({
   create: () => null,
@@ -61,7 +83,7 @@ class ChangeMark extends WidgetType {
     mark.title = this.kind === 'added' ? 'Added since the last commit' : this.kind === 'deleted' ? 'Lines removed here since the last commit' : 'Changed since the last commit'
     mark.onmousedown = (event) => {
       event.preventDefault()
-      openPeek(view, this.line)
+      openPeek(view, mark)
     }
     return mark
   }
@@ -70,23 +92,50 @@ class ChangeMark extends WidgetType {
   }
 }
 
-function openPeek(view: EditorView, lineNumber: number): void {
-  const { head, chunks } = view.state.field(diffField)
-  const chunk = chunkAtLine(chunks, lineNumber - 1, view.state.doc.lines)
+/** The mark's own place, since one carried along by typing keeps the line number it was drawn with. */
+function openPeek(view: EditorView, mark: HTMLElement): void {
+  const line = view.state.doc.lineAt(view.posAtDOM(mark))
+  const { head, chunks } = freshDiff(view)
+  const chunk = chunkAtLine(chunks, line.number - 1, view.state.doc.lines)
   if (head === null || !chunk) return
-  view.dispatch({ effects: setPeek.of(peekAt(view, view.state.doc.line(lineNumber).from, head, chunk)) })
+  view.dispatch({ effects: setPeek.of(peekAt(view, line.from, head, chunk)) })
 }
 
-const changeMarks = EditorView.decorations.compute([diffField], (state) => {
-  const { doc } = state
+function marksFor(chunks: LineChunk[], doc: Text): DecorationSet {
   const ranges: Range<Decoration>[] = []
-  for (const mark of lineMarks(state.field(diffField).chunks, doc.lines)) {
+  for (const mark of lineMarks(chunks, doc.lines)) {
     const from = doc.line(mark.line + 1).from
     ranges.push(Decoration.line({ class: 'cm-git-line' }).range(from))
     ranges.push(Decoration.widget({ widget: new ChangeMark(mark.kind, mark.line + 1), side: -1 }).range(from))
   }
   return Decoration.set(ranges, true)
+}
+
+const changeMarks = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    const diff = tr.state.field(diffField)
+    if (diff !== tr.startState.field(diffField) && !diff.stale) return marksFor(diff.chunks, tr.state.doc)
+    return marks.map(tr.changes)
+  },
+  provide: (field) => EditorView.decorations.from(field)
 })
+
+/** Works the marks out again once typing has paused. */
+const rediffer = ViewPlugin.fromClass(
+  class {
+    private timer: ReturnType<typeof setTimeout> | undefined
+    constructor(private readonly view: EditorView) {}
+    update(update: ViewUpdate): void {
+      if (!update.state.field(diffField).stale || !update.docChanged) return
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => freshDiff(this.view), REDIFF_AFTER_MS)
+    }
+    destroy(): void {
+      clearTimeout(this.timer)
+    }
+  }
+)
 
 function button(text: string, run: () => void): HTMLButtonElement {
   const element = document.createElement('button')
@@ -153,5 +202,5 @@ const headLoader = ViewPlugin.fromClass(
 )
 
 export function gitMarks(): Extension {
-  return [diffField, peekField, changeMarks, headLoader]
+  return [diffField, peekField, changeMarks, rediffer, headLoader]
 }

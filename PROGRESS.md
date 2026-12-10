@@ -42,6 +42,7 @@
 | stone-ctl keeps its signal handling from the moment it announces a launch (134) | Done 2026-12-08 |
 | stone-ctl reports a vault switch's reload whatever began it, a click or a key press too (135) | Done 2026-12-09 |
 | The Git gutter's diff stays fast and small on a heavily changed note (136) | Done 2026-12-09 |
+| The Git gutter's diff runs once typing pauses, not on every key (137) | Done 2026-12-09 |
 
 ## Decisions
 
@@ -1329,6 +1330,29 @@
     something outside Stone took the Mac's load average to 118 and the run to 2,308 s; the second, once it
     fell, was clean.
 
+137. **The Git gutter's diff off the keystroke** (2026-12-09, the plan answered "yep").
+    - Decision 136 left moved lines as costly as the shortest diff makes them, and the diff ran inside every
+      key: in a 5,000-line note whose paragraphs had moved, each key took about 700 ms to reach the screen.
+    - Now each edit only carries the marks along with the text, and the diff runs once typing has paused
+      for 250 ms (`editor/git-marks.ts`), as VS Code's gutter does. A new commit still redraws them at once.
+      A click on a mark works the diff out first when the note changed since the last one, and finds its
+      line from where the mark sits rather than from the number it was drawn with, so the peek and Revert
+      act on the right lines however the text moved meanwhile.
+    - *Left:* the diff itself still runs in the page, so in that note the pause is followed by about half a
+      second in which a key waits. Running it in a worker would remove that.
+    Tests: three scenarios in `tests/ui/git.test.ts` on a 5,000-line note committed and then with its
+    paragraphs moved. Each typed key reaches the screen within 150 ms, read from the page's own event
+    timings; it failed first at about 700 ms a key, and now takes 16 to 32 ms on the Mac and up to 56 ms on
+    debian at load 12. The typed line is marked once typing stops. A mark clicked in the same moment a line
+    is added above it shows and reverts the lines a fresh diff gives. That check passed before the fix as
+    well: its first version clicked a mark the old code had already redrawn, which no user can do, so it
+    was rewritten to find the mark beside a line's text.
+    The gates took several runs, none failing in this batch's code. The first Mac run and the first debian run
+    were spoilt when the Mac, on battery, slept from 18:00 to 19:32 (`caffeinate -s` holds only on AC power); the
+    Mac run now waits for AC power. Debian, at load 11 to 15 from other projects, then gave two clean runs out
+    of four: one other run failed "picking a tab by number" (open questions, 2026-12-04), and one failed a
+    vault's own settings file not being noticed within 8 s (open questions, 2026-12-09).
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1569,6 +1593,10 @@ No rebuild ran during it and no other copy was left running. Six more runs of th
 passed. Since explained (decision 111): the user's own mouse reached the hidden copies. The palette that found
 no notes is consistent with that, an Enter that ran the command under the pointer rather than the one the
 test chose, but it did not come back to be seen; if it does, its evidence folder will say.
+
+Seen once, 2026-12-09, on debian at load 15: `12. a vault's own settings > takes the vault's inbox folder over
+the app's` waited 8 s for a `.stone/settings.json` written outside Stone and still had the app's inbox folder.
+Three runs of its file at load 10 to 13 and the next two full runs passed. Not yet looked into.
 
 Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
 the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves
