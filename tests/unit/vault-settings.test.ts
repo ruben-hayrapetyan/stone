@@ -6,6 +6,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 let folder = ''
 vi.mock('electron', () => ({ app: { getPath: () => path.join(folder, 'user-data') } }))
 
+/** A stand-in for chokidar's watcher, so a test says exactly which events it reports. */
+interface FakeWatcher {
+  root: string
+  handlers: Map<string, (...args: unknown[]) => void>
+  on: (event: string, handler: (...args: unknown[]) => void) => FakeWatcher
+}
+const fake = vi.hoisted(() => ({ watchers: [] as FakeWatcher[] }))
+vi.mock('chokidar', () => ({
+  default: {
+    watch: (root: string): FakeWatcher => {
+      const watcher: FakeWatcher = {
+        root,
+        handlers: new Map(),
+        on(event, handler) {
+          watcher.handlers.set(event, handler)
+          return watcher
+        }
+      }
+      fake.watchers.push(watcher)
+      return watcher
+    }
+  }
+}))
+
 type VaultSettingsModule = typeof import('../../src/main/vault-settings')
 let vaultSettings: VaultSettingsModule
 let vault = ''
@@ -38,5 +62,51 @@ describe('saveSettingsFor', () => {
     fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": "Inbox"}')
     await vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] })
     expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Inbox', favorites: ['Alpha.md'] })
+  })
+})
+
+describe('watchVaultSettings', () => {
+  const report = (event: string, at: string): void => {
+    fake.watchers.at(-1)!.handlers.get('all')!(event, at)
+  }
+
+  beforeEach(() => {
+    fake.watchers.length = 0
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads the settings again when the watcher reports their file', () => {
+    const changed = vi.fn()
+    vaultSettings.watchVaultSettings(vault, changed)
+    report('add', vaultSettings.vaultSettingsFile(vault))
+    expect(changed).toHaveBeenCalledWith(vault)
+  })
+
+  it('looks again a second after a .stone folder appears, since chokidar never reports a file written just after its folder', () => {
+    const changed = vi.fn()
+    vaultSettings.watchVaultSettings(vault, changed)
+    report('addDir', path.join(vault, '.stone'))
+    expect(changed).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(changed).toHaveBeenCalledTimes(1)
+    expect(changed).toHaveBeenCalledWith(vault)
+  })
+
+  it('takes no second look for any other folder', () => {
+    const changed = vi.fn()
+    vaultSettings.watchVaultSettings(vault, changed)
+    report('addDir', path.join(vault, 'Notes'))
+    vi.advanceTimersByTime(5000)
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('watches each vault once', () => {
+    vaultSettings.watchVaultSettings(vault, vi.fn())
+    vaultSettings.watchVaultSettings(vault, vi.fn())
+    expect(fake.watchers.map((watcher) => watcher.root)).toEqual([vault])
   })
 })

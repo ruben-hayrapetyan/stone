@@ -62,6 +62,9 @@ export async function saveSettingsFor(vaultPath: string | null, patch: Partial<S
 
 const watchers = new Map<string, FSWatcher>()
 
+/** How long after a `.stone` folder appears its settings are read again; see `watchVaultSettings`. */
+const SECOND_LOOK_MS = 1000
+
 /** Call `changed` whenever the vault's settings file is written, created or removed. */
 export function watchVaultSettings(vaultPath: string, changed: (vaultPath: string) => void): void {
   if (watchers.has(vaultPath)) return
@@ -75,8 +78,12 @@ export function watchVaultSettings(vaultPath: string, changed: (vaultPath: strin
     ignored: (candidate: string) => !watched.has(path.resolve(candidate)),
     awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 40 }
   })
-  watcher.on('all', (_event, changedPath) => {
-    if (path.resolve(changedPath) === path.resolve(file)) changed(vaultPath)
+  watcher.on('all', (event, changedPath) => {
+    const at = path.resolve(changedPath)
+    if (at === path.resolve(file)) changed(vaultPath)
+    // chokidar reads a new folder before it starts watching it, so a file written between the two is never
+    // reported (decision 140). By a second later it is watching, and a second look finds the file.
+    if (event === 'addDir' && at === path.resolve(path.dirname(file))) setTimeout(() => changed(vaultPath), SECOND_LOOK_MS)
   })
   watchers.set(vaultPath, watcher)
 }

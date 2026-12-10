@@ -45,6 +45,7 @@
 | The Git gutter's diff runs once typing pauses, not on every key (137) | Done 2026-12-09 |
 | The Git gutter's diff runs in a worker (138) | Done 2026-12-09 |
 | A run's output comes into sight even when its result arrives before the last of it (139) | Done 2026-12-10 |
+| A vault's settings file written just after its `.stone` folder is still read (140) | Done 2026-12-10 |
 
 ## Decisions
 
@@ -1418,6 +1419,33 @@
     user said to run it on debian, and a third debian run was clean as well. The 8 scenarios only macOS
     runs, the Dock, window restore and six in `fix-first` and `ctl-fixes`, went unrun; none is near a run's
     output.
+140. **A vault's settings file written just after its `.stone` folder** (2026-12-10, the plan answered "yes";
+    "continue" once the cause was found).
+    - `12. a vault's own settings` failed once on debian at load 15: the page waited 8 s for a
+      `.stone/settings.json` written outside Stone and still had the app's inbox folder. Twenty runs of its
+      file with every watcher event and every notice to the page logged, fifteen of them with eight busy
+      processes added (load 9 to 14), all passed, each in 122 to 156 ms from the write to the page. The
+      page listens before it reports ready, and stone-ctl waits for ready after a vault switch, so the page
+      was not the gap.
+    - chokidar 3 was. A script watching a folder as `watchVaultSettings` does, with a second process
+      making `.stone`, pausing, then writing the file, found chokidar never reported the file in 3 of 15
+      trials with a 0.5 ms pause: it reads a new folder before it starts watching it, and a file written in
+      between is lost. A test process paused at that moment on a loaded box fits the one failure.
+    - `watchVaultSettings` now reads the settings again a second after a `.stone` folder appears, by when
+      chokidar is watching it. The same script, pausing 0 to 4 ms over 480 trials, then counted what that
+      second look would have found: chokidar alone missed the file 13 times in 240 at debian's own load and
+      5 in 240 with eight busy processes (load 9); with the second look, none.
+    - The vault's note watcher (`vault/store.ts`) uses chokidar the same way, so a note a sync tool writes
+      just after its new folder can go unseen the same way. Not changed here; proposed as the next batch.
+    Tests: `tests/unit/vault-settings.test.ts`, four examples of `watchVaultSettings` against a stand-in for
+    chokidar that reports what it chooses: the file reported, the second look after a `.stone` folder
+    appears with no file reported (failed first), no second look for other folders, and one watcher per
+    vault. A scenario cannot pause the test between the folder and the file at the right fraction of a
+    millisecond, so `12. a vault's own settings` stays as it was, and the race script is the evidence.
+    Gates: the check passed (1,670 tests, 100% coverage); ten runs of `app-features` on debian with the busy
+    processes (load 8 to 14) passed, as twenty did before the fix, so they say little either way; three full
+    debian UI runs were clean (534 passed, 8 skipped), the third because the Mac was held by another
+    project's load for most of an hour; and the full Mac run, which began once it eased, passed 542 of 542.
 
 ## Friction log
 
@@ -1659,10 +1687,6 @@ No rebuild ran during it and no other copy was left running. Six more runs of th
 passed. Since explained (decision 111): the user's own mouse reached the hidden copies. The palette that found
 no notes is consistent with that, an Enter that ran the command under the pointer rather than the one the
 test chose, but it did not come back to be seen; if it does, its evidence folder will say.
-
-Seen once, 2026-12-09, on debian at load 15: `12. a vault's own settings > takes the vault's inbox folder over
-the app's` waited 8 s for a `.stone/settings.json` written outside Stone and still had the app's inbox folder.
-Three runs of its file at load 10 to 13 and the next two full runs passed. Not yet looked into.
 
 Seen 2026-12-04: under load (six UI files together), "inserts math with Mod+Shift+E", "folds a code block from
 the twisty", "drops a dragged note in a folder held over" and "moves the cursor to a row the pointer moves
