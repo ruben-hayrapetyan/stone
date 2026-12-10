@@ -44,6 +44,7 @@
 | The Git gutter's diff stays fast and small on a heavily changed note (136) | Done 2026-12-09 |
 | The Git gutter's diff runs once typing pauses, not on every key (137) | Done 2026-12-09 |
 | The Git gutter's diff runs in a worker (138) | Done 2026-12-09 |
+| A run's output comes into sight even when its result arrives before the last of it (139) | Done 2026-12-10 |
 
 ## Decisions
 
@@ -1373,9 +1374,50 @@
     long-task timings: it failed first with one task of 467 ms, and now none passes 50 ms, on the Mac or on
     debian. Decision 137's peek scenario now waits for the peek to open.
     Gates: the check passed at once. On debian, at load 12 to 15 from other projects, two full runs out of
-    three were clean; the other failed a run's output coming into sight (open questions, 2026-12-09), which
-    fails at the commit before this batch too. The first full Mac run passed 541 of 541 but exited with
+    three were clean; the other failed a run's output coming into sight, which fails at the commit before
+    this batch too (explained and fixed in decision 139). The first full Mac run passed 541 of 541 but exited with
     vitest's own "Timeout calling onTaskUpdate" while Spotlight took the load to 31; the next was clean.
+139. **A run's output that lands after its result** (2026-12-10, the plan answered "yes", and the revised plan,
+    after the cause turned out not to be the one guessed, "continue").
+    - `4. output of a run > comes into sight` failed about one debian run in four at load 10 and over. The
+      guess was a widget rebuilt between the click and the output. A copy of the code logging each draw of
+      the run widget and each scroll it asked for showed otherwise: one widget throughout, and the run's
+      result reaching the page when 8 of its 12 rows had, the last 4 coming 22 ms later. Electron does not
+      keep a call's answer in order with the messages sent before it, as `lib/run-routes.ts` already
+      records. The widget scrolled when output first showed and when the run finished, so the late rows
+      stayed below the window. Passing runs had the same order, saved because the scroll is measured a frame
+      later, by then often after the late rows.
+    - The rule moved from `RunWidget` into `lib/output-reveal.ts` as `revealDue`, and output that changes
+      after the run has finished now counts as the finish. What it held before stays: a widget's first draw,
+      over old output, never scrolls; output growing while the block runs does not pull the reader back; and
+      nothing scrolls once the block's bar is out of sight.
+    - The same logs showed a second fault, there all along: in 10 of 16 runs the output was scrolled twice
+      as far as it should have been, ending 236 px above the window's bottom. Two reveals asked for in one
+      frame both measured before either scrolled, and each added its distance; with more of them, the bar
+      went off the top. The scenario only asked that the output end above the window's bottom, so it never
+      saw this. The measure request now has the output as its key, so the editor keeps one per frame
+      (`editor/page-scroller.ts`).
+    - Not done: having main say how much output a run sent, so the page holds "finished" until it is all in.
+      The status line shows "Done" for those few milliseconds, which is harmless; that change would reach
+      main, both runners and the IPC types.
+    Tests: `tests/unit/output-reveal.test.ts`, seven examples of `revealDue`, which with the four of
+    `outputRevealDelta` alone cover the module, and a fast-check suite: whatever order the result and the
+    output arrive in, with redraws that change nothing anywhere among them, the last scroll asked for is the
+    one with all of the output in, and a redraw never asks. Late output and the suite failed first, the
+    suite with the result before both of two pieces of output. In `tests/ui/editor-low.test.ts`, the
+    output must now end on the window's bottom edge, not above it, and a new scenario holds the page's
+    animation frames back until the run has drawn all of its output and its end, so every reveal lands in
+    one frame: the first failed with the output ending at 556 rather than 790, the second with the bar
+    pushed off the top (54 against the window's 116), and both pass with the key. Electron's order itself
+    cannot be forced from a scenario, so the evidence for the late output is repetition: with eight busy
+    processes added on debian, the file failed 1 run in 10 before the fix (load 9 to 14) and passed 15 of 15
+    with it (load 11 to 15), 5 of those 15 having the result before the last row; with the key as well, 10
+    of 10 (load 12 to 14).
+    Gates: the check passed (1,666 tests, 100% coverage), and both full debian UI runs were clean (534
+    passed, 8 skipped). The Mac was on battery, so its full run waited for the charger; after half an hour the
+    user said to run it on debian, and a third debian run was clean as well. The 8 scenarios only macOS
+    runs, the Dock, window restore and six in `fix-first` and `ctl-fixes`, went unrun; none is near a run's
+    output.
 
 ## Friction log
 
@@ -1617,12 +1659,6 @@ No rebuild ran during it and no other copy was left running. Six more runs of th
 passed. Since explained (decision 111): the user's own mouse reached the hidden copies. The palette that found
 no notes is consistent with that, an Enter that ran the command under the pointer rather than the one the
 test chose, but it did not come back to be seen; if it does, its evidence folder will say.
-
-Seen 2026-12-09, on debian at load 12 to 15: `4. output of a run > comes into sight when it lands below the
-window` fails about one run in four (2 of 8 at decision 138's commit, 1 of 7 at the commit before, 712ea0b,
-which has none of decision 138's code). The output lands, 12 rows, but is never scrolled into sight, and the
-page logs nothing. `run-code.ts` reveals output only when it changes while the same widget stays up, so a
-widget rebuilt in between under load would explain it. Not yet looked into.
 
 Seen once, 2026-12-09, on debian at load 15: `12. a vault's own settings > takes the vault's inbox folder over
 the app's` waited 8 s for a `.stone/settings.json` written outside Stone and still had the app's inbox folder.

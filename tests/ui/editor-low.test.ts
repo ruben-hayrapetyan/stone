@@ -136,22 +136,67 @@ describe('4. output of a run', () => {
       return { view: box(scroller), bar: box(run.querySelector('.cm-run__bar')), out: box(out), rows: out.hidden ? 0 : out.innerText.trim().split('\\n').length }
     })()`)
 
-  it('comes into sight when it lands below the window, with the block’s bar kept in sight', async () => {
-    await open('Out.md')
-    await until(() => evalIn<number>("document.querySelectorAll('.panes__pane[data-active=\"true\"] .cm-run').length"), (n) => n === 1)
-    // The bar just above the window's bottom edge, so all of the output would fall below it.
+  const RUN = '.panes__pane[data-active="true"] .cm-run'
+
+  /** The bar just above the window's bottom edge, so all of the output would fall below it. */
+  const barAtTheBottom = async (): Promise<Spans> => {
     evalIn(`(() => {
       const scroller = document.querySelector('.panes__pane[data-active="true"] .note__scroll')
-      const bar = document.querySelector('.panes__pane[data-active="true"] .cm-run__bar').getBoundingClientRect()
+      const bar = document.querySelector('${RUN} .cm-run__bar').getBoundingClientRect()
       scroller.scrollTop += bar.bottom - (scroller.getBoundingClientRect().bottom - 8)
       return true
     })()`)
-    const before = await until(spans, (now) => now.bar.bottom <= now.view.bottom && now.bar.bottom > now.view.bottom - 40)
+    return await until(spans, (now) => now.bar.bottom <= now.view.bottom && now.bar.bottom > now.view.bottom - 40)
+  }
+
+  it('comes into sight when it lands below the window, with the block’s bar kept in sight', async () => {
+    await open('Out.md')
+    await until(() => evalIn<number>(`document.querySelectorAll('${RUN}').length`), (n) => n === 1)
+    const before = await barAtTheBottom()
     expect(before.rows).toBe(0)
 
-    evalIn("document.querySelector('.panes__pane[data-active=\"true\"] .cm-run button').click(); true")
+    evalIn(`document.querySelector('${RUN} button').click(); true`)
     const after = await until(spans, (now) => now.rows === 12 && now.out.bottom <= now.view.bottom + 1, 15_000)
     expect(after.bar.top).toBeGreaterThanOrEqual(after.view.top)
+    // No further than that: the last row sits on the window's bottom edge.
+    expect(after.out.bottom).toBeGreaterThanOrEqual(after.view.bottom - 1)
+  })
+
+  it('scrolls no further when the output and the run’s end are drawn before the next frame', async () => {
+    evalIn(`[...document.querySelectorAll('${RUN} .cm-run__act')].find((b) => b.textContent === 'Clear').click(); true`)
+    expect((await barAtTheBottom()).rows).toBe(0)
+
+    // The editor measures, and so scrolls, in an animation frame. Holding the frames back until the run has
+    // drawn all of its output and its end puts every reveal it asked for into the same frame, as a busy page
+    // does by itself now and then.
+    evalIn(`(() => {
+      const held = { frames: new Map(), next: 1, request: window.requestAnimationFrame, cancel: window.cancelAnimationFrame }
+      window.__heldFrames = held
+      window.requestAnimationFrame = (frame) => { held.frames.set(held.next, frame); return held.next++ }
+      window.cancelAnimationFrame = (id) => { held.frames.delete(id) }
+      document.querySelector('${RUN} button').click()
+      return true
+    })()`)
+    const drawn = (): { rows: number; status: string } =>
+      evalIn(`(() => {
+        const run = document.querySelector('${RUN}')
+        const out = run.querySelector('.cm-run__out')
+        return { rows: out.hidden ? 0 : out.innerText.trim().split('\\n').length, status: run.querySelector('.cm-run__status')?.textContent ?? '' }
+      })()`)
+    await until(drawn, (now) => now.rows === 12 && now.status.startsWith('Done'), 15_000)
+    const released = evalIn<number>(`(() => {
+      const held = window.__heldFrames
+      window.requestAnimationFrame = held.request
+      window.cancelAnimationFrame = held.cancel
+      const now = performance.now()
+      for (const frame of held.frames.values()) frame(now)
+      return held.frames.size
+    })()`)
+    expect(released).toBeGreaterThan(0)
+
+    const after = await until(spans, (now) => now.rows === 12 && now.out.bottom <= now.view.bottom + 1)
+    expect(after.bar.top).toBeGreaterThanOrEqual(after.view.top)
+    expect(after.out.bottom).toBeGreaterThanOrEqual(after.view.bottom - 1)
   })
 })
 

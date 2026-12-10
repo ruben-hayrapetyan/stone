@@ -6,6 +6,7 @@ import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
 import { createRunRoutes } from '../lib/run-routes'
+import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
 import { displayElement } from './run-output'
 import { revealOutput } from './page-scroller'
@@ -762,7 +763,7 @@ class RunWidget extends WidgetType {
     const input = inputRow(this.key)
     root.append(bar, aside, output, input.root, consent)
 
-    let seen: { shown: boolean; done: boolean } | null = null
+    let seen: OutputSeen | null = null
     const render = (): void => {
       const state = runState(this.key)
       const busy =
@@ -880,11 +881,9 @@ class RunWidget extends WidgetType {
       output.hidden = state.chunks.length === 0
       if (bottom) output.scrollTop = output.scrollHeight
 
-      // Output can land below the window, where nothing says it came. Only what
-      // changes while this widget is up counts: one rebuilt over old output stays put.
-      const done = state.status === 'done'
-      if (seen && !output.hidden && (!seen.shown || (done && !seen.done))) revealOutput(view, bar, output)
-      seen = { shown: !output.hidden, done }
+      const now = { shown: !output.hidden, done: state.status === 'done', output: state.chunks }
+      if (revealDue(seen, now)) revealOutput(view, bar, output)
+      seen = now
       input.update(state)
 
       consent.replaceChildren()

@@ -25,6 +25,8 @@ export function jumpToLine(view: EditorView, number: number, y: 'start' | 'cente
 export function revealOutput(view: EditorView, bar: HTMLElement, output: HTMLElement): void {
   const scroller = pageScroller(view)
   view.requestMeasure({
+    // One reveal per output in a frame: two measured before either scrolled, and each added its distance.
+    key: output,
     read: () =>
       outputRevealDelta(scroller.getBoundingClientRect(), bar.getBoundingClientRect(), output.getBoundingClientRect()),
     write: (delta) => {
