@@ -114,6 +114,7 @@ describe('on a long note whose paragraphs moved', () => {
   // 37 shares no factor with 500, so every paragraph but the first moves.
   const MOVED = PARAGRAPHS.map((_, i) => PARAGRAPHS[(i * 37) % 500]).join('\n\n') + '\n'
   const SLOWEST_KEY_MS = 150
+  const SLOWEST_TASK_MS = 250
   const markedLines = (): number[] => marks().map((mark) => Number(mark.split(':')[0]))
 
   it('marks the moved lines and leaves the first paragraph unmarked', async () => {
@@ -146,13 +147,15 @@ describe('on a long note whose paragraphs moved', () => {
     ok(dir, 'select', '0')
     const before = doc().content.split('\n')
     const marked = markedLines().find((line) => line > 1 && before[line - 1] !== '')!
-    // One page call, so the click comes before the marks are worked out again. A line's text ends with its own words, after any drag handle.
+    // One page call, so the click comes before the marks are worked out again; the peek then waits for a fresh diff. A line's text ends with its own words, after any drag handle.
     const peek = evalIn<string>(`(async () => {
       document.execCommand('insertText', false, 'A new first line\\n')
       await new Promise((done) => setTimeout(done, 0))
       const line = [...document.querySelectorAll('${editor} .cm-line')].find((element) => element.textContent.endsWith(${JSON.stringify(before[marked - 1])}))
       line.querySelector('.cm-git-mark').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
-      await new Promise((done) => setTimeout(done, 0))
+      for (let waited = 0; waited < 10000 && !document.querySelector('.cm-git-peek__old'); waited += 50) {
+        await new Promise((done) => setTimeout(done, 50))
+      }
       return document.querySelector('.cm-git-peek__old')?.textContent ?? ''
     })()`)
     const current = doc().content
@@ -161,5 +164,24 @@ describe('on a long note whose paragraphs moved', () => {
     expect(peek).toBe(COMMITTED.split('\n').slice(chunk.fromA, chunk.toA).join('\n'))
     ok(dir, 'click', 'css=.cm-git-peek >> text=Revert')
     await until(() => doc().content, (text) => text === revertChunk(current, COMMITTED, chunk))
+  }, 60_000)
+
+  // Decision 138: the diff that follows a pause runs in a worker, so a key typed meanwhile does not wait for it.
+  it('keeps the page free while it works the marks out again', async () => {
+    const text = doc().content
+    const words = 'Paragraph 0, line 1.'
+    const at = text.indexOf(words) + words.length
+    const line = text.slice(0, at).split('\n').length
+    expect(marks()).not.toContain(`${line}:modified`)
+    ok(dir, 'select', String(at))
+    evalIn(`window.__longTasks = []
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) window.__longTasks.push(Math.round(entry.duration))
+      }).observe({ type: 'longtask' })
+      true`)
+    ok(dir, 'type', ' Again')
+    await until(marks, (m) => m.includes(`${line}:modified`), 10_000)
+    const longTasks = evalIn<number[]>('window.__longTasks')
+    expect(Math.max(0, ...longTasks), `the page's tasks over 50 ms, in ms: ${longTasks.join(', ')}`).toBeLessThan(SLOWEST_TASK_MS)
   }, 60_000)
 })

@@ -1,9 +1,11 @@
 import { StateEffect, StateField, type Extension, type Range, type Text } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
-import { chunkAtLine, kindOf, lineDiff, lineMarks, revertEdit, type ChangeKind, type LineChunk } from '@shared/line-changes'
+import { chunkAtLine, kindOf, lineMarks, revertEdit, type ChangeKind, type LineChunk } from '@shared/line-changes'
 import { gitSnapshot, subscribeGit } from '../git-state'
 import { notePathFacet } from './run-code'
 import { startComparing } from './compare'
+import { DiffTurns, type DiffJob } from './diff-turns'
+import { diffOffThePage } from './git-diff-client'
 
 /**
  * Marks beside the lines of a note that differ from its last commit, as VS
@@ -16,8 +18,10 @@ import { startComparing } from './compare'
  *
  * Diffing a long note whose lines moved takes about half a second, so it does
  * not run on every key (decision 137): the marks move with the text as it is
- * typed and are worked out again once typing pauses, as VS Code's are. A click
- * on a mark works them out first, so Revert never acts on lines that moved.
+ * typed and are worked out again once typing pauses, as VS Code's are, in a
+ * worker so the page goes on answering keys meanwhile (decision 138). A click
+ * on a mark whose diff is out of date waits for a fresh one, so the peek and
+ * Revert never act on lines that moved.
  */
 
 const REDIFF_AFTER_MS = 250
@@ -43,18 +47,12 @@ const diffField = StateField.define<Diff>({
       if (effect.is(setHead)) head = effect.value
       if (effect.is(setChunks)) chunks = effect.value
     }
-    if (head !== diff.head) return { head, chunks: head === null ? [] : lineDiff(head, tr.state.doc.toString()), stale: false }
+    if (head === null) return head === diff.head ? diff : { head, chunks: [], stale: false }
+    if (head !== diff.head) return { head, chunks: diff.chunks, stale: true }
     if (chunks !== null) return { head, chunks, stale: false }
-    return tr.docChanged && head !== null ? { ...diff, stale: true } : diff
+    return tr.docChanged ? { ...diff, stale: true } : diff
   }
 })
-
-/** Works the marks out again for the note as it stands, unless nothing has changed since they were. */
-function freshDiff(view: EditorView): Diff {
-  const { head, stale } = view.state.field(diffField)
-  if (stale && head !== null) view.dispatch({ effects: setChunks.of(lineDiff(head, view.state.doc.toString())) })
-  return view.state.field(diffField)
-}
 
 const peekField = StateField.define<Tooltip | null>({
   create: () => null,
@@ -83,7 +81,7 @@ class ChangeMark extends WidgetType {
     mark.title = this.kind === 'added' ? 'Added since the last commit' : this.kind === 'deleted' ? 'Lines removed here since the last commit' : 'Changed since the last commit'
     mark.onmousedown = (event) => {
       event.preventDefault()
-      openPeek(view, mark)
+      view.plugin(rediffer)?.openPeek(mark)
     }
     return mark
   }
@@ -92,13 +90,10 @@ class ChangeMark extends WidgetType {
   }
 }
 
-/** The mark's own place, since one carried along by typing keeps the line number it was drawn with. */
-function openPeek(view: EditorView, mark: HTMLElement): void {
-  const line = view.state.doc.lineAt(view.posAtDOM(mark))
-  const { head, chunks } = freshDiff(view)
-  const chunk = chunkAtLine(chunks, line.number - 1, view.state.doc.lines)
-  if (head === null || !chunk) return
-  view.dispatch({ effects: setPeek.of(peekAt(view, line.from, head, chunk)) })
+/** The peek for the change on the line starting at `lineFrom`, if there is one. */
+function peekFor(view: EditorView, lineFrom: number, head: string | null, chunks: LineChunk[]): StateEffect<Tooltip | null>[] {
+  const chunk = chunkAtLine(chunks, view.state.doc.lineAt(lineFrom).number - 1, view.state.doc.lines)
+  return head === null || !chunk ? [] : [setPeek.of(peekAt(view, lineFrom, head, chunk))]
 }
 
 function marksFor(chunks: LineChunk[], doc: Text): DecorationSet {
@@ -121,17 +116,67 @@ const changeMarks = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field)
 })
 
-/** Works the marks out again once typing has paused. */
+/** Asks the worker for the marks once typing pauses, and at once for a new commit or a click on an out-of-date mark. */
 const rediffer = ViewPlugin.fromClass(
   class {
     private timer: ReturnType<typeof setTimeout> | undefined
+    private readonly turns = new DiffTurns<Text>()
+    /** The start of a clicked mark's line, while a fresh diff is worked out for it. */
+    private peekLine: number | null = null
+    private gone = false
     constructor(private readonly view: EditorView) {}
+
     update(update: ViewUpdate): void {
-      if (!update.state.field(diffField).stale || !update.docChanged) return
-      clearTimeout(this.timer)
-      this.timer = setTimeout(() => freshDiff(this.view), REDIFF_AFTER_MS)
+      if (update.docChanged) this.peekLine = null
+      const diff = update.state.field(diffField)
+      if (!diff.stale) return
+      if (diff.head !== update.startState.field(diffField).head) this.askNow()
+      else if (update.docChanged) {
+        clearTimeout(this.timer)
+        this.timer = setTimeout(() => this.ask(), REDIFF_AFTER_MS)
+      }
     }
+
+    /** The mark's own place counts, since one carried along by typing keeps the line number it was drawn with. */
+    openPeek(mark: HTMLElement): void {
+      const lineFrom = this.view.state.doc.lineAt(this.view.posAtDOM(mark)).from
+      const { head, chunks, stale } = this.view.state.field(diffField)
+      if (stale) {
+        this.peekLine = lineFrom
+        this.askNow()
+        return
+      }
+      const peek = peekFor(this.view, lineFrom, head, chunks)
+      if (peek.length > 0) this.view.dispatch({ effects: peek })
+    }
+
+    private askNow(): void {
+      clearTimeout(this.timer)
+      this.ask()
+    }
+
+    private ask(): void {
+      const { head, stale } = this.view.state.field(diffField)
+      const job = head !== null && stale ? this.turns.ask({ head, doc: this.view.state.doc }) : null
+      if (job) this.send(job)
+    }
+
+    private send(job: DiffJob<Text>): void {
+      void diffOffThePage(job.head, job.doc.toString()).then((chunks) => {
+        if (this.gone) return
+        const { head } = this.view.state.field(diffField)
+        const { fits, next } = this.turns.answered(head, this.view.state.doc)
+        if (fits) {
+          const peek = this.peekLine === null ? [] : peekFor(this.view, this.peekLine, head, chunks)
+          this.peekLine = null
+          this.view.dispatch({ effects: [setChunks.of(chunks), ...peek] })
+        }
+        if (next) this.send(next)
+      })
+    }
+
     destroy(): void {
+      this.gone = true
       clearTimeout(this.timer)
     }
   }

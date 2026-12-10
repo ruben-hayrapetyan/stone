@@ -43,6 +43,7 @@
 | stone-ctl reports a vault switch's reload whatever began it, a click or a key press too (135) | Done 2026-12-09 |
 | The Git gutter's diff stays fast and small on a heavily changed note (136) | Done 2026-12-09 |
 | The Git gutter's diff runs once typing pauses, not on every key (137) | Done 2026-12-09 |
+| The Git gutter's diff runs in a worker (138) | Done 2026-12-09 |
 
 ## Decisions
 
@@ -1353,6 +1354,29 @@
     of four: one other run failed "picking a tab by number" (open questions, 2026-12-04), and one failed a
     vault's own settings file not being noticed within 8 s (open questions, 2026-12-09).
 
+138. **The Git gutter's diff in a worker** (2026-12-09, the plan answered "yes").
+    - Decision 137 left the diff that follows a pause in the page: in a 5,000-line note whose paragraphs had
+      moved, it was one task of about half a second, and a key typed then waited for it.
+    - The diff now runs in a worker (`editor/git-diff.worker.ts`), started from `git-diff-client.ts` as an
+      inline `blob:` worker, as PDF.js's is, since a packaged Stone runs from `file://`. One worker serves
+      every editor. Should it fail, the diffs run in the page again, slower but still right.
+    - One diff per editor runs at a time, and only the newest waiting one is kept, since the note has moved on
+      from any older (`editor/diff-turns.ts`). An answer is used only while the note and its last commit are
+      the ones it was asked for, compared by identity, which suits the editor's immutable texts. A new commit
+      asks at once; the marks it replaces stay, carried along with the text, until the answer comes.
+    - A click on a mark whose diff is out of date now opens the peek once the fresh answer is in, rather than
+      diffing in the page there and then.
+    Tests: `tests/unit/diff-turns.test.ts` (eight examples, which alone cover the module, and two fast-check
+    suites: one diff at a time, only the note as it stands sent, an answer used exactly when it fits; and
+    the note as it stands always getting its diff once asked for). In `tests/ui/git.test.ts`, no task in the
+    page over 250 ms from typing in the long note until the typed line is marked, read from the page's
+    long-task timings: it failed first with one task of 467 ms, and now none passes 50 ms, on the Mac or on
+    debian. Decision 137's peek scenario now waits for the peek to open.
+    Gates: the check passed at once. On debian, at load 12 to 15 from other projects, two full runs out of
+    three were clean; the other failed a run's output coming into sight (open questions, 2026-12-09), which
+    fails at the commit before this batch too. The first full Mac run passed 541 of 541 but exited with
+    vitest's own "Timeout calling onTaskUpdate" while Spotlight took the load to 31; the next was clean.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1593,6 +1617,12 @@ No rebuild ran during it and no other copy was left running. Six more runs of th
 passed. Since explained (decision 111): the user's own mouse reached the hidden copies. The palette that found
 no notes is consistent with that, an Enter that ran the command under the pointer rather than the one the
 test chose, but it did not come back to be seen; if it does, its evidence folder will say.
+
+Seen 2026-12-09, on debian at load 12 to 15: `4. output of a run > comes into sight when it lands below the
+window` fails about one run in four (2 of 8 at decision 138's commit, 1 of 7 at the commit before, 712ea0b,
+which has none of decision 138's code). The output lands, 12 rows, but is never scrolled into sight, and the
+page logs nothing. `run-code.ts` reveals output only when it changes while the same widget stays up, so a
+widget rebuilt in between under load would explain it. Not yet looked into.
 
 Seen once, 2026-12-09, on debian at load 15: `12. a vault's own settings > takes the vault's inbox folder over
 the app's` waited 8 s for a `.stone/settings.json` written outside Stone and still had the app's inbox folder.
