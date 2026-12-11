@@ -57,7 +57,8 @@ export interface CodeKernel {
   /** Prepares a block — Java's entry-point call is the only one that does anything. */
   prepare?: (code: string) => KernelCell
   /** The block, plus whatever makes the markers come back after it. */
-  wire: (code: string, nonce: string) => string
+  /** `label` is what the block is called in what it prints: the number its chip shows. */
+  wire: (code: string, nonce: string, label: string) => string
   /**
    * Whether an interrupt stops a block without taking the session with it. A
    * driver catches it and carries on; jshell, reading from a pipe rather than a
@@ -134,7 +135,7 @@ n = 0
 
 
 def run(src, where):
-    block = ast.parse(src)
+    block = ast.parse(src, where)
     if block.body and isinstance(block.body[-1], ast.Expr):
         head = ast.Module(body=block.body[:-1], type_ignores=[])
         exec(compile(head, where, "exec"), scope)
@@ -146,8 +147,17 @@ def run(src, where):
         exec(compile(block, where, "exec"), scope)
 
 
+def print_from_block(error):
+    # The frames above the block's own are this driver's, which say nothing about the block (decision 169).
+    frames = error.__traceback__
+    while frames is not None and not frames.tb_frame.f_code.co_filename.startswith("<block"):
+        frames = frames.tb_next
+    traceback.print_exception(type(error), error, frames)
+
+
 for line in protocol:
-    if line.rstrip("\\n") != END:
+    marker = line.rstrip("\\n")
+    if marker != END and not marker.startswith(END + " "):
         buf.append(line)
         continue
     src = "".join(buf)
@@ -156,7 +166,7 @@ for line in protocol:
     status = "0"
     sys.stdin.ended = False
     try:
-        run(src, "<block " + str(n) + ">")
+        run(src, "<block " + (marker[len(END) + 1:] or str(n)) + ">")
         show_open_figures()
     except SystemExit as stop:
         # sys.exit ends the block as it would end the program, its code or message kept (decision 166).
@@ -164,8 +174,8 @@ for line in protocol:
             if not isinstance(stop.code, int):
                 sys.stderr.write(str(stop.code) + "\\n")
             status = str(stop.code) if isinstance(stop.code, int) else "1"
-    except BaseException:
-        traceback.print_exc()
+    except BaseException as error:
+        print_from_block(error)
         status = "1"
     sys.stdout.flush()
     sys.stderr.write("\\n" + NONCE + "\\n")
@@ -347,6 +357,11 @@ function driverCell(code: string, nonce: string): string {
   return `${code}\n${nonce}:END\n`
 }
 
+/** Python's marker carries the block's number, which its tracebacks name the block by (decision 169). */
+function pythonCell(code: string, nonce: string, label: string): string {
+  return `${code}\n${nonce}:END ${label}\n`
+}
+
 // ---------------------------------------------------------------------- java
 
 /**
@@ -379,7 +394,7 @@ export const CODE_KERNELS: CodeKernel[] = [
   {
     id: 'python',
     driver: { name: 'stone-session.py', source: PYTHON_DRIVER },
-    wire: driverCell,
+    wire: pythonCell,
     interruptible: true
   },
   {

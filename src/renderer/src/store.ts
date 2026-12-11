@@ -29,7 +29,9 @@ import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movePath, movedFavorites, movedUnsaved, retargetOpenNotes, type Move } from './lib/retarget'
+import { movedFavorites, movedUnsaved, retargetOpenNotes } from './lib/retarget'
+import { movePath, type Move } from '@shared/path-move'
+import { notesMoved } from './lib/doc-moves'
 import { createSaveQueue } from './lib/save-queue'
 import { afterRead } from './lib/open-doc'
 import { reloadOpenNote } from './outside-change'
@@ -642,6 +644,7 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
   return movingOnDisk(async () => {
     const { relPath: to } = await act()
     const moved = movePath({ ...move, to })
+    notesMoved({ ...move, to }, Object.keys(useStone.getState().docs))
     const unsaved = movedUnsaved(useStone.getState().docs, moved)
     useStone.setState((state) => retargetOpenNotes(state, moved))
     for (const relPath of unsaved) saves.schedule(relPath)

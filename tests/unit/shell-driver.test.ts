@@ -20,7 +20,7 @@ function run(shell: string, blocks: string[]): { stdout: string; stderr: string;
   const kernel = CODE_KERNELS.find((one) => one.id === shell)!
   const file = path.join(folder, `${shell}-${kernel.driver!.name}`)
   fs.writeFileSync(file, kernel.driver!.source)
-  const input = blocks.map((code) => kernel.wire(code, NONCE)).join('')
+  const input = blocks.map((code, i) => kernel.wire(code, NONCE, String(i + 1))).join('')
   const result = spawnSync(shell, [file, NONCE], { input, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } })
   return { stdout: result.stdout, stderr: result.stderr, status: result.status }
 }

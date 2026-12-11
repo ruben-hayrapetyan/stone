@@ -1,5 +1,6 @@
 import { isHeadlessControl } from './control'
 import type { MatchSpan } from '@shared/replace-one'
+import type { Move } from '@shared/path-move'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, webContents } from 'electron'
 import { errorText } from '@shared/error-text'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -76,6 +77,7 @@ import {
   cancelSessionRun,
   sendSessionInput,
   listSessions,
+  moveSessions,
   restartSession,
   runInSession,
   sessionPlan,
@@ -1336,6 +1338,8 @@ export function registerIpc(): void {
   )
 
   handle('code:sessions', () => listSessions())
+  /** A note moved in this window takes its sessions with it, once the window has moved its blocks' output (decision 169). */
+  handle('code:sessions:move', (move: Move) => moveSessions(move))
 
   // ------------------------------------------------------------ language servers
 

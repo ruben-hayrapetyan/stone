@@ -1618,8 +1618,9 @@ export function livePreview(handlers: LivePreviewHandlers) {
    */
   const blockLayer = StateField.define<BlockLayer>({
     create: (state) => buildBlockLayer(state, handlers),
+    // Reconfigured too: a note resumed under a new path keeps this field, and its run bars named the old path (decision 169).
     update: (value, tr) =>
-      tr.docChanged || tr.selection || changesReveal(tr) ? buildBlockLayer(tr.state, handlers) : value,
+      tr.docChanged || tr.selection || tr.reconfigured || changesReveal(tr) ? buildBlockLayer(tr.state, handlers) : value,
     provide: (field) => EditorView.decorations.from(field, (layer) => layer.set)
   })
 

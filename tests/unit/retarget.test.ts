@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { movePath, movedFavorites, movedUnsaved, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
+import { movedFavorites, movedUnsaved, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
+import { movePath } from '@shared/path-move'
 
 const places = (paths: string[]) => paths.map((relPath, line) => ({ relPath, line }))
 const tab = (id: string, relPath: string, history = [relPath]) => ({ id, relPath, history: places(history), index: history.length - 1, preview: false })

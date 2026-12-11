@@ -6,7 +6,8 @@ import { overwriteReturns } from '@shared/terminal-text'
 import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
-import { createRunRoutes } from '../lib/run-routes'
+import { createRunRoutes, movedRunKey } from '../lib/run-routes'
+import { onNotesMoved } from '../lib/doc-moves'
 import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
 import { displayElement } from './run-output'
@@ -171,6 +172,27 @@ function patch(key: string, next: Partial<RunState>): void {
     }
   }
 }
+
+/**
+ * A note moved in this window keeps its blocks' output, as its tabs keep its text, and then its sessions follow
+ * it in main: in that order, the list of sessions that comes back never finds a run under a path now gone
+ * (decision 169).
+ */
+onNotesMoved((move, moved) => {
+  routes.move(moved)
+  for (const [key, state] of [...runs]) {
+    const to = movedRunKey(key, moved)
+    if (to === key) continue
+    runs.delete(key)
+    runs.set(to, {
+      ...state,
+      notePath: state.notePath === null ? null : moved(state.notePath),
+      pending: state.pending && { ...state.pending, notePath: moved(state.pending.notePath) }
+    })
+    emit(to)
+  }
+  void window.stone.code.moveSessions(move)
+})
 
 // ------------------------------------------------------------------ sessions
 

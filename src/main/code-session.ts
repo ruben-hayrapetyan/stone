@@ -1,4 +1,5 @@
 import { notFoundHint } from '@shared/not-found'
+import { movePath, type Move } from '@shared/path-move'
 import { parseVariables, variablesProbe, type SessionVariable } from '@shared/variables'
 import { scanner } from '@shared/session-scanner'
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -360,7 +361,7 @@ async function start(
     })
 
     child.stdin.write(kernel.prologue?.(nonce) ?? '')
-    child.stdin.write(kernel.wire('', nonce))
+    child.stdin.write(kernel.wire('', nonce, 'start'))
   })
 
   sessions.set(session.key, session)
@@ -411,6 +412,25 @@ function end(session: Session, restarted: boolean, exit: { code: number | null; 
     // Already gone, or held open on Windows; the OS reclaims its own temp.
   }
   changed()
+}
+
+/**
+ * A note renamed or moved, alone or with its folder, takes its sessions with it, as its tabs and its blocks'
+ * output go with it; the session left under the old path ran on unseen (decision 169).
+ */
+export function moveSessions(move: Move): void {
+  const moved = movePath(move)
+  let any = false
+  for (const session of [...sessions.values()]) {
+    const notePath = moved(session.notePath)
+    if (notePath === session.notePath) continue
+    sessions.delete(session.key)
+    session.notePath = notePath
+    session.key = keyOf(notePath, session.langId)
+    sessions.set(session.key, session)
+    any = true
+  }
+  if (any) changed()
 }
 
 /** Restarts a note's session — the "run everything again from a clean slate" escape hatch. */
@@ -527,7 +547,8 @@ function pump(session: Session): void {
   startTimer(session, cell)
 
   touch(session)
-  session.child.stdin?.write(session.kernel.wire(cell.code, session.nonce))
+  // Named by the number its chip will show; the variables probe is not counted (decision 169).
+  session.child.stdin?.write(session.kernel.wire(cell.code, session.nonce, cell.quiet ? 'probe' : String(count)))
   if (!cell.quiet) changed()
 }
 

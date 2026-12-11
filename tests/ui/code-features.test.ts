@@ -90,6 +90,23 @@ describe('15. the variables a session holds', () => {
   }, 60_000)
 })
 
+describe('15b. a notebook note renamed (decision 169)', () => {
+  it('keeps its blocks’ output and its session, as its tab does', async () => {
+    await addNotes({ 'Moves/Draft.md': '---\nnotebook: true\n---\n\n```python\nx = 41\nprint(x + 1)\n```\n\n```python\nprint(x)\n```\n' })
+    await open('Moves/Draft.md', 5)
+    ok(dir, 'run', 'run-code-block')
+    const outputs = (): string[] =>
+      evalIn("[...document.querySelectorAll('.panes__pane[data-active=\"true\"] .cm-run__out')].map((out) => (out.hidden ? '' : out.textContent))")
+    await until(outputs, (shown) => shown[0] === '42\n', 30_000)
+    ok(dir, 'call', 'renameNote', '"Moves/Draft.md"', '"Plan"')
+    await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === 'Moves/Plan.md')
+    await until(outputs, (shown) => shown[0] === '42\n', 10_000)
+    ok(dir, 'call', 'openNote', JSON.stringify('Moves/Plan.md'), JSON.stringify({ keep: true, line: 10 }))
+    ok(dir, 'run', 'run-code-block')
+    await until(outputs, (shown) => shown[1] === '41\n', 30_000)
+  }, 60_000)
+})
+
 describe('16. code and data files', () => {
   it('finds a code file with Go to file, opens it in an editor of its own, and saves what is typed', async () => {
     fs.writeFileSync(path.join(vault, 'script.py'), 'def f():\n    return 1\n')

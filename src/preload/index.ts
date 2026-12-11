@@ -1,3 +1,4 @@
+import type { Move } from '@shared/path-move'
 import type { MatchSpan } from '@shared/replace-one'
 import type { SessionVariable } from '@shared/variables'
 import type { LspCompletion, LspDiagnostic } from '@shared/lsp-docs'
@@ -438,6 +439,8 @@ const api = {
     restartSession: (notePath: string, langId: string | null) =>
       call<boolean>('code:session:restart', { notePath, langId }),
     sessions: () => call<CodeSessionInfo[]>('code:sessions'),
+    /** A note or folder moved: its notes' sessions go with it. */
+    moveSessions: (move: Move) => call<void>('code:sessions:move', move),
     /** What a note's session holds now, or null when it has none or cannot say. */
     variables: (notePath: string, langId: string) => call<SessionVariable[] | null>('code:variables', { notePath, langId }),
     /** A block's code run through the formatter set for its language. */

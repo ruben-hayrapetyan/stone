@@ -99,6 +99,7 @@ import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
 import { IS_MAC } from '../lib/keys'
 import { revealRange, type LineMatch } from '../lib/reveal-range'
+import { earlierPath, onNotesMoved } from '../lib/doc-moves'
 
 /**
  * Which grammar highlights a fence.
@@ -343,6 +344,19 @@ function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
     scrollTops.delete(oldest)
   }
 }
+
+// A note moved while closed is resumed under its new path, as an open one is through `earlierPath` (decision 169).
+onNotesMoved((_move, moved) => {
+  for (const [key, state] of [...docStates]) {
+    const to = moved(key)
+    if (to === key) continue
+    docStates.delete(key)
+    docStates.set(to, state)
+    const top = scrollTops.get(key)
+    scrollTops.delete(key)
+    if (top !== undefined) scrollTops.set(to, top)
+  }
+})
 
 /** Drop a note's remembered state — it was renamed, deleted, or changed on disk. */
 export function forgetDoc(key: string): void {
@@ -843,7 +857,8 @@ export function Editor({
     // changes anyway, and a run needs it both for its working directory and to
     // keep one note's output off another note's blocks.
     const config = [extensions, notePathFacet.of(docKey)]
-    const resumed = resumable(docStates.get(docKey), value, config)
+    // An open note this window just moved left its state under its old path as its editor closed (decision 169).
+    const resumed = resumable(docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? ''), value, config)
 
     const instance = new EditorView({
       state:

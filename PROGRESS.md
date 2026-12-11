@@ -74,6 +74,7 @@
 | The menu with no window; Settings before a vault; the theme picker undimmed; Compare once allowed; sys.exit (166) | Done 2026-12-11 |
 | Progress lines; the notifications list and toasts; the menu's keys; git unreadable; a folder into itself (167) | Done 2026-12-11 |
 | A missing interpreter named; a terminal in a gone folder; quiet Git commands; the conflict toast; word wrap (168) | Done 2026-12-11 |
+| Notebook tracebacks; a renamed note keeps its output, session and editor (169) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2010,6 +2011,25 @@
     first.
     Gates: GATES168
 
+169. **Notebook tracebacks; a renamed note keeps its output, its session and its editor** (2026-12-11, the
+    second audit's run 18 and 20). A Python block's traceback began with the frames of the program Stone runs
+    the session with, and named the block by how many blocks the session had been sent, the variables panel's
+    reads among them, so `<block 4>` stood beside the chip `[3]`. The traceback now starts at the block's own
+    frames, a syntax error names the block too, and the block is named by the number its chip shows (Python's
+    end-of-block marker carries it). Renaming or moving a note, or its folder, dropped its blocks' output, left
+    its session running under the old path while the note started a new one, and threw away the editor's undo
+    history and folds: each was kept by the note's path. The window that moves a note now says so before its
+    tabs follow (`lib/doc-moves`): the editor resumes the old path's state under the new one, the output is
+    filed under the new path (`movedRunKey`), and then main moves the sessions (`moveSessions`), in that order
+    so the list of sessions that comes back never retires a run's number. The run bars are rebuilt when the
+    editor is reconfigured, since a resumed state kept bars that named the old path. `movePath` moved to
+    `@shared/path-move` for main to use. A note moved outside Stone is still a note removed and another added.
+    Tests: `tests/unit/session-tracebacks.test.ts`; `tests/unit/session-move.test.ts`;
+    `tests/unit/run-routes.test.ts` "run routes after a note moves" and "movedRunKey"; `tests/ui/code-features.
+    test.ts` "a notebook note renamed". Each failed first. `tests/unit/doc-moves.test.ts` was written after its
+    module, for its coverage; the scenario is what failed first for it.
+    Gates: GATES169
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2222,8 +2242,8 @@ Medium:
   that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163; 9 in 164).
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
-tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 23 left as
-decision 90 has it, each missing server said once).
+tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
+169; run 23 left as decision 90 has it, each missing server said once).
 
 ### stone-ctl problems found by the audit
 
