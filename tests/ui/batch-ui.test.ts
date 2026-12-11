@@ -241,6 +241,17 @@ describe('6. quick open and the palette', () => {
     expect(sub()).toBe('Excerpts · The site goes live.')
     ok(dir, 'press', 'Escape')
   })
+
+  it('keeps the text’s own symbols in an excerpt, and leaves out its comments (decision 180)', async () => {
+    await addNotes({ 'Excerpts/Speeds.md': '# Speeds\n\nKeep speed > 3 in my_var. <!-- not for the list -->\n' })
+    ok(dir, 'press', 'Mod+K')
+    ok(dir, 'type', 'speeds')
+    const sub = (): string | null =>
+      evalIn("[...document.querySelectorAll('.palette .palette__row')].find((r) => r.textContent.startsWith('Speeds'))?.querySelector('.palette__sub')?.textContent ?? null")
+    await until(() => sub(), (text) => text !== null)
+    expect(sub()).toBe('Excerpts · Keep speed > 3 in my_var.')
+    ok(dir, 'press', 'Escape')
+  })
 })
 
 describe('7. context menus', () => {

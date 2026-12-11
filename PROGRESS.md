@@ -85,6 +85,7 @@
 | The Properties panel keeps what is typed (177) | Done 2026-12-11 |
 | Sizes in bytes in the trash and the library (178) | Done 2026-12-11 |
 | Quick open takes a name and a line (179) | Done 2026-12-11 |
+| Excerpts keep the text's own symbols and leave out comments (180) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2180,6 +2181,17 @@
     after its name" and "opens a code file at the line typed after its name", each failing first (nothing
     matched "Front:6"), run on the Linux box while this Mac was busy.
     Gates: GATES179
+
+180. **Excerpts keep the text's own symbols and leave out comments** (2026-12-11, found exploring with
+    stone-ctl). The line of text under a note in the palette, the views' cards and search took off every `*`,
+    `_`, backtick and `>` wherever they stood, so "Keep speed > 3 in my_var" read "Keep speed 3 in myvar", and
+    a comment's words showed as text with its end cut ("<!-- Apple Banana Cherry --"). Markup now comes off only
+    where it is markup: emphasis around words, inline code, and quote marks at the start of a line; `<!-- -->`
+    and `%% %%` comments are left out (`@shared/note-excerpt`). The first heading is still left out only when
+    it repeats the file's name. Tests: `tests/unit/note-excerpt.test.ts` (the example of every mark now puts
+    the quote on its own line, where markdown reads one); `tests/ui/batch-ui.test.ts` "keeps the text's own
+    symbols in an excerpt, and leaves out its comments", failing first, run on the Linux box.
+    Gates: GATES180
 
 ## Friction log
 

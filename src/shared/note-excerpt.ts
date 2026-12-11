@@ -29,12 +29,22 @@ function withoutRepeatedTitle(text: string, relPath: string): string {
   return lines.slice(first + 1).join('\n')
 }
 
-/** Up to 220 characters of a note's text, without its markdown, frontmatter, code or repeated title. */
+/**
+ * Up to 220 characters of a note's text, without its markdown, frontmatter, code, comments or repeated title.
+ * Markup is taken off only where it is markup: every `*`, `_`, backtick and `>` went, so "x > 3" and
+ * "my_var" came out changed, and a comment's words showed as text (decision 180).
+ */
 export function noteExcerpt(body: string, relPath: string): string {
   const cleaned = withoutRepeatedTitle(body.replace(/^---[\s\S]*?---/, ''), relPath)
     .replace(/```[\s\S]*?```/g, '')
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+    .replace(/%%[\s\S]*?(?:%%|$)/g, '')
     .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_`>]/g, '')
+    .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
+    .replace(/`([^`\n]*)`/g, '$1')
+    .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
+    .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
+    .replace(/(?<!\w)(__?)(?=\S)(.*?\S)\1(?!\w)/g, '$2')
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*[-*+]\s+\[[ xX/-]\]\s*/gm, '')

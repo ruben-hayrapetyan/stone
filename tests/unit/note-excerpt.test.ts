@@ -22,9 +22,22 @@ describe('noteExcerpt', () => {
   })
 
   it('drops frontmatter and code, and the marks of headings, emphasis, quotes and tasks', () => {
-    expect(excerpt('---\na: 1\n---\n## Part\n**bold** _it_ `code` > quote\n```js\nx()\n```\n- [ ] task\n- [x] done', 'Other.md')).toBe(
-      'Part bold it code quote task done'
+    expect(excerpt('---\na: 1\n---\n## Part\n**bold** _it_ `code` ~~gone~~\n> quote\n```js\nx()\n```\n- [ ] task\n- [x] done', 'Other.md')).toBe(
+      'Part bold it code gone quote task done'
     )
+  })
+
+  it('keeps the symbols that are the text’s own, not markup (decision 180)', () => {
+    expect(excerpt('Speed > 3, a -> b, 2 * 3 * 4 and my_var_name.', 'Other.md')).toBe('Speed > 3, a -> b, 2 * 3 * 4 and my_var_name.')
+  })
+
+  it('takes the marks off nested quotes at the start of a line', () => {
+    expect(excerpt('> said\n>> and > more', 'Other.md')).toBe('said and > more')
+  })
+
+  it('leaves out comments, as the note leaves them unsaid (decision 180)', () => {
+    expect(excerpt('Before <!-- hidden\nlines --> after %%secret%% end', 'Other.md')).toBe('Before after end')
+    expect(excerpt('Kept <!-- never closed', 'Other.md')).toBe('Kept')
   })
 
   it('reads links as their text', () => {
