@@ -47,6 +47,11 @@ describe('propertyScalar (decision 177)', () => {
     expect(propertyScalar('number', ' 42 ')).toBe('42')
   })
 
+  it('leaves a checkbox bare, so it stays true or false (decision 191)', () => {
+    expect(propertyScalar('checkbox', 'true')).toBe('true')
+    expect(propertyScalar('checkbox', 'false')).toBe('false')
+  })
+
   it('writes nothing for a value cleared', () => {
     expect(propertyScalar('text', '   ')).toBe('')
     expect(propertyScalar('number', '')).toBe('')

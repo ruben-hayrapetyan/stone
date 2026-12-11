@@ -179,6 +179,6 @@ export function isListValue(raw: string, key: string): boolean {
  */
 export function propertyScalar(type: PropertyType, text: string): string {
   const value = text.trim()
-  if (!value || type === 'number') return value
+  if (!value || type === 'number' || type === 'checkbox') return value
   return yamlScalar(value)
 }

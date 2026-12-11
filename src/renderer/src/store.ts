@@ -12,6 +12,7 @@ import type {
   NoteMeta,
   PluginCommand,
   PropertyDef,
+  PropertyType,
   RelationEdge,
   SavedView,
   SearchHit,
@@ -24,7 +25,7 @@ import type {
   VaultStats,
   ReplaceCount
 } from '@shared/types'
-import { setFrontmatterKey } from '@shared/frontmatter'
+import { propertyScalar, setFrontmatterKey } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
@@ -365,7 +366,8 @@ interface StoneState {
   moveFolder: (relPath: string, folder: string) => Promise<void>
   duplicateNote: (relPath: string) => Promise<void>
   toggleFavorite: (relPath: string) => Promise<void>
-  setNoteProperty: (relPath: string, key: string, value: string | null) => Promise<void>
+  /** Sets a property to a plain value, written as the YAML that reads back as that value of its type. */
+  setNoteProperty: (relPath: string, key: string, value: string | null, type: PropertyType) => Promise<void>
 
   toggleTask: (task: Task, status?: TaskStatus) => Promise<void>
 
@@ -1561,13 +1563,15 @@ export const useStone = create<StoneState>((set, get) => ({
    * watcher would otherwise land an "external change" on a note the user is
    * looking at, and discard nothing but confuse everyone.
    */
-  async setNoteProperty(relPath, key, value) {
+  async setNoteProperty(relPath, key, value, type) {
     try {
       const open = get().docs[relPath]
       const content = open?.content ?? (await window.stone.notes.get(relPath))?.content
       if (content === undefined) throw new Error('That note is no longer in the vault.')
 
-      const next = setFrontmatterKey(content, key, value)
+      // Quoted where YAML would misread it, as the Properties panel does: written as typed, `Talk: part 2`
+      // broke the note's frontmatter (decision 191).
+      const next = setFrontmatterKey(content, key, value === null ? null : propertyScalar(type, value))
       if (next === content) return
 
       if (open) {

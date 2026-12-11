@@ -969,7 +969,7 @@ export function DatabaseView() {
       toast(`"${view.groupBy}" comes from the file itself, so a card cannot be dragged into it.`, 'error')
       return
     }
-    void setNoteProperty(relPath, view.groupBy, value || null)
+    void setNoteProperty(relPath, view.groupBy, value || null, typeOf(view.groupBy))
   }
 
   const persist = (): void => {
@@ -1107,7 +1107,7 @@ export function DatabaseView() {
               typeOf={typeOf}
               rollups={view.rollups ?? []}
               rollupValue={rollupValue}
-              onEdit={(relPath, key, value) => void setNoteProperty(relPath, key, value)}
+              onEdit={(relPath, key, value) => void setNoteProperty(relPath, key, value, typeOf(key))}
             />
           ) : view.kind === 'board' ? (
             <BoardShape groups={groups} groupBy={view.groupBy} onMove={moveCard} />

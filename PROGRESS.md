@@ -96,6 +96,7 @@
 | A comment quotes the text selected in the note (188) | Done 2026-12-11 |
 | A note's word count is the same under its name and in the status bar (189) | Done 2026-12-11 |
 | Renaming from the title checks the name as the tree does (190) | Done 2026-12-11 |
+| A value set from a view is quoted where YAML needs it (191) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2330,6 +2331,16 @@
     `tests/ui/title-name.test.ts` (new), three of its four failing first with no reason shown, run on the
     Linux box.
     Gates: GATES190
+
+191. **A value set from a view is quoted where YAML needs it** (2026-12-11, found exploring with stone-ctl).
+    The Properties panel quotes a value YAML would misread (decision 177), but a view's table cell and a card
+    dropped in a board's column wrote the text as it was. `Talk: part 2 #3` typed in a cell broke the note's
+    frontmatter, and so did every card dropped in a column named `Done: yes`. `setNoteProperty` now takes the
+    column's type and writes `propertyScalar` of the plain value, which it still shows at once. A checkbox's
+    `true` and `false` stay bare, which `propertyScalar` now does itself. Tests: `tests/unit/frontmatter.test.ts`
+    "leaves a checkbox bare", failing first; `tests/ui/view-values.test.ts` (new), both failing first with
+    frontmatter that no longer parsed, run on the Linux box.
+    Gates: GATES191
 
 ## Friction log
 

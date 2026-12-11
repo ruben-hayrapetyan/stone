@@ -66,7 +66,7 @@ describe('typing not yet saved', () => {
     await open(BOARD, BOARD_TEXT)
     evalIn(`(async () => {
       const control = window.__stoneControl
-      const changing = control.invoke('call', ['setNoteProperty', [${JSON.stringify(BOARD)}, 'status', 'done']])
+      const changing = control.invoke('call', ['setNoteProperty', [${JSON.stringify(BOARD)}, 'status', 'done', 'text']])
       const shown = (await control.invoke('doc', [${JSON.stringify(BOARD)}])).value.content
       const next = shown.replace('The body.', 'The body. Typed.')
       await control.invoke('select', [next.length, next.length, next])
