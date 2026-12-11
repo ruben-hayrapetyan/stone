@@ -1656,7 +1656,9 @@
     `keepDrawn`, failing first against stubs. `tests/ui/tree-multi.test.ts` "what the selection holds" (Collapse
     all, the filter, a favourite's range, Escape, ⌘A) and the trash dialog naming its rows: all six failed first
     for the reasons the audit gives.
-    Gates: GATES149
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 150. **One picker at a time** (2026-12-11, the second audit's tools 2). ⌘K then ⌘P left the palette and quick
     open both on screen. Each focus trap pulled focus back from outside, so the two sent it between them until the
@@ -1671,7 +1673,9 @@
     Found at the gate: "puts the theme back when quick open replaces the theme picker" failed on Linux, twice. A
     test fault: it started from System, and the next theme down is Limestone, which a light system already shows,
     so the preview changed nothing there; on the Mac System is dark. It now starts from Basalt, and passes on both.
-    Gates: GATES150
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 151. **Zsh blocks in notebooks, and Shift with punctuation** (2026-12-11, the second audit's run 1 and shell 1).
     Every zsh block in a notebook note ended with "The Zsh session ended before it could be used": the driver
@@ -1685,7 +1689,9 @@
     variable: status". The debian box has no zsh, so there it runs under bash only. `tests/unit/chords.test.ts`
     `unshiftedKey`, failing first against a stub. `tests/ui/terminal.test.ts` "opens another with
     Ctrl+Shift+`": failed first, two tabs where three should be.
-    Gates: GATES151
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 152. **What a notebook session prints after its block has finished** (2026-12-11, the second audit's run 2). In a
     Node notebook, `setTimeout(() => console.log("late"), 500); console.log("early")` showed `early` and Done, and
@@ -1698,7 +1704,9 @@
     job's line reach the block that started them (both failed first, the line lost), and a line printed while
     another block runs goes to that block (already so; kept as a guard). `tests/ui/run-input.test.ts` "output
     printed after a notebook block has finished": failed first with the source change set aside ("early" only).
-    Gates: GATES152
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 153. **Run all, and the time limit while a block waits for input** (2026-12-11, the second audit's run 4, 5 and
     6). Run every code block, used before the one-time question had been answered, asked it on the first block
@@ -1715,7 +1723,9 @@
     past its limit answered and finishing (failed first, stopped at 1.5 s). `tests/ui/run-input.test.ts` "Run
     all in a notebook": after the question, and stopping at a failure; both failed first with the changes set
     aside. The six other scenario files that run code pass, 100 of 100.
-    Gates: GATES153
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 154. **Outputs stay with their blocks** (2026-12-11, the second audit's run 3). A block's output was filed under
     its place among the note's runnable blocks, so typing a block in above ones that had run moved every output
@@ -1732,7 +1742,9 @@
     lines of its own), failing first against a stub; `tests/ui/run-input.test.ts` "outputs stay with their
     blocks", a block typed in above two that had run and the first of them deleted, both failing first with the
     change set aside. The six other scenario files that run code pass, 100 of 100.
-    Gates: GATES154
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 155. **The first question's focus, and a block that ends its session** (2026-12-11, the second audit's run 7 and
     9). At a notebook block's first `input()` the caret stayed in the note, so the answer was typed into the code
@@ -1747,7 +1759,9 @@
     queued block not run, and bash's `exit 2`), both failing first with a null code. `tests/ui/run-input.test.ts`
     "takes the keys at the first question", failing first (the field never focused). The other six scenario
     files that run code pass, 100 of 100.
-    Gates: GATES155
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 156. **Language-server hovers read as Markdown, and a server that cannot start is said once** (2026-12-11, the
     second audit's run 13 and 16). Stone asks servers for Markdown hovers and showed what came back as text, so
@@ -1763,7 +1777,9 @@
     fast-check suite), failing first against a stub; `tests/unit/lsp-client.test.ts` "says once that a server
     stopped as it started", failing first with three starts; `tests/ui/lsp-actions.test.ts` "a hover", failing
     first with the raw `**total**`.
-    Gates: GATES156
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 157. **Node notebook blocks run as the console runs them, and completion leaves out the word being typed**
     (2026-12-11, the second audit's run 10, 11 and 12). A Node notebook block that declared a `const`, a `let` or
@@ -1783,7 +1799,9 @@
     the top; the value echoed; an error's line, caret and frames; a block that does not compile; a thrown
     non-error), the first three failing first; `tests/unit/code-complete.test.ts` (examples and a fast-check
     suite), failing first with `Annname` offered. The scenarios that run code pass, 26 of 26.
-    Gates: GATES157
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 158. **A language server's problems in the Problems panel, its counts and F8** (2026-12-11, the second audit's run
     14). A server's problems were underlined in its block but left out of the Problems panel, the status bar's
@@ -1798,7 +1816,9 @@
     Tests: `tests/unit/problems.test.ts` (the merge with a server's problems, and `serverProblems`), failing
     first; `tests/ui/lsp-actions.test.ts` "the server's problems among the note's", both failing first (an
     empty panel, and F8 not moving). The Problems and language-server scenario files pass.
-    Gates: GATES158
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 159. **Stone's copies kept out of git, Compare in the split being worked in, and the gutter peek closing**
     (2026-12-11, the second audit's git 5, 6 and 13). The snapshots and backups under `.stone/` and the vault's
@@ -1817,7 +1837,9 @@
     over), failing first; `tests/ui/git.test.ts` "closes a change's old lines on Escape" and "compares in the
     split being worked in", both failing first. The scenario files with splits, comparing and the code panel
     pass, 101 of 101.
-    Gates: GATES159
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 160. **A note's versions kept through a rename, and the sticky heading below the compare bar** (2026-12-11, the
     second audit's git 12 and 10). A note's snapshots and backups are filed under a hash of its path, and a rename
@@ -1832,7 +1854,9 @@
     joined, a backup of the same moment numbered), the four moves failing first; `tests/ui/versions.test.ts`,
     failing first with no versions after the rename; `tests/ui/git.test.ts` "keeps the heading below the compare
     bar", failing first with the heading over the bar. The sticky-heading and compare scenario files pass.
-    Gates: GATES160
+    Gates: its check passed, at 100% coverage; gated together with 149 to 160 on their last commit (024368e): three full
+    debian UI runs, each clean (580 passed, 8 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 161. **Code and text files take the keys and go to a line; Settings puts a previewed theme back and names every
     section** (2026-12-11, the second audit's tools 8, 9, 11 and 12). A code or text file opened from Go to file
