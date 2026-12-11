@@ -50,6 +50,7 @@
 | The menu bar names a command as it stands now (142) | Done 2026-12-11 |
 | A settings read between the two keys of a pair keeps the first one waiting (143) | Done 2026-12-11 |
 | Find starts from the word at the caret (144) | Done 2026-12-11 |
+| A second audit, of what was built after the first (145) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1551,6 +1552,16 @@
     Gates: the check passed (1,696 tests, 2 skipped, 100% coverage). Both full debian UI runs were clean (545
     passed, 8 skipped), and the Mac's full suite passed, 553 of 553.
 
+145. **A second audit** (2026-12-11, under the standing approval of decision 144). The friction log was empty,
+    and the first audit (2026-11-30) came before most of what Stone does now: running code, the Problems panel,
+    language servers, Git, comparing versions, the find bar, notifications, themes, the start page, the terminal,
+    multi-select, chords and vault settings. Four auditors drove headless copies through `stone-ctl`, one area
+    each, as the first audit did, and wrote down what they reproduced, with the commands: 93 findings, 9 high
+    (`docs/audit/2026-12-11/`, ranked in the friction log under "Second audit"). Nothing in the app changed.
+    The highs are fixed first, one batch each, then the medium items by area; each fix starts from a test that
+    fails for the reason the finding gives, which is where a finding is confirmed or set aside.
+    Gates: the check passed (1,696 tests, 2 skipped, 100% coverage); no UI run, since no code changed.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1717,6 +1728,49 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   after a change made outside Stone, and typing there saved over the change.
 - Fixed (decision 132, `unsaved-text`): a note deleted within 0.9 s of typing went to the trash without the
   typing, so Undo brought it back without it.
+
+### Second audit (2026-12-11)
+
+`docs/audit/2026-12-11/` (decision 145): what was built after the first audit, by area. "run", "git", "tools" and
+"shell" are its files, and the number after each entry is its place there. High first, each high its own batch or
+two; the medium and low items after them, by area.
+
+High:
+1. Typing held while a note is "Deleted on disk" is lost when the file comes back, as after a branch switch and
+   back (git 1).
+2. CRLF notes: an unchanged one is marked on every line and the peek's Revert doubles it (git 2); one keystroke
+   rewrites every line ending (git 3); an outside change adds a blank last line (git 4).
+3. ⌘F over a selection while the find bar is open: Replace and Replace all delete the matches (tools 1). With it:
+   a selection seeded unescaped in regex mode (5), keep case reset on closing (15), `\n` matching a line break with
+   regex off (16), a multi-line selection seeded (17).
+4. Rows hidden by Collapse all or the filter stay selected, and Delete trashes them (shell 2); Shift-click on a
+   favourite's tree row selects up into Favourites (3). With them: the trash dialog not naming rows (13), Escape
+   and ⌘A in the tree (14).
+5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2).
+6. Node notebook output printed after a block returns is lost (run 2).
+7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1).
+8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1).
+
+Medium:
+- Running code: outputs filed by block position (run 3), Run all after consent (4) and past a failure (5), the
+  time limit while waiting for input (6), the first prompt's focus (7), bash input in notebooks (8), "Exit null"
+  (9), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
+  raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
+  relaunched on every key (16).
+- Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
+  marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
+  the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
+  (13), a branch switch within 0.9 s of typing (14).
+- Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4), a match hidden in
+  rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
+  in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),
+  three blank Settings sections (12), the menu with no window (13, code), the theme picker's dimming (14).
+- Terminal, tree and settings: hand edits to settings.json undone (shell 4), shells left after a reload (5),
+  folders changed outside Stone (6), favourites after a rename (7), the terminal's height (8), a side panel opened
+  in a narrow window (9), comments in a vault's settings.json (10), a bulk trash that fails part way (11), a shell
+  that fails to start (12).
+
+Low: run 17–25, git 15–21, tools 18–25, shell 15–22.
 
 ### stone-ctl problems found by the audit
 
