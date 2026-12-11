@@ -127,6 +127,24 @@ describe('1. ⌘K, then a key with ⌘', () => {
     press('Escape')
   })
 
+  it('shows the editor’s keys beside the language server’s commands, which are the editor’s alone (decision 173)', async () => {
+    const hintOf = (label: string): string =>
+      evalIn<string>(`[...document.querySelectorAll('.palette__row')].find((row) => row.textContent.includes(${JSON.stringify(label)}))?.querySelector('.palette__kbd')?.textContent ?? ''`)
+    for (const [query, label, key] of [
+      ['go to definition', 'Go to definition', 'F12'],
+      ['find references', 'Find references', shown('⇧F12', 'Shift+F12')],
+      ['rename symbol', 'Rename symbol', 'F2'],
+      ['quick fix', 'Quick fix', shown('⌘.', 'Ctrl+.')]
+    ]) {
+      await openPalette()
+      ok(dir, 'type', query)
+      await until(() => hintOf(label), (text) => text !== '', 5000)
+      expect(hintOf(label)).toBe(key)
+      press('Escape')
+      await until(paletteOpen, (isOpen) => !isOpen)
+    }
+  })
+
   it('leaves the pair off the menu bar, which can show one key only', () => {
     const { items } = ok(dir, 'menu') as { items: Array<{ path: string; accelerator?: string }> }
     const zenItem = items.find((item) => item.path.endsWith('> Zen mode'))

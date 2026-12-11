@@ -63,6 +63,14 @@ describe('1. the status bar', () => {
     await until(statusText, (text) => text.includes('6 words'))
   })
 
+  it('counts one word as one word under the title too (decision 173)', async () => {
+    await open('Status/One.md', { 'Status/One.md': 'Hello\n' })
+    const subline = (): string => evalIn("document.querySelector('.note[data-focused=\"true\"] .note__subline')?.innerText ?? ''")
+    await until(subline, (text) => /\b1 word/.test(text), 10_000)
+    expect(subline()).not.toContain('1 words')
+    await open('Status/Count.md')
+  })
+
   it('says how much is selected', async () => {
     selectLines('one', 1)
     await until(statusText, (text) => text.includes('(13 selected)'))

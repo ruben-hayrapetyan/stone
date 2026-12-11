@@ -32,6 +32,7 @@ import { alignmentsOf, splitRow, tableSource } from './table'
 import { listGeometry, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
 import { runWidgetRanges } from './run-code'
+import { problemsBetween, problemsChanged } from './note-problems'
 import { vizKind } from '../viz'
 import { isDrawing as isAnimating } from './animate'
 import {
@@ -1424,14 +1425,14 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
   }
 
   return Decoration.set([
-    Decoration.replace({ widget: new PropsWidget(keys), block: true }).range(from, to)
+    Decoration.replace({ widget: new PropsWidget(keys, problemsBetween(state, from, to)), block: true }).range(from, to)
   ])
 }
 
 const frontmatterFold = StateField.define<DecorationSet>({
   create: (state) => computeFrontmatterFold(state),
   update: (value, tr) =>
-    tr.docChanged || tr.selection || changesReveal(tr) ? computeFrontmatterFold(tr.state) : value,
+    tr.docChanged || tr.selection || changesReveal(tr) || problemsChanged(tr) ? computeFrontmatterFold(tr.state) : value,
   provide: (field) => EditorView.decorations.from(field)
 })
 

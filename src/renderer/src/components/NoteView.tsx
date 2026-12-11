@@ -383,7 +383,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
 
         <div className="note__subline">
           <span>Edited {relativeDay(editedOn)}</span>
-          {note && note.words > 0 && <span>{note.words.toLocaleString()} words</span>}
+          {note && note.words > 0 && <span>{note.words === 1 ? '1 word' : `${note.words.toLocaleString()} words`}</span>}
           {note && note.taskCount > 0 && (
             <span>
               {note.doneCount}/{note.taskCount} tasks

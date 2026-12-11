@@ -1,4 +1,4 @@
-import { StateEffect, StateField, type EditorState, type Extension, type Text } from '@codemirror/state'
+import { StateEffect, StateField, type EditorState, type Extension, type Text, type Transaction } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import { nextProblem, noteProblems, type Problem } from '@shared/problems'
 import { useStone } from '../store'
@@ -60,6 +60,24 @@ const problemMarks = StateField.define<DecorationSet>({
   },
   provide: (field) => EditorView.decorations.from(field)
 })
+
+/** A problem marked in the note, as what draws over its text shows it. */
+export interface MarkedProblem {
+  message: string
+  severity: string
+}
+
+/** The problems marked between two places: the folded frontmatter's chip shows those it hides (decision 173). */
+export function problemsBetween(state: EditorState, from: number, to: number): MarkedProblem[] {
+  const found: MarkedProblem[] = []
+  state.field(problemMarks, false)?.between(from, to, (_from, _to, mark) => {
+    const spec = mark.spec as { class: string; attributes: { title: string } }
+    found.push({ message: spec.attributes.title, severity: /cm-problem--(\w+)/.exec(spec.class)![1] })
+  })
+  return found
+}
+
+export const problemsChanged = (tr: Transaction): boolean => tr.effects.some((effect) => effect.is(setMarks))
 
 const setPeek = StateEffect.define<Tooltip | null>()
 

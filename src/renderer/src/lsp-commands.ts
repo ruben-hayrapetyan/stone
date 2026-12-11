@@ -8,7 +8,8 @@ import { IconArrowRight, IconBraces, IconSearch, IconSparkle } from './ui/icons'
 /**
  * The language server's actions in the palette (PROGRESS.md decision 100).
  * Their keys (F12, Shift-F12, F2, Mod-.) belong to the editor, so these carry
- * none of their own: F2 in the file tree must still rename the file.
+ * none of their own: F2 in the file tree must still rename the file. The
+ * palette shows them all the same (decision 173).
  */
 function inBlock(action: (view: EditorView) => boolean): () => void {
   return () => {
@@ -18,8 +19,8 @@ function inBlock(action: (view: EditorView) => boolean): () => void {
 }
 
 export const LSP_COMMANDS: CommandDef[] = [
-  { id: 'go-to-definition', label: 'Go to definition', group: 'Editor', icon: IconArrowRight, defaultKeys: [], run: inBlock(goToDefinition) },
-  { id: 'find-references', label: 'Find references', group: 'Editor', icon: IconSearch, defaultKeys: [], run: inBlock(findReferences) },
-  { id: 'rename-symbol', label: 'Rename symbol', group: 'Editor', icon: IconBraces, defaultKeys: [], run: inBlock(renameSymbol) },
-  { id: 'quick-fix', label: 'Quick fix', group: 'Editor', icon: IconSparkle, defaultKeys: [], run: inBlock(quickFix) }
+  { id: 'go-to-definition', label: 'Go to definition', group: 'Editor', icon: IconArrowRight, defaultKeys: [], editorKeys: ['F12'], run: inBlock(goToDefinition) },
+  { id: 'find-references', label: 'Find references', group: 'Editor', icon: IconSearch, defaultKeys: [], editorKeys: ['Shift+F12'], run: inBlock(findReferences) },
+  { id: 'rename-symbol', label: 'Rename symbol', group: 'Editor', icon: IconBraces, defaultKeys: [], editorKeys: ['F2'], run: inBlock(renameSymbol) },
+  { id: 'quick-fix', label: 'Quick fix', group: 'Editor', icon: IconSparkle, defaultKeys: [], editorKeys: ['Mod+.'], run: inBlock(quickFix) }
 ]

@@ -8,6 +8,7 @@ import { commandFor, languageFor } from '@shared/code-langs'
 import type { CodeRunResult } from '@shared/types'
 import { displayParser, type DisplayItem, type Piece } from '@shared/display-protocol'
 import { displayEnv } from './python-display'
+import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
 
 /**
  * Running a fenced code block.
@@ -23,9 +24,6 @@ import { displayEnv } from './python-display'
  * first one asks first — a note can arrive from the web clipper, and a code
  * block in it is a program someone else wrote.
  */
-
-/** Stops a runaway loop from filling memory; the note only shows a tail anyway. */
-const MAX_OUTPUT = 400_000
 
 /**
  * Colour codes, which would otherwise print as gibberish in a pane that is a
@@ -211,20 +209,15 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
       const job: Job = { child, cancelled: false, takesInput: !host, restartTimer: () => {} }
       running.set(request.id, job)
 
-      let bytes = 0
-      let stopped = false
+      const cap = new OutputCap()
       let timedOut = false
       let settled = false
 
       const sendText = (stream: 'out' | 'err', raw: string): void => {
-        if (stopped || !raw) return
-        const text = raw.replace(ANSI_RE, '')
-        bytes += text.length
-        request.onChunk(stream, text)
-        if (bytes >= MAX_OUTPUT) {
-          stopped = true
-          request.onChunk('err', '\nOutput stopped after 400 KB.\n')
-        }
+        if (!raw) return
+        const { now, passed } = cap.take(stream, raw.replace(ANSI_RE, ''))
+        if (now) request.onChunk(stream, now)
+        if (passed) request.onChunk('err', HELD_BACK)
       }
       // Pictures come on standard output only, and do not count towards the text limit.
       const pictureStream = displayParser()
@@ -260,6 +253,9 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
 
       child.on('close', (code, signal) => {
         deliverPieces(pictureStream.end(), sendText, request.onDisplay)
+        const { skipped, tail } = cap.finish()
+        if (skipped > 0) request.onChunk('err', skippedLine(skipped))
+        for (const piece of tail) request.onChunk(piece.stream, piece.text)
         finish(() =>
           resolve({
             code: code ?? null,

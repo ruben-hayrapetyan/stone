@@ -13,6 +13,7 @@ import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { deliverPieces, killTree, quote } from './run-code'
 import { displayEnv } from './python-display'
 import { displayParser, type DisplayItem } from '@shared/display-protocol'
+import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
 
 /**
  * One running process per note per language, so a note's blocks can go on from
@@ -37,9 +38,6 @@ const HANDSHAKE_MS = 30_000
 
 /** A session nobody has run a block in for this long is not being used. */
 const IDLE_MS = 30 * 60 * 1000
-
-/** As in the one-shot runner: a runaway loop should not fill memory. */
-const MAX_OUTPUT = 400_000
 
 const ANSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`, 'g')
 
@@ -80,8 +78,8 @@ interface Cell {
   sawErr: boolean
   status: string | null
   text: string
-  bytes: number
-  truncated: boolean
+  /** Output past the limit, held back to show its end when the block ends, as the one-shot runner does. */
+  cap: OutputCap
   started: number
   cancelled: boolean
   timedOut: boolean
@@ -200,12 +198,23 @@ function deliverLate(session: Session, cell: Cell, stream: 'out' | 'err', text: 
   deliverPieces(cell.pictures.push(text), (to, piece) => deliver(session, cell, to, piece), cell.onDisplay)
 }
 
-/** Hands a run of output to the block, split by stream where the kernel says so. */
+/** Hands a run of output to the block, as much of it as shows now. */
 function deliver(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
-  if (cell.truncated) return
+  const { now, passed } = cell.cap.take(stream, text)
+  if (now) show(session, cell, stream, now)
+  if (passed) cell.onChunk('err', HELD_BACK)
+}
 
+/** The end of what the block printed past the limit, once it has ended. */
+function showTail(session: Session, cell: Cell): void {
+  const { skipped, tail } = cell.cap.finish()
+  if (skipped > 0) cell.onChunk('err', skippedLine(skipped))
+  for (const piece of tail) show(session, cell, piece.stream, piece.text)
+}
+
+/** Shows output in the block, split by stream where the kernel says so. */
+function show(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
   cell.text += text
-  cell.bytes += text.length
 
   const classify = session.kernel.classify
   if (!classify) cell.onChunk(stream, text)
@@ -224,11 +233,6 @@ function deliver(session: Session, cell: Cell, stream: 'out' | 'err', text: stri
       run += line
     }
     if (on !== null && run) cell.onChunk(on, run)
-  }
-
-  if (cell.bytes >= MAX_OUTPUT) {
-    cell.truncated = true
-    cell.onChunk('err', '\nOutput stopped after 400 KB.\n')
   }
 }
 
@@ -388,6 +392,7 @@ function end(session: Session, restarted: boolean, exit: { code: number | null; 
     if (cell.timer) clearTimeout(cell.timer)
     // Only an exit of the session's own carries a code; ended by Stone, the block was stopped.
     const ran = cell === running && exit !== null
+    if (cell === running) showTail(session, cell)
     cell.settle({
       code: ran ? exit.code : null,
       signal: ran ? exit.signal : null,
@@ -499,6 +504,7 @@ function pump(session: Session): void {
     if (session.current !== cell) return
     if (cell.timer) clearTimeout(cell.timer)
     deliverPieces(cell.pictures.end(), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay)
+    showTail(session, cell)
     session.current = null
     // A look at the session's variables is not a block, and what it prints is its own.
     if (!cell.quiet) session.last = cell
@@ -679,8 +685,7 @@ export async function runInSession(request: SessionRunRequest): Promise<CodeRunR
       sawErr: false,
       status: null,
       text: '',
-      bytes: 0,
-      truncated: false,
+      cap: new OutputCap(),
       started: Date.now(),
       cancelled: false,
       timedOut: false,
@@ -722,8 +727,7 @@ export async function inspectSession(notePath: string, langId: string): Promise<
       sawErr: false,
       status: null,
       text: '',
-      bytes: 0,
-      truncated: false,
+      cap: new OutputCap(),
       started: Date.now(),
       cancelled: false,
       timedOut: false,

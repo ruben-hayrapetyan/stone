@@ -78,6 +78,7 @@
 | Versions panel words; the Window menu; one terminal per Ctrl+`; keys after a tree trash (170) | Done 2026-12-11 |
 | The start page's ways to start; new folders come in closed (171) | Done 2026-12-11 |
 | Vault settings errors and marks in Settings; Git conflict lines in a note (172) | Done 2026-12-11 |
+| Output past the limit; the palette's editor keys; folded frontmatter problems; "1 word" (173) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2080,6 +2081,20 @@
     first.
     Gates: GATES172
 
+173. **Output past the limit shows its end; the palette's editor keys; the folded frontmatter's problems; "1
+    word"** (2026-12-11, the second audit's run 19, 24 and 25, and one found on the way). A block that printed
+    past 400 kB had the rest dropped while it ran on, so its end, usually the part wanted, never showed, in a
+    one-off run or a notebook; past the limit the last 100 kB are kept (`@shared/output-cap`) and show when the
+    block ends, after a line saying how much was skipped. The palette showed no keys for go to definition, find
+    references, rename and quick fix, whose keys are the editor's alone (decision 100); a command can now name
+    keys the editor answers for it, which the palette shows and nothing binds. Folded frontmatter hid its
+    problems until it was clicked open; the chip now says how many there are, coloured by the worst, with the
+    messages in its tip. A note of one word said "1 words" under its title. Tests:
+    `tests/unit/output-cap.test.ts`; `tests/unit/output-tail.test.ts`; `tests/ui/key-chords.test.ts` "shows the
+    editor's keys beside the language server's commands"; `tests/ui/problems.test.ts` "frontmatter that does
+    not parse, folded"; `tests/ui/editor-features.test.ts` "counts one word as one word". Each failed first.
+    Gates: GATES173
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2293,7 +2308,7 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 23 left as decision 90 has it, each missing server said
+169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 19, 24 and 25 in 173; run 23 left as decision 90 has it, each missing server said
 once).
 
 ### stone-ctl problems found by the audit

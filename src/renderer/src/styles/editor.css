@@ -632,6 +632,24 @@
   color: var(--text-muted);
 }
 
+/* A problem in the folded block (decision 173), which otherwise showed only once the block was clicked open. */
+.cm-props__problems {
+  font-size: var(--t-xs);
+  font-family: var(--font-ui);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
+}
+
+.cm-props--error .cm-props__problems {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.cm-props--warning .cm-props__problems {
+  color: var(--yellow);
+  background: var(--yellow-soft);
+}
+
 /* Frontmatter reads as a compact property block, not as prose. */
 .cm-line.tok-line-fm {
   font-family: var(--font-mono);

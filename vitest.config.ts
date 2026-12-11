@@ -117,6 +117,7 @@ export const FULLY_COVERED = [
   'src/shared/terminal-text.ts',
   'src/shared/not-found.ts',
   'src/shared/path-move.ts',
+  'src/shared/output-cap.ts',
   'src/shared/recent-vaults.ts',
   'src/shared/word-diff.ts',
   'src/shared/code-format.ts',

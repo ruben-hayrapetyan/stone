@@ -138,3 +138,18 @@ describe('the Problems key', () => {
     await until(() => ok(dir, 'state').sidePanel as string, (panel) => panel === 'problems')
   })
 })
+
+describe('frontmatter that does not parse, folded (decision 173)', () => {
+  it('marks the properties chip with the problem, without a click to unfold it', async () => {
+    await addNotesTo(dir, vault, { 'Broken.md': '---\ntags: [a\n---\nbody\n' })
+    await open('Broken.md')
+    ok(dir, 'press', 'Mod+End')
+    const chip = (): { problem: boolean; title: string; text: string } | null =>
+      evalIn(
+        "(() => { const chip = document.querySelector('.note[data-focused=\"true\"] .cm-props'); return chip ? { problem: chip.classList.contains('cm-props--error'), title: chip.title, text: chip.textContent } : null })()"
+      )
+    await until(chip, (shown) => shown !== null && shown.problem, 10_000)
+    expect(chip()!.title).toMatch(/^The frontmatter does not parse: /)
+    expect(chip()!.text).toContain('1 problem')
+  })
+})

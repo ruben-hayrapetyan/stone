@@ -191,12 +191,16 @@ export class RuleWidget extends WidgetType {
  * caret inside so the block unfolds for editing.
  */
 export class PropsWidget extends WidgetType {
-  constructor(readonly keys: string[]) {
+  constructor(
+    readonly keys: string[],
+    /** What is wrong in the block, which folding it hid until it was clicked (decision 173). */
+    readonly problems: { message: string; severity: string }[]
+  ) {
     super()
   }
 
   eq(other: PropsWidget): boolean {
-    return other.keys.join() === this.keys.join()
+    return other.keys.join() === this.keys.join() && JSON.stringify(other.problems) === JSON.stringify(this.problems)
   }
 
   get estimatedHeight(): number {
@@ -209,6 +213,15 @@ export class PropsWidget extends WidgetType {
     el.setAttribute('role', 'button')
     el.setAttribute('tabindex', '-1')
     el.title = 'Page properties — click to edit'
+    if (this.problems.length > 0) {
+      const worst = this.problems.some((problem) => problem.severity === 'error') ? 'error' : 'warning'
+      el.classList.add(`cm-props--${worst}`)
+      el.title = this.problems.map((problem) => problem.message).join('\n')
+      const count = document.createElement('span')
+      count.className = 'cm-props__problems'
+      count.textContent = this.problems.length === 1 ? '1 problem' : `${this.problems.length} problems`
+      el.appendChild(count)
+    }
     if (this.keys.length === 0) {
       el.textContent = 'Properties'
     } else {

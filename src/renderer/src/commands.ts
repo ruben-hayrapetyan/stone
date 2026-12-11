@@ -94,6 +94,8 @@ export interface CommandDef {
   icon: IconComponent
   /** Chords bound out of the box. Users override the whole list, not one entry. */
   defaultKeys: string[]
+  /** Keys the editor answers for this command and the app does not, shown in the palette (decision 173). */
+  editorKeys?: string[]
   /** Hidden from the palette — bindings only, for things it makes no sense to click. */
   paletteHidden?: boolean
   /** Acts on whatever is typed, so it matches any query and is listed after real matches. */

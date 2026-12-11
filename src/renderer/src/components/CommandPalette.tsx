@@ -87,7 +87,7 @@ export function CommandPalette() {
     const ctx = { query }
     const built = COMMANDS.filter((c) => !c.paletteHidden).map((command) => {
       const Icon = command.icon
-      const [chord] = keysFor(command, overrides)
+      const [chord = command.editorKeys?.[0]] = keysFor(command, overrides)
       return {
         id: command.id,
         label: commandLabel(command, ctx),
