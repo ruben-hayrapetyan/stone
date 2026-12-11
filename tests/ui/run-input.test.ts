@@ -82,3 +82,11 @@ describe('typing into a Python notebook block', () => {
     expect(output()).toContain('EOFError')
   }, 60_000)
 })
+
+describe('output printed after a notebook block has finished (decision 152)', () => {
+  it('shows a Node timer’s output under the block that set it', async () => {
+    await runBlockIn('In/Late.md', '---\nnotebook: true\n---\n\n```javascript\nsetTimeout(() => console.log("late"), 500)\nconsole.log("early")\n```\n', 5)
+    await until(status, (text) => text.startsWith('Done'), 20_000)
+    await until(output, (text) => text === 'early\nlate\n', 10_000)
+  }, 60_000)
+})

@@ -57,6 +57,7 @@
 | The file tree's selection lets go of hidden rows, keeps ranges out of Favourites, and names what it trashes (149) | Done 2026-12-11 |
 | One picker at a time: a second replaces the first rather than fighting it for focus (150) | Done 2026-12-11 |
 | Zsh blocks run in notebooks, and Ctrl+Shift+` opens a terminal (151) | Done 2026-12-11 |
+| A notebook block's late output, from a timer or a background job, is shown under it (152) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1664,6 +1665,19 @@
     Ctrl+Shift+`": failed first, two tabs where three should be.
     Gates: GATES151
 
+152. **What a notebook session prints after its block has finished** (2026-12-11, the second audit's run 2). In a
+    Node notebook, `setTimeout(() => console.log("late"), 500); console.log("early")` showed `early` and Done, and
+    `late` never appeared anywhere: output that came while no block was running went to the readers that
+    swallow a session's start-up chatter. It now goes to the block that ran last, whose output it belongs with,
+    as a shell's background job's does too; a block running by then still gets it, as before. A look at the
+    session's variables is not counted as the block that ran last. The renderer already kept a finished run's
+    route until its block runs again, so the line appears under the block.
+    Tests: `tests/unit/session-late-output.test.ts`, real interpreters: a Node timer's line and a bash background
+    job's line reach the block that started them (both failed first, the line lost), and a line printed while
+    another block runs goes to that block (already so; kept as a guard). `tests/ui/run-input.test.ts` "output
+    printed after a notebook block has finished": failed first with the source change set aside ("early" only).
+    Gates: GATES152
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1849,7 +1863,7 @@ High:
    favourite's tree row selects up into Favourites (3). With them: the trash dialog not naming rows (13), Escape
    and ⌘A in the tree (14). Fixed in decision 149.
 5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2). Fixed in decision 150.
-6. Node notebook output printed after a block returns is lost (run 2).
+6. Node notebook output printed after a block returns is lost (run 2). Fixed in decision 152.
 7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1). Fixed in decision 151.
 8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1). Fixed in decision 151.
 

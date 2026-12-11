@@ -98,6 +98,8 @@ interface Session {
   count: number
   queue: Cell[]
   current: Cell | null
+  /** The block that ran last, which output printed after it finished goes to (decision 152). */
+  last: Cell | null
   /** Resolves when the prologue has been swallowed and the session will answer. */
   ready: Promise<void>
   dead: boolean
@@ -248,6 +250,12 @@ function scanner(
   }
 }
 
+/** Output printed after its block finished: no marker can come in it, so it needs no scanning. */
+function deliverLate(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
+  if (stream === 'err') return deliver(session, cell, 'err', text)
+  deliverPieces(cell.pictures.push(text), (to, piece) => deliver(session, cell, to, piece), cell.onDisplay)
+}
+
 /** Hands a run of output to the block, split by stream where the kernel says so. */
 function deliver(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
   if (cell.truncated) return
@@ -341,6 +349,7 @@ async function start(
     count: 0,
     queue: [],
     current: null,
+    last: null,
     ready: Promise.resolve(),
     dead: false,
     idle: null
@@ -385,13 +394,12 @@ async function start(
       (chunk: Buffer): void => {
         const text = chunk.toString().replace(ANSI_RE, '')
         const cell = session.current
-        if (!cell) {
-          if (stream === 'out') outScan(text)
-          else errScan(text)
-          return
-        }
         // Once a block is in, the scanners are its own.
-        cell.scan[stream](text)
+        if (cell) cell.scan[stream](text)
+        // A timer or a background job the last block started can print after it has finished.
+        else if (session.last) deliverLate(session, session.last, stream, text)
+        else if (stream === 'out') outScan(text)
+        else errScan(text)
       }
 
     child.stdout.on('data', route('out'))
@@ -522,6 +530,8 @@ function pump(session: Session): void {
     if (cell.timer) clearTimeout(cell.timer)
     deliverPieces(cell.pictures.end(), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay)
     session.current = null
+    // A look at the session's variables is not a block, and what it prints is its own.
+    if (!cell.quiet) session.last = cell
 
     const failed =
       cell.status !== null ? cell.status !== '0' : (session.kernel.failed?.(cell.text) ?? false)
