@@ -140,7 +140,8 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
   const settings = byId.get('settings')
   const preferences: MenuItemConstructorOptions = {
     label: 'Settings…',
-    accelerator: settings?.accelerator ?? 'CommandOrControl+,',
+    // ⌘, until the page has said what Settings answers to; after that, its own key or none (decision 167).
+    accelerator: settings ? settings.accelerator : 'CommandOrControl+,',
     click: () => send('settings')
   }
 

@@ -1,5 +1,5 @@
 import type { Settings } from '@shared/types'
-import { COMMANDS, commandLabel, keysFor } from './commands'
+import { buildKeymap, COMMANDS, commandLabel, keysFor } from './commands'
 import { useOpenEditors } from './components/OpenEditors'
 import { toAccelerator } from './lib/keys'
 import { menuKey } from './lib/key-sequence'
@@ -14,9 +14,10 @@ let menuKeys = new Map<string, string | undefined>()
 function menuKeysFor(keybindings: Settings['keybindings']): Map<string, string | undefined> {
   if (keybindings !== keysFrom) {
     keysFrom = keybindings
+    const table = buildKeymap(keybindings)
     menuKeys = new Map(
       COMMANDS.map((command) => {
-        const chord = menuKey(keysFor(command, keybindings))
+        const chord = menuKey(command, keysFor(command, keybindings), table)
         return [command.id, chord ? toAccelerator(chord) : undefined]
       })
     )

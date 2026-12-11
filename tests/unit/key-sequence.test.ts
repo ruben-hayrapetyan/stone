@@ -117,10 +117,26 @@ describe('reachable', () => {
 })
 
 describe('menuKey', () => {
+  const undo = bindingsOf([
+    ['Mod+K Mod+Z', 'undo'],
+    ['Mod+Shift+Z', 'undo'],
+    ['F9', 'undo']
+  ])
+
   it('gives the menu the first one-key shortcut, since a native menu cannot show two keys', () => {
-    expect(menuKey(['Mod+K Mod+Z', 'Mod+Shift+Z', 'F9'])).toBe('Mod+Shift+Z')
-    expect(menuKey(['Mod+K Mod+Z'])).toBeUndefined()
-    expect(menuKey([])).toBeUndefined()
+    expect(menuKey('undo', ['Mod+K Mod+Z', 'Mod+Shift+Z', 'F9'], undo)).toBe('Mod+Shift+Z')
+    expect(menuKey('undo', ['Mod+K Mod+Z'], undo)).toBeUndefined()
+    expect(menuKey('undo', [], undo)).toBeUndefined()
+  })
+
+  it('leaves out a key a later command has taken, since it no longer runs this one (decision 167)', () => {
+    const taken = bindingsOf([
+      ['Mod+,', 'settings'],
+      ['F1', 'settings'],
+      ['Mod+,', 'open-folder']
+    ])
+    expect(menuKey('settings', ['Mod+,', 'F1'], taken)).toBe('F1')
+    expect(menuKey('open-folder', ['Mod+,'], taken)).toBe('Mod+,')
   })
 })
 
@@ -168,6 +184,20 @@ describe('key sequences, for any shortcuts', () => {
           expect(start.kind).toBe('wait')
           if (start.kind !== 'wait') return
           expect(secondKey(bindings, start.waiting, second)).toEqual({ kind: 'run', command: owner })
+        }
+      })
+    )
+  })
+
+  it('shows a key in the menu only against the command that key runs (decision 167)', () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(binding, command), { maxLength: 12 }), (entries) => {
+        const table = bindingsOf(entries)
+        for (const owner of ['a', 'b', 'c', 'd']) {
+          const shown = menuKey(owner, entries.filter(([, held]) => held === owner).map(([keys]) => keys), table)
+          if (shown === undefined) continue
+          const pressed = firstKey(table, shown)
+          expect(pressed.kind === 'run' ? pressed.command : pressed.kind === 'wait' ? pressed.own : null).toBe(owner)
         }
       })
     )

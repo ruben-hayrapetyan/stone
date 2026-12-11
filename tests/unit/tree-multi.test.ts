@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { actedOn, clickSelection, keepDrawn, movesInto, NOTHING_SELECTED, rowList, selectAll, topLevel, type Row, type Selection } from '../../src/renderer/src/lib/tree-multi'
+import { actedOn, clickSelection, intoItself, keepDrawn, movesInto, NOTHING_SELECTED, rowList, selectAll, topLevel, type Row, type Selection } from '../../src/renderer/src/lib/tree-multi'
 
 const note = (path: string): Row => ({ kind: 'note', path })
 const folder = (path: string): Row => ({ kind: 'folder', path })
@@ -77,6 +77,35 @@ describe('movesInto', () => {
       { kind: 'note', from: 'A.md', to: 'Projects' },
       { kind: 'folder', from: 'Archive', to: 'Projects' }
     ])
+  })
+})
+
+describe('intoItself (decision 167)', () => {
+  it('names the folder among the rows that the target is, or is inside', () => {
+    expect(intoItself([A, P], 'Projects/Old')).toEqual(P)
+    expect(intoItself([A, P], 'Projects')).toEqual(P)
+  })
+
+  it('is null when every folder among the rows is outside the target, a name that only starts the same included', () => {
+    expect(intoItself([A, P, P1], 'Archive')).toBeNull()
+    expect(intoItself([folder('Pro')], 'Projects')).toBeNull()
+    expect(intoItself([P1], 'Projects/One.md')).toBeNull()
+  })
+})
+
+describe('intoItself, for any rows and target', () => {
+  const names = fc.constantFrom('a', 'b', 'ab')
+  const pathOf = fc.array(names, { minLength: 1, maxLength: 3 }).map((parts) => parts.join('/'))
+  const rowOf = fc.record({ kind: fc.constantFrom<'note' | 'folder'>('note', 'folder'), path: pathOf })
+  const parentOf = (rel: string): string => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '')
+
+  it('leaves movesInto to move every top-level row not already there when it finds none', () => {
+    fc.assert(
+      fc.property(fc.array(rowOf, { maxLength: 5 }), pathOf, (rows, into) => {
+        fc.pre(intoItself(rows, into) === null)
+        expect(movesInto(rows, into).length).toBe(topLevel(rows).filter((row) => parentOf(row.path) !== into).length)
+      })
+    )
   })
 })
 

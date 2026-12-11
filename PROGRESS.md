@@ -72,6 +72,7 @@
 | The status bar with no note in front; a side panel in a narrow window (164) | Done 2026-12-11 |
 | Change marks beside headings, tables, math and the properties; the comparison shows changes in them (165) | Done 2026-12-11 |
 | The menu with no window; Settings before a vault; the theme picker undimmed; Compare once allowed; sys.exit (166) | Done 2026-12-11 |
+| Progress lines; the notifications list and toasts; the menu's keys; git unreadable; a folder into itself (167) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1964,6 +1965,29 @@
     first.
     Gates: GATES166
 
+167. **Progress lines in run output; the notifications list and the toasts; the menu's keys; a repository git
+    can't read; a folder moved into itself** (2026-12-11, the second audit's run 21, tools 18 to 21, git 17 and
+    shell 21). A program that redraws a line with `\r`, as a progress bar does, showed every state run together;
+    the output and Copy now show each line as a terminal leaves it (`@shared/terminal-text`), while the text kept
+    is as printed, since a write after a return lands at the column the return left. The notifications list
+    opened from the palette left the keys with the note, so typing edited it; the list now takes them and gives
+    them back on close. Toasts were drawn over the list; while it is open they are hidden, as VS Code hides its
+    toasts while its notification centre is open, and a toast held under the pointer is let go, since a hidden
+    stack never hears the pointer leave. Clear all left the toasts on screen; it clears them too. The menu showed
+    a key against a command that no longer runs it, when a later command took the key; a key is shown only
+    against the command the key handler would run, and Settings… shows ⌘, only until the page has said what it
+    answers to. With Git allowed and a repository git can't read (an empty `.git`), the branch item was an empty
+    button; it says "Git", and why, and a click reads again. "Move N items to…" skipped a folder asked to go
+    inside itself without a word while the rest moved; the dialog now says which folder can't go and nothing
+    moves. Run 23, a toast for each language with no server, stays: decision 90 says each missing server once.
+    Tests: `tests/unit/terminal-text.test.ts`; `tests/unit/key-sequence.test.ts` "menuKey" and "shows a key in
+    the menu only against the command that key runs"; `tests/unit/tree-multi.test.ts` "intoItself";
+    `tests/ui/editor-low.test.ts` "a progress line in the output"; `tests/ui/notifications.test.ts` "the list
+    and the toasts" and "a toast held under the pointer"; `tests/ui/menu-labels.test.ts` "shows a key only
+    against the command it runs"; `tests/ui/git.test.ts` "a repository Git cannot read";
+    `tests/ui/tree-multi.test.ts` "moving a folder into itself". Each failed first.
+    Gates: GATES167
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2175,7 +2199,8 @@ Medium:
   in a narrow window (9), comments in a vault's settings.json (10), a bulk trash that fails part way (11), a shell
   that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163; 9 in 164).
 
-Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166).
+Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
+tools 18 to 21 and shell 21 in 167; run 23 left as decision 90 has it, each missing server said once).
 
 ### stone-ctl problems found by the audit
 

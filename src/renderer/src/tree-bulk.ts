@@ -1,7 +1,7 @@
 import type { MenuItem } from './components/ContextMenu'
 import { describeError } from './lib/errors'
 import { moveChoices, moveTarget } from './lib/move-targets'
-import { movesInto, rowList, type Row } from './lib/tree-multi'
+import { intoItself, movesInto, rowList, type Row } from './lib/tree-multi'
 import { useStone, type TextRequest } from './store'
 
 /**
@@ -28,8 +28,14 @@ export async function moveRowsTo(rows: Row[]): Promise<void> {
     const answer = await useStone.getState().askText(request)
     const target = moveTarget(answer)
     if (target === null) return
-    if ('folder' in target) return moveRows(rows, target.folder)
-    request = { ...request, value: answer ?? '', error: target.error }
+    if ('error' in target) {
+      request = { ...request, value: answer ?? '', error: target.error }
+      continue
+    }
+    // A folder that can't go where it is asked to was skipped without a word while the rest moved (decision 167).
+    const stuck = intoItself(rows, target.folder)
+    if (!stuck) return moveRows(rows, target.folder)
+    request = { ...request, value: answer ?? '', error: `“${stuck.path.split('/').pop()}” can’t go inside itself.` }
   }
 }
 

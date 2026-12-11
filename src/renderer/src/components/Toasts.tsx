@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { notificationSnapshot, subscribeNotifications } from '../notification-state'
 import { useStone } from '../store'
 import { IconSpinner, IconX } from '../ui/icons'
 
@@ -54,6 +55,13 @@ export function Toasts() {
 
   const running = useStone((s) => s.running)
   const errors = toasts.filter((t) => t.tone === 'error')
+  // While the notifications list is open the toasts are in it, and drawn over it they hid it (decision 167).
+  const listOpen = useSyncExternalStore(subscribeNotifications, notificationSnapshot).open
+  // A stack hidden under the pointer never hears the pointer leave, and stayed held after the list closed.
+  useEffect(() => {
+    if (listOpen) holdToasts(false)
+  }, [listOpen, holdToasts])
+  if (listOpen) return null
 
   return (
     <div

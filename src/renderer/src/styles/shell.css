@@ -1111,7 +1111,8 @@
 .status-bar__git:hover {
   color: var(--text);
 }
-.status-bar__git--off {
+.status-bar__git--off,
+.status-bar__git--failed {
   color: var(--text-faint);
 }
 

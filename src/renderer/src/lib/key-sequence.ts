@@ -81,9 +81,12 @@ export function reachable<T>(binding: string, bindings: Bindings<T>): boolean {
   return second === undefined || !bindings.single.has(first) || holdsMod(second)
 }
 
-/** The shortcut a native menu shows: one key, since it cannot show a pair. */
-export function menuKey(bindings: string[]): string | undefined {
-  return bindings.find((binding) => !binding.includes(' '))
+/**
+ * The shortcut a native menu shows against a command: one key, since it cannot show a pair, and one that still
+ * runs the command; a later command that took the key left the menu showing it against both (decision 167).
+ */
+export function menuKey<T>(command: T, bindings: string[], table: Bindings<T>): string | undefined {
+  return bindings.find((binding) => !binding.includes(' ') && table.single.get(binding) === command)
 }
 
 /** Normalised keys put Mod first. */

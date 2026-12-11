@@ -111,6 +111,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/tab-pins.ts',
   'src/shared/settings-layers.ts',
   'src/shared/session-scanner.ts',
+  'src/shared/terminal-text.ts',
   'src/shared/recent-vaults.ts',
   'src/shared/word-diff.ts',
   'src/shared/code-format.ts',

@@ -103,6 +103,17 @@ describe('the menu bar names a command as it stands now', () => {
     const items = ok(dir, 'menu').items as Array<{ path: string; accelerator?: string }>
     expect(items.find((item) => item.path === 'File > Save this note')?.accelerator).toBe('CommandOrControl+S')
   })
+
+  it('shows a key only against the command it runs, once a later command has taken it (decision 167)', async () => {
+    const keyOf = (ending: string): string | undefined =>
+      (ok(dir, 'menu').items as Array<{ path: string; accelerator?: string }>).find((item) => item.path.endsWith(ending))?.accelerator
+    expect(keyOf('> Settings…')).toBe('CommandOrControl+,')
+    ok(dir, 'call', 'updateSettings', JSON.stringify({ keybindings: { 'open-folder': ['Mod+,'] } }))
+    await until(() => keyOf('File > Open folder…'), (key) => key === 'CommandOrControl+,')
+    expect(keyOf('> Settings…')).toBeUndefined()
+    ok(dir, 'call', 'updateSettings', JSON.stringify({ keybindings: {} }))
+    await until(() => keyOf('> Settings…'), (key) => key === 'CommandOrControl+,')
+  })
 })
 
 // macOS keeps the app and its menu bar when the last window closes; elsewhere the app quits with it.

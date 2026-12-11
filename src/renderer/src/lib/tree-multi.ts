@@ -49,6 +49,11 @@ export function movesInto(rows: Row[], into: string): Move[] {
   return topLevel(rows).flatMap((row) => dropMove(row, into) ?? [])
 }
 
+/** The folder among the rows that `into` is or is inside, which no move can put there; null when there is none. */
+export function intoItself(rows: Row[], into: string): Row | null {
+  return rows.find((row) => row.kind === 'folder' && (into === row.path || into.startsWith(`${row.path}/`))) ?? null
+}
+
 /**
  * The selection without the rows no longer drawn, as Collapse all or the filter hides them, so that nothing out
  * of sight is moved or trashed (decision 149); the same selection when every row is still drawn.

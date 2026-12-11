@@ -2,6 +2,7 @@ import { Facet, type EditorState, type Range, type Text } from '@codemirror/stat
 import { Decoration, WidgetType, type EditorView } from '@codemirror/view'
 import { languageFor, type CodeLanguage } from '@shared/code-langs'
 import { kernelFor, notebookMode } from '@shared/code-kernels'
+import { overwriteReturns } from '@shared/terminal-text'
 import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
@@ -845,7 +846,7 @@ class RunWidget extends WidgetType {
         bar.appendChild(el)
       }
 
-      const text = state.chunks.map((chunk) => chunk.text).join('')
+      const text = overwriteReturns(state.chunks.map((chunk) => chunk.text).join(''))
       if (text) {
         bar.appendChild(
           button('Copy', 'cm-run__act', () => void navigator.clipboard.writeText(text))
@@ -894,7 +895,10 @@ class RunWidget extends WidgetType {
           span = fresh
         }
         span.className = chunk.stream === 'err' ? 'cm-run__err' : chunk.stream === 'in' ? 'cm-run__in' : 'cm-run__stdout'
-        if (span.textContent !== chunk.text) span.textContent = chunk.text
+        // Shown as a terminal shows it; the text kept is as printed, since a write after a return lands at the
+        // column the return left, which the shown text no longer knows.
+        const shown = overwriteReturns(chunk.text)
+        if (span.textContent !== shown) span.textContent = shown
       })
       output.hidden = state.chunks.length === 0
       if (bottom) output.scrollTop = output.scrollHeight

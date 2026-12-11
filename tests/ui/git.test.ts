@@ -5,7 +5,7 @@
  * last commit. The vault is a throwaway repository with a bare one as remote.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -357,5 +357,37 @@ describe('comparing before Git is allowed (decision 166)', () => {
     ok(other.dir, 'dialogs', '--answer', '0')
     ok(other.dir, 'run', 'compare-with-last-commit')
     await until(() => ok(other.dir, 'eval', `document.querySelectorAll('${editor} .cm-compare').length`).value as number, (bars) => bars === 1, 10_000)
+  })
+})
+
+describe('a repository Git cannot read (decision 167)', () => {
+  const broken = newSession()
+  const evalThere = <T>(js: string): T => ok(broken.dir, 'eval', js).value as T
+
+  beforeAll(() => {
+    writeVault(broken.vault, { 'Plan.md': 'one\n' })
+    // An empty .git folder: the vault looks like a repository, and git cannot read it.
+    mkdirSync(path.join(broken.vault, '.git'))
+    ok(broken.dir, 'launch', '--vault', broken.vault)
+  }, 120_000)
+
+  afterAll(() => {
+    ctl(broken.dir, 'quit')
+  })
+
+  it('says so where the branch would be, rather than showing an empty button', async () => {
+    ok(broken.dir, 'call', 'openNote', '"Plan.md"', '{"keep":true}')
+    await until(() => evalThere<boolean>(`document.querySelector('.status-bar__git--off') !== null`), (shown) => shown, 10_000)
+    ok(broken.dir, 'dialogs', '--answer', '0')
+    ok(broken.dir, 'click', 'css=.status-bar__git--off')
+    const item = await until(
+      () => evalThere<{ text: string; title: string } | null>(`(() => {
+        const button = document.querySelector('.status-bar__git')
+        return button && !button.classList.contains('status-bar__git--off') ? { text: button.textContent, title: button.title } : null
+      })()`),
+      (found) => found !== null,
+      10_000
+    )
+    expect(item).toEqual({ text: 'Git', title: 'Git could not read this repository. Click to try again' })
   })
 })

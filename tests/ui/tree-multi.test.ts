@@ -214,3 +214,22 @@ describe('what the selection holds', () => {
     await until(selected, (rows) => rows.join() === 'Pick/B.md')
   })
 })
+
+describe('moving a folder into itself (decision 167)', () => {
+  it('says which folder can’t go inside itself, and moves nothing', async () => {
+    await addNotes(dir, vault, { 'Nest/In.md': '# In\n', 'Lone.md': '# Lone\n' })
+    await until(() => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="Lone.md"]') !== null`), (shown) => shown)
+    ok(dir, 'click', row('Lone.md'))
+    ok(dir, 'click', row('Nest'), '--mods', 'Mod')
+    await until(selected, (rows) => rows.join() === 'Lone.md,Nest')
+    ok(dir, 'click', row('Nest'), '--right')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Move 2 items to…')
+    await until(promptText, (text) => text.includes('Move 2 items to'))
+    ok(dir, 'type', 'Nest/Deeper')
+    ok(dir, 'press', 'Enter')
+    await until(promptText, (text) => text.includes('“Nest” can’t go inside itself.'))
+    ok(dir, 'press', 'Escape')
+    await until(promptText, (text) => text === '')
+    expect(exists('Lone.md') && exists('Nest/In.md')).toBe(true)
+  })
+})

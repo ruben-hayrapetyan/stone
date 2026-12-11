@@ -93,7 +93,21 @@ function GitItem() {
       </button>
     )
   }
-  const upstream = git.branch?.upstream
+  // Allowed, and git could not read the repository (an empty .git, say): the item says so rather than going blank
+  // (decision 167).
+  if (!git.branch) {
+    return (
+      <button
+        type="button"
+        className="status-bar__item status-bar__git status-bar__git--failed"
+        title="Git could not read this repository. Click to try again"
+        onClick={() => void refreshGit()}
+      >
+        Git
+      </button>
+    )
+  }
+  const upstream = git.branch.upstream
   return (
     <button
       type="button"
@@ -101,7 +115,7 @@ function GitItem() {
       title={upstream ? `Tracking ${upstream}. Click to read Git again` : 'Click to read Git again'}
       onClick={() => void refreshGit()}
     >
-      {git.branch ? branchLabel(git.branch) : ''}
+      {branchLabel(git.branch)}
     </button>
   )
 }

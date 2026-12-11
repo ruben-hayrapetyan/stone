@@ -38,7 +38,8 @@ beforeAll(() => {
     'Lists.md': '- apple\n- banana\n',
     'Tab.md': 'Welcome home.\n',
     'Out.md': `${OUT}\n`,
-    'Huge.md': `${HUGE}\n`
+    'Huge.md': `${HUGE}\n`,
+    'Progress.md': "# Progress\n\n```bash\nprintf 'working\\r10%%\\r100%%\\ndone\\n'\n```\n"
   })
   ok(dir, 'launch', '--vault', vault, '--settings', JSON.stringify({ codeRunConfirmed: true }))
 }, 120_000)
@@ -197,6 +198,28 @@ describe('4. output of a run', () => {
     const after = await until(spans, (now) => now.rows === 12 && now.out.bottom <= now.view.bottom + 1)
     expect(after.bar.top).toBeGreaterThanOrEqual(after.view.top)
     expect(after.out.bottom).toBeGreaterThanOrEqual(after.view.bottom - 1)
+  })
+})
+
+describe('4b. a progress line in the output (decision 167)', () => {
+  const RUN = '.panes__pane[data-active="true"] .cm-run'
+
+  it('shows the line as its last state, as a terminal does, and Copy takes what is shown', async () => {
+    await open('Progress.md')
+    await until(() => evalIn<number>(`document.querySelectorAll('${RUN}').length`), (n) => n === 1)
+    evalIn(`(() => {
+      navigator.clipboard.writeText = (text) => { window.copiedOutput = text; return Promise.resolve() }
+      document.querySelector('${RUN} button').click()
+      return true
+    })()`)
+    const shown = await until(
+      () => evalIn<string>(`document.querySelector('${RUN} .cm-run__out')?.textContent ?? ''`),
+      (text) => text.includes('done'),
+      15_000
+    )
+    expect(shown).toBe('100%ing\ndone\n')
+    evalIn(`[...document.querySelectorAll('${RUN} .cm-run__act')].find((b) => b.textContent === 'Copy').click(); true`)
+    expect(await until(() => evalIn<string | null>('window.copiedOutput ?? null'), (text) => text !== null)).toBe('100%ing\ndone\n')
   })
 })
 

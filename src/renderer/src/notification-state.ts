@@ -29,7 +29,11 @@ function change(next: NotificationView): void {
 
 export const setNotificationsOpen = (open: boolean): void => change({ ...current, open })
 
-export const clearNotifications = (): void => change({ ...current, log: clearLog(current.log) })
+/** Clears the toasts on screen too, as VS Code's Clear All does, since they are in the list (decision 167). */
+export function clearNotifications(): void {
+  change({ ...current, log: clearLog(current.log) })
+  useStone.getState().dismissAllToasts()
+}
 
 /** Logs each toast as it appears, and again each time the stack counts it once more. */
 export function followToasts(): () => void {

@@ -36,6 +36,17 @@ function OpenList() {
   const { log } = useSyncExternalStore(subscribeNotifications, notificationSnapshot)
   const box = useRef<HTMLDivElement>(null)
 
+  // The list takes the keys, so typing does not reach the note behind it, and gives them back when it closes
+  // unless they have gone elsewhere meanwhile (decision 167).
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    box.current?.focus()
+    return () => {
+      const active = document.activeElement
+      if (active === document.body || active === null || !active.isConnected) before?.focus()
+    }
+  }, [])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
@@ -56,7 +67,7 @@ function OpenList() {
   }, [])
 
   return (
-    <div className="notifications" role="dialog" aria-label="Notifications" ref={box}>
+    <div className="notifications" role="dialog" aria-label="Notifications" ref={box} tabIndex={-1}>
       <header className="notifications__head">
         <span>Notifications</span>
         <button type="button" className="notifications__clear" onClick={clearNotifications} disabled={log.entries.length === 0}>
