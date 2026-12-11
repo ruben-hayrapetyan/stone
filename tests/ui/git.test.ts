@@ -185,3 +185,33 @@ describe('on a long note whose paragraphs moved', () => {
     expect(Math.max(0, ...longTasks), `the page's tasks over 50 ms, in ms: ${longTasks.join(', ')}`).toBeLessThan(SLOWEST_TASK_MS)
   }, 60_000)
 })
+
+describe('a note written with CRLF line endings', () => {
+  const crlfOnDisk = (): string => readFileSync(path.join(vault, 'Crlf.md'), 'utf8')
+  const shownText = (): string => evalIn(`document.querySelector('${editor} .cm-content')?.innerText ?? ''`)
+  const shownLines = (): number => evalIn(`document.querySelectorAll('${editor} .cm-content .cm-line').length`)
+
+  it('marks only the line typed in, and is saved with CRLF still', async () => {
+    writeFileSync(path.join(vault, 'Crlf.md'), '# Windows\r\n\r\nLine one.\r\nLine two.\r\n')
+    git('-c', 'core.autocrlf=false', 'add', 'Crlf.md')
+    git('commit', '-q', '-m', 'crlf')
+    ok(dir, 'run', 'refresh-git')
+    await until(() => ok(dir, 'state', 'notes').notes as { relPath: string }[], (notes) => notes.some((note) => note.relPath === 'Crlf.md'))
+    ok(dir, 'call', 'openNote', '"Crlf.md"', '{"keep":true}')
+    await until(() => doc(), (d) => d.relPath === 'Crlf.md' && d.content !== null)
+    ok(dir, 'click', `css=${editor} .cm-content >> has=Line two.`)
+    ok(dir, 'press', 'End')
+    ok(dir, 'type', ' More')
+    await until(crlfOnDisk, (text) => text.includes('More'), 8000)
+    expect(crlfOnDisk()).toBe('# Windows\r\n\r\nLine one.\r\nLine two. More\r\n')
+    await until(marks, (m) => m.length > 0, 10_000)
+    await new Promise((done) => setTimeout(done, 500))
+    expect(marks()).toEqual(['4:modified'])
+  })
+
+  it('shows a change made outside Stone with the lines it has on disk, and no more', async () => {
+    writeFileSync(path.join(vault, 'Crlf.md'), '# Windows\r\n\r\nLine one changed.\r\nLine two. More\r\n')
+    await until(shownText, (text) => text.includes('changed'), 8000)
+    expect(shownLines()).toBe(5)
+  })
+})

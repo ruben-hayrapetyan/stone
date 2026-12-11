@@ -54,6 +54,21 @@ describe('readTextFile and writeTextFile', () => {
     expect(await fs.readFile(file, 'utf8')).toBe('{"a": 1}')
   })
 
+  it('read a file written with CRLF with plain line breaks, and write it back with CRLF', async () => {
+    await put('code/win.py', 'a = 1\r\nb = 2\r\n')
+    const file = path.join(vault, 'code/win.py')
+    expect(await readTextFile(file, vault, [])).toBe('a = 1\nb = 2\n')
+    await writeTextFile(file, 'a = 1\nb = 3\n', vault, [])
+    expect(await fs.readFile(file, 'utf8')).toBe('a = 1\r\nb = 3\r\n')
+  })
+
+  it('write a file written with LF with LF', async () => {
+    await put('code/unix.py', 'a = 1\n')
+    const file = path.join(vault, 'code/unix.py')
+    await writeTextFile(file, 'a = 1\nb = 2\n', vault, [])
+    expect(await fs.readFile(file, 'utf8')).toBe('a = 1\nb = 2\n')
+  })
+
   it('read and write a settings file outside the vault when it is one of those allowed', async () => {
     const settings = path.join(outside, 'settings.json')
     await fs.writeFile(settings, '{}')

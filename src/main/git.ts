@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { parseBranch, type BranchState } from '@shared/git'
 import { spawnEnv } from './lib/login-shell'
+import { withLf } from '@shared/line-endings'
 
 /**
  * Reading the Git repository a vault is in (PROGRESS.md decision 98): the
@@ -53,5 +54,7 @@ export async function branchState(vaultPath: string): Promise<BranchState | null
 export async function headText(vaultPath: string, relPath: string): Promise<string | null> {
   if (!(await findRepository(vaultPath))) return null
   // `./` makes the path relative to the vault, which may be a folder of the repository.
-  return runGit(vaultPath, ['show', `HEAD:./${relPath}`])
+  const text = await runGit(vaultPath, ['show', `HEAD:./${relPath}`])
+  // Compared line by line with the editor's text, which has plain line breaks (decision 147).
+  return text === null ? null : withLf(text)
 }

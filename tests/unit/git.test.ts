@@ -113,6 +113,11 @@ describe('headText', () => {
     expect(await headText(dir, 'Plan.md')).toBe('one\ntwo\n')
   })
 
+  it('gives a note committed with CRLF line endings with plain line breaks, as the editor holds it', async () => {
+    const dir = repo({ 'Crlf.md': 'one\r\ntwo\r\n' })
+    expect(await headText(dir, 'Crlf.md')).toBe('one\ntwo\n')
+  })
+
   it('reads a note by its place in the vault when the vault is a folder of the repository', async () => {
     const top = repo({ 'vault/Ideas/My plan — draft.md': 'café\n' })
     expect(await headText(path.join(top, 'vault'), 'Ideas/My plan — draft.md')).toBe('café\n')

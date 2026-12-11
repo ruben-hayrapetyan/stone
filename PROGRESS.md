@@ -52,6 +52,7 @@
 | Find starts from the word at the caret (144) | Done 2026-12-11 |
 | A second audit, of what was built after the first (145) | Done 2026-12-11 |
 | Typing held while a note was deleted on disk is saved when the file comes back (146) | Done 2026-12-11 |
+| Notes and text files written with CRLF keep it, and their Git marks are right (147) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1575,6 +1576,26 @@
     came back.
     Gates: GATES146
 
+147. **Notes written with CRLF** (2026-12-11, the second audit's git 2, 3 and 4). The editor holds plain line
+    breaks whatever a file has, and everything around it took the file as it was: the last commit's text came
+    with CRLF, so the gutter marked every line of an unchanged note and the peek's Revert put the whole note in
+    again; a key saved the editor's text, rewriting every line ending; and a change made outside Stone was
+    compared, CRLF against LF, as an insertion ending in a lone CR, which the editor broke into an extra line.
+    Now the main process hands notes, text files and the last commit's text over with plain line breaks
+    (`@shared/line-endings`, fully covered), and writes a note or text file back with the ending it already
+    has, by the ending most of its lines use, as VS Code keeps a file's own; a new file is LF. The hash a save
+    is checked against is still of the bytes on disk, so conflicts are found as before, and a save that changes
+    only how the editor holds the lines writes the same bytes and keeps no earlier version.
+    Tests: `tests/unit/line-endings.test.ts`, examples with full coverage and fast-check (only the endings
+    change; a text reads back with the ending it was written with; the editor's text has no CR), seven of ten
+    failing first against a stub. `tests/unit/vault-line-endings.test.ts` (read with LF, saved with CRLF twice
+    with no conflict, no earlier version for an unchanged save, LF and new notes LF), `git.test.ts` (`headText`
+    of a CRLF commit) and `text-files-io.test.ts` (a CRLF file read with LF and written back with CRLF): each
+    failed first. `tests/ui/git.test.ts` "a note written with CRLF line endings": one mark for the line typed in
+    and CRLF kept on disk, and an outside change shown with its own lines; both failed first (LF on disk, six
+    lines for five).
+    Gates: GATES147
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1752,7 +1773,7 @@ High:
 1. Typing held while a note is "Deleted on disk" is lost when the file comes back, as after a branch switch and
    back (git 1). Fixed in decision 146.
 2. CRLF notes: an unchanged one is marked on every line and the peek's Revert doubles it (git 2); one keystroke
-   rewrites every line ending (git 3); an outside change adds a blank last line (git 4).
+   rewrites every line ending (git 3); an outside change adds a blank last line (git 4). Fixed in decision 147.
 3. ⌘F over a selection while the find bar is open: Replace and Replace all delete the matches (tools 1). With it:
    a selection seeded unescaped in regex mode (5), keep case reset on closing (15), `\n` matching a line break with
    regex off (16), a multi-line selection seeded (17).

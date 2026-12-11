@@ -62,6 +62,7 @@ import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, t
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
+import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -423,7 +424,7 @@ export class Vault extends EventEmitter {
     try {
       const content = await readNote(meta.path)
       this.hashes.set(relPath, hashContent(content))
-      return { ...meta, content }
+      return { ...meta, content: withLf(content) }
     } catch {
       return null
     }
@@ -893,8 +894,10 @@ export class Vault extends EventEmitter {
 
     try {
       const previous = await readNote(absPath).catch(() => null)
+      // The editor holds plain line breaks; the file keeps the ending it was written with (decision 147).
+      const written = withEnding(content, lineEndingOf(previous))
 
-      const clobbered = await this.detectClobber(relPath, previous, content)
+      const clobbered = await this.detectClobber(relPath, previous, written)
       if (clobbered) {
         return {
           ok: false,
@@ -910,7 +913,7 @@ export class Vault extends EventEmitter {
       // rolling snapshot and the permanent backup take the same stamp, so the
       // two stores name the same version identically and the history panel can
       // merge them instead of listing every save twice.
-      if (previous !== null && previous !== content) {
+      if (previous !== null && previous !== written) {
         const stamp = Date.now()
         if (this.snapshotsEnabled) {
           await writeSnapshot(this.vaultPath, relPath, previous, stamp).catch(() => {})
@@ -920,8 +923,8 @@ export class Vault extends EventEmitter {
         await writeBackup(this.vaultPath, relPath, previous, stamp).catch(() => {})
       }
 
-      const result = await writeNoteAtomic(absPath, content, expectedHash)
-      const hash = hashContent(content)
+      const result = await writeNoteAtomic(absPath, written, expectedHash)
+      const hash = hashContent(written)
       this.hashes.set(relPath, hash)
       if (result.conflictBackup) {
         // Indexed before it is announced: the notice's Compare reads it straight away.

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { isTextFile, skipFolder } from '@shared/text-files'
 import { toRelPath } from './vault/fs'
 import { isIgnored } from './vault/skip-list'
+import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain
@@ -51,9 +52,12 @@ async function checked(file: string, vaultPath: string | null, allowed: string[]
 }
 
 export async function readTextFile(file: string, vaultPath: string | null, allowed: string[]): Promise<string> {
-  return await fs.readFile(await checked(file, vaultPath, allowed), 'utf8')
+  return withLf(await fs.readFile(await checked(file, vaultPath, allowed), 'utf8'))
 }
 
+/** Writes with the line ending the file already has, since the editor holds plain line breaks (decision 147). */
 export async function writeTextFile(file: string, text: string, vaultPath: string | null, allowed: string[]): Promise<void> {
-  await fs.writeFile(await checked(file, vaultPath, allowed), text, 'utf8')
+  const target = await checked(file, vaultPath, allowed)
+  const before = await fs.readFile(target, 'utf8').catch(() => null)
+  await fs.writeFile(target, withEnding(text, lineEndingOf(before)), 'utf8')
 }
