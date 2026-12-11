@@ -39,7 +39,7 @@ async function restoreAll(trashed: string[]): Promise<void> {
     for (const item of trashed) await window.stone.trash.restore(item)
     await store.refreshVault()
     await store.loadTrash()
-    store.toast(`Restored ${trashed.length} items.`, 'success')
+    store.toast(`Restored ${trashed.length} ${trashed.length === 1 ? 'item' : 'items'}.`, 'success')
   } catch (err) {
     store.toast(describeError(err), 'error')
   }
@@ -55,17 +55,21 @@ export async function trashRows(rows: Row[]): Promise<void> {
     confirmLabel: 'Move to Trash'
   })
   if (!confirmed) return
+  // One row that fails leaves the rest to go, and the count says only what went (decision 162).
   const trashed: string[] = []
-  try {
-    for (const row of rows) {
-      const went = await (row.kind === 'note' ? store.deleteNote(row.path, true) : store.deleteFolder(row.path, true))
-      if (went) trashed.push(went)
+  let went = 0
+  for (const row of rows) {
+    try {
+      const into = await (row.kind === 'note' ? store.deleteNote(row.path, true) : store.deleteFolder(row.path, true))
+      went += 1
+      if (into) trashed.push(into)
+    } catch (err) {
+      store.toast(describeError(err), 'error')
     }
-  } catch (err) {
-    store.toast(describeError(err), 'error')
   }
+  if (went === 0) return
   const undo = trashed.length > 0 ? { label: 'Undo', run: () => void restoreAll(trashed) } : undefined
-  store.toast(`${counted(rows)} moved to the vault trash.`, 'success', undo)
+  store.toast(`${went} ${went === 1 ? 'item' : 'items'} moved to the vault trash.`, 'success', undo)
 }
 
 /** The right-click menu when several rows are selected: only what applies to all of them. */

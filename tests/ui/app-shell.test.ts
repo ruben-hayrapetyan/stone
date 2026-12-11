@@ -178,6 +178,16 @@ describe('6. favourites belong to their vault', () => {
     expect(readJson(path.join(dir, 'user-data/settings.json')).favorites ?? []).not.toContain('Clash.md')
   })
 
+  it('follows a starred note through a rename, and through a move of its folder (decision 162)', async () => {
+    const stars = (): string[] => (readJson(path.join(vault, '.stone/settings.json')).favorites as string[] | undefined) ?? []
+    ok(dir, 'call', 'renameNote', '"Clash.md"', '"Clash renamed"')
+    await until(stars, (now) => now.includes('Clash renamed.md') && !now.includes('Clash.md'))
+    ok(dir, 'call', 'moveNote', '"Clash renamed.md"', '"Starred"')
+    await until(stars, (now) => now.includes('Starred/Clash renamed.md'))
+    ok(dir, 'call', 'renameFolder', '"Starred"', '"Stars"')
+    await until(stars, (now) => now.includes('Stars/Clash renamed.md') && now.length === 1)
+  })
+
   it('shows none of them in another vault', async () => {
     ok(dir, 'call', 'toggleFavorite', '"Welcome.md"')
     await until(() => ok(dir, 'state', 'settings').settings.favorites as string[], (stars) => stars.includes('Welcome.md'))

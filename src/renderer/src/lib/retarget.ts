@@ -47,3 +47,9 @@ export function movedUnsaved(docs: Record<string, Pick<Doc, 'dirty'>>, move: (re
     .filter((relPath) => docs[relPath].dirty && move(relPath) !== relPath)
     .map(move)
 }
+
+/** The favourites after a move, each where it went (decision 162), or null when none of them moved. */
+export function movedFavorites(favorites: string[], move: (relPath: string) => string): string[] | null {
+  const moved = favorites.map(move)
+  return moved.some((relPath, i) => relPath !== favorites[i]) ? moved : null
+}

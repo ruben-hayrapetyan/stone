@@ -29,7 +29,7 @@ import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movePath, movedUnsaved, retargetOpenNotes, type Move } from './lib/retarget'
+import { movePath, movedFavorites, movedUnsaved, retargetOpenNotes, type Move } from './lib/retarget'
 import { createSaveQueue } from './lib/save-queue'
 import { afterRead } from './lib/open-doc'
 import { reloadOpenNote } from './outside-change'
@@ -645,6 +645,9 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
     const unsaved = movedUnsaved(useStone.getState().docs, moved)
     useStone.setState((state) => retargetOpenNotes(state, moved))
     for (const relPath of unsaved) saves.schedule(relPath)
+    // Favourites follow too, as tabs do (decision 162).
+    const favorites = movedFavorites(useStone.getState().settings?.favorites ?? [], moved)
+    if (favorites) await useStone.getState().updateSettings({ favorites })
     return to
   })
 }

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { movePath, movedUnsaved, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
+import { movePath, movedFavorites, movedUnsaved, retargetOpenNotes, type OpenNotes } from '../../src/renderer/src/lib/retarget'
 
 const places = (paths: string[]) => paths.map((relPath, line) => ({ relPath, line }))
 const tab = (id: string, relPath: string, history = [relPath]) => ({ id, relPath, history: places(history), index: history.length - 1, preview: false })
@@ -89,6 +89,22 @@ const notePath = fc.tuple(fc.array(segment, { maxLength: 3 }), fc.constantFrom('
 
 // Decision 129: a save queued under the old name found nothing once the note had moved, so typing
 // that landed during a rename stayed in the editor, never written.
+describe('movedFavorites', () => {
+  it('follows a renamed note and the notes of a moved folder, keeping their places (decision 162)', () => {
+    const favorites = ['Inbox.md', 'Projects/Plan.md', 'Projects/Deep/Notes.md', 'Other.md']
+    expect(movedFavorites(favorites, movePath({ kind: 'note', from: 'Inbox.md', to: 'Renamed.md' }))).toEqual([
+      'Renamed.md', 'Projects/Plan.md', 'Projects/Deep/Notes.md', 'Other.md'
+    ])
+    expect(movedFavorites(favorites, movePath({ kind: 'folder', from: 'Projects', to: 'Work' }))).toEqual([
+      'Inbox.md', 'Work/Plan.md', 'Work/Deep/Notes.md', 'Other.md'
+    ])
+  })
+
+  it('says nothing changed when no favourite moved', () => {
+    expect(movedFavorites(['Inbox.md'], movePath({ kind: 'note', from: 'Other.md', to: 'Elsewhere.md' }))).toBeNull()
+  })
+})
+
 describe('movedUnsaved', () => {
   const docs = {
     'Projects/Site.md': doc('# Site\nunsaved', true),

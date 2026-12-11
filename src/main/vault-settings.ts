@@ -4,6 +4,7 @@ import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { Settings } from '@shared/types'
 import { layered, parseVaultSettings, splitPatch } from '@shared/settings-layers'
+import { repairJson } from './settings-file'
 import { forgetVault, rememberVault } from '@shared/recent-vaults'
 import { loadSettings, saveSettings, settingsProblem } from './settings'
 
@@ -17,9 +18,10 @@ export function vaultSettingsFile(vaultPath: string): string {
   return path.join(vaultPath, '.stone', 'settings.json')
 }
 
+/** The file's text with comments and stray commas taken out, which a hand-edited settings.json has (decision 162). */
 async function readRaw(vaultPath: string): Promise<string> {
   try {
-    return await fs.readFile(vaultSettingsFile(vaultPath), 'utf8')
+    return repairJson(await fs.readFile(vaultSettingsFile(vaultPath), 'utf8'))
   } catch {
     return ''
   }
@@ -33,6 +35,17 @@ export async function readVaultSettings(vaultPath: string): Promise<{ values: Re
     return { values, problem: ignored.length ? `The vault’s settings.json sets ${ignored.join(', ')}, which a vault can’t set or set that way; they are ignored.` : null }
   } catch (error) {
     return { values: {}, problem: `The vault’s settings.json can’t be read (${(error as Error).message}); Stone is using the app’s settings for this vault.` }
+  }
+}
+
+/** Everything the vault's file says, the keys Stone does not use included, so a save keeps them. */
+async function wholeFile(vaultPath: string): Promise<Record<string, unknown>> {
+  const raw = await readRaw(vaultPath)
+  if (!raw.trim()) return {}
+  try {
+    return JSON.parse(raw) as Record<string, unknown>
+  } catch (error) {
+    throw new Error(`The vault’s settings.json can’t be read (${(error as Error).message}), so Stone won’t overwrite it. Fix or delete the file, then try again.`)
   }
 }
 
@@ -50,8 +63,7 @@ export async function saveSettingsFor(vaultPath: string | null, patch: Partial<S
   if (Object.keys(app).length) await saveSettings(app as Partial<Settings>)
   if (Object.keys(vault).length) {
     const file = vaultSettingsFile(vaultPath)
-    const raw = await readRaw(vaultPath)
-    const whole = raw.trim() ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    const whole = await wholeFile(vaultPath)
     const tmp = `${file}.tmp`
     // Favourites always live in the vault (decision 122), so the first one may come before any `.stone` folder.
     await fs.mkdir(path.dirname(file), { recursive: true })

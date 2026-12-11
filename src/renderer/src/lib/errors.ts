@@ -67,7 +67,8 @@ export function describeError(error: unknown): string {
   const explain = code ? BY_CODE[code] : undefined
   if (!explain) return raw
 
-  // The path survives the boundary the same way the code does.
-  const path = err.path ?? /['"]([^'"]+)['"]\s*$/.exec(raw)?.[1]
+  // The path survives the boundary the same way the code does: the first one named, which for a move is the file
+  // moved, not where it was going (decision 162).
+  const path = err.path ?? /,[^'"]*['"]([^'"]+)['"]/.exec(raw)?.[1]
   return explain({ ...err, path })
 }

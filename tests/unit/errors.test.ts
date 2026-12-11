@@ -29,6 +29,12 @@ describe('describeError, for filesystem errors', () => {
     )
   })
 
+  it('names the file a move was of, not where it was going (decision 162)', () => {
+    expect(describeError(new Error("Error invoking remote method 'notes:delete': Error: ENOENT: no such file or directory, rename '/Vault/Beta.md' -> '/Vault/.trash/Beta 2026-12-11 10.00.00.md'"))).toMatch(
+      /^“Beta.md” is no longer there\./
+    )
+  })
+
   it('says “that file” when no file is named, or the path has no name in it', () => {
     expect(describeError({ code: 'EISDIR' })).toBe('that file is a folder, not a note.')
     expect(describeError({ code: 'EISDIR', path: '///' })).toBe('that file is a folder, not a note.')

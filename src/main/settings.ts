@@ -112,10 +112,14 @@ export function peekSettings(): Settings {
   return cache ?? DEFAULT_SETTINGS
 }
 
-/** Read settings.json again next time: it was changed by hand, or by Stone's own editor for it. */
+/**
+ * Read settings.json again next time: it was changed by hand, or by Stone's own editor for it. Stone's earlier
+ * writes no longer tell its saves apart then: a hand edit back to one of them is still a hand edit (decision 162).
+ */
 export function forgetSettings(): void {
   cache = null
   problem = null
+  written.length = 0
 }
 
 /**

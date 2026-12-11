@@ -63,6 +63,21 @@ describe('saveSettingsFor', () => {
     await vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] })
     expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Inbox', favorites: ['Alpha.md'] })
   })
+
+  it('reads around comments and a trailing comma, as in the app’s own file, and keeps the values when adding to it (decision 162)', async () => {
+    fs.mkdirSync(path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{\n  // where new notes go\n  "inboxFolder": "Projects",\n}\n')
+    expect(await vaultSettings.readVaultSettings(vault)).toEqual({ values: { inboxFolder: 'Projects' }, problem: null })
+    await vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] })
+    expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Projects', favorites: ['Alpha.md'] })
+  })
+
+  it('will not overwrite a file it cannot read, and says which file it is', async () => {
+    fs.mkdirSync(path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": ')
+    await expect(vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] })).rejects.toThrow(/^The vault’s settings.json can’t be read .*won’t overwrite it/)
+    expect(fs.readFileSync(vaultSettings.vaultSettingsFile(vault), 'utf8')).toBe('{"inboxFolder": ')
+  })
 })
 
 describe('watchVaultSettings', () => {

@@ -124,6 +124,23 @@ describe('acting on several rows', () => {
     ok(dir, 'click', 'css=.toast >> text=Undo')
     await until(() => exists('Shelf/Alpha.md') && exists('Shelf/Beta.md') && exists('Box/Inside.md'), (back) => back)
   })
+
+  it('trashes the rest when one row is already gone, counting only what went and naming the one that did not (decision 162)', async () => {
+    await addNotes(dir, vault, { 'Rock.md': '# Rock\n', 'Sand.md': '# Sand\n', 'Clay.md': '# Clay\n' })
+    await until(() => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="Sand.md"]') !== null`), (shown) => shown)
+    ok(dir, 'click', row('Clay.md'))
+    ok(dir, 'click', row('Rock.md'), '--mods', 'Mod')
+    ok(dir, 'click', row('Sand.md'), '--mods', 'Mod')
+    await until(selected, (rows) => rows.join() === 'Clay.md,Rock.md,Sand.md')
+    fs.rmSync(path.join(vault, 'Rock.md'))
+    ok(dir, 'dialogs', '--answer', '0')
+    ok(dir, 'press', 'Delete')
+    await until(() => exists('Clay.md') || exists('Sand.md'), (any) => !any)
+    const messages = (): string[] => (ok(dir, 'state', 'toasts').toasts as { message: string }[]).map((toast) => toast.message)
+    await until(messages, (all) => all.some((message) => message.startsWith('“Rock.md” is no longer there')))
+    expect(messages()).toContain('2 items moved to the vault trash.')
+    expect(messages()).not.toContain('3 items moved to the vault trash.')
+  })
 })
 
 describe('what the selection holds', () => {

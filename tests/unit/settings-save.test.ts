@@ -54,4 +54,17 @@ describe('writtenByStone', () => {
     await settings.saveSettings({ inboxFolder: 'Inbox two' })
     expect(settings.writtenByStone(earlier)).toBe(true)
   })
+
+  it('takes a hand edit back to a text Stone once wrote as a hand edit, and puts the next change on it (decision 162)', async () => {
+    await settings.saveSettings({ editorFontSize: 13 })
+    const thirteen = fs.readFileSync(file(), 'utf8')
+    fs.writeFileSync(file(), thirteen.replace('"editorFontSize": 13', '"editorFontSize": 20'))
+    // What the watcher does on a text Stone did not write.
+    if (!settings.writtenByStone(fs.readFileSync(file(), 'utf8'))) settings.forgetSettings()
+    expect((await settings.loadSettings()).editorFontSize).toBe(20)
+    fs.writeFileSync(file(), thirteen)
+    expect(settings.writtenByStone(thirteen)).toBe(false)
+    await settings.saveSettings({ spellcheck: true })
+    expect(onDisk()).toMatchObject({ editorFontSize: 13, spellcheck: true })
+  })
 })
