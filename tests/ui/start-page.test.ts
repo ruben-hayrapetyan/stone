@@ -98,6 +98,35 @@ describe('the start page', () => {
     await until(() => sections(empty.dir), (names) => names.length > 0, 15_000)
     expect(sections(empty.dir)).toEqual(['Start'])
     const welcome = evalIn<string>(empty.dir, `document.querySelector('.start__welcome')?.innerText ?? ''`)
-    expect(welcome).toMatch(/Open a folder/)
+    expect(welcome).toMatch(/no notes yet/)
+  })
+})
+
+describe('the start page with one column, and no other vault (decision 171)', () => {
+  const actions = (): string[] =>
+    evalIn(empty.dir, `[...document.querySelectorAll('.start button')].map((b) => b.innerText.replace(/\\s+/g, ' ').trim())`)
+
+  it('offers to open a folder once, and no recent vault while there is none to open', () => {
+    const labels = actions()
+    expect(labels.filter((label) => /open a folder/i.test(label))).toHaveLength(1)
+    expect(labels.some((label) => label.startsWith('Open another vault'))).toBe(false)
+  })
+
+  it('keeps each key near its action in a wide window', () => {
+    ok(empty.dir, 'resize', '1600x900')
+    const gaps = evalIn<number[]>(
+      empty.dir,
+      `[...document.querySelectorAll('.start__action')].map((b) => b.querySelector('.start__key').getBoundingClientRect().left - b.querySelector('.start__action-label').getBoundingClientRect().right)`
+    )
+    expect(Math.max(...gaps)).toBeLessThan(320)
+  })
+
+  it('offers to open a folder from the recent vaults when there is no other', async () => {
+    ok(empty.dir, 'run', 'open-recent-vault')
+    await until(() => evalIn<string>(empty.dir, `document.querySelector('.palette__empty')?.innerText ?? ''`), (text) => text !== '')
+    const asked = (): number => (ok(empty.dir, 'dialogs').dialogs as Array<{ kind: string }>).filter((entry) => entry.kind === 'showOpenDialog').length
+    const before = asked()
+    ok(empty.dir, 'click', 'css=.palette >> text=Open a folder…')
+    await until(asked, (count) => count === before + 1, 10_000)
   })
 })

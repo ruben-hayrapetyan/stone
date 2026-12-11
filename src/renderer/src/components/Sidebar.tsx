@@ -310,7 +310,8 @@ export function Sidebar() {
   const { collapsed, toggle, reveal, collapseAll } = useFolderCollapse(
     vaultPath,
     folderList,
-    notes.map((n) => n.relPath)
+    notes.map((n) => n.relPath),
+    activeRelPath
   )
   const favorites = settings?.favorites ?? []
 

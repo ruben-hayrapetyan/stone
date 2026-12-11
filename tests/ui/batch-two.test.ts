@@ -325,10 +325,18 @@ describe('5. folder notes in the tree', () => {
     ).value
   const current = (): string[] =>
     ok(dir, 'eval', "[...document.querySelectorAll('.sidebar__list [aria-current=true]')].map((el) => el.querySelector('.treerow__label').textContent)").value
+  /** Open a folder that appeared while Stone ran, which comes in closed (decision 171). */
+  const openFolder = async (folder: string): Promise<void> => {
+    const expanded = (): string | null =>
+      ok(dir, 'eval', `document.querySelector('.sidebar__list .treerow--folder[data-path="${folder}"]')?.getAttribute('aria-expanded') ?? null`).value
+    await until(expanded, (state) => state !== null)
+    if (expanded() === 'false') ok(dir, 'click', `css=.sidebar__list .treerow--folder[data-path="${folder}"]`)
+  }
 
   it('lists a folder note inside its folder, and counts it', async () => {
     ok(dir, 'press', 'Escape')
     await addNotes({ 'Garden/Garden.md': '# About the garden\n', 'Garden/Roses.md': '# Roses\n' })
+    await openFolder('Garden')
     await until(() => noteRows('Garden'), (rows) => rows.length === 2)
     expect(noteRows('Garden')).toEqual(['Garden', 'Roses'])
     expect(folderCount('Garden')).toBe('2')
@@ -336,6 +344,7 @@ describe('5. folder notes in the tree', () => {
 
   it('lists a folder whose only note is its folder note', async () => {
     await addNotes({ 'Solo/Solo.md': '# Solo\n' })
+    await openFolder('Solo')
     await until(() => noteRows('Solo'), (rows) => rows.length === 1)
     expect(folderCount('Solo')).toBe('1')
   })

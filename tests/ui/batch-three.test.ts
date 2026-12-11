@@ -385,6 +385,18 @@ describe('6. the tree follows the open note, and collapses', () => {
     await until(() => exists('Dest/Mover/Inside.md'), (moved) => moved)
     await until(() => open(), (folders) => folders.Dest === true && 'Dest/Mover' in folders)
   })
+
+  it('brings in closed a folder that appears while Stone runs, and keeps a renamed folder as it was (decision 171)', async () => {
+    await addNotes({ 'Arrived/Deep/Inside.md': 'x\n' })
+    await until(() => open(), (folders) => 'Arrived' in folders)
+    expect(open().Arrived).toBe(false)
+    ok(dir, 'click', 'css=.sidebar__list .treerow--folder[data-path="Arrived"]')
+    await until(() => open(), (folders) => folders.Arrived === true && 'Arrived/Deep' in folders)
+    expect(open()['Arrived/Deep']).toBe(false)
+    ok(dir, 'call', 'renameFolder', '"Arrived"', '"Landed"')
+    await until(() => open(), (folders) => 'Landed' in folders && !('Arrived' in folders))
+    await until(() => open(), (folders) => folders.Landed === true && folders['Landed/Deep'] === false)
+  })
 })
 
 describe('7. typing goes into the note quick open opened', () => {

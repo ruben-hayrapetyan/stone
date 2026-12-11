@@ -19,6 +19,7 @@ export function RecentVaults() {
   const recent = useStone((s) => s.settings?.recentVaults ?? [])
   const current = useStone((s) => s.vaultPath)
   const openVault = useStone((s) => s.openVault)
+  const openFolderHere = useStone((s) => s.openFolderHere)
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const dialog = useRef<HTMLDivElement>(null)
@@ -44,9 +45,14 @@ export function RecentVaults() {
 
   if (!open) return null
 
+  const noOther = !recent.some((path) => path !== current)
   const choose = (path: string): void => {
     close()
     void openVault(path)
+  }
+  const openFolder = (): void => {
+    close()
+    void openFolderHere()
   }
   const forget = async (path: string): Promise<void> => {
     const recentVaults = await window.stone.settings.forgetRecentVault(path)
@@ -70,13 +76,23 @@ export function RecentVaults() {
             if (e.key === 'ArrowDown') setCursor((c) => Math.min(c + 1, rows.length - 1))
             else if (e.key === 'ArrowUp') setCursor((c) => Math.max(c - 1, 0))
             else if (e.key === 'Enter' && rows[cursor]) choose(rows[cursor].path)
+            else if (e.key === 'Enter' && noOther) openFolder()
             else if (e.key === 'Escape') close()
             else return
             e.preventDefault()
           }}
         />
         <div className="palette__list">
-          {rows.length === 0 && <p className="palette__empty">{recent.length > 1 ? 'No recent vault matches.' : 'No other vault opened yet.'}</p>}
+          {rows.length === 0 && <p className="palette__empty">{noOther ? 'No other vault opened yet.' : 'No recent vault matches.'}</p>}
+          {/* The list ended there when no other vault had been opened; a folder can be (decision 171). */}
+          {noOther && (
+            <div className="palette__row" data-active="true" role="button" onClick={openFolder}>
+              <span className="palette__icon">
+                <IconFolder size={15} />
+              </span>
+              <span className="palette__label">Open a folder…</span>
+            </div>
+          )}
           {rows.map((row, index) => (
             <div key={row.path} className="palette__row" data-active={index === cursor} onMouseMove={() => setCursor(index)} onClick={() => choose(row.path)} role="button">
               <span className="palette__icon">

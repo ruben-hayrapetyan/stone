@@ -76,6 +76,7 @@
 | A missing interpreter named; a terminal in a gone folder; quiet Git commands; the conflict toast; word wrap (168) | Done 2026-12-11 |
 | Notebook tracebacks; a renamed note keeps its output, session and editor (169) | Done 2026-12-11 |
 | Versions panel words; the Window menu; one terminal per Ctrl+`; keys after a tree trash (170) | Done 2026-12-11 |
+| The start page's ways to start; new folders come in closed (171) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2047,6 +2048,21 @@
     the tree with the keyboard". Each failed first.
     Gates: GATES170
 
+171. **The start page's ways to start; folders that appear come in closed** (2026-12-11, the second audit's tools
+    23 and 24, shell 16). With no other vault opened yet, the start page's "Open another vault…" led to an empty
+    list: it shows only when there is another vault, and the list, when it has none, offers to open a folder. An
+    empty vault's start page offered "Open a folder" twice, once in Start and once under the welcome; the
+    welcome's button is gone. With one column the page was as wide as with two, which put each key some 700 px
+    from its action; one column is now half as wide. The tree remembers which folders are closed, so a folder
+    that appeared while Stone ran, or while it was closed, came in open; the tree now keeps the folders it has
+    drawn per vault, and a new one comes in closed, except those above the open note, which the tree keeps in
+    sight. A renamed or moved folder keeps its state, and those inside it theirs; it had come back open. Two
+    scenarios relied on new folders coming in open and now open them. Tests: `tests/unit/tree-folders.test.ts`
+    "newFolders" and "carryFolders"; `tests/ui/start-page.test.ts` "the start page with one column, and no
+    other vault"; `tests/ui/batch-three.test.ts` "brings in closed a folder that appears while Stone runs". Each
+    failed first.
+    Gates: GATES171
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2260,7 +2276,7 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; git 21, tools 22, shell 15 and 20 in 170; run 23 left as decision 90 has it, each missing server said
+169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; run 23 left as decision 90 has it, each missing server said
 once).
 
 ### stone-ctl problems found by the audit

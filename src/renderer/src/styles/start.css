@@ -20,6 +20,11 @@
   align-items: start;
 }
 
+.start__inner--single {
+  /* One column as wide as two put each key some 700 px from its action (decision 171). */
+  max-width: 420px;
+}
+
 .start__column {
   display: flex;
   flex-direction: column;

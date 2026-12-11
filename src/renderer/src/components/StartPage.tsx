@@ -7,7 +7,7 @@ import { today } from '../lib/dates'
 import { recentNotes } from '../recents'
 import { treeLabel } from '../lib/tree-label'
 import { TaskRow } from './TaskRow'
-import { IconCalendar, IconClock, IconFolder, IconStar } from '../ui/icons'
+import { IconCalendar, IconClock, IconStar } from '../ui/icons'
 import '../styles/start.css'
 
 /** The ways to start, by command, so each shows the key it is bound to now. */
@@ -47,7 +47,8 @@ export function StartPage() {
   const notes = useMemo(() => indexed.map((note) => ({ ...note, title: treeLabel(note.relPath) })), [indexed])
   const tasks = useStone((s) => s.tasks)
   const favorites = useStone((s) => s.settings?.favorites)
-  const openFolderHere = useStone((s) => s.openFolderHere)
+  // With no other vault opened yet, "Open another vault…" led to an empty list (decision 171).
+  const anotherVault = useStone((s) => (s.settings?.recentVaults ?? []).some((path) => path !== s.vaultPath))
   const keyFor = useKeyFor()
 
   // Notes and tasks change whenever the vault does, which also covers the
@@ -71,12 +72,12 @@ export function StartPage() {
 
   return (
     <div className="start">
-      <div className="start__inner">
+      <div className={`start__inner${show.today || show.starred ? '' : ' start__inner--single'}`}>
         <div className="start__column">
           <Section name="start" title="Start">
             {START_ACTIONS.map((action) => {
               const command = COMMANDS.find((c) => c.id === action.id)
-              if (!command) return null
+              if (!command || (action.id === 'open-recent-vault' && !anotherVault)) return null
               const Icon = command.icon
               const key = keyFor(action.id)
               return (
@@ -100,10 +101,6 @@ export function StartPage() {
               <p>
                 This folder has no notes yet. Start writing here, or open the folder you meant to work in.
               </p>
-              <button type="button" className="btn" onClick={() => void openFolderHere()}>
-                <IconFolder size={13} />
-                Open a folder
-              </button>
             </div>
           )}
 

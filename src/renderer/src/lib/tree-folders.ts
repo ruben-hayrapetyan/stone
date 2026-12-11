@@ -14,3 +14,22 @@ export function foldersDownTo(folder: string): string[] {
 export function foldersHolding(notePaths: string[]): string[] {
   return [...new Set(notePaths.flatMap((relPath) => foldersDownTo(parentFolder(relPath))))]
 }
+
+/**
+ * The folders not there before, which come in closed (decision 171): the tree remembers the folders closed, so
+ * one that appeared while Stone ran came in open. The folders above the open note stay open, as the tree keeps it
+ * in sight.
+ */
+export function newFolders(known: ReadonlySet<string>, folders: string[], openNote: string | null): string[] {
+  const keptOpen = new Set(openNote ? foldersDownTo(parentFolder(openNote)) : [])
+  return folders.filter((folder) => !known.has(folder) && !keptOpen.has(folder))
+}
+
+/** The same folders after the folder `from` moved to `to`: it and those inside it under its new path. */
+export function carryFolders(folders: ReadonlySet<string>, from: string, to: string): Set<string> {
+  const within = (folder: string, root: string): boolean => folder === root || folder.startsWith(`${root}/`)
+  const carried = [...folders]
+    .filter((folder) => !within(folder, to))
+    .map((folder) => (within(folder, from) ? to + folder.slice(from.length) : folder))
+  return new Set(carried)
+}

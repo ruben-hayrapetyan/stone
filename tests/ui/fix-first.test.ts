@@ -395,6 +395,13 @@ describe('9. the tree shows filenames', () => {
     await addNotes({ 'Names/Site.md': '# Website\n', 'Names/Middle.md': '# Aaa\n' })
     ok(dir, 'press', 'Escape')
     ok(dir, 'run', 'view-notes')
+    // A folder that appears while Stone runs comes in closed (decision 171).
+    const folder = 'css=.sidebar__list .treerow--folder[data-path="Names"]'
+    const names = (): string | null =>
+      ok(dir, 'eval', `document.querySelector('.sidebar__list .treerow--folder[data-path="Names"]')?.getAttribute('aria-expanded') ?? null`).value
+    await until(names, (expanded) => expanded !== null)
+    if (names() === 'false') ok(dir, 'click', folder)
+    await until(labels, (shown) => shown.length === 2)
     expect(labels()).toEqual(['Middle', 'Site'])
   })
 
