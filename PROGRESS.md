@@ -46,6 +46,7 @@
 | The Git gutter's diff runs in a worker (138) | Done 2026-12-09 |
 | A run's output comes into sight even when its result arrives before the last of it (139) | Done 2026-12-10 |
 | A vault's settings file written just after its `.stone` folder is still read (140) | Done 2026-12-10 |
+| Notes written just after their new folder are still loaded (141) | Done 2026-12-10 |
 
 ## Decisions
 
@@ -1436,7 +1437,7 @@
       second look would have found: chokidar alone missed the file 13 times in 240 at debian's own load and
       5 in 240 with eight busy processes (load 9); with the second look, none.
     - The vault's note watcher (`vault/store.ts`) uses chokidar the same way, so a note a sync tool writes
-      just after its new folder can go unseen the same way. Not changed here; proposed as the next batch.
+      just after its new folder can go unseen the same way. Not changed here; done in decision 141.
     Tests: `tests/unit/vault-settings.test.ts`, four examples of `watchVaultSettings` against a stand-in for
     chokidar that reports what it chooses: the file reported, the second look after a `.stone` folder
     appears with no file reported (failed first), no second look for other folders, and one watcher per
@@ -1446,6 +1447,36 @@
     processes (load 8 to 14) passed, as twenty did before the fix, so they say little either way; three full
     debian UI runs were clean (534 passed, 8 skipped), the third because the Mac was held by another
     project's load for most of an hour; and the full Mac run, which began once it eased, passed 542 of 542.
+141. **Notes written just after their new folder** (2026-12-10, the plan answered "go for it").
+    - The note watcher in `vault/store.ts` uses chokidar as the settings watcher did (decision 140), across
+      the whole vault, so a note written just after its folder was made could go unreported: a sync, a
+      `git pull` or an unzip that makes a folder and fills it at once could leave a note out of the tree and
+      search until it changed again or Stone restarted. Nobody had seen it.
+    - Shown first, with the watcher's own options (the whole vault, depth 12, its 250 ms settle) and a
+      second process making a folder, pausing 0 to 2 ms, then writing a note: chokidar never reported 7 of
+      840 notes, one of them inside a folder made in the same call, at debian's own load (10) and with eight
+      busy processes added (15).
+    - When a folder appears, the vault now looks into it again a second later, by when chokidar is
+      watching it, and loads the notes it finds that it has not loaded and is not about to. It walks with
+      `walkMarkdown`, the walk that opens a vault, now able to start from a folder, so it skips what opening
+      a vault skips and goes as deep. chokidar's depth of 12 bounds only the watcher, and only off the Mac:
+      on the Mac chokidar uses FSEvents, which reported every level whatever the depth, and likely never
+      had this gap.
+    - The plan put the choice of notes in a new pure module. With the walk reused, the choice is one
+      condition, not yet loaded and not about to be, so it stayed in `lookAgain` and is tested through the
+      vault itself.
+    Tests: `tests/unit/vault-new-folder.test.ts`, a real vault in a temporary folder with a stand-in for
+    chokidar that reports only what each test says: a note never reported is loaded a second after its
+    folder appears, and so are notes in folders inside it, and folders a vault skips are passed over (these
+    three failed first); a note that was reported is loaded once; nothing happens once the vault is closed.
+    The real vault against real chokidar on debian, with eight busy processes and a second process making a
+    new folder (or two, nested), pausing a quarter to one millisecond and writing a note, 240 times each
+    way: before the fix 5 notes were never loaded (load 14), with it none (load 17).
+    Gates: the check passed (1,675 tests, 100% coverage), and two full debian UI runs were clean (534 passed,
+    8 skipped). The first try at the second was lost, not failed: the Mac slept and its link to debian
+    dropped, so it was stopped and run again. The Mac was on battery, so a third debian run stood in for its
+    suite, and one test failed: `key-chords` found the menu's zen item named "Leave zen mode" with zen off.
+    That is older than this batch (open questions, 2026-12-10).
 
 ## Friction log
 
@@ -1719,6 +1750,13 @@ The same day, on debian while another project's job held six of its eight cores,
 reload the command caused" got no reload event once in four runs: `open-folder` answers before its dialog,
 open and reload are done, so a reload later than the settle window is reported as nothing happening.
 Fixed in decision 133: `run` waits for the command's work.
+
+Seen 2026-12-10, in batch 141's third debian run: `key-chords` "leaves the pair off the menu bar" found the
+View menu's zen item named "Leave zen mode" after zen was turned off. The menu takes its labels only when the
+key bindings, vim mode or theme change, so a label that follows other state stays as it was then: zen mode,
+open editors and the status bar. Here the settings were read again while zen was on: the test's first save
+wrote a snapshot, which made the vault's `.stone` folder, and decision 140's second look reports a new
+`.stone` folder as a possible settings change a second later. Proposed as batch 142.
 
 Asked and answered 2026-12-07 (decision 125): the sidebar said "New page" and the first screen "New note" for
 the same thing (audit app 23). Stone says note.

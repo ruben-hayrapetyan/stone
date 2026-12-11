@@ -63,6 +63,9 @@ import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
 
+/** How long after a folder appears the vault looks into it again; see `lookAgain`. */
+const SECOND_LOOK_MS = 1000
+
 interface IndexedDoc {
   id: string
   title: string
@@ -381,10 +384,26 @@ export class Vault extends EventEmitter {
       )
     }
 
-    this.watcher
+    const watcher = this.watcher
+    watcher
       .on('add', (p) => schedule(p))
       .on('change', (p) => schedule(p))
       .on('unlink', (p) => schedule(p, true))
+      .on('addDir', (dir) => setTimeout(() => void this.lookAgain(watcher, dir, schedule), SECOND_LOOK_MS))
+  }
+
+  /**
+   * chokidar reads a new folder before it starts watching it, so a note written between the two is never
+   * reported (decision 141): a sync, a `git pull` or an unzip that makes a folder and fills it at once could
+   * leave a note out until it changed again. By a second after the folder appears chokidar is watching it,
+   * and this loads the notes in it that the vault was not told of.
+   */
+  private async lookAgain(watcher: FSWatcher, folder: string, load: (absPath: string) => void): Promise<void> {
+    if (this.watcher !== watcher || !this.vaultPath) return
+    for (const file of await walkMarkdown(this.vaultPath, folder)) {
+      if (this.watcher !== watcher) return
+      if (!this.notes.has(file.relPath) && !this.pending.has(file.absPath)) load(file.absPath)
+    }
   }
 
   // ------------------------------------------------------------------ reads

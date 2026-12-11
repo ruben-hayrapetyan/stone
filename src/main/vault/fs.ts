@@ -53,8 +53,8 @@ export interface WalkedFile {
   size: number
 }
 
-/** Recursively collect markdown files, skipping ignored and placeholder entries. */
-export async function walkMarkdown(vaultPath: string): Promise<WalkedFile[]> {
+/** Recursively collect markdown files under `from`, the whole vault unless given, skipping ignored and placeholder entries. */
+export async function walkMarkdown(vaultPath: string, from = vaultPath): Promise<WalkedFile[]> {
   const out: WalkedFile[] = []
 
   async function visit(dir: string): Promise<void> {
@@ -86,7 +86,7 @@ export async function walkMarkdown(vaultPath: string): Promise<WalkedFile[]> {
     }
   }
 
-  await visit(vaultPath)
+  await visit(from)
   return out
 }
 
