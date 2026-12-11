@@ -122,6 +122,20 @@
   padding-right: 2px;
 }
 
+/* Where a filter's match is, since its list is flat. */
+.treerow__where {
+  flex: 0 1 auto;
+  max-width: 45%;
+  font-size: var(--t-xs);
+  color: var(--text-ghost);
+}
+
+.sidebar__more {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--t-xs);
+  color: var(--text-ghost);
+}
+
 /* A note's open tasks: drawn unlike a folder's count, which is a number of notes. */
 .treerow__tasks {
   flex: none;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react'
 import type { NoteMeta } from '@shared/types'
 import { newNoteFolder, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
-import { treeLabel } from '../lib/tree-label'
+import { folderOf, treeLabel } from '../lib/tree-label'
 import { buildNoteTree, counted, definingNotes as findDefiningNotes, notesBeneath, type NoteFolder } from '../lib/note-tree'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
@@ -66,9 +66,12 @@ function NoteRow({
   onOpen,
   onMenu,
   drop,
-  takesDrops = false
+  takesDrops = false,
+  where = ''
 }: {
   drop: TreeDrop
+  /** The folder a filter's match is in, since its list is flat (decision 187). */
+  where?: string
   /** Only a row in the tree itself takes drops; a favourite or a search result is not where its note lives. */
   takesDrops?: boolean
   note: NoteMeta
@@ -114,6 +117,7 @@ function NoteRow({
         {note.icon ? <PageIcon icon={note.icon} className="treerow__emoji" /> : <IconNote size={15} />}
       </span>
       <span className="treerow__label truncate">{treeLabel(note.relPath)}</span>
+      {where && <span className="treerow__where truncate">{where}</span>}
       {favorited && <IconStar size={11} className="treerow__star" />}
       {open > 0 && (
         <span className="treerow__tasks" aria-label={counted(open, 'open task')} data-tip={counted(open, 'open task')}>
@@ -641,6 +645,7 @@ export function Sidebar() {
                     key={note.relPath}
                     note={note}
                     depth={0}
+                    where={folderOf(note.relPath)}
                     active={note.relPath === activeRelPath}
                     favorited={favorites.includes(note.relPath)}
                     onOpen={open}
@@ -667,6 +672,11 @@ export function Sidebar() {
                     renderRenaming={renderRenaming}
                   />
                 )}
+            {searching && filtered.length > matchesShown.length && (
+              <p className="sidebar__more">
+                {matchesShown.length} of {filtered.length} notes shown. Type more to narrow them down.
+              </p>
+            )}
           </div>
 
         <LibrarySection filter={filter} />

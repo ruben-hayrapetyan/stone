@@ -92,6 +92,7 @@
 | The lists that take you to a note name it as the tree does (184) | Done 2026-12-11 |
 | A copy of a copy is numbered, as in VS Code (185) | Done 2026-12-11 |
 | Settings search finds a setting by the name VS Code gives it (186) | Done 2026-12-11 |
+| A tree filter's matches say where they are, and how many it left out (187) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2289,6 +2290,14 @@
     `tests/ui/batch-ui.test.ts` "finds a setting by the name VS Code gives it", failing first, run on the
     Linux box.
     Gates: GATES186
+
+187. **A tree filter's matches say where they are, and how many it left out** (2026-12-11, found exploring
+    with stone-ctl). Typing in the tree's filter lists its matches flat, but a match did not say which folder it
+    was in, so notes of one name in two folders read the same; and the list stopped at 100 without saying so.
+    Each match now shows its folder after its name, dimmed, and past 100 the list ends "100 of 340 notes
+    shown. Type more to narrow them down." Tests: `tests/ui/tree-filter.test.ts` (new), both scenarios failing
+    first, run on the Linux box; the four other scenario files that filter the tree pass, 87 of 87.
+    Gates: GATES187
 
 ## Friction log
 
