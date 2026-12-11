@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { SettingField } from './SettingField'
+import { VaultSet } from './VaultSet'
 
 /**
  * What a code block runs, and for how long.
@@ -51,6 +52,7 @@ export function CodeSettings({ children }: { children?: ReactNode }) {
         <div className="row__label">
           <b>Time limit</b>
           <span>Seconds a block may run before it is stopped.</span>
+          <VaultSet setting="codeRunTimeout" />
         </div>
         <input
           className="field"
@@ -100,6 +102,7 @@ export function CodeSettings({ children }: { children?: ReactNode }) {
             frontmatter to keep its blocks separate, or <code>notebook: true</code> to make one
             note a notebook when this is off.
           </span>
+          <VaultSet setting="codeNotebook" />
         </div>
         <button
           type="button"

@@ -357,6 +357,7 @@ export function registerIpc(): void {
   handle('app:takeCrashNotice', () => takeCrashNotice(currentWindow()))
 
   handle('settings:vaultProblem', async () => (vault.vaultPath ? (await readVaultSettings(vault.vaultPath)).problem : null))
+  handle('settings:vaultKeys', async () => (vault.vaultPath ? Object.keys((await readVaultSettings(vault.vaultPath)).values) : []))
   handle('settings:forgetRecentVault', (vaultPath: string) => forgetRecentVault(vaultPath))
 
   handle('settings:problem', async () => {

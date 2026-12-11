@@ -2,6 +2,7 @@ import type { Snippet } from '@shared/types'
 import { useStone } from '../store'
 import { snippetProblems } from '../lib/snippets'
 import { SettingField, SettingText } from './SettingField'
+import { VaultSet } from './VaultSet'
 
 /**
  * Your own snippets, as VS Code's user snippets: type the prefix, pick it from
@@ -30,6 +31,7 @@ export function SnippetSettings() {
             <code>$2</code>… are the places Tab moves through, <code>{'${1:name}'}</code> starts
             one with a word in it, and <code>$0</code> is where the cursor ends.
           </span>
+          <VaultSet setting="snippets" />
         </div>
         <button type="button" className="btn" onClick={() => save([...snippets, { prefix: '', body: '' }])}>
           Add a text snippet

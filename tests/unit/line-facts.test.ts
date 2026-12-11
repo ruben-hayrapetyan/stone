@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CALLOUT,
   COMMENT_FENCE,
+  CONFLICT,
   EMBED,
   FENCE_MARK,
   HEADING,
@@ -169,6 +170,36 @@ describe('the facts of a line', () => {
     expect(scanLineFacts(doc('#tag', '####### seven', '###### six')).is(3, HEADING)).toBe(true)
     expect(scanLineFacts(doc('#tag')).is(1, HEADING)).toBe(false)
     expect(scanLineFacts(doc('####### seven')).is(1, HEADING)).toBe(false)
+  })
+})
+
+describe('the lines Git writes around a conflict (decision 172)', () => {
+  const facts = scanLineFacts(
+    doc(
+      '<<<<<<< HEAD',
+      'ours',
+      '||||||| base',
+      'old',
+      '=======',
+      'theirs',
+      '>>>>>>> origin/main',
+      '>>>>>>>',
+      '> quoted',
+      '>>>>>>>> eight',
+      '======',
+      '<<<<<<<x'
+    )
+  )
+
+  it('marks each of them, and not the >>>>>>> line as a quote', () => {
+    for (const n of [1, 3, 5, 7, 8]) expect(facts.is(n, CONFLICT)).toBe(true)
+    expect(facts.is(7, QUOTE)).toBe(false)
+    expect(facts.quoteDepth(7)).toBe(0)
+  })
+
+  it('leaves alone lines with more or fewer marks, or no space before the name', () => {
+    for (const n of [2, 4, 6, 9, 10, 11, 12]) expect(facts.is(n, CONFLICT)).toBe(false)
+    expect(facts.is(10, QUOTE)).toBe(true)
   })
 })
 

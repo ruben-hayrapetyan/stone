@@ -77,6 +77,7 @@
 | Notebook tracebacks; a renamed note keeps its output, session and editor (169) | Done 2026-12-11 |
 | Versions panel words; the Window menu; one terminal per Ctrl+`; keys after a tree trash (170) | Done 2026-12-11 |
 | The start page's ways to start; new folders come in closed (171) | Done 2026-12-11 |
+| Vault settings errors and marks in Settings; Git conflict lines in a note (172) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2063,6 +2064,22 @@
     failed first.
     Gates: GATES171
 
+172. **The vault's settings file in Settings; Git's conflict lines in a note** (2026-12-11, the second audit's
+    shell 18 and 19, git 20). An error stays until it is dismissed (decision 122), so the one about the vault's
+    settings.json stayed after the file was fixed, and a second change that broke it again stacked another
+    beside it; the one about a file since fixed, or wrong in another way, is taken down, and the same problem is
+    said once while it shows. A change to a setting the vault's file sets is written to that file (decision
+    122), and Settings gave no sign of it; each such row now says "Set in this vault's .stone/settings.json,
+    where a change is saved." In a note, Git's `>>>>>>> origin/main` was drawn as a quote reading "origin/main",
+    `=======` as a highlight, and `<<<<<<< HEAD` ran on with the paragraph below, so a conflict read as none;
+    each is now a block of its own (`editor/conflict-markers`), shown as written in red mono. A line with seven
+    marks is taken as Git's whatever surrounds it; a quote of eight `>` is still a quote. Tests:
+    `tests/unit/conflict-markers.test.ts`; `tests/unit/line-facts.test.ts` "the lines Git writes around a
+    conflict"; `tests/ui/editor-steady.test.ts` "a note with a Git conflict"; `tests/ui/app-features.test.ts`
+    "takes the error down once the file is fixed" and "marks in Settings what the vault's file sets". Each failed
+    first.
+    Gates: GATES172
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2276,7 +2293,7 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; run 23 left as decision 90 has it, each missing server said
+169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 23 left as decision 90 has it, each missing server said
 once).
 
 ### stone-ctl problems found by the audit

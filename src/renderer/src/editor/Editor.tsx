@@ -100,6 +100,7 @@ import { leftToApp } from '../lib/editor-keys'
 import { IS_MAC } from '../lib/keys'
 import { revealRange, type LineMatch } from '../lib/reveal-range'
 import { earlierPath, onNotesMoved } from '../lib/doc-moves'
+import { conflictMarkers } from './conflict-markers'
 
 /**
  * Which grammar highlights a fence.
@@ -710,7 +711,7 @@ export function Editor({
         // keystroke disambiguates it — a horizontal rule, a list item, a table
         // separator — so the paragraph above flickers up to heading size and
         // back on every one of those. ATX headings (`#`) are unaffected.
-        extensions: { remove: ['SetextHeading'] }
+        extensions: [conflictMarkers, { remove: ['SetextHeading'] }]
       }),
       syntaxHighlighting(codeHighlight),
       codeBlockGuides,

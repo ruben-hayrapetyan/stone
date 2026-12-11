@@ -64,6 +64,7 @@ import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from '
 import { fenceIdField } from './fence-ids'
 import {
   CALLOUT_OPEN_RE,
+  CONFLICT,
   EMBED,
   HEADING,
   INLINE_FOOTNOTE_RE,
@@ -737,6 +738,7 @@ function buildDecorations(
   const attachments = handlers.attachmentsFolder()
   const macros = macrosOf(doc)
   const macrosKey = JSON.stringify(macros)
+  const facts = factsOf(doc)
 
   // Lines holding a cursor show their raw markers so they stay editable.
   const liveLines = caretLines(view.state)
@@ -795,8 +797,8 @@ function buildDecorations(
       }
 
       // Lines the block layer has replaced wholesale are not ours to decorate;
-      // overlapping the two would put a mark inside a replaced range.
-      if (claimed.has(line.number) || fenceInfo.has(line.number)) {
+      // overlapping the two would put a mark inside a replaced range. Git's conflict lines show as written.
+      if (claimed.has(line.number) || fenceInfo.has(line.number) || facts.is(line.number, CONFLICT)) {
         if (line.to >= doc.length) break
         line = doc.lineAt(line.to + 1)
         continue
@@ -1281,6 +1283,7 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     if (fence) add(n, 'tok-line-code')
     if (facts.is(n, QUOTE)) add(n, 'tok-line-quote')
     if (facts.is(n, HEADING)) add(n, 'tok-line-heading')
+    if (facts.is(n, CONFLICT)) add(n, 'tok-line-conflict')
     if (folded.has(n)) add(n, 'tok-line-folded')
   }
 

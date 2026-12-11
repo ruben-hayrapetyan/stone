@@ -18,6 +18,7 @@ import { BUILT_IN_THEMES } from '@shared/themes'
 import { endPreview, previewLook } from '../theme-preview'
 import { COMMANDS, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
+import { VaultSet } from './VaultSet'
 
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
@@ -141,6 +142,7 @@ export function SettingsModal() {
               <div className="row__label">
                 <b>New notes folder</b>
                 <span>Where notes land when created from the palette.</span>
+                <VaultSet setting="inboxFolder" />
               </div>
               <SettingField
                 className="field"

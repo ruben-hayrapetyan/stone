@@ -948,6 +948,12 @@
   line-height: 1.5;
 }
 
+/* Stronger than the description, so it is seen, without the accent, which would read as a link. */
+.row__label .row__vault {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /*
  * The per-language command table in Settings.
  *

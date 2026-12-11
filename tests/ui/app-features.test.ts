@@ -172,6 +172,38 @@ describe('12. a vault’s own settings', () => {
     await until(() => evalIn<string>("[...document.querySelectorAll('.toast')].map((t) => t.innerText).join('|')"), (text) => text.includes('settings.json'), 8000)
     fs.rmSync(settingsFile())
   })
+
+  it('takes the error down once the file is fixed, and says a new one once (decision 172)', async () => {
+    const said = (): string[] =>
+      evalIn<string[]>("[...document.querySelectorAll('.toast')].map((t) => t.innerText).filter((text) => text.includes('settings.json'))")
+    ok(dir, 'call', 'dismissAllToasts')
+    fs.writeFileSync(settingsFile(), '{ "inboxFolder": ')
+    await until(said, (shown) => shown.length === 1, 8000)
+    fs.writeFileSync(settingsFile(), '{ "inboxFolder": "Fixed" }\n')
+    await until(said, (shown) => shown.length === 0, 8000)
+    fs.writeFileSync(settingsFile(), '{ "inboxFolder": 3 ')
+    await until(said, (shown) => shown.length === 1, 8000)
+    fs.writeFileSync(settingsFile(), '{ "inboxFolder": 4 ')
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    expect(said()).toHaveLength(1)
+    fs.rmSync(settingsFile())
+    await until(said, (shown) => shown.length === 0, 8000)
+  })
+
+  it('marks in Settings what the vault’s file sets, as a change to it is written there (decision 172)', async () => {
+    const marked = (): string[] =>
+      evalIn<string[]>(
+        "[...document.querySelectorAll('.modal .row')].filter((row) => row.querySelector('.row__vault')).map((row) => row.querySelector('.row__label b').textContent)"
+      )
+    fs.writeFileSync(settingsFile(), '{ "inboxFolder": "Vault inbox", "codeRunTimeout": 12 }\n')
+    await until(() => ok(dir, 'state', 'settings').settings?.inboxFolder as string, (folder) => folder === 'Vault inbox', 8000)
+    ok(dir, 'run', 'settings')
+    await until(marked, (rows) => rows.length === 2, 8000)
+    expect(marked()).toEqual(['New notes folder', 'Time limit'])
+    fs.rmSync(settingsFile())
+    await until(marked, (rows) => rows.length === 0, 8000)
+    ok(dir, 'press', 'Escape')
+  })
 })
 
 describe('13. replacing one match at a time', () => {

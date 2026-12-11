@@ -14,10 +14,11 @@ const { dir, vault } = newSession()
 const LIVE = '# Live\n\nFirst plain line.\n\nSome **bold words here** and *italic* text.\n\n## A heading to click\n\nLast plain line.\n'
 const CODE = '# Code\n\nSome prose before.\n\n```python\ndef greet(name):\n    return f"hello {name}"\n```\n\nAfter.\n'
 const LONG = `    return { ${Array.from({ length: 14 }, (_, i) => `field${i}: ${i}`).join(', ')} }`
+const CONFLICT = '# Conflict\n\nBefore.\n\n<<<<<<< HEAD\nOur line.\n=======\nTheir line.\n>>>>>>> origin/main\n\nAfter.\n'
 const WRAP = `# Wrap\n\n\`\`\`js\nfunction config() {\n${LONG}\n}\n\`\`\`\n`
 
 beforeAll(() => {
-  writeVault(vault, { 'Live.md': LIVE, 'Code.md': CODE, 'Wrap.md': WRAP })
+  writeVault(vault, { 'Live.md': LIVE, 'Code.md': CODE, 'Wrap.md': WRAP, 'Conflict.md': CONFLICT })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -152,5 +153,19 @@ describe('3. a long line of code', () => {
     ok(dir, 'press', 'Alt+Z')
     await until(() => rows().second, (second) => second !== null)
     expect(ok(dir, 'state', 'settings').settings.wordWrap).toBe(true)
+  })
+})
+
+describe('4. a note with a Git conflict (decision 172)', () => {
+  it('shows each line Git wrote as written, marked, and neither a quote nor a highlight', async () => {
+    await openNote('Conflict.md', 'Their line')
+    const lines = evalIn<{ text: string; conflict: boolean; quote: boolean }[]>(
+      "[...document.querySelectorAll('.cm-content .cm-line')].map((l) => ({ text: l.textContent, conflict: l.classList.contains('tok-line-conflict'), quote: l.classList.contains('tok-line-quote') }))"
+    )
+    // The first line of a block carries its drag handle.
+    const marked = lines.filter((line) => line.conflict).map((line) => line.text.replace('⠿', ''))
+    expect(marked).toEqual(['<<<<<<< HEAD', '=======', '>>>>>>> origin/main'])
+    expect(lines.some((line) => line.quote)).toBe(false)
+    expect(evalIn<number>("document.querySelectorAll('.cm-content .tok-highlight').length")).toBe(0)
   })
 })

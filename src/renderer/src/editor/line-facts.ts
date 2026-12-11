@@ -32,6 +32,8 @@ export const INLINE_FOOTNOTE_RE = /(?<![\\\w])\^\[([^\]\n]+)\]/g
 export const MATH_ALONE_RE = /^\$\$(?!\s*$)([\s\S]+?)\$\$$/
 /** A line the handles, line classes and run bars count as opening or closing code. */
 export const FENCE_MARK_RE = /^\s*(```|~~~)/
+/** A line Git writes around a conflict: `<<<<<<< HEAD`, `||||||| base`, `=======`, `>>>>>>> origin/main`. */
+export const CONFLICT_MARKER_RE = /^(?:[<>|]{7}(?: .*)?|={7})$/
 
 export const HEADING = 1
 export const QUOTE = 2
@@ -42,9 +44,11 @@ export const TABLE_RULE = 32
 export const MATH_ALONE = 64
 export const EMBED = 128
 export const FENCE_MARK = 256
+export const CONFLICT = 512
 
-/** How many `>` a line opens with. 0 for a line that is not quoted. */
+/** How many `>` a line opens with. 0 for a line that is not quoted, or is Git's `>>>>>>> origin/main`. */
 export function quoteDepth(text: string): number {
+  if (CONFLICT_MARKER_RE.test(text)) return 0
   const prefix = QUOTE_PREFIX_RE.exec(text)
   return prefix ? prefix[1].split('>').length - 1 : 0
 }
@@ -58,6 +62,8 @@ function footnotesIn(text: string): number {
 }
 
 function flagsOf(text: string): number {
+  // As markdown the `>>>>>>>` line was a quote, which hid the conflict (decision 172).
+  if (CONFLICT_MARKER_RE.test(text)) return CONFLICT
   const trimmed = text.trim()
   let flags = 0
   if (/^#{1,6}\s/.test(text)) flags |= HEADING

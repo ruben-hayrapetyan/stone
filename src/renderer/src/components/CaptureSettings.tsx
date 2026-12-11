@@ -4,6 +4,7 @@ import { chordFromEvent, formatChord, fromAccelerator, toAccelerator } from '../
 import { IconCopy, IconRefresh } from '../ui/icons'
 import { describeError } from '../lib/errors'
 import { SettingField } from './SettingField'
+import { VaultSet } from './VaultSet'
 
 function Toggle({ checked, onChange, label }: {
   checked: boolean
@@ -165,6 +166,7 @@ export function CaptureSettings() {
             <div className="row__label">
               <b>Clippings folder</b>
               <span>Where a clipped page is filed, with its source URL in frontmatter.</span>
+              <VaultSet setting="clipFolder" />
             </div>
             <SettingField
               className="field"

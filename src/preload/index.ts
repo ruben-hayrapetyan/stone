@@ -78,6 +78,8 @@ const api = {
     problem: () => call<string | null>('settings:problem'),
     /** What is wrong with this vault's own settings file, or null. */
     vaultProblem: () => call<string | null>('settings:vaultProblem'),
+    /** The settings this vault's own file sets, which a change writes there. */
+    vaultKeys: () => call<string[]>('settings:vaultKeys'),
     /** The app's settings file, or the vault's, made empty if it is not there yet. */
     file: (which: 'app' | 'vault') => call<string>('settings:files', which),
     forgetRecentVault: (vaultPath: string) => call<string[]>('settings:forgetRecentVault', vaultPath),
