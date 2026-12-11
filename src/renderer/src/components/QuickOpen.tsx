@@ -8,6 +8,7 @@ import { recentNotes, rememberOpenedNotes } from '../recents'
 import { takeInitialQuery } from '../quick-open-request'
 import { IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { useOnePicker } from '../lib/one-picker'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
 
@@ -73,6 +74,7 @@ export function QuickOpen() {
   const [files, setFiles] = useState<string[]>([])
 
   useFocusTrap(dialog, open)
+  useOnePicker(open, () => setQuickOpen(null))
   const followPointer = usePointerRows(open, setCursor)
 
   useEffect(() => rememberOpenedNotes(), [])

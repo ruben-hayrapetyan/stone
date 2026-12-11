@@ -5,6 +5,7 @@ import { COMMANDS, commandLabel, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { IconFolder, IconNote, IconPuzzle, IconSearch } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { useOnePicker } from '../lib/one-picker'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
 import { rankPalette } from '../lib/palette-rank'
@@ -43,6 +44,7 @@ export function CommandPalette() {
   const dialog = useRef<HTMLDivElement>(null)
 
   useFocusTrap(dialog, open)
+  useOnePicker(open, () => setPalette(false))
   const followPointer = usePointerRows(open, setCursor)
 
   useEffect(() => {

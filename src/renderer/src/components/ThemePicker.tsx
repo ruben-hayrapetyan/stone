@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 import { chosenIndex, lookOf, themeChoices, type ThemeChoice, type ThemeLook } from '@shared/theme-picker'
 import { useFocusTrap } from '../lib/focus-trap'
+import { useOnePicker } from '../lib/one-picker'
 import { endPreview, previewLook, savedLook } from '../theme-preview'
 import { usePointerRows } from './use-pointer-rows'
 
@@ -38,6 +39,7 @@ export function ThemePicker() {
   const dialog = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   useFocusTrap(dialog, open)
+  useOnePicker(open, () => close(null))
   const setCursor = (index: number): void => usePicker.setState({ cursor: index })
   const followPointer = usePointerRows(open, setCursor)
 

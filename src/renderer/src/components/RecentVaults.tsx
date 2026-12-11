@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { vaultLabels } from '@shared/recent-vaults'
 import { fuzzyWords, highlight } from '../lib/fuzzy'
 import { useFocusTrap } from '../lib/focus-trap'
+import { useOnePicker } from '../lib/one-picker'
 import { IconFolder, IconX } from '../ui/icons'
 
 /** VS Code's Open Recent: the vaults opened last, filtered as you type. */
@@ -24,6 +25,7 @@ export function RecentVaults() {
   useFocusTrap(dialog, open)
 
   const close = (): void => useRecentVaults.setState({ open: false })
+  useOnePicker(open, close)
 
   useEffect(() => {
     if (!open) return

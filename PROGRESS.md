@@ -55,6 +55,7 @@
 | Notes and text files written with CRLF keep it, and their Git marks are right (147) | Done 2026-12-11 |
 | The find bar opened again keeps its replacement, and replaces by regular expression where each match stands (148) | Done 2026-12-11 |
 | The file tree's selection lets go of hidden rows, keeps ranges out of Favourites, and names what it trashes (149) | Done 2026-12-11 |
+| One picker at a time: a second replaces the first rather than fighting it for focus (150) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1636,6 +1637,18 @@
     for the reasons the audit gives.
     Gates: GATES149
 
+150. **One picker at a time** (2026-12-11, the second audit's tools 2). ⌘K then ⌘P left the palette and quick
+    open both on screen. Each focus trap pulled focus back from outside, so the two sent it between them until the
+    stack overflowed; focus ended on the page and the keyboard reached neither. Only the top trap now keeps focus
+    (`lib/focus-trap.ts`), and a dialog closed under another hands on where focus goes back to. A picker that
+    opens closes the one open before it (`lib/one-picker.ts`), as VS Code shows one quick pick; the theme
+    picker closed that way puts the theme back, as its Escape does. This covers the palette, quick open, the
+    theme picker and recent vaults.
+    Tests: `tests/ui/one-picker.test.ts` (the palette replaced by quick open and back, Escape giving the note its
+    caret, quick open replacing the theme picker mid-preview): all four failed first with "Maximum call stack
+    size exceeded". The 15 scenario files that open pickers or dialogs pass, 252 of 252.
+    Gates: GATES150
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1820,7 +1833,7 @@ High:
 4. Rows hidden by Collapse all or the filter stay selected, and Delete trashes them (shell 2); Shift-click on a
    favourite's tree row selects up into Favourites (3). With them: the trash dialog not naming rows (13), Escape
    and ⌘A in the tree (14). Fixed in decision 149.
-5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2).
+5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2). Fixed in decision 150.
 6. Node notebook output printed after a block returns is lost (run 2).
 7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1).
 8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1).
