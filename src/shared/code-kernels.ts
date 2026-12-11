@@ -235,17 +235,18 @@ process.stdin.on('data', (chunk) => {
  * still set for the next, and so is the working directory — but do need their
  * blocks kept off the pipe the session is fed down. `eval` with an empty
  * standard input is what does that: without it, a block containing `cat` would
- * swallow every block after it.
+ * swallow every block after it. Its exit status is kept under a name of Stone's: zsh keeps `status` read-only
+ * and would not start the driver (decision 151).
  */
 const SHELL_DRIVER = `NONCE="$1"
 buf=""
 while IFS= read -r line; do
   if [ "$line" = "$NONCE:END" ]; then
     eval "$buf" < /dev/null
-    status=$?
+    stone_status=$?
     buf=""
     printf '\\n%s\\n' "$NONCE" >&2
-    printf '\\n%s %s\\n' "$NONCE" "$status"
+    printf '\\n%s %s\\n' "$NONCE" "$stone_status"
   else
     buf="$buf$line
 "

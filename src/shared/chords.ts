@@ -37,3 +37,25 @@ export function chordOnPlatform(binding: string, isMac: boolean): string {
 export function eachKey(binding: string, change: (chord: string) => string): string {
   return binding.trim().split(/\s+/).map(change).join(' ')
 }
+
+/** What each punctuation key types without Shift, on the US layout bindings are written for. */
+const UNSHIFTED: Record<string, string> = {
+  Backquote: '`',
+  Backslash: '\\',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Equal: '=',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/'
+}
+
+/**
+ * A punctuation key named by what it types without Shift, so that Ctrl+Shift+` is not read as Ctrl+Shift+~
+ * (decision 151); null for any other key.
+ */
+export function unshiftedKey(code: string): string | null {
+  return UNSHIFTED[code] ?? null
+}

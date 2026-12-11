@@ -86,6 +86,15 @@ describe('the terminal panel', () => {
     await until(screen, shows('Projects/Alpha'))
   })
 
+  it('opens another with Ctrl+Shift+`, as in VS Code, though Shift makes the key type ~', async () => {
+    ok(dir, 'press', 'Ctrl+Shift+`')
+    await until(tabs, (list) => list.join() === 'sh,sh 2,sh 3*', 15_000)
+    ok(dir, 'click', 'css=[aria-label="Close sh 3"]')
+    await until(tabs, (list) => list.length === 2, 10_000)
+    ok(dir, 'click', 'css=.terminal-panel__tab >> text=sh 2')
+    await until(tabs, (list) => list.join() === 'sh,sh 2*', 10_000)
+  })
+
   it('closes a tab with its button, and the other comes to the front', async () => {
     ok(dir, 'click', 'css=[aria-label="Close sh 2"]')
     await until(tabs, (list) => list.join() === 'sh*', 10_000)

@@ -12,7 +12,7 @@
  * does not silently turn `Mod+Shift+1` into `Mod+Shift+!`.
  */
 
-import { eachKey } from '@shared/chords'
+import { eachKey, unshiftedKey } from '@shared/chords'
 
 export const IS_MAC = navigator.platform.toUpperCase().includes('MAC')
 
@@ -26,6 +26,9 @@ function keyName(event: KeyboardEvent): string | null {
   if (/^Numpad[0-9]$/.test(code)) return code.slice(6)
   // As for digits: Shift would turn Ctrl+Shift+- (Forward) into Ctrl+Shift+_.
   if (code === 'Minus') return '-'
+  // Shift with punctuation types another character, which no binding is written with.
+  const plain = event.shiftKey ? unshiftedKey(code) : null
+  if (plain) return plain
 
   // Anything else — arrows, brackets, Enter — is taken from `key`, which is
   // already a stable name for those. Bare modifier presses are not a chord.

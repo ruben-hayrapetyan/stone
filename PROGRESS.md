@@ -56,6 +56,7 @@
 | The find bar opened again keeps its replacement, and replaces by regular expression where each match stands (148) | Done 2026-12-11 |
 | The file tree's selection lets go of hidden rows, keeps ranges out of Favourites, and names what it trashes (149) | Done 2026-12-11 |
 | One picker at a time: a second replaces the first rather than fighting it for focus (150) | Done 2026-12-11 |
+| Zsh blocks run in notebooks, and Ctrl+Shift+` opens a terminal (151) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1649,6 +1650,20 @@
     size exceeded". The 15 scenario files that open pickers or dialogs pass, 252 of 252.
     Gates: GATES150
 
+151. **Zsh blocks in notebooks, and Shift with punctuation** (2026-12-11, the second audit's run 1 and shell 1).
+    Every zsh block in a notebook note ended with "The Zsh session ended before it could be used": the driver
+    bash and zsh share kept each block's exit status in `status`, which zsh keeps read-only, so zsh refused the
+    driver at its first block. It is kept as `stone_status` now. Ctrl+Shift+` never opened a terminal: keys are
+    named from what they type, and with Shift the key types `~`, so the chord read Ctrl+Shift+~ and matched
+    nothing; ⌘⇧\ for Go to bracket, outside the editor's own keymap, was the same. A punctuation key pressed with
+    Shift is now named by what it types without it (`unshiftedKey` in `@shared/chords`), as Minus already was.
+    Tests: `tests/unit/shell-driver.test.ts` runs the driver under bash and, where it is installed, zsh: three
+    blocks, a variable kept between them and each block's exit status; zsh failed first with "read-only
+    variable: status". The debian box has no zsh, so there it runs under bash only. `tests/unit/chords.test.ts`
+    `unshiftedKey`, failing first against a stub. `tests/ui/terminal.test.ts` "opens another with
+    Ctrl+Shift+`": failed first, two tabs where three should be.
+    Gates: GATES151
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1835,8 +1850,8 @@ High:
    and ⌘A in the tree (14). Fixed in decision 149.
 5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2). Fixed in decision 150.
 6. Node notebook output printed after a block returns is lost (run 2).
-7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1).
-8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1).
+7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1). Fixed in decision 151.
+8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1). Fixed in decision 151.
 
 Medium:
 - Running code: outputs filed by block position (run 3), Run all after consent (4) and past a failure (5), the

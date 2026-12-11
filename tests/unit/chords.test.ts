@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { chordOnPlatform, eachKey, leftToFields } from '../../src/shared/chords'
+import { chordOnPlatform, eachKey, leftToFields, unshiftedKey } from '../../src/shared/chords'
 
 describe('leftToFields', () => {
   it('leaves a bare key to the field being typed in, since it may be text or the field’s own key', () => {
@@ -84,5 +84,19 @@ describe('chordOnPlatform, for any chord', () => {
         expect(chordOnPlatform(text, true)).toBe(text)
       })
     )
+  })
+})
+
+describe('unshiftedKey', () => {
+  it('names a punctuation key by what it types without Shift, so Ctrl+Shift+` is not read as Ctrl+Shift+~', () => {
+    expect(unshiftedKey('Backquote')).toBe('`')
+    expect(unshiftedKey('Backslash')).toBe('\\')
+    expect(unshiftedKey('BracketLeft')).toBe('[')
+    expect(unshiftedKey('Slash')).toBe('/')
+  })
+
+  it('leaves other keys to be named as before', () => {
+    expect(unshiftedKey('KeyA')).toBeNull()
+    expect(unshiftedKey('Enter')).toBeNull()
   })
 })
