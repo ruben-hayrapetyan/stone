@@ -89,11 +89,22 @@ describe('watchVaultSettings', () => {
   it('looks again a second after a .stone folder appears, since chokidar never reports a file written just after its folder', () => {
     const changed = vi.fn()
     vaultSettings.watchVaultSettings(vault, changed)
+    fs.mkdirSync(path.join(vault, '.stone'))
     report('addDir', path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": "Inbox"}')
     expect(changed).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1000)
     expect(changed).toHaveBeenCalledTimes(1)
     expect(changed).toHaveBeenCalledWith(vault)
+  })
+
+  it('finds nothing to read on that second look when the new .stone folder holds no settings file, as when a snapshot made it', () => {
+    const changed = vi.fn()
+    vaultSettings.watchVaultSettings(vault, changed)
+    fs.mkdirSync(path.join(vault, '.stone', 'snapshots'), { recursive: true })
+    report('addDir', path.join(vault, '.stone'))
+    vi.advanceTimersByTime(5000)
+    expect(changed).not.toHaveBeenCalled()
   })
 
   it('takes no second look for any other folder', () => {

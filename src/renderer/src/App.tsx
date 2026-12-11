@@ -70,8 +70,10 @@ export function App() {
     applyColumnWidths(settings)
   }, [settings?.sidebarWidth, settings?.inspectorWidth, settings])
 
-  // Rebuilt only when the user rebinds something, not on every render.
-  const keymap = useMemo(() => buildKeymap(settings?.keybindings ?? {}), [settings?.keybindings])
+  // Rebuilt only when the user rebinds something. Settings read again from disk arrive as a new object even when
+  // no binding changed, and a new map would drop a first key still waiting for its second (decision 143).
+  const bindingsText = JSON.stringify(settings?.keybindings ?? {})
+  const keymap = useMemo(() => buildKeymap(JSON.parse(bindingsText) as Record<string, string[]>), [bindingsText])
 
   useEffect(() => {
     void boot()

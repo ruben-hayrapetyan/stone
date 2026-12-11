@@ -48,6 +48,7 @@
 | A vault's settings file written just after its `.stone` folder is still read (140) | Done 2026-12-10 |
 | Notes written just after their new folder are still loaded (141) | Done 2026-12-10 |
 | The menu bar names a command as it stands now (142) | Done 2026-12-11 |
+| A settings read between the two keys of a pair keeps the first one waiting (143) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1513,6 +1514,24 @@
     test after it, the older failure above, with the same signs (Run code block's toast, the tab not
     pinned). The Mac's full suite passed, 548 of 548.
 
+143. **A settings read between the two keys of a pair** (2026-12-11, the plan answered "yes").
+    - The failure found in decision 142: `App.tsx` built the key map again whenever the settings arrived as a
+      new object, and every read from disk brings one, whether or not a binding changed. `followKeys` then
+      starts over and forgets a first key it was holding, so ⌘K ⌘⇧Enter ran Run code block. The map now
+      follows what the bindings say (their JSON text), so only a real rebinding builds it again, and that
+      still takes effect at once (`key-chords` section 2).
+    - What set it off: decision 140's second look reported every new `.stone` folder as a possible settings
+      change, and the first save in a vault makes one for its snapshot. The second look now reports only
+      when the settings file is there by then. A real settings change between the two keys still reads
+      them, and no longer drops the first key.
+    Tests: `tests/unit/vault-settings.test.ts`, a `.stone` folder that appears with only snapshots in it
+    reports nothing (failed first; the test of the second look now writes the file it finds).
+    `tests/ui/key-chords.test.ts` section 3: ⌘K, the vault's settings rewritten with a change that binds
+    nothing and seen read, then ⌘⇧Enter pins the tab (failed first, on the pin).
+    Gates: the check passed (1,685 tests, 2 skipped, 100% coverage). Both full debian UI runs were clean (541
+    passed, 8 skipped), and the Mac's full suite passed, 549 of 549. `key-chords` alone, ten times on each:
+    10 of 10 on the Mac, where it failed 8 runs of 10 in decision 142, and 10 of 10 on debian.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1792,7 +1811,7 @@ key bindings, vim mode or theme change, so a label that follows other state stay
 open editors and the status bar. Here the settings were read again while zen was on: the test's first save
 wrote a snapshot, which made the vault's `.stone` folder, and decision 140's second look reports a new
 `.stone` folder as a possible settings change a second later. Fixed in decision 142. The same late read also
-made `key-chords` forget a pending ⌘K on the Mac (decision 142); proposed as batch 143.
+made `key-chords` forget a pending ⌘K on the Mac (decision 142); fixed in decision 143.
 
 Asked and answered 2026-12-07 (decision 125): the sidebar said "New page" and the first screen "New note" for
 the same thing (audit app 23). Stone says note.

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
@@ -82,8 +83,13 @@ export function watchVaultSettings(vaultPath: string, changed: (vaultPath: strin
     const at = path.resolve(changedPath)
     if (at === path.resolve(file)) changed(vaultPath)
     // chokidar reads a new folder before it starts watching it, so a file written between the two is never
-    // reported (decision 140). By a second later it is watching, and a second look finds the file.
-    if (event === 'addDir' && at === path.resolve(path.dirname(file))) setTimeout(() => changed(vaultPath), SECOND_LOOK_MS)
+    // reported (decision 140). By a second later it is watching, and a second look finds the file. A folder
+    // made for snapshots has none, and a read for nothing would drop a first key waiting for its second (143).
+    if (event === 'addDir' && at === path.resolve(path.dirname(file))) {
+      setTimeout(() => {
+        if (existsSync(file)) changed(vaultPath)
+      }, SECOND_LOOK_MS)
+    }
   })
   watchers.set(vaultPath, watcher)
 }

@@ -196,3 +196,15 @@ describe('2. a first key that runs nothing of its own', () => {
     await until(content, (text) => text === 'alpha morez\n')
   })
 })
+
+describe('3. the vault’s settings read again between the two keys', () => {
+  it('keeps ⌘K waiting through a change that rebinds nothing, so ⌘K ⌘⇧Enter still pins the tab', async () => {
+    await open('B.md')
+    await openPalette()
+    writeVault(vault, { '.stone/settings.json': '{ "inboxFolder": "Vault inbox" }\n' })
+    await until(() => ok(dir, 'state', 'settings').settings?.inboxFolder as string, (folder) => folder === 'Vault inbox', 8000)
+    press('Mod+Shift+Enter')
+    await until(() => panes()[0].tabs.find((tab) => tab.relPath === 'B.md')?.pinned ?? false, (pinned) => pinned)
+    expect(paletteOpen()).toBe(false)
+  })
+})
