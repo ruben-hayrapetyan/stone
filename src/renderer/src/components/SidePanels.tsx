@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
+import { treeLabel } from '../lib/tree-label'
 import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
 import { RESERVED_KEYS } from '@shared/properties'
 import { folderDefinedBy, homeFolder } from '@shared/folder-note'
@@ -122,7 +123,7 @@ function RelationsPanel() {
                 className="panelrow"
                 onClick={() => void openNote(path)}
               >
-                <b className="truncate">{byPath.get(path)?.title ?? path}</b>
+                <b className="truncate">{treeLabel(path)}</b>
                 <span className="panelrow__sub truncate">{byPath.get(path)?.excerpt ?? ''}</span>
               </button>
             ))}
@@ -271,7 +272,7 @@ function LinksPanel() {
       className="panelrow"
       onClick={() => void openNote(source.relPath)}
     >
-      <b className="truncate">{source.title}</b>
+      <b className="truncate">{treeLabel(source.relPath)}</b>
       <span className="panelrow__sub">{source.excerpt}</span>
     </button>
   )
@@ -287,7 +288,7 @@ function LinksPanel() {
         className="panelrow"
         onClick={() => void openNote(mention.relPath, { line: mention.line })}
       >
-        <b className="truncate">{source.title}</b>
+        <b className="truncate">{treeLabel(source.relPath)}</b>
         <span className="panelrow__sub">{mention.text}</span>
       </button>
     ))
@@ -329,7 +330,7 @@ function LinksPanel() {
       {mentions.map((mention) => (
         <div key={`${mention.relPath}:${mention.line}`} className="panelrow panelrow--split">
           <button type="button" className="panelrow__main" onClick={() => void openNote(mention.relPath, { line: mention.line })}>
-            <b className="truncate">{mention.title}</b>
+            <b className="truncate">{treeLabel(mention.relPath)}</b>
             <span className="panelrow__sub">{mention.text}</span>
           </button>
           <button
@@ -644,6 +645,7 @@ function GraphRing({
         const point = position.get(node.relPath)
         if (!point) return null
         const isCentre = node.relPath === centre
+        const label = treeLabel(node.relPath)
         return (
           <g
             key={node.relPath}
@@ -651,9 +653,9 @@ function GraphRing({
             onClick={() => !isCentre && onOpen(node.relPath)}
           >
             <circle cx={point.x} cy={point.y} r={isCentre ? 7 : 4.5} />
-            <title>{node.title}</title>
+            <title>{node.relPath.replace(/\.md$/i, '')}</title>
             <text x={point.x} y={point.y + (isCentre ? 20 : 16)} textAnchor="middle">
-              {node.title.length > 16 ? `${node.title.slice(0, 15)}…` : node.title}
+              {label.length > 16 ? `${label.slice(0, 15)}…` : label}
             </text>
           </g>
         )

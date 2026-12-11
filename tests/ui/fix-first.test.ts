@@ -419,6 +419,16 @@ describe('9. the tree shows filenames', () => {
     await until(() => labels(), (shown) => shown.includes('Alpha copy'))
     expect(labels()).toEqual(['Alpha', 'Alpha copy', 'Middle'])
   })
+
+  it('numbers a copy of a copy, as VS Code does (decision 185)', async () => {
+    ok(dir, 'click', 'css=.sidebar__list .treerow >> text=Alpha copy', '--right')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Duplicate')
+    await until(() => labels(), (shown) => shown.length === 4)
+    ok(dir, 'click', 'css=.sidebar__list .treerow >> text=Alpha copy 2', '--right')
+    ok(dir, 'click', 'css=[role=menuitem] >> text=Duplicate')
+    await until(() => labels(), (shown) => shown.length === 5)
+    expect(labels()).toEqual(['Alpha', 'Alpha copy', 'Alpha copy 2', 'Alpha copy 3', 'Middle'])
+  })
 })
 
 describe('10. Replace all', () => {

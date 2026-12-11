@@ -107,6 +107,7 @@ import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
 import { readLayout, writeLayout } from './layouts'
 import { openProblemOf, rememberOpenProblem, vaultProblem } from './vault/check'
+import { copyName } from '@shared/copy-name'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -504,7 +505,7 @@ export function registerIpc(): void {
     const folder = relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : ''
     // Named after the file, as the tree shows it; the heading can say anything.
     const name = relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
-    const result = await vault.createNote(folder, `${name} copy`, note.content)
+    const result = await vault.createNote(folder, copyName(name), note.content)
     if ('error' in result) throw new Error(result.error)
     return result
   })

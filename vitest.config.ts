@@ -94,6 +94,7 @@ export const FULLY_COVERED = [
   'src/shared/hover-markdown.ts',
   'src/shared/note-excerpt.ts',
   'src/shared/mention-link.ts',
+  'src/shared/copy-name.ts',
   'scripts/lib/install-app.mjs',
   'src/main/update-feed.ts',
   'src/renderer/src/lib/settings-search.ts',

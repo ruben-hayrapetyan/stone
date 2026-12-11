@@ -89,6 +89,8 @@
 | A deleted canvas card comes back from the toast's Undo (181) | Done 2026-12-11 |
 | The canvas's note picker finds every note and names it as the tree does (182) | Done 2026-12-11 |
 | Linking an unlinked mention works for any name and keeps the whole line (183) | Done 2026-12-11 |
+| The lists that take you to a note name it as the tree does (184) | Done 2026-12-11 |
+| A copy of a copy is numbered, as in VS Code (185) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2259,6 +2261,25 @@
     scenarios failing first.
     Gates: GATES183
 
+184. **The lists that take you to a note name it as the tree does** (2026-12-11, found exploring with stone-ctl).
+    The tree, tabs, palette and quick open name a note by its file (decisions 19 and 28), but the Links panel
+    (notes that link here, mention it, or sit in a folder note's folder), the Relations panel, the local graph,
+    the Problems panel and a document's "Linked from" still named it by its first heading: `Second.md` headed
+    "# Two" showed as "Two" beside a link that reads [[Second]], and notes headed alike looked the same. They
+    now use the tree's name (`treeLabel`); the graph's tooltip gives the path. Previews keep the heading, since
+    they show the note itself: the link hover card and a canvas card. So does a view's `title` column, which is
+    a property notes are sorted and filtered by, and search, which shows the path beside the heading. Tests:
+    `tests/ui/note-names.test.ts` (new), five scenarios, each failing first with the heading.
+    Gates: GATES184
+
+185. **A copy of a copy is numbered, as in VS Code** (2026-12-11, found exploring with stone-ctl). Duplicating
+    "Plan copy" made "Plan copy copy", and its copy "Plan copy copy copy". A copy of a copy is now one more copy
+    of the note, which the vault numbers as it numbers any taken name: "Plan copy 2", then "Plan copy 3"
+    (`@shared/copy-name`, FULLY_COVERED). Tests: `tests/unit/copy-name.test.ts`, with a property that a copy's
+    copy is named as the note's; `tests/ui/fix-first.test.ts` "numbers a copy of a copy, as VS Code does",
+    failing first, run on the Linux box.
+    Gates: GATES185
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2533,6 +2554,12 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should views name notes by file?** (2026-12-11, decision 184) The tree, tabs, palette, quick open and now the
+  side panels name a note by its file. A view's cards, rows and timeline name it by its `title`, the first
+  heading, so `T1.md`, `T1 copy.md` and `T1 copy 2.md`, all headed "# T1", read the same there. `title` is also
+  a property saved views filter and sort by, so naming rows by file means either changing what `title` holds
+  in every saved view or showing a name that is not the `title` column. Left as it is until decided.
 
 - **Should something turn Git off for a vault once it is allowed?** (2026-12-11, the second audit's git 18;
   decision 168) Show Git for this vault adds the repository to the app's settings, and only editing

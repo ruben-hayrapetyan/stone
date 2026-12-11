@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { PdfViewer } from './PdfViewer'
 import { IconChevronDown, IconCloud, IconLink, IconRefresh, IconSearch } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { treeLabel } from '../lib/tree-label'
 
 /**
  * A document, open in a pane like any note.
@@ -204,7 +205,7 @@ export function DocumentPane({ absPath, paneIndex }: { absPath: string; paneInde
               className="docpane__link"
               onClick={() => void openNote(note.relPath)}
             >
-              {note.title}
+              {treeLabel(note.relPath)}
             </button>
           ))}
         </footer>
