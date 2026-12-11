@@ -1580,7 +1580,12 @@
     Tests: `tests/ui/nav-batch.test.ts` section 1, the file back as it was (the typing saved, the note clean) and
     back changed (the typing saved, the returned text in a conflict copy); both failed first, the file left as it
     came back.
-    Gates: GATES146
+    Gates: the check passed (1,696 tests, 2 skipped, 100% coverage). The first debian UI run, on this commit
+    alone, failed one scenario: the conflict scenario added here left its error toast, which stays until
+    dismissed, and the title-rename scenario later in the file counted it as its own. The scenario now checks
+    that error and dismisses it (a follow-up commit; without it, sections 1 and 3 fail on the Mac too). Then
+    gated together with 147 and 148 on their last commit: three full debian UI runs, each clean (557 passed, 8
+    skipped), the third in place of the Mac suite, since the Mac was on battery with a load of 50 to 240.
 
 147. **Notes written with CRLF** (2026-12-11, the second audit's git 2, 3 and 4). The editor holds plain line
     breaks whatever a file has, and everything around it took the file as it was: the last commit's text came
@@ -1600,7 +1605,8 @@
     failed first. `tests/ui/git.test.ts` "a note written with CRLF line endings": one mark for the line typed in
     and CRLF kept on disk, and an outside change shown with its own lines; both failed first (LF on disk, six
     lines for five).
-    Gates: GATES147
+    Gates: the check passed (1,713 tests, 2 skipped, 100% coverage); gated together with 146 and 148 on their last commit: three full debian UI runs, each clean (557 passed, 8
+    skipped), the third in place of the Mac suite, since the Mac was on battery with a load of 50 to 240.
 
 148. **The find bar opened again, and replacing by regular expression** (2026-12-11, the second audit's tools 1,
     3, 4, 5, 15, 16 and 17). ⌘F over a new selection while the bar was open let CodeMirror build the query again
@@ -1622,7 +1628,8 @@
     and across lines, failing first. `tests/ui/find-bar.test.ts` "opening the bar again, and replacing by regular
     expression": eight scenarios, each seen to fail first for the reason the audit gives (the literal backslash
     once run on its own, since an earlier failure had left "in selection" on).
-    Gates: GATES148
+    Gates: the check passed (1,721 tests, 2 skipped, 100% coverage); gated together with 146 and 147 on their last commit: three full debian UI runs, each clean (557 passed, 8
+    skipped), the third in place of the Mac suite, since the Mac was on battery with a load of 50 to 240.
 
 149. **What the file tree's selection holds** (2026-12-11, the second audit's shell 2, 3, 13 and 14). Rows hidden
     by Collapse all or by the filter stayed selected, unseen, and Delete or a drag took them too: two notes in a
