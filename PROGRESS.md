@@ -86,6 +86,7 @@
 | Sizes in bytes in the trash and the library (178) | Done 2026-12-11 |
 | Quick open takes a name and a line (179) | Done 2026-12-11 |
 | Excerpts keep the text's own symbols and leave out comments (180) | Done 2026-12-11 |
+| A deleted canvas card comes back from the toast's Undo (181) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2218,6 +2219,17 @@
     the quote on its own line, where markdown reads one); `tests/ui/batch-ui.test.ts` "keeps the text's own
     symbols in an excerpt, and leaves out its comments", failing first, run on the Linux box.
     Gates: GATES180
+
+181. **A deleted canvas card comes back from the toast's Undo** (2026-12-11, found exploring with stone-ctl).
+    Delete or Backspace on a selected card removed it and every line that touched it, and nothing brought them
+    back: Mod+Z did nothing on the canvas, so a card's text was lost to one stray key. Deleting now says how many
+    cards went, with Undo, as moving a file to the trash does. Undo adds the cards and lines back to the canvas as
+    it is then, so edits made since are kept, and it goes to the canvas they came from even when another one is
+    showing (`lib/canvas-removal.ts`, FULLY_COVERED). An undo history for every canvas edit would be new and is
+    left out. Tests: `tests/unit/canvas-removal.test.ts`, with a property that removing and restoring gives back
+    the same cards and lines; `tests/ui/canvas.test.ts` (new) "brings back a deleted card and its lines from the
+    toast's Undo", failing first, run on the Linux box.
+    Gates: GATES181
 
 ## Friction log
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
 import { useStone } from '../store'
+import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
 import { IconNote, IconPlus, IconTrash, IconX } from '../ui/icons'
 import { PageIcon } from './PageDressing'
 
@@ -226,16 +227,25 @@ export function CanvasView() {
     setPicking(false)
   }
 
+  // The toast's Undo runs after later renders, so it reads the canvas as it is then.
+  const latest = useRef({ relPath, data, save })
+  latest.current = { relPath, data, save }
+
   const remove = (): void => {
-    if (selected.length === 0) return
-    const gone = new Set(selected)
-    save({
-      nodes: data.nodes.filter((n) => !gone.has(n.id)),
-      // An edge with a missing end is invisible but still in the file, so drop
-      // any edge that touched a deleted node rather than leaving it orphaned.
-      edges: data.edges.filter((e) => !gone.has(e.fromNode) && !gone.has(e.toNode))
-    })
+    if (selected.length === 0 || !relPath) return
+    const from = relPath
+    const { kept, removed } = removeCards(data, selected)
+    save(kept)
     setSelected([])
+    const undo = (): void => {
+      const now = latest.current
+      if (now.relPath === from) return now.save(restoreCards(now.data, removed))
+      void window.stone.canvas
+        .read(from)
+        .then((onDisk) => window.stone.canvas.write(from, restoreCards(onDisk, removed)))
+        .catch((err: Error) => toast(err.message, 'error'))
+    }
+    toast(removalMessage(removed.nodes.length), 'success', { label: 'Undo', run: undo })
   }
 
   const patchNode = (id: string, patch: Partial<CanvasNode>): void => {
