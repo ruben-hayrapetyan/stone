@@ -76,6 +76,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/open-doc.ts',
   'src/renderer/src/lib/tab-moves.ts',
   'src/renderer/src/lib/search-summary.ts',
+  'src/renderer/src/lib/size-text.ts',
   'src/renderer/src/lib/note-name.ts',
   'src/renderer/src/lib/tree-label.ts',
   'src/renderer/src/lib/suggest.ts',

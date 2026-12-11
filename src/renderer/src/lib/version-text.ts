@@ -3,15 +3,6 @@
  * versions", and the list and the comparison bar named the same version in two formats.
  */
 
-const KB = 1024
-const MB = 1024 * 1024
-
-export function sizeText(bytes: number): string {
-  if (bytes < KB) return bytes === 1 ? '1 byte' : `${bytes} bytes`
-  if (bytes < MB) return `${(bytes / KB).toFixed(1)} kB`
-  return `${(bytes / MB).toFixed(1)} MB`
-}
-
 export function versionsHeading(count: number): string {
   return count === 1 ? '1 earlier version' : `${count} earlier versions`
 }

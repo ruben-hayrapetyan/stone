@@ -3,6 +3,7 @@ import type { LibraryDoc } from '@shared/types'
 import { useStone } from '../store'
 import { IconCloud, IconCopy, IconFolder, IconRefresh, IconSearch, IconX } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { sizeText } from '../lib/size-text'
 import { ContextMenu, useContextMenu } from './ContextMenu'
 
 /**
@@ -17,12 +18,6 @@ import { ContextMenu, useContextMenu } from './ContextMenu'
  * viewer here is an iframe and not a reimplementation of a PDF engine. Anything
  * else shows the text that was extracted, which is what makes it searchable.
  */
-
-function formatSize(bytes: number): string {
-  if (bytes <= 0) return ''
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
 
 function Thumbnail({ doc }: { doc: LibraryDoc }) {
   return (
@@ -237,7 +232,7 @@ export function LibraryView() {
                   [
                     doc.kind.toUpperCase(),
                     doc.pageCount ? `${doc.pageCount} pages` : '',
-                    formatSize(doc.size)
+                    (doc.size > 0 ? sizeText(doc.size) : '')
                   ]
                     .filter(Boolean)
                     .join(' · ')

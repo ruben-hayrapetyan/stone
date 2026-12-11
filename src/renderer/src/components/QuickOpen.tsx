@@ -10,7 +10,7 @@ import { takeInitialQuery } from '../quick-open-request'
 import { IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { useOnePicker } from '../lib/one-picker'
-import { focusPaneEditor } from '../lib/pane-focus'
+import { focusPaneEditor, focusPaneEditorAt } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
 
 /**
@@ -99,7 +99,7 @@ export function QuickOpen() {
    * that, which is how you get a note beside the one you were reading without
    * a second gesture.
    */
-  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string, file?: string): void => {
+  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string, file?: string, fileLine?: number): void => {
     const pane = paneIndex ?? 0
     setQuickOpen(null)
     useStone.getState().focusPane(pane)
@@ -112,7 +112,9 @@ export function QuickOpen() {
     // after that hand-back.
     // A code or text file takes the keys as a note does (decision 161).
     const focus = note ?? file
-    if (focus) requestAnimationFrame(() => focusPaneEditor(target, focus))
+    // A note opened at a line is taken there by openNote; a file is taken there once its editor is drawn (decision 179).
+    if (file && fileLine !== undefined) requestAnimationFrame(() => focusPaneEditorAt(target, file, fileLine))
+    else if (focus) requestAnimationFrame(() => focusPaneEditor(target, focus))
   }
 
   const rows = useMemo<Row[]>(() => {
@@ -158,6 +160,9 @@ export function QuickOpen() {
     }
 
     const q = parsed.text
+    // A line typed after the name, from 0, and where the row says it goes (decision 179).
+    const line = parsed.line === undefined ? undefined : parsed.line - 1
+    const atLine = (where: string): string => (parsed.line === undefined ? where : `${where} · line ${parsed.line}`)
     const noteRows = byRecent(notes, (note) => note.relPath, q ? [] : recent).map((note, order) => {
       if (!q && note.relPath === front) return null
       const folder = folderOf(note.relPath) || 'Vault root'
@@ -174,13 +179,13 @@ export function QuickOpen() {
         key: `note:${note.relPath}`,
         name,
         ranges: nameWins ? byName!.ranges : [],
-        where: folder,
+        where: atLine(folder),
         icon: 'note' as const,
         score: nameWins ? byName!.score + 12 : byPath!.score,
         // With nothing typed, the notes opened last lead; otherwise recency only breaks ties.
         recency: q ? note.mtime : -order,
         open: (mode: Mode) =>
-          send(mode, (pane, newTab) => void openNote(note.relPath, { pane, newTab }), note.relPath)
+          send(mode, (pane, newTab) => void openNote(note.relPath, { pane, newTab, line }), note.relPath)
       }
     })
 
@@ -209,12 +214,12 @@ export function QuickOpen() {
         key: `file:${relPath}`,
         name,
         ranges: fuzzyWords(q, name)?.ranges ?? [],
-        where: folderOf(relPath) || 'Vault root',
+        where: atLine(folderOf(relPath) || 'Vault root'),
         icon: 'file' as const,
         score: hit.score,
         recency: 0,
         open: (mode: Mode) =>
-          send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }), undefined, docTarget(`${vaultPath}/${relPath}`))
+          send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }), undefined, docTarget(`${vaultPath}/${relPath}`), line)
       }
     })
 

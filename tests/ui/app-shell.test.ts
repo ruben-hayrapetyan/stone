@@ -93,6 +93,12 @@ describe('3. the trash', () => {
     await until(view, (shown) => shown === 'trash')
   })
 
+  it('gives a small trashed note’s size in bytes, where it said “0.0 kB” (decision 178)', async () => {
+    const row = (): string => evalIn("document.querySelector('.trashrow')?.innerText ?? ''")
+    await until(row, (text) => text.includes('Discarded'))
+    expect(row()).toMatch(/· 52 bytes/)
+  })
+
   it('shows what a trashed note holds when its row is clicked', async () => {
     ok(dir, 'click', 'css=.trashrow >> text=Discarded')
     await until(previewText, (text) => text.includes('A line worth reading before restoring.'))

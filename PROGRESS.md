@@ -83,6 +83,8 @@
 | The terminal reached by keyboard (175) | Done 2026-12-11 |
 | Vault search counts only its matches; Ctrl+9 goes to the last tab (176) | Done 2026-12-11 |
 | The Properties panel keeps what is typed (177) | Done 2026-12-11 |
+| Sizes in bytes in the trash and the library (178) | Done 2026-12-11 |
+| Quick open takes a name and a line (179) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2159,6 +2161,25 @@
     `tests/ui/properties-panel.test.ts` (six scenarios, each failing first; a value ending in ":" found by the
     random suite is quoted too).
     Gates: GATES177
+
+178. **Sizes in bytes in the trash and the library** (2026-12-11, found exploring with stone-ctl). Decision 170
+    gave the Versions panel a small file's size in bytes, but the trash still said "0.1 kB" for a 52-byte note
+    and the library "0 KB" for a file under half a kilobyte. The three now share one `sizeText`
+    (`lib/size-text.ts`, moved out of `lib/version-text.ts`). Tests: `tests/unit/size-text.test.ts` (the tests
+    moved with it); `tests/ui/app-shell.test.ts` "gives a small trashed note's size in bytes" (it said
+    "0.1 kB"), run on the Linux box while this Mac was busy.
+    Gates: GATES178
+
+179. **Quick open takes a name and a line** (2026-12-11, found exploring with stone-ctl). VS Code's quick open
+    reads `name:12` as that file at line 12; Stone's placeholder offers `:` for a line of the note in front, but
+    `One:3` found nothing. A name with `:line` (and `:column`, ignored) after it now lists what the name matches,
+    each row saying the line, and opens a note or a code file there with the keyboard in it. A colon with no
+    line, or line 0, stays part of the name, so "10:30 standup" still finds that note. Tests:
+    `tests/unit/quick-query.test.ts` (examples, and the random suite now holds that a line read this way is
+    positive and comes after the name); `tests/ui/quick-open-split.test.ts` "opens a note at the line typed
+    after its name" and "opens a code file at the line typed after its name", each failing first (nothing
+    matched "Front:6"), run on the Linux box while this Mac was busy.
+    Gates: GATES179
 
 ## Friction log
 

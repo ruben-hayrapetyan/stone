@@ -4,7 +4,8 @@ import { useStone } from '../store'
 import { editorFor } from '../editor/insert'
 import { startComparing } from '../editor/compare'
 import { IconHistory, IconRestore } from '../ui/icons'
-import { sizeText, versionLabel, versionsHeading } from '../lib/version-text'
+import { sizeText } from '../lib/size-text'
+import { versionLabel, versionsHeading } from '../lib/version-text'
 
 /**
  * The Versions panel: earlier copies of the note in front, each one to look

@@ -2,12 +2,14 @@
  * What quick open was asked for. As in VS Code: plain text finds a file, `@`
  * a heading in the note in front, `#` a heading anywhere in the vault (VS
  * Code's workspace symbols, and a note's symbols are its headings), and `:` a
- * line of the note in front.
+ * line of the note in front. A name with `:line` after it opens that file at
+ * the line (decision 179).
  */
 import { fuzzyWords } from './fuzzy'
 
 export type QuickQuery =
-  | { kind: 'files'; text: string }
+  /** `line` from 1, when a line followed the name. */
+  | { kind: 'files'; text: string; line?: number }
   | { kind: 'heading'; text: string }
   | { kind: 'symbol'; text: string }
   /** From 1, as typed; null until a line number has been typed. */
@@ -21,6 +23,8 @@ export function parseQuickQuery(raw: string): QuickQuery {
     const line = Number(/^:\s*(\d+)/.exec(query)?.[1] ?? 0)
     return { kind: 'line', line: line > 0 ? line : null }
   }
+  const named = /^(.*?\S)\s*:\s*(\d+)(?::\d+)?$/.exec(query)
+  if (named && Number(named[2]) > 0) return { kind: 'files', text: named[1], line: Number(named[2]) }
   return { kind: 'files', text: query }
 }
 

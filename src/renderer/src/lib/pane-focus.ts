@@ -6,16 +6,33 @@
  * nowhere. The note may still be loading, and its editor is rebuilt when the
  * tab changes, so this waits a few frames for the right one to appear.
  */
+import { EditorView } from '@codemirror/view'
+
 const WAIT_FRAMES = 60
 
 export function focusPaneEditor(paneIndex: number, relPath: string | null): void {
   if (relPath === null) return
+  whenEditorShows(paneIndex, relPath, (content) => content.focus())
+}
+
+/** As focusPaneEditor, with the caret then on `line`, counted from 0, and the line on screen (decision 179). */
+export function focusPaneEditorAt(paneIndex: number, relPath: string, line: number): void {
+  whenEditorShows(paneIndex, relPath, (content) => {
+    content.focus()
+    const view = EditorView.findFromDOM(content)
+    if (!view) return
+    const at = view.state.doc.line(Math.min(line + 1, view.state.doc.lines)).from
+    view.dispatch({ selection: { anchor: at }, scrollIntoView: true })
+  })
+}
+
+function whenEditorShows(paneIndex: number, relPath: string, act: (content: HTMLElement) => void): void {
   // A note's editor, or a code or text file's.
   const selector = `[data-pane-index="${paneIndex}"] [data-doc-key="${CSS.escape(relPath)}"] .cm-content`
   let frames = 0
   const attempt = (): void => {
     const content = document.querySelector<HTMLElement>(selector)
-    if (content) content.focus()
+    if (content) act(content)
     else if (++frames < WAIT_FRAMES) requestAnimationFrame(attempt)
   }
   attempt()

@@ -23,6 +23,18 @@ describe('parseQuickQuery', () => {
     expect(parseQuickQuery(':12:4')).toEqual({ kind: 'line', line: 12 })
   })
 
+  it('reads a name with a line after it as a file to open at that line, as VS Code does (decision 179)', () => {
+    expect(parseQuickQuery('Front:4')).toEqual({ kind: 'files', text: 'Front', line: 4 })
+    expect(parseQuickQuery(' script.py:12:3 ')).toEqual({ kind: 'files', text: 'script.py', line: 12 })
+    expect(parseQuickQuery('beta spec : 2')).toEqual({ kind: 'files', text: 'beta spec', line: 2 })
+  })
+
+  it('keeps a colon with no line, or line 0, as part of the name', () => {
+    expect(parseQuickQuery('Front:')).toEqual({ kind: 'files', text: 'Front:' })
+    expect(parseQuickQuery('Front:0')).toEqual({ kind: 'files', text: 'Front:0' })
+    expect(parseQuickQuery('10:30 standup')).toEqual({ kind: 'files', text: '10:30 standup' })
+  })
+
   it('has no line yet for : alone, : with no digits, or line 0', () => {
     expect(parseQuickQuery(':')).toEqual({ kind: 'line', line: null })
     expect(parseQuickQuery(':abc')).toEqual({ kind: 'line', line: null })
@@ -90,6 +102,10 @@ describe('parseQuickQuery, for any text', () => {
         const lead = raw.trim()[0]
         expect(query.kind).toBe(lead === '@' ? 'heading' : lead === '#' ? 'symbol' : lead === ':' ? 'line' : 'files')
         if (query.kind === 'line' && query.line !== null) expect(query.line).toBeGreaterThan(0)
+        if (query.kind === 'files' && query.line !== undefined) {
+          expect(query.line).toBeGreaterThan(0)
+          expect(raw.trim().startsWith(query.text)).toBe(true)
+        }
       })
     )
   })

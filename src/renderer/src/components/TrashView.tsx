@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { TrashEntry, TrashPreview } from '@shared/types'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
+import { sizeText } from '../lib/size-text'
 import { IconRestore, IconTrash } from '../ui/icons'
 
 /**
@@ -129,7 +130,7 @@ function TrashRow({
         <b className="truncate">{entry.title}</b>
         <span>
           {entry.kind === 'folder' && `folder · ${entry.notes} note${entry.notes === 1 ? '' : 's'} · `}
-          deleted {relativeDay(toISODate(new Date(entry.deletedAt)))} · {(entry.size / 1024).toFixed(1)} kB
+          deleted {relativeDay(toISODate(new Date(entry.deletedAt)))} · {sizeText(entry.size)}
         </span>
       </div>
       <button
