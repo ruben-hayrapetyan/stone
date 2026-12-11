@@ -190,15 +190,97 @@ const require = createRequire(process.cwd() + '/block.mjs')
 const scope = { require, console, process, Buffer, URL, TextEncoder, TextDecoder, fetch, setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, structuredClone }
 scope.global = scope
 scope.globalThis = scope
-const context = vm.createContext(scope)
+const context = vm.createContext(scope, { name: 'stone-notebook' })
 
 let buf = ''
 let n = 0
 
+// Blocks run as Chrome's console runs what is typed into it, in V8's REPL mode, so a block that declares a const,
+// a let or a class can be run again and await works at its top (decision 157). Node offers that mode only through
+// its inspector; built without one, blocks run as scripts.
+const HAND = Symbol.for('stone.hand')
+let handed
+Object.defineProperty(scope, HAND, { value: (value) => { handed = value } })
+const repl = await openRepl()
+
+async function openRepl() {
+  try {
+    const { Session } = await import('node:inspector')
+    const session = new Session()
+    session.connect()
+    const post = (method, params) =>
+      new Promise((resolve, reject) => session.post(method, params, (err, reply) => (err ? reject(err) : resolve(reply))))
+    let ids = null
+    session.on('Runtime.executionContextCreated', ({ params }) => {
+      if (!ids && params.context.name === 'stone-notebook') ids = { id: params.context.id, unique: params.context.uniqueId }
+    })
+    await post('Runtime.enable')
+    // Left on, every console.log would also be sent to this session.
+    await post('Runtime.disable')
+    return ids && { post, ids }
+  } catch {
+    return null
+  }
+}
+
+/** The value a remote object stands for, handed back through the context, since the inspector only describes it. */
+async function valueOf(remote) {
+  if (remote.type === 'undefined') return undefined
+  const arg = remote.objectId ? { objectId: remote.objectId } : 'unserializableValue' in remote ? { unserializableValue: remote.unserializableValue } : { value: remote.value }
+  handed = undefined
+  await repl.post('Runtime.callFunctionOn', {
+    functionDeclaration: 'function (value) { globalThis[Symbol.for("stone.hand")](value) }',
+    executionContextId: repl.ids.id,
+    arguments: [arg]
+  })
+  return handed
+}
+
 async function run(src) {
-  const value = vm.runInContext(src, context, { filename: '<block ' + n + '>' })
-  const settled = value && typeof value.then === 'function' ? await value : value
-  if (settled !== undefined) console.log(inspect(settled, { colors: false, depth: 4 }))
+  if (!repl) {
+    const value = vm.runInContext(src, context, { filename: '<block ' + n + '>' })
+    const settled = value && typeof value.then === 'function' ? await value : value
+    if (settled !== undefined) console.log(inspect(settled, { colors: false, depth: 4 }))
+    return
+  }
+  const reply = await repl.post('Runtime.evaluate', {
+    expression: src + '\\n//# sourceURL=stone-block-' + n,
+    uniqueContextId: repl.ids.unique,
+    replMode: true,
+    awaitPromise: true,
+    objectGroup: 'stone'
+  })
+  try {
+    if (reply.exceptionDetails) {
+      const thrown = await valueOf(reply.exceptionDetails.exception ?? { type: 'undefined' })
+      throw { thrown, details: reply.exceptionDetails }
+    }
+    const value = await valueOf(reply.result)
+    if (value !== undefined) console.log(inspect(value, { colors: false, depth: 4 }))
+  } finally {
+    await repl.post('Runtime.releaseObjectGroup', { objectGroup: 'stone' })
+  }
+}
+
+/**
+ * What a failed block writes: the line it failed on with a caret, as Node shows an error in a script, then the
+ * error with its own frames and not Stone's.
+ */
+function shown(err, src) {
+  if (!err || !('details' in err)) return err && err.stack ? err.stack : String(err)
+  const { thrown, details } = err
+  const text = thrown && thrown.stack ? String(thrown.stack) : String(thrown)
+  const lines = text.split('\\n')
+  const ours = lines.findIndex((line) => line.includes('(node:inspector') || line.includes(import.meta.url))
+  const kept = (ours === -1 ? lines : lines.slice(0, ours)).join('\\n').replace(/stone-block-(\\d+)/g, '<block $1>')
+  // Where it went wrong in this block: the first frame, or for a block that would not compile, which has none,
+  // the place the inspector gives.
+  const frame = new RegExp('<block ' + n + '>:(\\\\d+):(\\\\d+)').exec(kept.split('\\n').find((line) => /^\\s+at /.test(line)) ?? '')
+  const compiled = Boolean(thrown) && thrown.name === 'SyntaxError' && !/^\\s+at /m.test(kept)
+  const line = frame ? Number(frame[1]) - 1 : compiled ? details.lineNumber : null
+  const column = frame ? Number(frame[2]) - 1 : compiled ? details.columnNumber : null
+  if (line === null) return kept
+  return '<block ' + n + '>:' + (line + 1) + '\\n' + (src.split('\\n')[line] ?? '') + '\\n' + ' '.repeat(column) + '^\\n\\n' + kept
 }
 
 async function finish(src) {
@@ -207,7 +289,7 @@ async function finish(src) {
   try {
     await run(src)
   } catch (err) {
-    process.stderr.write((err && err.stack ? err.stack : String(err)) + '\\n')
+    process.stderr.write(shown(err, src) + '\\n')
     status = '1'
   }
   process.stderr.write('\\n' + nonce + '\\n')

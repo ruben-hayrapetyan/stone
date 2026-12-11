@@ -62,6 +62,7 @@
 | A code block's output stays with it as blocks are added and removed above it (154) | Done 2026-12-11 |
 | A notebook's first question takes the keys; a block that ends its session shows its exit code (155) | Done 2026-12-11 |
 | Language-server hovers read as Markdown; a server that cannot start is said once, not restarted (156) | Done 2026-12-11 |
+| Node notebook blocks run again and await at the top; completion leaves out the word being typed (157) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1754,6 +1755,26 @@
     first with the raw `**total**`.
     Gates: GATES156
 
+157. **Node notebook blocks run as the console runs them, and completion leaves out the word being typed**
+    (2026-12-11, the second audit's run 10, 11 and 12). A Node notebook block that declared a `const`, a `let` or
+    a class failed when run again ("Identifier 'y' has already been declared"), and `await` at the top of a
+    block failed in a notebook, though it works in a block run on its own. Node's own REPL refuses both too, but
+    Chrome's console allows them, through V8's REPL mode, and a notebook is edited and run again far more than a
+    REPL line is. Node offers that mode only through its inspector, so the session's driver opens an inspector
+    session on itself and runs each block in the notebook's context with it; a Node built without an inspector
+    runs blocks as scripts, as before. The inspector's Runtime domain is turned off once the context is found,
+    so `console.log` costs what it did. A failed block shows what it did before: the line it failed on with a
+    caret, then the error, now without Stone's own frames under the block's. In code suggestions, the word at
+    the caret declared itself on its own half-typed line (`Ann` typed before `name = input(...)` offered
+    `Annname`, and Enter left `Annnamename`); the word under the caret is now blanked before the block's names
+    are read, so it is offered only when another line declares it. The audit's other half of run 11, `require`
+    working in a notebook but not in a block run on its own, is a question: see Open questions.
+    Tests: `tests/unit/node-notebook.test.ts` (real Node: run again with `const`, `let` and a class; `await` at
+    the top; the value echoed; an error's line, caret and frames; a block that does not compile; a thrown
+    non-error), the first three failing first; `tests/unit/code-complete.test.ts` (examples and a fast-check
+    suite), failing first with `Annname` offered. The scenarios that run code pass, 26 of 26.
+    Gates: GATES157
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1946,7 +1967,8 @@ High:
 Medium:
 - Running code: outputs filed by block position (run 3) (fixed in decision 154), Run all after consent (4) and past a failure (5), the
   time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8, an open question), "Exit null"
-  (9) (7 and 9 fixed in decision 155), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
+  (9) (7 and 9 fixed in decision 155), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12)
+  (10, 12 and 11's top-level await fixed in decision 157; 11's `require` an open question),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
   relaunched on every key (16) (13 and 16 fixed in decision 156).
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
@@ -2022,6 +2044,14 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should a JavaScript block run on its own have `require`?** (2026-12-11, the second audit's run 11; decision 157)
+  A block run on its own is an ES module (`.mjs`, so `import` and top-level `await` work without a package.json),
+  where Node defines no `require`; a notebook block has one, so a snippet that uses `require` works in a notebook
+  and fails on its own with Node's "require is not defined in ES module scope, you can use import instead".
+  Adding one means changing every block run on its own: a `require` defined by Stone clashes with the usual
+  `const require = createRequire(import.meta.url)`, and the other ways change the command a vault's settings may
+  have replaced. Left as Node has it until decided.
 
 - **Should shell blocks in a notebook read input?** (2026-12-11, the second audit's run 8; decision 155) A bash or
   zsh block in a notebook note runs with its standard input closed, so `read` gets nothing and the block goes on

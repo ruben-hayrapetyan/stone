@@ -400,6 +400,22 @@ function scopeSymbols(
   return out
 }
 
+/**
+ * The block with the word at the caret blanked out. The word being typed declares itself on its own half-typed
+ * line, and VS Code never offers the word under the caret (decision 157): `Ann` typed before `name = …` offered
+ * `Annname`, and Enter doubled it. Blanked rather than cut, so the other names keep their lines.
+ */
+function withoutWordAt(context: CompletionContext, block: CodeBlock, from: number): CodeBlock {
+  const line = context.state.doc.lineAt(context.pos)
+  const after = /^[\w$]*/.exec(line.text.slice(context.pos - line.from))![0]
+  const lines = block.code.split('\n')
+  const index = line.number - block.startLine - 1
+  const column = from - line.from
+  const word = context.pos - from + after.length
+  lines[index] = lines[index].slice(0, column) + ' '.repeat(word) + lines[index].slice(column + word)
+  return { ...block, code: lines.join('\n') }
+}
+
 /** Add an option unless a better-ranked one already claimed the same label. */
 function collect(into: Map<string, Completion>, option: Completion): void {
   const held = into.get(option.label)
@@ -453,7 +469,7 @@ export function codeComplete(context: CompletionContext): CompletionResult | nul
   }
 
   // ---- otherwise: the note's own names first, then the language's.
-  for (const { symbol, here } of scopeSymbols(where.block, where.earlier)) {
+  for (const { symbol, here } of scopeSymbols(withoutWordAt(context, where.block, match.from), where.earlier)) {
     collect(options, {
       label: symbol.name,
       detail: symbol.detail || KIND_DETAIL[symbol.kind],
