@@ -48,3 +48,26 @@ export function actedOn(selection: Selection, row: Row): Row[] {
 export function movesInto(rows: Row[], into: string): Move[] {
   return topLevel(rows).flatMap((row) => dropMove(row, into) ?? [])
 }
+
+/**
+ * The selection without the rows no longer drawn, as Collapse all or the filter hides them, so that nothing out
+ * of sight is moved or trashed (decision 149); the same selection when every row is still drawn.
+ */
+export function keepDrawn(selection: Selection, drawn: (row: Row) => boolean): Selection {
+  const rows = selection.rows.filter(drawn)
+  return rows.length === selection.rows.length ? selection : { rows, anchor: selection.anchor }
+}
+
+/** Every row shown, as ⌘A selects them; a Shift-click range still starts where it did. */
+export function selectAll(selection: Selection, order: Row[]): Selection {
+  return { rows: order, anchor: selection.anchor }
+}
+
+const LISTED = 10
+
+/** The rows one to a line, as VS Code's question before trashing names them; past ten, how many more. */
+export function rowList(rows: Row[]): string {
+  const names = rows.slice(0, LISTED).map((row) => (row.kind === 'folder' ? `${row.path}/` : row.path))
+  const more = rows.length - LISTED
+  return (more > 0 ? [...names, `and ${more} more`] : names).join('\n')
+}

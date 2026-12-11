@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { addNotes, ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -117,9 +117,83 @@ describe('acting on several rows', () => {
     await until(() => exists('Shelf/Alpha.md') || exists('Shelf/Beta.md') || exists('Box'), (any) => !any)
     expect(result.events.dialogs).toHaveLength(1)
     expect(result.events.dialogs[0].message).toMatch(/3 items/)
+    // It names them, as VS Code's does, so what goes is plain before it goes.
+    expect(result.events.dialogs[0].detail.split('\n')).toEqual(expect.arrayContaining(['Shelf/Alpha.md', 'Shelf/Beta.md', 'Box/']))
     const toasts = ok(dir, 'state', 'toasts').toasts as { message: string; action?: { label: string } }[]
     expect(toasts.filter((toast) => toast.action?.label === 'Undo')).toHaveLength(1)
     ok(dir, 'click', 'css=.toast >> text=Undo')
     await until(() => exists('Shelf/Alpha.md') && exists('Shelf/Beta.md') && exists('Box/Inside.md'), (back) => back)
+  })
+})
+
+describe('what the selection holds', () => {
+  const unique = (): string[] => [...new Set(selected())]
+  const drawn = (relPath: string): boolean => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="${relPath}"]') !== null`)
+  async function expand(folder: string): Promise<void> {
+    if (!evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="${folder}"]').getAttribute('aria-expanded') === 'true'`)) ok(dir, 'click', row(folder))
+    await until(() => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="${folder}"]').getAttribute('aria-expanded') === 'true'`), (open) => open)
+  }
+
+  it('drops rows Collapse all hides, so Delete acts only on what is shown', async () => {
+    await addNotes(dir, vault, { 'Fold/One.md': '# One\n', 'Fold/Two.md': '# Two\n', 'Loose.md': '# Loose\n', 'Stray.md': '# Stray\n', 'Pick/A.md': '# A\n', 'Pick/B.md': '# B\n', 'Pick/C.md': '# C\n' })
+    await until(() => drawn('Fold'), (shown) => shown)
+    await expand('Fold')
+    ok(dir, 'click', row('Fold/One.md'))
+    ok(dir, 'click', row('Fold/Two.md'), '--mods', 'Mod')
+    await until(selected, (rows) => rows.join() === 'Fold/One.md,Fold/Two.md')
+    ok(dir, 'click', 'label=Collapse all folders')
+    await until(() => drawn('Fold/One.md'), (shown) => !shown)
+    ok(dir, 'click', row('Loose.md'), '--mods', 'Mod')
+    const result = ok(dir, 'press', 'Delete')
+    await until(() => exists('Loose.md'), (there) => !there)
+    expect(result.events.dialogs).toHaveLength(0)
+    expect(exists('Fold/One.md') && exists('Fold/Two.md')).toBe(true)
+  })
+
+  it('drops rows the filter hides', async () => {
+    await expand('Fold')
+    ok(dir, 'click', row('Fold/One.md'))
+    ok(dir, 'click', row('Stray.md'), '--mods', 'Mod')
+    await until(selected, (rows) => rows.join() === 'Fold/One.md,Stray.md')
+    ok(dir, 'click', 'label=Search notes')
+    ok(dir, 'type', 'Stray')
+    await until(() => drawn('Fold/One.md'), (shown) => !shown)
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'press', 'Backspace')
+    await until(() => drawn('Fold/One.md'), (shown) => shown)
+    expect(selected()).toEqual(['Stray.md'])
+  })
+
+  it('runs a Shift-click range in the tree when the note is also a favourite', async () => {
+    ok(dir, 'call', 'toggleFavorite', '"Pick/C.md"')
+    await expand('Pick')
+    const lastCopy = (): number => evalIn<number>(`document.querySelectorAll('.sidebar__list [data-treerow][data-path="Pick/C.md"]').length`)
+    await until(lastCopy, (copies) => copies === 2)
+    ok(dir, 'click', row('Pick/A.md'))
+    const point = evalIn<string>(
+      `(() => { const r = [...document.querySelectorAll('.sidebar__list [data-treerow][data-path="Pick/C.md"]')].at(-1).getBoundingClientRect(); return Math.round(r.x + 40) + ',' + Math.round(r.y + r.height / 2) })()`
+    )
+    ok(dir, 'click', point, '--mods', 'Shift')
+    await until(unique, (rows) => rows.includes('Pick/C.md'))
+    expect(unique()).toEqual(['Pick/A.md', 'Pick/B.md', 'Pick/C.md'])
+    ok(dir, 'call', 'toggleFavorite', '"Pick/C.md"')
+    await until(lastCopy, (copies) => copies === 1)
+  })
+
+  it('goes back to the focused row on Escape', async () => {
+    ok(dir, 'click', row('Pick/A.md'))
+    ok(dir, 'click', row('Pick/B.md'), '--mods', 'Mod')
+    await until(selected, (rows) => rows.join() === 'Pick/A.md,Pick/B.md')
+    ok(dir, 'press', 'Escape')
+    await until(selected, (rows) => rows.join() === 'Pick/B.md')
+  })
+
+  it('selects every row shown with ⌘A', async () => {
+    const shown = evalIn<string[]>("[...new Set([...document.querySelectorAll('.sidebar__list [data-treerow][data-path]')].map((r) => r.dataset.path))].sort()")
+    ok(dir, 'press', 'Mod+A')
+    await until(unique, (rows) => rows.length > 1)
+    expect(unique()).toEqual(shown)
+    ok(dir, 'press', 'Escape')
+    await until(selected, (rows) => rows.join() === 'Pick/B.md')
   })
 })

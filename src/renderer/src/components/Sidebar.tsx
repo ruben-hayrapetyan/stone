@@ -597,18 +597,20 @@ export function Sidebar() {
             {favoriteNotes.length > 0 && !searching && (
               <>
                 <div className="sidebar__group eyebrow">Favourites</div>
-                {favoriteNotes.map((note) => (
-                  <NoteRow
-                    key={`fav-${note.relPath}`}
-                    note={note}
-                    depth={0}
-                    active={note.relPath === activeRelPath}
-                    favorited
-                    onOpen={open}
-                    onMenu={noteMenu}
-                    drop={drop}
-                  />
-                ))}
+                <div role="group" aria-label="Favourites" data-section="favourites">
+                  {favoriteNotes.map((note) => (
+                    <NoteRow
+                      key={`fav-${note.relPath}`}
+                      note={note}
+                      depth={0}
+                      active={note.relPath === activeRelPath}
+                      favorited
+                      onOpen={open}
+                      onMenu={noteMenu}
+                      drop={drop}
+                    />
+                  ))}
+                </div>
                 <div className="sidebar__group eyebrow">All notes</div>
               </>
             )}

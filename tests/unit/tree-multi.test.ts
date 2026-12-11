@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { actedOn, clickSelection, movesInto, NOTHING_SELECTED, topLevel, type Row, type Selection } from '../../src/renderer/src/lib/tree-multi'
+import { actedOn, clickSelection, keepDrawn, movesInto, NOTHING_SELECTED, rowList, selectAll, topLevel, type Row, type Selection } from '../../src/renderer/src/lib/tree-multi'
 
 const note = (path: string): Row => ({ kind: 'note', path })
 const folder = (path: string): Row => ({ kind: 'folder', path })
@@ -80,6 +80,38 @@ describe('movesInto', () => {
   })
 })
 
+describe('keepDrawn', () => {
+  it('drops rows no longer drawn, as a collapsed folder or the filter hides them, and keeps the anchor', () => {
+    const selection: Selection = { rows: [P1, P2, Z], anchor: P1 }
+    expect(keepDrawn(selection, (row) => row !== P1 && row !== P2)).toEqual({ rows: [Z], anchor: P1 })
+  })
+
+  it('is the same selection when every row is still drawn, so nothing draws again', () => {
+    const selection: Selection = { rows: [A, Z], anchor: Z }
+    expect(keepDrawn(selection, () => true)).toBe(selection)
+  })
+})
+
+describe('selectAll', () => {
+  it('selects every row shown, keeping where a range starts', () => {
+    expect(selectAll({ rows: [A], anchor: A }, order)).toEqual({ rows: order, anchor: A })
+  })
+})
+
+describe('rowList', () => {
+  it('names each row on a line of its own, a folder with a slash after it', () => {
+    expect(rowList([A, P, P1])).toBe('A.md\nProjects/\nProjects/One.md')
+  })
+
+  it('names the first ten and counts the rest', () => {
+    const many = Array.from({ length: 13 }, (_, i) => note(`N${i + 1}.md`))
+    const lines = rowList(many).split('\n')
+    expect(lines).toHaveLength(11)
+    expect(lines[9]).toBe('N10.md')
+    expect(lines[10]).toBe('and 3 more')
+  })
+})
+
 describe('the tree’s selection, for any clicks', () => {
   const row = fc.constantFrom(...order)
   const how = fc.constantFrom<'plain' | 'toggle' | 'range'>('plain', 'toggle', 'range')
@@ -92,6 +124,15 @@ describe('the tree’s selection, for any clicks', () => {
         const keys = selection.rows.map((r) => `${r.kind}:${r.path}`)
         expect(new Set(keys).size).toBe(keys.length)
         for (const selected of selection.rows) expect(order).toContainEqual(selected)
+      })
+    )
+  })
+
+  it('keeps, in order, only the selected rows still drawn', () => {
+    fc.assert(
+      fc.property(fc.subarray(order), fc.subarray(order), (rows, drawn) => {
+        const kept = keepDrawn({ rows, anchor: null }, (row) => drawn.includes(row))
+        expect(kept.rows).toEqual(rows.filter((row) => drawn.includes(row)))
       })
     )
   })

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { clickSelection, NOTHING_SELECTED, type Row, type Selection } from './lib/tree-multi'
+import { clickSelection, keepDrawn, NOTHING_SELECTED, selectAll, type Row, type Selection } from './lib/tree-multi'
 
 /**
  * The rows selected in the file tree (decision 121). In a small store of its
@@ -16,6 +16,18 @@ export function selectTreeRow(row: Row | null): void {
 /** A click on a row; `order` is the rows on screen, top to bottom. */
 export function clickTreeRow(row: Row, how: 'plain' | 'toggle' | 'range', order: Row[]): void {
   useTreeSelection.setState(clickSelection(useTreeSelection.getState(), row, how, order))
+}
+
+/** Let go of the rows no longer drawn, as Collapse all or the filter hides them. */
+export function keepDrawnRows(drawn: (row: Row) => boolean): void {
+  const selection = useTreeSelection.getState()
+  const kept = keepDrawn(selection, drawn)
+  if (kept !== selection) useTreeSelection.setState(kept)
+}
+
+/** Select every row shown, as ⌘A in the tree does. */
+export function selectAllRows(order: Row[]): void {
+  useTreeSelection.setState(selectAll(useTreeSelection.getState(), order))
 }
 
 /** The row a new note goes beside: the one last clicked. */

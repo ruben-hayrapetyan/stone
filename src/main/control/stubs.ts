@@ -14,6 +14,7 @@ export interface DialogRecord {
   kind: string
   title: string
   message: string
+  detail: string
   answered: boolean
   answer: unknown
 }
@@ -52,6 +53,7 @@ function record(kind: string, args: unknown[]): { answered: boolean; answer: unk
     kind,
     title: String(options.title ?? ''),
     message: String(options.message ?? options.buttonLabel ?? ''),
+    detail: String(options.detail ?? ''),
     answered,
     answer
   })
@@ -102,7 +104,7 @@ function stubDialogs(): void {
   replace(dialog, 'showMessageBox', async (...args: unknown[]) => box(...args))
   replace(dialog, 'showMessageBoxSync', (...args: unknown[]) => messageBox('showMessageBoxSync')(...args).response)
   replace(dialog, 'showErrorBox', (title: string, content: string) => {
-    dialogLog.push({ kind: 'showErrorBox', title, message: content, answered: false, answer: null })
+    dialogLog.push({ kind: 'showErrorBox', title, message: content, detail: '', answered: false, answer: null })
   })
 }
 

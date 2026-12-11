@@ -54,6 +54,7 @@
 | Typing held while a note was deleted on disk is saved when the file comes back (146) | Done 2026-12-11 |
 | Notes and text files written with CRLF keep it, and their Git marks are right (147) | Done 2026-12-11 |
 | The find bar opened again keeps its replacement, and replaces by regular expression where each match stands (148) | Done 2026-12-11 |
+| The file tree's selection lets go of hidden rows, keeps ranges out of Favourites, and names what it trashes (149) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1619,6 +1620,22 @@
     once run on its own, since an earlier failure had left "in selection" on).
     Gates: GATES148
 
+149. **What the file tree's selection holds** (2026-12-11, the second audit's shell 2, 3, 13 and 14). Rows hidden
+    by Collapse all or by the filter stayed selected, unseen, and Delete or a drag took them too: two notes in a
+    folder, Collapse all, ⌘-click a third, and Delete asked to trash three. After each drawing of the tree, rows
+    no longer drawn now leave the selection (`keepDrawn` in `lib/tree-multi.ts`), as VS Code drops rows a
+    collapse hides. Favourites are copies of tree rows, and a Shift-click range found the favourite first, so a
+    range to a starred note's tree row ran up through Favourites; the favourites are now a group of their own,
+    and a range or ⌘A keeps to the part of the tree it starts in. Trashing several rows names them in the
+    question, ten at most and then how many more (`rowList`), as VS Code's does. ⌘A in the tree selects every
+    row shown and Escape goes back to the focused row. stone-ctl now records a dialog's detail as well as its
+    message.
+    Tests: `tests/unit/tree-multi.test.ts` `keepDrawn`, `selectAll` and `rowList`, with a fast-check suite for
+    `keepDrawn`, failing first against stubs. `tests/ui/tree-multi.test.ts` "what the selection holds" (Collapse
+    all, the filter, a favourite's range, Escape, ⌘A) and the trash dialog naming its rows: all six failed first
+    for the reasons the audit gives.
+    Gates: GATES149
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1802,7 +1819,7 @@ High:
    regex off (16), a multi-line selection seeded (17). Fixed in decision 148.
 4. Rows hidden by Collapse all or the filter stay selected, and Delete trashes them (shell 2); Shift-click on a
    favourite's tree row selects up into Favourites (3). With them: the trash dialog not naming rows (13), Escape
-   and ⌘A in the tree (14).
+   and ⌘A in the tree (14). Fixed in decision 149.
 5. A second picker over the first (⌘K then ⌘P) overflows the stack and leaves the keyboard stuck (tools 2).
 6. Node notebook output printed after a block returns is lost (run 2).
 7. Zsh blocks in notebook notes never run: the driver sets `status`, read-only in zsh (run 1).

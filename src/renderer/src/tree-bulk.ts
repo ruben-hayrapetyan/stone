@@ -1,7 +1,7 @@
 import type { MenuItem } from './components/ContextMenu'
 import { describeError } from './lib/errors'
 import { moveChoices, moveTarget } from './lib/move-targets'
-import { movesInto, type Row } from './lib/tree-multi'
+import { movesInto, rowList, type Row } from './lib/tree-multi'
 import { useStone, type TextRequest } from './store'
 
 /**
@@ -51,7 +51,7 @@ export async function trashRows(rows: Row[]): Promise<void> {
   const folders = rows.filter((row) => row.kind === 'folder').length
   const confirmed = await window.stone.dialog.confirm({
     message: `Move ${counted(rows)} to the trash?`,
-    detail: `${folders > 0 ? 'Folders go with everything in them. ' : ''}You can restore them from Trash, or with Undo.`,
+    detail: `${rowList(rows)}\n\n${folders > 0 ? 'Folders go with everything in them. ' : ''}You can restore them from Trash, or with Undo.`,
     confirmLabel: 'Move to Trash'
   })
   if (!confirmed) return
