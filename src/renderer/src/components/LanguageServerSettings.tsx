@@ -18,7 +18,7 @@ export function LanguageServerSettings() {
   }
 
   return (
-    <section>
+    <div>
       <div className="row" style={{ marginTop: 'var(--sp-4)' }}>
         <div className="row__label">
           <b>Language servers</b>
@@ -56,6 +56,6 @@ export function LanguageServerSettings() {
           ))}
         </div>
       )}
-    </section>
+    </div>
   )
 }

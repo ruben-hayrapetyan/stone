@@ -11,7 +11,8 @@ import { LanguageDescription, bracketMatching, indentOnInput, syntaxHighlighting
 import { languages } from '@codemirror/language-data'
 import { codeHighlight } from '../editor/Editor'
 import { fileGuides } from '../editor/code-guides'
-import { useStone } from '../store'
+import { docTarget, useStone } from '../store'
+import { registerEditor, unregisterEditor } from '../editor/insert'
 import { describeError } from '../lib/errors'
 
 /** Saved this long after the last keystroke, as a note is. */
@@ -75,6 +76,8 @@ export function TextFilePane({ absPath }: { absPath: string }) {
             ]
           })
         })
+        // Known by its tab, so Go to file can put the keys in it and Go to line can move its caret (decision 161).
+        registerEditor(docTarget(absPath), view)
         const found = LanguageDescription.matchFilename(languages, absPath.split('/').pop()!)
         if (found) {
           const support = await found.load()
@@ -88,13 +91,14 @@ export function TextFilePane({ absPath }: { absPath: string }) {
     return () => {
       alive = false
       save()
+      if (view) unregisterEditor(docTarget(absPath), view)
       view?.destroy()
     }
   }, [absPath])
 
   return (
     <div className="text-file">
-      {problem ? <p className="text-file__problem">{problem}</p> : <div className="text-file__editor" ref={host} />}
+      {problem ? <p className="text-file__problem">{problem}</p> : <div className="text-file__editor" ref={host} data-doc-key={docTarget(absPath)} />}
     </div>
   )
 }

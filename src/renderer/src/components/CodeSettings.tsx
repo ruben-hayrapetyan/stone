@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CODE_LANGUAGES, commandFor } from '@shared/code-langs'
 import { useStone } from '../store'
 import { COMMANDS_BY_ID, keysFor } from '../commands'
@@ -10,9 +11,10 @@ import { SettingField } from './SettingField'
  * Every language is one shell command line, which is why this can be a list of
  * text fields rather than a plugin: a machine with pyenv, a project that wants
  * `bun` instead of `node`, a language Stone has never heard of — all of them
- * are the same edit here.
+ * are the same edit here. Formatters, language servers and debuggers come inside, as `children`, so the section
+ * list names them once, as Code, and a search finds them there (decision 161).
  */
-export function CodeSettings() {
+export function CodeSettings({ children }: { children?: ReactNode }) {
   const settings = useStone((s) => s.settings)
   const updateSettings = useStone((s) => s.updateSettings)
 
@@ -157,6 +159,7 @@ export function CodeSettings() {
           </label>
         ))}
       </div>
+      {children}
     </section>
   )
 }

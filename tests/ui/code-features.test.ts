@@ -107,6 +107,25 @@ describe('16. code and data files', () => {
     await until(() => fs.readFileSync(path.join(vault, 'script.py'), 'utf8'), (text) => text.endsWith('# saved'))
   })
 
+  it('takes the keys when opened from Go to file, and goes to a line with Go to line (decision 161)', async () => {
+    const LINES = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n') + '\n'
+    fs.writeFileSync(path.join(vault, 'lines.txt'), LINES)
+    const front = '.panes__pane[data-active="true"] .text-file'
+    ok(dir, 'call', 'setQuickOpen', '0')
+    ok(dir, 'type', 'lines.txt')
+    await until(() => evalIn<string>("document.querySelector('[aria-label=\"Go to file\"] .palette__row')?.innerText ?? ''"), (text) => text.includes('lines.txt'))
+    ok(dir, 'press', 'Enter')
+    await until(() => evalIn<string>(`document.querySelector('${front} .cm-content')?.innerText ?? ''`), (text) => text.includes('line 20'))
+    await until(() => evalIn<boolean>(`Boolean(document.activeElement?.closest('${front} .cm-content'))`), (inside) => inside)
+    ok(dir, 'run', 'go-to-line')
+    ok(dir, 'type', '12')
+    await until(() => evalIn<string>("document.querySelector('[aria-label=\"Go to file\"] .palette__row')?.innerText ?? ''"), (text) => text.includes('Go to line 12'))
+    ok(dir, 'press', 'Enter')
+    await until(() => evalIn<string>(`document.querySelector('${front} .cm-activeLine')?.innerText ?? ''`), (text) => text === 'line 12')
+    ok(dir, 'type', 'X')
+    await until(() => fs.readFileSync(path.join(vault, 'lines.txt'), 'utf8'), (text) => text.includes('\nXline 12\n'))
+  })
+
   it('opens a data file too, and the app’s and the vault’s settings files', async () => {
     ok(dir, 'call', 'setQuickOpen', '0')
     ok(dir, 'type', 'data.csv')

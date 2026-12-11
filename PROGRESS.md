@@ -66,6 +66,7 @@
 | A language server's problems in the Problems panel, its counts and F8 (158) | Done 2026-12-11 |
 | Stone's copies kept out of git; Compare in the split being worked in; the gutter peek closes (159) | Done 2026-12-11 |
 | A note's versions kept through a rename; the sticky heading below the compare bar (160) | Done 2026-12-11 |
+| Code and text files take the keys and go to a line; Settings puts a previewed theme back, names every section (161) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1830,6 +1831,21 @@
     bar", failing first with the heading over the bar. The sticky-heading and compare scenario files pass.
     Gates: GATES160
 
+161. **Code and text files take the keys and go to a line; Settings puts a previewed theme back and names every
+    section** (2026-12-11, the second audit's tools 8, 9, 11 and 12). A code or text file opened from Go to file
+    left the keys on the page, so typing and Find did nothing until it was clicked; it now takes them as a note
+    does. Go to line said "Open a note first." with such a file in front; it now moves that file's caret, and `@`
+    lists nothing there, since a `#` in a code file is a comment. Both come from the file's editor being known by
+    its tab, as a note's is. Escape closed Settings with a theme still shown under the pointer, and the window
+    kept it while the setting did not (decision 105); however Settings closes, a preview is now put back. The
+    Settings list had three blank entries, since formatters, language servers and debuggers were sections of
+    their own with no title; they are now part of Code, where the list names them once and a search finds them.
+    Tests: `tests/ui/code-features.test.ts` "takes the keys when opened from Go to file, and goes to a line",
+    failing first (no focus); `tests/ui/batch-ui.test.ts` "names every section in its list" (three blank entries)
+    and "puts the theme back when it closes on Escape" (Tango left), both failing first. The scenario files that
+    use quick open, pane focus and themes pass, 135 of 135 and 37 of 37.
+    Gates: GATES161
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2033,7 +2049,8 @@ Medium:
 - Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4) (both fixed in decision 148), a match hidden in
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),
-  three blank Settings sections (12), the menu with no window (13, code), the theme picker's dimming (14).
+  three blank Settings sections (12), the menu with no window (13, code), the theme picker's dimming (14) (8, 9, 11
+  and 12 fixed in decision 161).
 - Terminal, tree and settings: hand edits to settings.json undone (shell 4), shells left after a reload (5),
   folders changed outside Stone (6), favourites after a rename (7), the terminal's height (8), a side panel opened
   in a narrow window (9), comments in a vault's settings.json (10), a bulk trash that fails part way (11), a shell

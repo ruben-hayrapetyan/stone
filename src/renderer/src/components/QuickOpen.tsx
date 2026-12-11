@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useStone } from '../store'
+import { docTarget, isDocTarget, useStone } from '../store'
+import { editorFor } from '../editor/insert'
 import { fuzzyWords, highlight } from '../lib/fuzzy'
 import { folderOf, treeLabel } from '../lib/tree-label'
 import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '../lib/quick-query'
@@ -84,7 +85,8 @@ export function QuickOpen() {
     const state = useStone.getState()
     const pane = state.panes[paneIndex ?? 0]
     const target = pane?.tabs[pane.active]?.relPath ?? null
-    setFront(target && state.docs[target] ? target : null)
+    // A code or text file in front counts too, for Go to line (decision 161).
+    setFront(target && (state.docs[target] || (isDocTarget(target) && editorFor(target))) ? target : null)
     setRecent(recentNotes())
     void window.stone.files.list().then(setFiles, () => setFiles([]))
     setQuery(takeInitialQuery())
@@ -97,7 +99,7 @@ export function QuickOpen() {
    * that, which is how you get a note beside the one you were reading without
    * a second gesture.
    */
-  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string): void => {
+  const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string, file?: string): void => {
     const pane = paneIndex ?? 0
     setQuickOpen(null)
     useStone.getState().focusPane(pane)
@@ -108,7 +110,9 @@ export function QuickOpen() {
     // Closing the dialog hands focus back to where it was, the editor the
     // chosen note just replaced, so typing went nowhere. Asked a frame later,
     // after that hand-back.
-    if (note) requestAnimationFrame(() => focusPaneEditor(target, note))
+    // A code or text file takes the keys as a note does (decision 161).
+    const focus = note ?? file
+    if (focus) requestAnimationFrame(() => focusPaneEditor(target, focus))
   }
 
   const rows = useMemo<Row[]>(() => {
@@ -128,14 +132,21 @@ export function QuickOpen() {
     }
 
     if (parsed.kind !== 'files') {
-      const content = front ? useStone.getState().docs[front]?.content : undefined
+      const file = front && isDocTarget(front) ? editorFor(front) : null
+      const content = front ? (useStone.getState().docs[front]?.content ?? file?.state.doc.toString()) : undefined
       if (!front || content === undefined) return []
-      const jump = (line: number) => (): void => send('here', (pane) => void openNote(front, { pane, line }), front)
+      const jump = (line: number) => (): void =>
+        file
+          ? send('here', () => file.dispatch({ selection: { anchor: file.state.doc.line(line + 1).from }, scrollIntoView: true }), undefined, front)
+          : send('here', (pane) => void openNote(front, { pane, line }), front)
       if (parsed.kind === 'line') {
         if (parsed.line === null) return []
         const line = Math.min(parsed.line, content.split('\n').length)
-        return [{ key: 'line', name: `Go to line ${line}`, ranges: [], where: treeLabel(front), icon: 'heading', open: jump(line - 1) }]
+        const where = file ? front.split('/').pop()! : treeLabel(front)
+        return [{ key: 'line', name: `Go to line ${line}`, ranges: [], where, icon: 'heading', open: jump(line - 1) }]
       }
+      // A `#` in a code file is a comment, not a heading.
+      if (file) return []
       return matchHeadings(headingsOf(content), parsed.text).map((heading) => ({
         key: `heading:${heading.line}`,
         name: heading.text,
@@ -202,7 +213,8 @@ export function QuickOpen() {
         icon: 'file' as const,
         score: hit.score,
         recency: 0,
-        open: (mode: Mode) => send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }))
+        open: (mode: Mode) =>
+          send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }), undefined, docTarget(`${vaultPath}/${relPath}`))
       }
     })
 

@@ -10,7 +10,8 @@ const WAIT_FRAMES = 60
 
 export function focusPaneEditor(paneIndex: number, relPath: string | null): void {
   if (relPath === null) return
-  const selector = `[data-pane-index="${paneIndex}"] .cm-host[data-doc-key="${CSS.escape(relPath)}"] .cm-content`
+  // A note's editor, or a code or text file's.
+  const selector = `[data-pane-index="${paneIndex}"] [data-doc-key="${CSS.escape(relPath)}"] .cm-content`
   let frames = 0
   const attempt = (): void => {
     const content = document.querySelector<HTMLElement>(selector)

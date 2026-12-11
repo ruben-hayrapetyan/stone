@@ -329,6 +329,29 @@ describe('8. settings', () => {
     await until(() => navItems().length, (n) => n === 0)
   })
 
+  it('names every section in its list, and finds the debuggers under Code (decision 161)', async () => {
+    await openSettings()
+    expect(navItems().filter((name) => !name?.trim())).toEqual([])
+    ok(dir, 'type', 'debuggers')
+    await until(() => shownRows(), (rows) => rows.includes('Debuggers'))
+    expect(evalIn<string[]>("[...document.querySelectorAll('.settings__navitem')].filter((item) => !item.hidden).map((item) => item.textContent)")).toEqual(['Code'])
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('puts the theme back when it closes on Escape with a theme previewed (decision 161)', async () => {
+    const theme = (): string => evalIn('document.documentElement.dataset.theme')
+    ok(dir, 'call', 'updateSettings', '{"theme":"dark"}')
+    await until(theme, (painted) => painted === 'dark')
+    await openSettings()
+    ok(dir, 'hover', 'css=.settings-themes >> text=Tango')
+    await until(theme, (painted) => painted === 'tango')
+    ok(dir, 'press', 'Escape')
+    await until(() => navItems().length, (n) => n === 0)
+    await until(theme, (painted) => painted === 'dark')
+    ok(dir, 'call', 'updateSettings', '{"theme":"system"}')
+  })
+
   it('puts the vault folder’s two buttons side by side, the same size', async () => {
     await openSettings()
     const boxes = evalIn<{ top: number; height: number }[]>(`[...[...document.querySelectorAll('.settings__pane .row')]

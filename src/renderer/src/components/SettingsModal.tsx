@@ -70,6 +70,12 @@ export function SettingsModal() {
 
   useFocusTrap(dialog, open)
 
+  // However Settings closes, a theme shown under the pointer is put back (decision 161); the buttons end a
+  // preview only when the pointer or the focus leaves them, and Escape closes with the pointer still on one.
+  useEffect(() => {
+    if (open) return () => endPreview(null)
+  }, [open])
+
   // On the window, so it works with focus anywhere, and in the bubble phase, so
   // a field that uses Escape itself (a suggestion list, a shortcut being
   // recorded) stops it first and Settings stays open.
@@ -346,10 +352,11 @@ export function SettingsModal() {
 
           <div className="divider" />
 
-          <CodeSettings />
-          <FormatterSettings />
-          <LanguageServerSettings />
-          <DebuggerSettings />
+          <CodeSettings>
+            <FormatterSettings />
+            <LanguageServerSettings />
+            <DebuggerSettings />
+          </CodeSettings>
 
           <div className="divider" />
 

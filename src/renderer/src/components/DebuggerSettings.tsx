@@ -18,7 +18,7 @@ export function DebuggerSettings() {
   }
 
   return (
-    <section>
+    <div>
       <div className="row" style={{ marginTop: 'var(--sp-4)', alignItems: 'flex-start' }}>
         <div className="row__label">
           <b>Debuggers</b>
@@ -44,6 +44,6 @@ export function DebuggerSettings() {
           </label>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
