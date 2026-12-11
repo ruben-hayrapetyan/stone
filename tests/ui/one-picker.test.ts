@@ -64,6 +64,10 @@ describe('a picker opened over another', () => {
   })
 
   it('puts the theme back when quick open replaces the theme picker mid-preview', async () => {
+    // From Basalt, whose next theme always looks different. From System, the next is Limestone, which a light
+    // system already shows, so on Linux the preview changed nothing (found at the gate of decisions 149 to 153).
+    ok(dir, 'call', 'updateSettings', '{"theme":"dark"}')
+    await until(theme, (painted) => painted === 'dark')
     const before = theme()
     ok(dir, 'run', 'choose-theme')
     await until(shown, (open) => open.join() === 'Choose a theme')
@@ -75,5 +79,6 @@ describe('a picker opened over another', () => {
     await until(theme, (painted) => painted === before)
     ok(dir, 'press', 'Escape')
     await until(shown, (open) => open.length === 0)
+    ok(dir, 'call', 'updateSettings', '{"theme":"system"}')
   })
 })

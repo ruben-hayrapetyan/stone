@@ -1664,6 +1664,9 @@
     Tests: `tests/ui/one-picker.test.ts` (the palette replaced by quick open and back, Escape giving the note its
     caret, quick open replacing the theme picker mid-preview): all four failed first with "Maximum call stack
     size exceeded". The 15 scenario files that open pickers or dialogs pass, 252 of 252.
+    Found at the gate: "puts the theme back when quick open replaces the theme picker" failed on Linux, twice. A
+    test fault: it started from System, and the next theme down is Limestone, which a light system already shows,
+    so the preview changed nothing there; on the Mac System is dark. It now starts from Basalt, and passes on both.
     Gates: GATES150
 
 151. **Zsh blocks in notebooks, and Shift with punctuation** (2026-12-11, the second audit's run 1 and shell 1).
