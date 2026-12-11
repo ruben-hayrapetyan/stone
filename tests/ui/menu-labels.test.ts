@@ -104,3 +104,27 @@ describe('the menu bar names a command as it stands now', () => {
     expect(items.find((item) => item.path === 'File > Save this note')?.accelerator).toBe('CommandOrControl+S')
   })
 })
+
+// macOS keeps the app and its menu bar when the last window closes; elsewhere the app quits with it.
+describe.skipIf(process.platform !== 'darwin')('the menu with every window closed (decision 166)', () => {
+  const settingsShown = (): boolean => ctl(dir, 'eval', "document.querySelector('[aria-label=\"Settings\"]') !== null").json?.value === true
+  const closeTheWindow = async (): Promise<void> => {
+    ok(dir, 'eval', 'setTimeout(() => window.close(), 50); true')
+    await until(() => ctl(dir, 'eval', '1').code, (code) => code !== 0)
+  }
+  const asked = (): string[] => (ok(dir, 'dialogs').dialogs as Array<{ kind: string }>).map((entry) => entry.kind)
+
+  it('opens a window for a command chosen then, and runs it there', async () => {
+    await closeTheWindow()
+    const before = asked().filter((kind) => kind === 'showOpenDialog').length
+    ok(dir, 'menu', 'File > Open folder…')
+    await until(() => asked().filter((kind) => kind === 'showOpenDialog').length, (count) => count === before + 1, 20_000)
+  })
+
+  it('shows Settings in a window with no vault open, as there is after reopening', async () => {
+    const settings = (ok(dir, 'menu').items as Array<{ path: string }>).map((item) => item.path).find((path) => path.endsWith('> Settings…'))!
+    await until(() => ctl(dir, 'eval', '1').code, (code) => code === 0, 20_000)
+    ok(dir, 'menu', settings)
+    await until(settingsShown, (shown) => shown, 10_000)
+  })
+})

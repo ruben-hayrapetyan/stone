@@ -149,7 +149,14 @@ export function App() {
     )
   }
 
-  if (!vaultPath) return <Welcome />
+  // Settings are the app's as well as a vault's, so ⌘, and the menu open them before any vault is (decision 166).
+  if (!vaultPath)
+    return (
+      <>
+        <Welcome />
+        <SettingsModal />
+      </>
+    )
 
   const showSidebar = view === 'notes' && !zen && sidebarOpen
   const showInspector = view === 'notes' && !zen

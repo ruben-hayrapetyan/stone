@@ -36,6 +36,11 @@ describe('the theme picker', () => {
     expect(rows()).toEqual(['System', 'Limestone', 'Basalt*', 'Tango', 'High contrast dark', 'High contrast light', 'zinc'])
   })
 
+  it('leaves the window it previews undimmed, as VS Code’s does (decision 166)', () => {
+    const scrim = evalIn<string>("getComputedStyle(document.querySelector('.theme-picker').parentElement).backgroundColor")
+    expect(scrim).toBe('rgba(0, 0, 0, 0)')
+  })
+
   it('shows each theme as the selection reaches it, and puts back the one in force on Escape', async () => {
     ok(dir, 'press', 'ArrowDown')
     await until(painted, (theme) => theme === 'tango')

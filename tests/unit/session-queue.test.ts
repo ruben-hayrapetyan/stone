@@ -98,3 +98,21 @@ describe('a block that ends its session', () => {
     expect(result.note).toBe('The Bash session ended.')
   }, 30_000)
 })
+
+describe('sys.exit in a Python block (decision 166)', () => {
+  it('fails the block with the code given, as the program would exit, and the session goes on', async () => {
+    const stopped = await block('Queue/SysExit.md', 'import sys\nsys.exit(3)').done
+    expect(stopped.code).toBe(3)
+    const next = block('Queue/SysExit.md', 'print("still here")')
+    expect((await next.done).code).toBe(0)
+    expect(next.printed()).toBe('still here\n')
+  }, 30_000)
+
+  it('shows a message given in place of a code and fails, and is done for sys.exit() and sys.exit(0)', async () => {
+    const said = block('Queue/SysExit.md', 'import sys\nsys.exit("stopped here")')
+    expect((await said.done).code).toBe(1)
+    expect(said.printed()).toContain('stopped here')
+    expect((await block('Queue/SysExit.md', 'import sys\nsys.exit(0)').done).code).toBe(0)
+    expect((await block('Queue/SysExit.md', 'import sys\nsys.exit()').done).code).toBe(0)
+  }, 30_000)
+})

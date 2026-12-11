@@ -62,7 +62,8 @@ export function ThemePicker() {
   const keep = (choice: ThemeChoice | undefined): void => close(choice ? lookOf(choice, before) : null)
 
   return (
-    <div className="overlay overlay--top" onMouseDown={() => close(null)} role="presentation">
+    // No scrim: the window behind is the preview, and dimming it showed every theme darker than it is (decision 166).
+    <div className="overlay overlay--top overlay--clear" onMouseDown={() => close(null)} role="presentation">
       <div
         className="palette theme-picker"
         ref={dialog}

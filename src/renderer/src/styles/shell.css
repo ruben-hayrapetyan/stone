@@ -486,6 +486,10 @@
   animation: fade-in var(--dur-base) var(--ease-out);
 }
 
+.overlay--clear {
+  background: transparent;
+}
+
 .overlay--top {
   align-items: flex-start;
   padding-top: 14vh;

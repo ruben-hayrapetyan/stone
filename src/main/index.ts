@@ -25,7 +25,7 @@ import { reloadPlugins, shutdownPlugins } from './plugins'
 import { cancelAllRuns } from './run-code'
 import { endAllSessions } from './code-session'
 import { registerSpellingMenu } from './spelling'
-import { buildAppMenu, type MenuCommand } from './menu'
+import { buildAppMenu, takeWaitingCommand, whenNoWindow, type MenuCommand } from './menu'
 import { watchAppSettings } from './settings-watch'
 import { checkForUpdates, registerUpdater, updateState } from './updater'
 import { flushRendererSaves } from './window-flush'
@@ -369,7 +369,13 @@ app.whenReady().then(async () => {
   // A menu before the renderer has reported anything, so the window never opens
   // menuless; it is rebuilt with real labels and accelerators once it has.
   buildAppMenu([])
-  ipcMain.on('menu:commands', (_event, commands: MenuCommand[]) => buildAppMenu(commands))
+  whenNoWindow(() => void createWindow(null))
+  ipcMain.on('menu:commands', (event, commands: MenuCommand[]) => {
+    buildAppMenu(commands)
+    // A window reports its commands once it can run them, so one opened for a menu command runs it now.
+    const waiting = takeWaitingCommand()
+    if (waiting) event.sender.send('menu:invoke', waiting)
+  })
 
   registerUpdater()
   watchAppSettings()

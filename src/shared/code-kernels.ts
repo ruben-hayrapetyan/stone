@@ -158,8 +158,12 @@ for line in protocol:
     try:
         run(src, "<block " + str(n) + ">")
         show_open_figures()
-    except SystemExit:
-        pass
+    except SystemExit as stop:
+        # sys.exit ends the block as it would end the program, its code or message kept (decision 166).
+        if stop.code not in (None, 0):
+            if not isinstance(stop.code, int):
+                sys.stderr.write(str(stop.code) + "\\n")
+            status = str(stop.code) if isinstance(stop.code, int) else "1"
     except BaseException:
         traceback.print_exc()
         status = "1"

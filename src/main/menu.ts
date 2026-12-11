@@ -78,9 +78,33 @@ const LAYOUT: Record<string, (string | null)[]> = {
 
 let current: MenuCommand[] = []
 
+/**
+ * macOS keeps the app and its menu bar when the last window closes, and a command chosen then was dropped
+ * (decision 166). A window is opened for it, and it runs there once that window can run commands.
+ */
+let openWindow: () => void = () => {}
+let waiting: string | null = null
+
+export function whenNoWindow(open: () => void): void {
+  openWindow = open
+}
+
+/** The command chosen with no window open, for the window opened for it, once. */
+export function takeWaitingCommand(): string | null {
+  const id = waiting
+  waiting = null
+  return id
+}
+
 function send(id: string): void {
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-  if (win && !win.isDestroyed()) win.webContents.send('menu:invoke', id)
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('menu:invoke', id)
+    return
+  }
+  // A new window is all that New window asks for.
+  waiting = id === 'new-window' ? null : id
+  openWindow()
 }
 
 function itemsFor(section: string, byId: Map<string, MenuCommand>): MenuItemConstructorOptions[] {

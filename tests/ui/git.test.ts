@@ -333,3 +333,29 @@ describe('changes inside a table, a math block and the properties (decision 165)
     ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
   })
 })
+
+describe('comparing before Git is allowed (decision 166)', () => {
+  const other = newSession()
+  const gitThere = (...args: string[]): string => execFileSync('git', args, { cwd: other.vault, env: GIT_ENV, encoding: 'utf8' })
+
+  beforeAll(() => {
+    writeVault(other.vault, { 'Plan.md': 'one\ntwo\n' })
+    gitThere('init', '-q', '-b', 'main')
+    gitThere('add', '-A')
+    gitThere('commit', '-q', '-m', 'first')
+    writeFileSync(path.join(other.vault, 'Plan.md'), 'one\nTWO\n')
+    ok(other.dir, 'launch', '--vault', other.vault)
+  }, 120_000)
+
+  afterAll(() => {
+    ctl(other.dir, 'quit')
+  })
+
+  it('compares once the question is answered, without being asked again', async () => {
+    ok(other.dir, 'call', 'openNote', '"Plan.md"', '{"keep":true}')
+    await until(() => ok(other.dir, 'doc') as Doc, (d) => d.relPath === 'Plan.md' && d.content === 'one\nTWO\n', 10_000)
+    ok(other.dir, 'dialogs', '--answer', '0')
+    ok(other.dir, 'run', 'compare-with-last-commit')
+    await until(() => ok(other.dir, 'eval', `document.querySelectorAll('${editor} .cm-compare').length`).value as number, (bars) => bars === 1, 10_000)
+  })
+})

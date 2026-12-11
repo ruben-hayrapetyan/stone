@@ -11,7 +11,11 @@ async function compareWithLastCommit(): Promise<void> {
   if (!relPath || !view) return
   const git = gitSnapshot()
   if (!git.repository) return toast('This vault is not in a Git repository.', 'info')
-  if (!git.allowed) return allowGit()
+  // Once allowed, the comparison asked for goes ahead rather than waiting to be asked again (decision 166).
+  if (!git.allowed) {
+    await allowGit()
+    if (!gitSnapshot().allowed) return
+  }
   const head = await window.stone.git.headText(relPath)
   if (head === null) return toast('This note is not in the last commit.', 'info')
   startComparing(view, head, 'the last commit')

@@ -205,6 +205,12 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
     if (!args.path) return { items: listMenu(items) }
     const item = findMenuItem(items, String(args.path)) as unknown as MenuItem | null
     if (!item) throw new ControlError(`No menu item "${args.path}"; \`stone-ctl menu\` lists them`, 'target')
+    // With every window closed, as macOS leaves the app, the item is clicked as the menu bar would click it.
+    if (!current || current.isDestroyed()) {
+      if (item.role) throw new ControlError(`"${args.path}" needs a window, and none is open`, 'app')
+      item.click(undefined, undefined, undefined)
+      return { clicked: String(args.path) }
+    }
     const win = target()
     return withEvents(win, args.settle, async () => clickMenuItem(item, win, String(args.path)))
   },

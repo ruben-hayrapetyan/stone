@@ -485,7 +485,8 @@ function pump(session: Session): void {
       cell.status !== null ? cell.status !== '0' : (session.kernel.failed?.(cell.text) ?? false)
 
     cell.settle({
-      code: failed ? 1 : 0,
+      // The block's own status where the driver gives one, as sys.exit(3) does (decision 166).
+      code: failed ? Number(cell.status) || 1 : 0,
       signal: null,
       // An interruptible session answers the interrupt and hands the block back
       // itself, so what the block was stopped *for* is only recorded here.
