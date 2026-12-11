@@ -241,3 +241,27 @@ describe('a note written with CRLF line endings', () => {
     expect(shownLines()).toBe(5)
   })
 })
+
+describe('comparing a note scrolled under its sticky heading (decision 160)', () => {
+  const HEADED = '# Headed note\n\n' + Array.from({ length: 300 }, (_, i) => `Line ${i}.`).join('\n') + '\n'
+  const box = (selector: string): { top: number; bottom: number }[] =>
+    evalIn(`[...document.querySelectorAll('${editor} ${selector}')].map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } })`)
+
+  it('keeps the heading below the compare bar, so the bar’s buttons can be clicked', async () => {
+    writeFileSync(path.join(vault, 'Headed.md'), HEADED)
+    git('add', 'Headed.md')
+    git('commit', '-q', '-m', 'headed')
+    ok(dir, 'run', 'refresh-git')
+    await until(() => ok(dir, 'state', 'notes').notes as { relPath: string }[], (notes) => notes.some((note) => note.relPath === 'Headed.md'))
+    ok(dir, 'call', 'openNote', '"Headed.md"', '{"keep":true}')
+    await until(() => doc(), (d) => d.relPath === 'Headed.md' && d.content === HEADED, 10_000)
+    ok(dir, 'select', String(HEADED.length - 1))
+    ok(dir, 'type', 'Q')
+    await until(() => box('.sticky-scroll__row').length, (rows) => rows > 0)
+    ok(dir, 'run', 'compare-with-last-commit')
+    await until(() => box('.cm-compare').length, (bars) => bars === 1)
+    await until(() => box('.sticky-scroll__row')[0]?.top ?? 0, (top) => top >= box('.cm-compare')[0].bottom - 1)
+    ok(dir, 'click', `css=${editor} .cm-compare >> label=Next change`)
+    ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
+  })
+})

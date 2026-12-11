@@ -373,6 +373,38 @@ export async function writeBackup(
   }
 }
 
+/**
+ * Moves a note's snapshots and backups to where its new path keeps them, so a rename or a move keeps its history,
+ * as VS Code's local history follows a renamed file (decision 160). They are kept under a hash of the path, and
+ * were left behind. Versions a deleted note of the new name left stay beside them; a backup whose name is taken
+ * is numbered, as a second save in the same millisecond is, since a backup is never lost.
+ */
+export async function carryHistory(vaultPath: string, moves: Map<string, string>): Promise<void> {
+  for (const [from, to] of moves) {
+    if (from === to) continue
+    await carryInto(path.join(vaultPath, '.stone', 'snapshots'), from, to, false)
+    await carryInto(backupRoot(vaultPath), from, to, true)
+  }
+}
+
+async function carryInto(root: string, from: string, to: string, backups: boolean): Promise<void> {
+  const source = path.join(root, snapshotKey(from))
+  const target = path.join(root, snapshotKey(to))
+  if (!(await exists(source))) return
+  await ensureDir(target)
+  for (const name of await fs.readdir(source)) {
+    if (!name.endsWith('.md')) continue
+    let dest = path.join(target, name)
+    for (let n = 2; backups && (await exists(dest)); n++) dest = path.join(target, `${backupStamp(name)}-${n}.md`)
+    if (!(await exists(dest))) await fs.rename(path.join(source, name), dest)
+  }
+  // The record of which note a folder holds is read-only in the backups; it is written again for the new path.
+  for (const dir of [source, target]) await fs.chmod(path.join(dir, 'path'), 0o644).catch(() => {})
+  await fs.rm(source, { recursive: true, force: true })
+  await fs.writeFile(path.join(target, 'path'), to, 'utf8')
+  if (backups) await fs.chmod(path.join(target, 'path'), 0o444).catch(() => {})
+}
+
 export async function listBackups(
   vaultPath: string,
   relPath: string

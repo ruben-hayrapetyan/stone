@@ -65,6 +65,7 @@
 | Node notebook blocks run again and await at the top; completion leaves out the word being typed (157) | Done 2026-12-11 |
 | A language server's problems in the Problems panel, its counts and F8 (158) | Done 2026-12-11 |
 | Stone's copies kept out of git; Compare in the split being worked in; the gutter peek closes (159) | Done 2026-12-11 |
+| A note's versions kept through a rename; the sticky heading below the compare bar (160) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1811,6 +1812,21 @@
     pass, 101 of 101.
     Gates: GATES159
 
+160. **A note's versions kept through a rename, and the sticky heading below the compare bar** (2026-12-11, the
+    second audit's git 12 and 10). A note's snapshots and backups are filed under a hash of its path, and a rename
+    or a move left them there, so the Versions panel of a renamed note showed none and the old ones could not be
+    reached. They now go with the note (`carryHistory`), whether it is renamed, moved, or its folder is, as VS
+    Code's local history follows a renamed file; versions a deleted note of the new name left stay beside them,
+    and a backup whose name is taken is numbered rather than lost. With a note scrolled under its sticky heading,
+    the heading sat over Compare's bar, since both stick to the top of the page, and covered Done, ↑ and ↓ (decision
+    99 holds the bar in view). The heading now sticks below any bar at the top of the note, and reads the lines
+    from there.
+    Tests: `tests/unit/vault-history-rename.test.ts` (a rename, a move, a folder rename, a deleted note's versions
+    joined, a backup of the same moment numbered), the four moves failing first; `tests/ui/versions.test.ts`,
+    failing first with no versions after the rename; `tests/ui/git.test.ts` "keeps the heading below the compare
+    bar", failing first with the heading over the bar. The sticky-heading and compare scenario files pass.
+    Gates: GATES160
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2010,7 +2026,7 @@ Medium:
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
-  (13), a branch switch within 0.9 s of typing (14) (5, 6 and 13 fixed in decision 159).
+  (13), a branch switch within 0.9 s of typing (14) (5, 6 and 13 fixed in decision 159; 10 and 12 in decision 160).
 - Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4) (both fixed in decision 148), a match hidden in
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),

@@ -35,6 +35,7 @@ import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/propert
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
 import { parseNote, countWords, type ParsedNote } from './parse'
 import {
+  carryHistory,
   appendLine,
   assertInsideVault,
   ensureDir,
@@ -999,6 +1000,7 @@ export class Vault extends EventEmitter {
     await fs.rename(meta.path, nextPath)
 
     const nextRel = toRelPath(this.vaultPath, nextPath)
+    await carryHistory(this.vaultPath, new Map([[relPath, nextRel]])).catch(() => {})
     for (const rewritten of await this.rewriteLinksTo(plan, new Map([[relPath, nextRel]]))) {
       if (rewritten !== nextPath) await this.reloadFile(rewritten)
     }
@@ -1217,6 +1219,7 @@ export class Vault extends EventEmitter {
       const moves = new Map(inside.map((relPath) => [relPath, `${moved}${relPath.slice(fromRel.length)}`]))
       const folderNote = folderNotePath(fromRel)
       if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
+      await carryHistory(this.vaultPath, moves).catch(() => {})
       await this.rewriteLinksTo(plan, moves)
       await this.reindex()
       await this.refreshFolders()

@@ -1,4 +1,4 @@
-import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view'
+import { ViewPlugin, showPanel, type EditorView, type ViewUpdate } from '@codemirror/view'
 import { stickyLines, type StickyLine } from '../lib/md-structure'
 import { pageScroller, jumpToLine } from './page-scroller'
 
@@ -32,7 +32,8 @@ class StickyScroll {
 
   update(update: ViewUpdate): void {
     if (update.docChanged) this.lines = null
-    if (update.docChanged || update.geometryChanged) this.schedule()
+    const panels = update.state.facet(showPanel) !== update.startState.facet(showPanel)
+    if (update.docChanged || update.geometryChanged || panels) this.schedule()
   }
 
   destroy(): void {
@@ -55,11 +56,14 @@ class StickyScroll {
 
   private draw(): void {
     this.lines ??= this.view.state.doc.toString().split('\n')
+    // Below a bar at the top of the note, such as Compare's, which sticks there too and would be covered (decision 160).
+    const below = this.view.dom.querySelector<HTMLElement>('.cm-panels-top')?.offsetHeight ?? 0
+    this.box.style.top = `${below}px`
     const rowHeight = this.box.firstElementChild?.getBoundingClientRect().height || 24
-    const first = this.lineAt(0)
+    const first = this.lineAt(below)
     let rows: StickyLine[] = first === null ? [] : stickyLines(this.lines, first)
     // The rows cover lines of their own; the line they leave first in view decides what they are.
-    const under = rows.length ? this.lineAt(Math.min(rows.length, MOST_ROWS) * rowHeight) : null
+    const under = rows.length ? this.lineAt(below + Math.min(rows.length, MOST_ROWS) * rowHeight) : null
     if (under !== null) rows = stickyLines(this.lines, under)
     rows = rows.slice(-MOST_ROWS)
 
