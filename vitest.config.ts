@@ -84,6 +84,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/pairs.ts',
   'src/renderer/src/editor/find-seed.ts',
   'src/shared/line-endings.ts',
+  'src/shared/hover-markdown.ts',
   'src/shared/note-excerpt.ts',
   'scripts/lib/install-app.mjs',
   'src/main/update-feed.ts',

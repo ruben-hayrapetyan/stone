@@ -104,6 +104,25 @@ describe('going to code', () => {
   })
 })
 
+describe('a hover (decision 156)', () => {
+  it('reads the server’s Markdown, so bold text is bold and no asterisks show', async () => {
+    await open('Code/Main.md')
+    // The middle of the first `total`, a token of its own in the drawn code, since a hover needs a point on the screen.
+    const at = evalIn<{ x: number; y: number }>(`(() => {
+      const walk = document.createTreeWalker(document.querySelector('${editor} .cm-content'), NodeFilter.SHOW_TEXT)
+      while (walk.nextNode() && walk.currentNode.data !== 'total');
+      const range = document.createRange()
+      range.setStart(walk.currentNode, 1)
+      range.setEnd(walk.currentNode, 3)
+      const r = range.getBoundingClientRect()
+      return { x: Math.round((r.left + r.right) / 2), y: Math.round((r.top + r.bottom) / 2) }
+    })()`)
+    ok(dir, 'hover', `${at.x},${at.y}`)
+    await until(() => evalIn<string>(`document.querySelector('.cm-lsp-hover')?.innerHTML ?? ''`), (html) => html !== '', 10_000)
+    expect(evalIn<string>(`document.querySelector('.cm-lsp-hover').innerHTML`)).toBe('<div class="cm-lsp-hover__text"><strong>total</strong> says hello</div>')
+  })
+})
+
 describe('changing code', () => {
   it('renames with F2 here, in another note the server has seen, and in a file in the vault, but never outside it', async () => {
     await open('Code/Other.md')

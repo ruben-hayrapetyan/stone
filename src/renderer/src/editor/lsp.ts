@@ -2,6 +2,7 @@ import { StateEffect, StateField, type EditorState, type Extension } from '@code
 import { Decoration, EditorView, ViewPlugin, hoverTooltip, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 import { codeBlocks } from '@shared/code-format'
+import { hoverBlocks, type HoverBlock, type HoverPart } from '@shared/hover-markdown'
 import { serverLanguageAt, virtualText, type LspDiagnostic } from '@shared/lsp-docs'
 import { useStone } from '../store'
 import { notePathFacet } from './run-code'
@@ -44,6 +45,30 @@ export async function lspComplete(context: CompletionContext): Promise<Completio
   }
 }
 
+function partsOf(parts: HoverPart[]): Node[] {
+  return parts.map((part) => {
+    if (!part.code && !part.strong) return document.createTextNode(part.text)
+    const el = document.createElement(part.code ? 'code' : 'strong')
+    el.textContent = part.text
+    return el
+  })
+}
+
+/** Built from text alone (decision 156): what a server sends is never made into HTML. */
+function blockElement(block: HoverBlock): HTMLElement {
+  if (block.kind === 'rule') return document.createElement('hr')
+  if (block.kind === 'code') {
+    const pre = document.createElement('pre')
+    pre.className = 'cm-lsp-hover__code'
+    pre.textContent = block.text
+    return pre
+  }
+  const el = document.createElement('div')
+  el.className = block.kind === 'heading' ? 'cm-lsp-hover__head' : 'cm-lsp-hover__text'
+  el.append(...partsOf(block.parts))
+  return el
+}
+
 const lspHover = hoverTooltip(async (view, pos) => {
   const request = requestAt(view.state, pos)
   if (!request) return null
@@ -55,7 +80,7 @@ const lspHover = hoverTooltip(async (view, pos) => {
     create: () => {
       const dom = document.createElement('div')
       dom.className = 'cm-lsp-hover'
-      dom.textContent = text
+      dom.append(...hoverBlocks(text).map(blockElement))
       return { dom }
     }
   }

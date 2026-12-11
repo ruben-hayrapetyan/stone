@@ -61,6 +61,7 @@
 | Run all after the first question and stopping at a failure; no time limit while waiting for input (153) | Done 2026-12-11 |
 | A code block's output stays with it as blocks are added and removed above it (154) | Done 2026-12-11 |
 | A notebook's first question takes the keys; a block that ends its session shows its exit code (155) | Done 2026-12-11 |
+| Language-server hovers read as Markdown; a server that cannot start is said once, not restarted (156) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1737,6 +1738,22 @@
     files that run code pass, 100 of 100.
     Gates: GATES155
 
+156. **Language-server hovers read as Markdown, and a server that cannot start is said once** (2026-12-11, the
+    second audit's run 13 and 16). Stone asks servers for Markdown hovers and showed what came back as text, so
+    clangd's hover read `### function \`add\``, `---` and a ```` ```cpp ```` fence. A small reader in
+    `src/shared/hover-markdown.ts` takes headings, rules, paragraphs, fenced code, code spans and bold, drops
+    Markdown's escapes, and shows a link as its words; the tooltip is built from text nodes and a few plain
+    elements, never from HTML, so nothing a server sends can run or load. A server that exited before it answered
+    `initialize` with a code other than 127 was started again on every key, with no message (five
+    `rust-analyzer` copies in eight seconds); one that stops as it starts is now said once, as a missing one is
+    (decision 90), and not started again until Stone restarts. A server that exits later, once it has started, is
+    still started again when next needed.
+    Tests: `tests/unit/hover-markdown.test.ts` (clangd's own hover among the examples, 100% from examples, and a
+    fast-check suite), failing first against a stub; `tests/unit/lsp-client.test.ts` "says once that a server
+    stopped as it started", failing first with three starts; `tests/ui/lsp-actions.test.ts` "a hover", failing
+    first with the raw `**total**`.
+    Gates: GATES156
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1931,7 +1948,7 @@ Medium:
   time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8, an open question), "Exit null"
   (9) (7 and 9 fixed in decision 155), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
-  relaunched on every key (16).
+  relaunched on every key (16) (13 and 16 fixed in decision 156).
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape

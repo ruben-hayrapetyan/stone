@@ -1117,6 +1117,24 @@
   font-size: var(--t-sm);
   white-space: pre-wrap;
 }
+.cm-tooltip .cm-lsp-hover {
+  font-family: var(--font-ui);
+}
+.cm-lsp-hover__head {
+  font-weight: 600;
+}
+.cm-lsp-hover code,
+.cm-lsp-hover__code {
+  font-family: var(--font-mono);
+}
+.cm-lsp-hover__code {
+  margin: var(--sp-1) 0;
+}
+.cm-lsp-hover hr {
+  margin: var(--sp-1) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
 
 /* ------------------------------------------------------- debugger */
 

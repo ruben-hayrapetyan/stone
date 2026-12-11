@@ -100,6 +100,17 @@ describe('LanguageServers', () => {
     expect(problems[0]).toMatch(/stone-no-such-language-server was not found/)
   })
 
+  it('says once that a server stopped as it started, and does not start it again on every key', async () => {
+    const starts = path.join(vault, 'starts.txt')
+    const crashing = path.join(vault, 'crashing.mjs')
+    fs.writeFileSync(crashing, `import fs from 'node:fs'; fs.appendFileSync(${JSON.stringify(starts)}, 'start\\n'); process.exit(1)`)
+    const broken = { ...doc('x'), command: `"${process.execPath}" "${crashing}"` }
+    for (let i = 0; i < 3; i++) expect(await servers.complete(broken, { line: 0, character: 1 })).toEqual([])
+    expect(fs.readFileSync(starts, 'utf8')).toBe('start\n')
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatch(/stopped as soon as it started \(exit code 1\), so python blocks have no language server/)
+  })
+
   it('says goodbye to every server when stopped, and waits until it has gone', async () => {
     await servers.sync(doc('x'))
     await servers.stopAll()

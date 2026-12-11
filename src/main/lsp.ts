@@ -51,6 +51,10 @@ interface Server {
   ready: Promise<boolean>
   docs: Map<string, { version: number; text: string }>
   dead: boolean
+  /** Set when it has answered `initialize`: one that exits before then is not started again (decision 156). */
+  started: boolean
+  /** Set when Stone has asked it to leave, so its exit is no failure. */
+  leaving: boolean
   ended: Promise<unknown>
   /** Edits the server asks Stone to make while one of its commands runs, gathered to be made together. */
   collecting: WorkspaceEdit[] | null
@@ -175,6 +179,7 @@ export class LanguageServers {
     await Promise.all(
       all.map(async (server) => {
         if (server.dead) return
+        server.leaving = true
         await Promise.race([this.request(server, 'shutdown', null), delay(500)])
         this.notify(server, 'exit', null)
         const timer = setTimeout(() => server.child.kill(), 500)
@@ -239,7 +244,7 @@ export class LanguageServers {
     // and the rest put the servers a developer has installed.
     const shell = process.env.SHELL ?? '/bin/sh'
     const child = spawn(shell, ['-lc', `exec ${doc.command}`], { cwd: doc.vaultPath, stdio: ['pipe', 'pipe', 'pipe'] })
-    const server: Server = { child, pending: new Map(), nextId: 1, ready: Promise.resolve(false), docs: new Map(), dead: false, ended: Promise.resolve(), collecting: null }
+    const server: Server = { child, pending: new Map(), nextId: 1, ready: Promise.resolve(false), docs: new Map(), dead: false, started: false, leaving: false, ended: Promise.resolve(), collecting: null }
     this.servers.set(key, server)
 
     const reader = new FrameReader()
@@ -261,10 +266,15 @@ export class LanguageServers {
       }
       server.pending.clear()
       if (this.servers.get(key) === server) this.servers.delete(key)
+      const name = doc.command.trim().split(/\s+/)[0]
       if (code === 127) {
         this.failed.add(key)
-        const name = doc.command.trim().split(/\s+/)[0]
         this.events.problem(doc.langId, `${name} was not found, so ${doc.langId} blocks have no language server. Install it, or set its command in Settings, under Code.`)
+      } else if (!server.started && !server.leaving) {
+        // Started again on every key, a server that cannot start ran a new copy each time, and said nothing.
+        this.failed.add(key)
+        const how = code === null ? '' : ` (exit code ${code})`
+        this.events.problem(doc.langId, `${name} stopped as soon as it started${how}, so ${doc.langId} blocks have no language server. Check its command in Settings, under Code.`)
       }
     })
 
@@ -299,6 +309,7 @@ export class LanguageServers {
         }
       }).then((reply) => {
         if (reply === null) return false
+        server.started = true
         this.notify(server, 'initialized', {})
         return true
       }),
