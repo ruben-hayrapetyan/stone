@@ -53,6 +53,7 @@
 | A second audit, of what was built after the first (145) | Done 2026-12-11 |
 | Typing held while a note was deleted on disk is saved when the file comes back (146) | Done 2026-12-11 |
 | Notes and text files written with CRLF keep it, and their Git marks are right (147) | Done 2026-12-11 |
+| The find bar opened again keeps its replacement, and replaces by regular expression where each match stands (148) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1596,6 +1597,28 @@
     lines for five).
     Gates: GATES147
 
+148. **The find bar opened again, and replacing by regular expression** (2026-12-11, the second audit's tools 1,
+    3, 4, 5, 15, 16 and 17). ⌘F over a new selection while the bar was open let CodeMirror build the query again
+    from the selection alone: the Replace field still showed its text, but the query's replacement was empty, so
+    Replace and Replace all deleted every match, and the "in selection" limit was dropped while ≡ still showed it
+    on. Opening the bar now puts the whole query back after CodeMirror's own opening, the replacement, switches
+    and limit as they were, and its fields show it even while the find field has focus. What it starts from
+    (`editor/find-seed.ts`) is a selection on one line or the word at the caret, escaped when finding by regular
+    expression; a selection across lines keeps the last search, as in VS Code. Keep case is held with the query,
+    so closing the bar keeps it like the other switches (a scenario that relied on its going off turns it off).
+    With regular expressions off a backslash is a backslash (CodeMirror read `\n` as a line break). Replacing by
+    regular expression used to run the expression again on the matched text alone, so a lookahead found nothing
+    to replace; each match now carries its groups from where it was found, and `@shared/find-in-note`'s
+    `expandReplacement` writes `$&`, `$1`, `$<name>` and `$$` as JavaScript does and `\n`, `\t` and `\\` as VS
+    Code does.
+    Tests: `tests/unit/find-in-note.test.ts` `expandReplacement` (groups by number and name, two digits, groups
+    that matched nothing, a `$` naming none, the backslashes; a fast-check suite for a replacement with neither),
+    failing first as the function did not exist; `tests/unit/find-seed.test.ts`, selections on one line, escaped,
+    and across lines, failing first. `tests/ui/find-bar.test.ts` "opening the bar again, and replacing by regular
+    expression": eight scenarios, each seen to fail first for the reason the audit gives (the literal backslash
+    once run on its own, since an earlier failure had left "in selection" on).
+    Gates: GATES148
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1776,7 +1799,7 @@ High:
    rewrites every line ending (git 3); an outside change adds a blank last line (git 4). Fixed in decision 147.
 3. ⌘F over a selection while the find bar is open: Replace and Replace all delete the matches (tools 1). With it:
    a selection seeded unescaped in regex mode (5), keep case reset on closing (15), `\n` matching a line break with
-   regex off (16), a multi-line selection seeded (17).
+   regex off (16), a multi-line selection seeded (17). Fixed in decision 148.
 4. Rows hidden by Collapse all or the filter stay selected, and Delete trashes them (shell 2); Shift-click on a
    favourite's tree row selects up into Favourites (3). With them: the trash dialog not naming rows (13), Escape
    and ⌘A in the tree (14).
@@ -1795,7 +1818,7 @@ Medium:
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
   (13), a branch switch within 0.9 s of typing (14).
-- Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4), a match hidden in
+- Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4) (both fixed in decision 148), a match hidden in
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),
   three blank Settings sections (12), the menu with no window (13, code), the theme picker's dimming (14).

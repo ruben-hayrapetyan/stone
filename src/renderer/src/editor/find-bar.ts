@@ -1,7 +1,7 @@
 import { SearchQuery, closeSearchPanel, findNext, findPrevious, getSearchQuery, openSearchPanel, search, setSearchQuery } from '@codemirror/search'
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, keymap, type Panel, type ViewUpdate } from '@codemirror/view'
-import { countLabel, keepCase, matchIndex } from '@shared/find-in-note'
+import { countLabel, expandReplacement, keepCase, matchIndex } from '@shared/find-in-note'
 import { IS_MAC } from '../lib/keys'
 import { findSeed } from './find-seed'
 
@@ -39,19 +39,36 @@ const scopeField = StateField.define<Range[] | null>({
     })
 })
 
+const setKeepCase = StateEffect.define<boolean>()
+
+/** Keep case, held by the editor as its query holds the bar's other switches, so closing the bar keeps it too. */
+const keepCaseField = StateField.define<boolean>({
+  create: () => false,
+  update: (on, tr) => tr.effects.reduce((value, effect) => (effect.is(setKeepCase) ? effect.value : value), on)
+})
+
+/** Marks the query opening the bar put in, which its fields show even while one of them has focus. */
+const seeded = StateEffect.define<null>()
+
 function inScope(_match: string, state: EditorState, from: number, to: number): boolean {
   const scope = state.field(scopeField, false)
   return !scope || scope.some((range) => from >= range.from && to <= range.to)
 }
 
-function matchesIn(state: EditorState, limit = Infinity): { list: Range[]; capped: boolean } {
+/** A match, with its groups when it was found by a regular expression. */
+interface Match extends Range {
+  match?: RegExpExecArray
+}
+
+function matchesIn(state: EditorState, limit = Infinity): { list: Match[]; capped: boolean } {
   const query = getSearchQuery(state)
-  const list: Range[] = []
+  const list: Match[] = []
   if (!query.valid || !query.search) return { list, capped: false }
-  const cursor = query.getCursor(state)
+  // A regular expression's cursor runs it on the text around each match, so its groups and lookarounds are right.
+  const cursor = query.getCursor(state) as Iterator<Match>
   for (let next = cursor.next(); !next.done; next = cursor.next()) {
     if (list.length >= limit) return { list, capped: true }
-    list.push({ from: next.value.from, to: next.value.to })
+    list.push({ from: next.value.from, to: next.value.to, match: next.value.match })
   }
   return { list, capped: false }
 }
@@ -96,7 +113,6 @@ class FindPanel implements Panel {
   private readonly replace: HTMLInputElement
   private readonly count = document.createElement('span')
   private readonly toggles: Record<'caseSensitive' | 'wholeWord' | 'regexp' | 'inSelection' | 'keepCase', HTMLButtonElement>
-  private keepCaseOn = false
   /** What was selected when the bar opened, or selected since: what "in selection" limits finding to. */
   private remembered: Range[]
 
@@ -119,6 +135,7 @@ class FindPanel implements Panel {
     this.press('wholeWord', query.wholeWord)
     this.press('regexp', query.regexp)
     this.press('inSelection', view.state.field(scopeField) !== null)
+    this.press('keepCase', view.state.field(keepCaseField))
 
     const findRow = document.createElement('div')
     findRow.className = 'cm-find__row'
@@ -160,7 +177,11 @@ class FindPanel implements Panel {
       }
     }
     const query = getSearchQuery(update.state)
-    if (query.search !== this.find.value && document.activeElement !== this.find) this.find.value = query.search
+    if (update.transactions.some((tr) => tr.effects.some((effect) => effect.is(seeded)))) {
+      this.find.value = query.search
+      this.replace.value = query.replace
+      if (document.activeElement === this.find) this.find.select()
+    } else if (query.search !== this.find.value && document.activeElement !== this.find) this.find.value = query.search
     if (update.docChanged || update.selectionSet || getSearchQuery(update.startState) !== query) this.showCount()
   }
 
@@ -182,7 +203,7 @@ class FindPanel implements Panel {
   private flip(name: keyof FindPanel['toggles']): void {
     const on = !this.isOn(name)
     this.press(name, on)
-    if (name === 'keepCase') this.keepCaseOn = on
+    if (name === 'keepCase') this.view.dispatch({ effects: setKeepCase.of(on) })
     else if (name === 'inSelection') {
       const line = this.view.state.doc.lineAt(this.view.state.selection.main.head)
       const scope = this.remembered.length > 0 ? this.remembered : [{ from: line.from, to: line.to }]
@@ -198,6 +219,8 @@ class FindPanel implements Panel {
       caseSensitive: this.isOn('caseSensitive'),
       wholeWord: this.isOn('wholeWord'),
       regexp: this.isOn('regexp'),
+      // As VS Code reads it: a backslash is one only in a regular expression.
+      literal: true,
       test: inScope
     })
     this.view.dispatch({ effects: setSearchQuery.of(query) })
@@ -214,27 +237,29 @@ class FindPanel implements Panel {
     }
   }
 
-  private replacementFor(text: string): string {
+  private replacementFor(text: string, match: RegExpExecArray | undefined): string {
     const query = getSearchQuery(this.view.state)
-    const replaced = query.regexp ? text.replace(new RegExp(query.search, query.caseSensitive ? 'u' : 'iu'), query.replace) : query.replace
-    return this.keepCaseOn ? keepCase(text, replaced) : replaced
+    const replaced = query.regexp && match ? expandReplacement(query.replace, match) : query.replace
+    return this.view.state.field(keepCaseField) ? keepCase(text, replaced) : replaced
   }
 
   private replaceOne(): void {
     const { state } = this.view
     const { from, to } = state.selection.main
-    if (matchIndex(matchesIn(state).list, from, to) === null) {
+    const { list } = matchesIn(state)
+    const index = matchIndex(list, from, to)
+    if (index === null) {
       findNext(this.view)
       return
     }
-    const insert = this.replacementFor(state.sliceDoc(from, to))
+    const insert = this.replacementFor(state.sliceDoc(from, to), list[index].match)
     this.view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.replace' })
     selectFrom(this.view, from + insert.length)
   }
 
   private replaceAll(): void {
     const { state } = this.view
-    const changes = matchesIn(state).list.map(({ from, to }) => ({ from, to, insert: this.replacementFor(state.sliceDoc(from, to)) }))
+    const changes = matchesIn(state).list.map(({ from, to, match }) => ({ from, to, insert: this.replacementFor(state.sliceDoc(from, to), match) }))
     if (changes.length > 0) this.view.dispatch({ changes, userEvent: 'input.replace.all' })
   }
 
@@ -265,26 +290,27 @@ class FindPanel implements Panel {
 }
 
 /**
- * Puts the word at the caret in as the search before the bar opens, keeping its switches. CodeMirror's opening
- * then takes it as the last search, and still puts in a selection over it.
+ * Opens the bar, or goes back to it, starting from the selection or the word at the caret (decisions 144 and
+ * 148). CodeMirror's opening puts a selection in by itself, dropping the replacement and the "in selection"
+ * limit, so the whole query is put back after it, with the bar's switches as they were.
  */
-function seedFromCaret(view: EditorView): void {
-  const query = getSearchQuery(view.state)
-  const search = findSeed(view.state, query.regexp)
-  if (search === null) return
-  const { replace, caseSensitive, wholeWord, regexp, literal, test } = query
-  view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search, replace, caseSensitive, wholeWord, regexp, literal, test })) })
+function openWithSeed(view: EditorView): void {
+  const before = getSearchQuery(view.state)
+  const search = findSeed(view.state, before.regexp) ?? before.search
+  openSearchPanel(view)
+  const { replace, caseSensitive, wholeWord, regexp, test } = before
+  const query = new SearchQuery({ search, replace, caseSensitive, wholeWord, regexp, literal: true, test })
+  view.dispatch({ effects: [setSearchQuery.of(query), seeded.of(null)] })
 }
 
 function openFind(view: EditorView): boolean {
-  seedFromCaret(view)
-  return openSearchPanel(view)
+  openWithSeed(view)
+  return true
 }
 
 /** Opens the bar with the replace field ready, as VS Code's Replace does. */
 function openReplace(view: EditorView): boolean {
-  seedFromCaret(view)
-  openSearchPanel(view)
+  openWithSeed(view)
   const focusReplace = (): void => view.dom.querySelector<HTMLInputElement>('.cm-find [aria-label="Replace"]')?.select()
   focusReplace()
   requestAnimationFrame(focusReplace)
@@ -327,6 +353,7 @@ export function findBar(): Extension {
   return [
     findTheme,
     scopeField,
+    keepCaseField,
     search({ top: true, createPanel: (view) => new FindPanel(view) }),
     keymap.of([{ key: 'Mod-f', run: openFind }, { key: 'Mod-Alt-f', run: openReplace }, ...(IS_MAC ? [] : [{ key: 'Mod-h', run: openReplace }])])
   ]

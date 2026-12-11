@@ -134,8 +134,9 @@ describe('replacing while keeping case', () => {
     ok(dir, 'click', `css=${bar} [aria-label="Replace this match"]`)
     await until(() => doc().content, (text) => text.startsWith('wallaby one\nQuokka two'))
     await until(count, (text) => text === '1 of 3')
+    // Keep case stays as the last test left it, as the bar's other switches do; it is turned off here.
+    if (pressed('Keep case')) ok(dir, 'click', `css=${bar} [aria-label="Keep case"]`)
     ok(dir, 'click', `css=${bar} [aria-label="Replace this match"]`)
-    // Keep case is off in a newly opened bar.
     await until(() => doc().content, (text) => text.startsWith('wallaby one\nwallaby two\nQUOKKA'))
   })
 })
@@ -172,5 +173,110 @@ describe('what the bar starts from', () => {
     ok(dir, 'press', 'Mod+Alt+F')
     await until(focusedLabel, (label) => label === 'Replace')
     await until(findText, (text) => text === 'three')
+  })
+})
+
+describe('opening the bar again, and replacing by regular expression', () => {
+  const findText = (): string => evalIn(`document.querySelector('${bar} [aria-label="Find"]')?.value ?? ''`)
+  const replaceText = (): string => evalIn(`document.querySelector('${bar} [aria-label="Replace"]')?.value ?? ''`)
+  const note = '.panes__pane[data-active="true"] .cm-content'
+  const fill = (label: string, text: string): void => {
+    ok(dir, 'click', `css=${bar} [aria-label="${label}"]`)
+    ok(dir, 'press', 'Mod+A')
+    ok(dir, 'type', text)
+  }
+
+  it('keeps the replacement when ⌘F puts a new selection in, so Replace all replaces rather than deletes', async () => {
+    await reset()
+    ok(dir, 'press', 'Mod+Alt+F')
+    await until(focusedLabel, (label) => label === 'Replace')
+    fill('Find', 'quokka')
+    fill('Replace', 'wallaby')
+    ok(dir, 'click', `css=${note}`)
+    ok(dir, 'select', '18', '21')
+    ok(dir, 'press', 'Mod+F')
+    await until(findText, (text) => text === 'two')
+    expect(replaceText()).toBe('wallaby')
+    ok(dir, 'click', `css=${bar} [aria-label="Replace all"]`)
+    await until(() => doc().content, (text) => text === 'quokka one\nQuokka wallaby\nQUOKKA three\nquokka four\n')
+  })
+
+  it('keeps finding in the selection when ⌘F puts a word from it in', async () => {
+    await reset()
+    ok(dir, 'select', '11', '35')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    fill('Find', 'quokka')
+    ok(dir, 'press', KEYS.findInSelection)
+    await until(count, (text) => text.endsWith('of 2') || text === '2 results')
+    ok(dir, 'click', `css=${note}`)
+    ok(dir, 'select', '11', '17')
+    ok(dir, 'press', 'Mod+F')
+    await until(findText, (text) => text === 'Quokka')
+    await until(count, (text) => text.endsWith('of 2') || text === '2 results')
+    expect(pressed('Find in selection')).toBe(true)
+    ok(dir, 'press', KEYS.findInSelection)
+    await until(() => pressed('Find in selection'), (on) => !on)
+  })
+
+  it('keeps the last search for a selection across lines, as VS Code does', async () => {
+    ok(dir, 'click', `css=${note}`)
+    ok(dir, 'select', '3', '20')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    expect(findText()).toBe('Quokka')
+  })
+
+  it('takes a backslash and n literally while regular expressions are off', async () => {
+    await reset()
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    if (pressed('Find in selection')) ok(dir, 'press', KEYS.findInSelection)
+    fill('Find', 'one\\\\nQuokka')
+    await until(count, (text) => text === 'No results')
+  })
+
+  it('keeps Keep case on when the bar is closed and opened again', async () => {
+    ok(dir, 'press', KEYS.keepCase)
+    await until(() => pressed('Keep case'), (on) => on)
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    expect(pressed('Keep case')).toBe(true)
+    ok(dir, 'press', KEYS.keepCase)
+    await until(() => pressed('Keep case'), (on) => !on)
+  })
+
+  it('escapes a selection put in while finding by regular expression', async () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'select', '0', '--text', 'cost: $5.00 and $10.00\n')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    ok(dir, 'click', `css=${bar} [aria-label="Use regular expression"]`)
+    await until(() => pressed('Use regular expression'), (on) => on)
+    ok(dir, 'click', `css=${note}`)
+    ok(dir, 'select', '6', '11')
+    ok(dir, 'press', 'Mod+F')
+    await until(findText, (text) => text === '\\$5\\.00')
+    await until(count, (text) => text === '1 of 1')
+  })
+
+  it('replaces each match where it stands, so a lookahead still sees what follows it', async () => {
+    ok(dir, 'press', 'Mod+Alt+F')
+    await until(focusedLabel, (label) => label === 'Replace')
+    fill('Find', '\\\\d+(?=\\\\.00)')
+    fill('Replace', 'X')
+    await until(count, (text) => text.endsWith('2 results') || text.endsWith('of 2'))
+    ok(dir, 'click', `css=${bar} [aria-label="Replace all"]`)
+    await until(() => doc().content, (text) => text === 'cost: $X.00 and $X.00\n')
+  })
+
+  it('writes \\n in a replacement as a line break', async () => {
+    fill('Find', ' and ')
+    fill('Replace', '\\\\n')
+    ok(dir, 'click', `css=${bar} [aria-label="Replace all"]`)
+    await until(() => doc().content, (text) => text === 'cost: $X.00\n$X.00\n')
+    ok(dir, 'click', `css=${bar} [aria-label="Use regular expression"]`)
+    await until(() => pressed('Use regular expression'), (on) => !on)
   })
 })

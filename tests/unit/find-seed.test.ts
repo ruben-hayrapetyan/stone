@@ -30,8 +30,17 @@ describe('findSeed', () => {
     expect(findSeed(at('— | —'), false)).toBeNull()
   })
 
-  it('leaves a selection to CodeMirror, which puts it in itself', () => {
-    expect(findSeed(at('the |quokka| sleeps'), false)).toBeNull()
+  it('starts from a selection on one line', () => {
+    expect(findSeed(at('the |quokka| sleeps'), false)).toBe('quokka')
+    expect(findSeed(at('the |quokka sl|eeps'), false)).toBe('quokka sl')
+  })
+
+  it('escapes a selection when the bar finds by regular expression', () => {
+    expect(findSeed(at('cost: |$5.00| a day'), true)).toBe('\\$5\\.00')
+  })
+
+  it('gives nothing for a selection across lines, so the last search stays, as in VS Code', () => {
+    expect(findSeed(at('one |two\nthree| four'), false)).toBeNull()
   })
 
   it('counts letters of any alphabet, digits and underscores as a word, and stops at a hyphen', () => {
@@ -86,14 +95,15 @@ describe('findSeed, for any note and caret', () => {
     )
   })
 
-  it('gives nothing for any selection, which CodeMirror puts in itself', () => {
+  it('is the text of any selection on one line, and nothing for one across lines', () => {
     fc.assert(
       fc.property(notes.filter((doc) => doc.length > 0), fc.nat(), fc.nat(), (doc, a, b) => {
         const anchor = a % (doc.length + 1)
         const head = b % (doc.length + 1)
         fc.pre(anchor !== head)
         const state = EditorState.create({ doc, selection: EditorSelection.single(anchor, head) })
-        expect(findSeed(state, false)).toBeNull()
+        const selected = doc.slice(Math.min(anchor, head), Math.max(anchor, head))
+        expect(findSeed(state, false)).toBe(selected.includes('\n') ? null : selected)
       })
     )
   })

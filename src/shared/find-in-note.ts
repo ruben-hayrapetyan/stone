@@ -51,3 +51,27 @@ export function countLabel(index: number | null, total: number, capped: boolean)
   if (total === 0) return 'No results'
   return `${shown} ${total === 1 && !capped ? 'result' : 'results'}`
 }
+
+/** The group a `$` and one or two digits name, and the digit left over when two would name too many. */
+function groupAt(digits: string, groups: number): { index: number; rest: string } | null {
+  const both = Number(digits)
+  if (digits.length === 2 && both >= 1 && both <= groups) return { index: both, rest: '' }
+  const first = Number(digits[0])
+  return first >= 1 && first <= groups ? { index: first, rest: digits.slice(1) } : null
+}
+
+/**
+ * The text a regular-expression match is replaced with, as VS Code writes it: `$&`, `$1` and `$<name>` as
+ * JavaScript reads them, `$$` as one `$`, and `\n`, `\t` and `\\` as a line break, a tab and a backslash. A `$`
+ * that names no group is left as typed.
+ */
+export function expandReplacement(template: string, match: RegExpMatchArray): string {
+  return template.replace(/\$(\$|&|\d\d?|<([^>]*)>)|\\([nt\\])/g, (whole, dollar?: string, name?: string, escaped?: string) => {
+    if (escaped !== undefined) return escaped === 'n' ? '\n' : escaped === 't' ? '\t' : '\\'
+    if (dollar === '$') return '$'
+    if (dollar === '&') return match[0]
+    if (name !== undefined) return match.groups && name in match.groups ? (match.groups[name] ?? '') : whole
+    const at = groupAt(dollar!, match.length - 1)
+    return at ? (match[at.index] ?? '') + at.rest : whole
+  })
+}

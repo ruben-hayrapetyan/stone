@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { countLabel, keepCase, matchIndex } from '@shared/find-in-note'
+import { countLabel, expandReplacement, keepCase, matchIndex } from '@shared/find-in-note'
 
 describe('keepCase', () => {
   it('writes the replacement in capitals for a match in capitals', () => {
@@ -60,6 +60,49 @@ describe('countLabel', () => {
   it('says when it stopped counting', () => {
     expect(countLabel(null, 2000, true)).toBe('2000+ results')
     expect(countLabel(4, 2000, true)).toBe('5 of 2000+')
+  })
+})
+
+/** A match as a regular expression gives it, with its groups. */
+const matched = (pattern: string, text: string): RegExpExecArray => new RegExp(pattern, 'u').exec(text)!
+
+describe('expandReplacement', () => {
+  it('puts in the whole match for $&, and a group by its number or name', () => {
+    expect(expandReplacement('[$&]', matched('a(b)c', 'abc'))).toBe('[abc]')
+    expect(expandReplacement('$2-$1', matched('(\\w+) (\\w+)', 'hello world'))).toBe('world-hello')
+    expect(expandReplacement('<$<word>>', matched('(?<word>\\d+)', 'x42'))).toBe('<42>')
+  })
+
+  it('reads two digits as one group when there are that many, and as a group and a digit when not', () => {
+    const twelve = matched('(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)', 'abcdefghijkl')
+    expect(expandReplacement('$12', twelve)).toBe('l')
+    expect(expandReplacement('$13', twelve)).toBe('a3')
+  })
+
+  it('puts in nothing for a group that matched nothing', () => {
+    expect(expandReplacement('[$1]', matched('a(x)?', 'a'))).toBe('[]')
+    expect(expandReplacement('[$<n>]', matched('a(?<n>x)?', 'a'))).toBe('[]')
+  })
+
+  it('leaves a $ that names no group as it is, and writes $$ as one $', () => {
+    expect(expandReplacement('$5 and $<none> and $', matched('(a)', 'a'))).toBe('$5 and $<none> and $')
+    expect(expandReplacement('cost $$1', matched('(a)', 'a'))).toBe('cost $1')
+    expect(expandReplacement('$0', matched('(a)', 'a'))).toBe('$0')
+  })
+
+  it('writes \\n as a line break, \\t as a tab and \\\\ as one backslash, as VS Code does', () => {
+    expect(expandReplacement('a\\nb\\tc\\\\d', matched('x', 'x'))).toBe('a\nb\tc\\d')
+    expect(expandReplacement('\\q', matched('x', 'x'))).toBe('\\q')
+  })
+})
+
+describe('expandReplacement, for any replacement without $ or a backslash', () => {
+  it('is the replacement as typed', () => {
+    fc.assert(
+      fc.property(fc.string().filter((text) => !/[$\\]/.test(text)), (template) => {
+        expect(expandReplacement(template, matched('a', 'a'))).toBe(template)
+      })
+    )
   })
 })
 
