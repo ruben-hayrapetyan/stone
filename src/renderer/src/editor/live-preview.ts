@@ -57,7 +57,7 @@ import {
 import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
 import { hiddenMarkEnd } from './heading-mark'
-import { changesReveal, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
+import { changesReveal, comparedLines, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
 import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from './fence-index'
@@ -555,6 +555,8 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   // The one table the user asked to see as markdown, if any.
   const openSource = state.field(tableSource, false) ?? null
   const sourceLines = new Set<number>(openSource === null ? [] : [openSource])
+  // A table a comparison changes shows as markdown, so its old rows can be shown (decision 165).
+  const compared = comparedLines(state)
 
   const sectionLive = (from: number, to: number): boolean => {
     for (let n = from; n <= to; n++) if (liveLines.has(n)) return true
@@ -638,7 +640,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
       // Unlike every other block here, a table stays rendered while the caret
       // is inside it: its cells are editable, so showing source would replace
       // the grid being edited. `showTableSource` is the deliberate way out.
-      if (!sourceLines.has(n)) {
+      if (!sourceLines.has(n) && !Array.from({ length: end - n + 1 }, (_, i) => n + i).some((line) => compared.has(line))) {
         const align = alignmentsOf(doc.line(n + 1).text)
         const rows: string[][] = []
         for (let i = n; i <= end; i++) {
@@ -1408,6 +1410,9 @@ function computeFrontmatterFold(state: EditorState): DecorationSet {
   // Editing inside the block unfolds it.
   const shown = revealing(state)
   if (shown.focused && shown.selection.ranges.some((r) => r.from <= to && r.to >= from)) return Decoration.none
+  // As does a comparison changing it (decision 165).
+  const compared = comparedLines(state)
+  for (let n = 1; n <= closing; n++) if (compared.has(n)) return Decoration.none
 
   const keys: string[] = []
   for (let n = 2; n < closing; n++) {

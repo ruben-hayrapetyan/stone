@@ -1,5 +1,5 @@
-import { Prec, StateEffect, StateField, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
+import { Prec, RangeSet, RangeValue, StateEffect, StateField, type Extension, type Text } from '@codemirror/state'
+import { EditorView, ViewPlugin, keymap, layer, showTooltip, type LayerMarker, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import { chunkAtLine, kindOf, lineMarks, revertEdit, type ChangeKind, type LineChunk } from '@shared/line-changes'
 import { gitSnapshot, subscribeGit } from '../git-state'
 import { notePathFacet } from './run-code'
@@ -11,8 +11,10 @@ import { diffOffThePage } from './git-diff-client'
  * Marks beside the lines of a note that differ from its last commit, as VS
  * Code's gutter shows them (PROGRESS.md decision 98): a bar for added and
  * changed lines, a wedge where lines were removed. A note's editor has no
- * gutter, since its text sits in the page's column, so each mark is a widget
- * at the start of its line, drawn out in the margin. A click shows the change's
+ * gutter, since its text sits in the page's column, so the marks are drawn in
+ * a layer out in the margin, beside the block each line is drawn in: a table, a
+ * math block or the properties draw several lines as one, and a mark at the
+ * start of a line inside them was never drawn (decision 165). A click shows the change's
  * old lines, with Revert to put them back as an ordinary edit. Nothing shows
  * until the user has allowed Git for the repository.
  *
@@ -78,32 +80,84 @@ const closePeekKey = Prec.high(
   ])
 )
 
-class ChangeMark extends WidgetType {
+/** A changed line, kept at its place in the note as the text around it is typed. */
+class ChangeMark extends RangeValue {
   constructor(
     readonly kind: ChangeKind,
+    /** The line it was worked out for, from 1, which stays as typing moves it. */
     readonly line: number
   ) {
     super()
   }
-  eq(other: ChangeMark): boolean {
-    return other.kind === this.kind && other.line === this.line
+}
+
+/** Pixels between a mark and the start of its line's text column. */
+const MARGIN_PX = 18
+
+/** A mark drawn beside a line, or beside the block a table, math or the properties draw several lines as. */
+class DrawnMark implements LayerMarker {
+  constructor(
+    private readonly view: EditorView,
+    readonly mark: ChangeMark,
+    readonly left: number,
+    readonly top: number,
+    readonly height: number
+  ) {}
+
+  eq(other: DrawnMark): boolean {
+    return other.mark === this.mark && other.left === this.left && other.top === this.top && other.height === this.height
   }
-  toDOM(view: EditorView): HTMLElement {
+
+  draw(): HTMLElement {
+    const { kind, line } = this.mark
     const mark = document.createElement('span')
-    mark.className = `cm-git-mark cm-git-mark--${this.kind}`
-    mark.dataset.kind = this.kind
-    mark.dataset.line = String(this.line)
-    mark.title = this.kind === 'added' ? 'Added since the last commit' : this.kind === 'deleted' ? 'Lines removed here since the last commit' : 'Changed since the last commit'
+    mark.className = `cm-git-mark cm-git-mark--${kind}`
+    mark.dataset.kind = kind
+    mark.dataset.line = String(line)
+    mark.title = kind === 'added' ? 'Added since the last commit' : kind === 'deleted' ? 'Lines removed here since the last commit' : 'Changed since the last commit'
+    mark.style.left = `${this.left}px`
+    // A wedge sits on the line between what is left, where the lines went.
+    mark.style.top = `${kind === 'deleted' ? this.top - 5 : this.top + 3}px`
+    if (kind !== 'deleted') mark.style.height = `${Math.max(2, this.height - 6)}px`
     mark.onmousedown = (event) => {
       event.preventDefault()
-      view.plugin(rediffer)?.openPeek(mark)
+      this.view.plugin(rediffer)?.openPeek(this.mark)
     }
     return mark
   }
-  ignoreEvent(): boolean {
-    return true
-  }
 }
+
+/** Where the layer's corner is in the window, as CodeMirror's own layers work it out. */
+function layerCorner(view: EditorView): { left: number; top: number } {
+  const box = view.scrollDOM.getBoundingClientRect()
+  return { left: box.left - view.scrollDOM.scrollLeft * view.scaleX, top: box.top - view.scrollDOM.scrollTop * view.scaleY }
+}
+
+function drawnMarks(view: EditorView): DrawnMark[] {
+  const marks = view.state.field(changeMarks)
+  const corner = layerCorner(view)
+  const content = view.contentDOM.getBoundingClientRect().left + parseFloat(getComputedStyle(view.contentDOM).paddingLeft)
+  const left = (content - corner.left) / view.scaleX - MARGIN_PX
+  const drawn: DrawnMark[] = []
+  let lastBlock = -1
+  // The viewport, not the visible ranges, which leave out the lines a block widget is drawn over.
+  marks.between(view.viewport.from, view.viewport.to, (at, _end, mark) => {
+    const block = view.lineBlockAt(at)
+    // One mark for a block drawn as one, standing for its first change.
+    if (block.from === lastBlock) return
+    lastBlock = block.from
+    drawn.push(new DrawnMark(view, mark, left, (view.documentTop + block.top - corner.top) / view.scaleY, block.height))
+  })
+  return drawn
+}
+
+const markLayer = layer({
+  above: true,
+  class: 'cm-git-marks',
+  markers: drawnMarks,
+  update: (update) =>
+    update.docChanged || update.viewportChanged || update.heightChanged || update.state.field(changeMarks) !== update.startState.field(changeMarks)
+})
 
 /** The peek for the change on the line starting at `lineFrom`, if there is one. */
 function peekFor(view: EditorView, lineFrom: number, head: string | null, chunks: LineChunk[]): StateEffect<Tooltip | null>[] {
@@ -111,25 +165,32 @@ function peekFor(view: EditorView, lineFrom: number, head: string | null, chunks
   return head === null || !chunk ? [] : [setPeek.of(peekAt(view, lineFrom, head, chunk))]
 }
 
-function marksFor(chunks: LineChunk[], doc: Text): DecorationSet {
-  const ranges: Range<Decoration>[] = []
-  for (const mark of lineMarks(chunks, doc.lines)) {
-    const from = doc.line(mark.line + 1).from
-    ranges.push(Decoration.line({ class: 'cm-git-line' }).range(from))
-    ranges.push(Decoration.widget({ widget: new ChangeMark(mark.kind, mark.line + 1), side: -1 }).range(from))
-  }
-  return Decoration.set(ranges, true)
+function marksFor(chunks: LineChunk[], doc: Text): RangeSet<ChangeMark> {
+  return RangeSet.of(
+    lineMarks(chunks, doc.lines).map((mark) => new ChangeMark(mark.kind, mark.line + 1).range(doc.line(mark.line + 1).from)),
+    true
+  )
 }
 
-const changeMarks = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
+const changeMarks = StateField.define<RangeSet<ChangeMark>>({
+  create: () => RangeSet.empty,
   update(marks, tr) {
     const diff = tr.state.field(diffField)
     if (diff !== tr.startState.field(diffField) && !diff.stale) return marksFor(diff.chunks, tr.state.doc)
     return marks.map(tr.changes)
-  },
-  provide: (field) => EditorView.decorations.from(field)
+  }
 })
+
+/** Where a mark is now, typing having moved it since it was drawn; null once its line has gone. */
+function placeOf(state: EditorView['state'], mark: ChangeMark): number | null {
+  let place: number | null = null
+  state.field(changeMarks).between(0, state.doc.length, (from, _to, value) => {
+    if (value !== mark) return
+    place = from
+    return false
+  })
+  return place
+}
 
 /** Asks the worker for the marks once typing pauses, and at once for a new commit or a click on an out-of-date mark. */
 const rediffer = ViewPlugin.fromClass(
@@ -153,8 +214,10 @@ const rediffer = ViewPlugin.fromClass(
     }
 
     /** The mark's own place counts, since one carried along by typing keeps the line number it was drawn with. */
-    openPeek(mark: HTMLElement): void {
-      const lineFrom = this.view.state.doc.lineAt(this.view.posAtDOM(mark)).from
+    openPeek(mark: ChangeMark): void {
+      const place = placeOf(this.view.state, mark)
+      if (place === null) return
+      const lineFrom = this.view.state.doc.lineAt(place).from
       const { head, chunks, stale } = this.view.state.field(diffField)
       if (stale) {
         this.peekLine = lineFrom
@@ -262,5 +325,5 @@ const headLoader = ViewPlugin.fromClass(
 )
 
 export function gitMarks(): Extension {
-  return [diffField, peekField, closePeekKey, changeMarks, rediffer, headLoader]
+  return [diffField, peekField, closePeekKey, changeMarks, markLayer, rediffer, headLoader]
 }

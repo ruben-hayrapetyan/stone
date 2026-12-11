@@ -70,6 +70,7 @@
 | Hand edits to settings stick; favourites follow; a vault's settings.json takes comments; bulk trash past a failure (162) | Done 2026-12-11 |
 | Shells end with their page; folders changed outside; the terminal's height; a failing shell; no stray blank lines (163) | Done 2026-12-11 |
 | The status bar with no note in front; a side panel in a narrow window (164) | Done 2026-12-11 |
+| Change marks beside headings, tables, math and the properties; the comparison shows changes in them (165) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1925,6 +1926,23 @@
     the side panel pass, 72 of 72 and 55 of 55.
     Gates: GATES164
 
+165. **Change marks beside headings, tables, math and the properties; the comparison shows changes inside them**
+    (2026-12-11, the second audit's git 7, 8 and 9). A heading's fold button sat over its change mark, so a click
+    folded the section; the marks now sit above it. Each mark was a widget at the start of its line, and a table,
+    a math block or the properties draw their lines as one block, so a change inside one had no mark; the marks
+    are now drawn in a layer beside the block each line is drawn in, one beside a block however many of its
+    lines changed, and a click opens the first. The comparison's old lines and Revert buttons went the same way;
+    while comparing, the lines a change touches now show their markdown, as the caret's line does, tables and
+    the properties included. Two changes one blank line apart are one to the comparison, as `@codemirror/merge`
+    groups them, so it counted four changes where the marks show five; that is the library's grouping, and the
+    gutter and the comparison counting differently is the audit's low git 15. Tests:
+    `tests/unit/live-lines.test.ts` `comparedLines`; `tests/ui/git.test.ts` "opens the old lines from the mark
+    beside a changed heading" (the mark covered), "marks each changed line, the ones a table, math or the
+    properties draw over too" (marks on 10 and 19 only) and "shows every change in the comparison" (only
+    `y = 2` shown), each failing first. The scenario that clicks a mark just after a line is added above it now
+    finds the mark beside the line by its place, since the mark is no longer inside the line.
+    Gates: GATES165
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2124,7 +2142,8 @@ Medium:
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
-  (13), a branch switch within 0.9 s of typing (14) (5, 6 and 13 fixed in decision 159; 10 and 12 in decision 160).
+  (13), a branch switch within 0.9 s of typing (14) (5, 6 and 13 fixed in decision 159; 10 and 12 in decision 160;
+  7, 8 and 9 in 165).
 - Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4) (both fixed in decision 148), a match hidden in
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),

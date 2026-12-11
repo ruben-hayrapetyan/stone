@@ -1617,14 +1617,12 @@
 
 /* Lines that differ from the last commit (decision 98): a bar out in the margin beside added and
    changed lines, a wedge where lines went. */
-.cm-line.cm-git-line {
-  position: relative;
+/* Above the text, and so above a heading's fold button and its shown hashes in the margin, so a click opens the
+   change (decision 165). The layer places each mark. */
+.cm-git-marks {
+  z-index: 2;
 }
 .cm-git-mark {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: -18px;
   width: 4px;
   border-radius: 1px;
   cursor: pointer;
@@ -1636,8 +1634,6 @@
   background: var(--accent);
 }
 .cm-git-mark--deleted {
-  top: -5px;
-  bottom: auto;
   width: 0;
   height: 0;
   border-top: 5px solid transparent;

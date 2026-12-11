@@ -1,9 +1,11 @@
 import fc from 'fast-check'
 import { EditorSelection, EditorState, StateEffect } from '@codemirror/state'
+import { unifiedMergeView } from '@codemirror/merge'
 import { describe, expect, it } from 'vitest'
 import {
   changesFocus,
   changesReveal,
+  comparedLines,
   editorFocus,
   hasEditorFocus,
   holdReveal,
@@ -37,6 +39,30 @@ describe('liveLines', () => {
     const ranges = EditorSelection.create([EditorSelection.cursor(0), EditorSelection.cursor(20)])
     const multi = EditorState.create({ doc: text, selection: ranges, extensions: [editorFocus, EditorState.allowMultipleSelections.of(true)] })
     expect([...liveLines(multi.update({ effects: setEditorFocus.of(true) }).state)].sort()).toEqual([1, 5])
+  })
+})
+
+describe('comparedLines', () => {
+  const comparing = (original: string, doc: string): EditorState => EditorState.create({ doc, extensions: [editorFocus, unifiedMergeView({ original })] })
+
+  it('gives the lines each change of a comparison touches, so a table or math drawn there shows the change (decision 165)', () => {
+    expect([...comparedLines(comparing('a\nb\nc\nd\ne\n', 'a\nB\nc\nd\nE\n'))]).toEqual([2, 5])
+  })
+
+  it('gives the line after lines taken out, where their old text is shown', () => {
+    expect([...comparedLines(comparing('a\nb\nc\n', 'a\nc\n'))]).toEqual([2])
+  })
+
+  it('gives none without a comparison', () => {
+    expect([...comparedLines(EditorState.create({ doc: 'a\nb' }))]).toEqual([])
+  })
+
+  it('counts as live, focused or not, and a comparison starting or its changes moving count as changes to what is shown', () => {
+    const before = EditorState.create({ doc: 'a\nB\n', extensions: [editorFocus] })
+    const started = before.update({ effects: StateEffect.appendConfig.of(unifiedMergeView({ original: 'a\nb\n' })) })
+    expect([...liveLines(started.state)]).toEqual([2])
+    expect(changesReveal(started)).toBe(true)
+    expect(changesReveal(started.state.update({ selection: { anchor: 1 } }))).toBe(false)
   })
 })
 

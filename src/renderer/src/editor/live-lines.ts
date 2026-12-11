@@ -12,6 +12,7 @@
  * double-click landed on other text.
  */
 import { type EditorSelection, type EditorState, StateEffect, StateField, type Transaction } from '@codemirror/state'
+import { getChunks } from '@codemirror/merge'
 
 export const setEditorFocus = StateEffect.define<boolean>()
 
@@ -63,17 +64,33 @@ export function revealing(state: EditorState): Revealing {
 
 /** A transaction after which other lines may show their markdown, though the selection did not move. */
 export function changesReveal(tr: Transaction): boolean {
-  return tr.effects.some((effect) => effect.is(setEditorFocus) || effect.is(holdReveal))
+  return tr.effects.some((effect) => effect.is(setEditorFocus) || effect.is(holdReveal)) || getChunks(tr.state)?.chunks !== getChunks(tr.startState)?.chunks
 }
 
-/** The lines the selection touches while the editor has focus; none while it doesn't. */
+/** The lines the selection touches while the editor has focus, and the lines a comparison changes. */
 export function liveLines(state: EditorState): Set<number> {
-  const lines = new Set<number>()
+  const lines = comparedLines(state)
   const { focused, selection } = revealing(state)
   if (!focused) return lines
   for (const range of selection.ranges) {
     const first = state.doc.lineAt(range.from).number
     const last = state.doc.lineAt(range.to).number
+    for (let n = first; n <= last; n++) lines.add(n)
+  }
+  return lines
+}
+
+/**
+ * The lines a comparison's changes touch (decision 165). They show their markdown, as the caret's do, so a table,
+ * math or the properties drawn over them do not hide the old lines and the Revert the comparison puts there.
+ */
+export function comparedLines(state: EditorState): Set<number> {
+  const lines = new Set<number>()
+  for (const chunk of getChunks(state)?.chunks ?? []) {
+    const end = Math.min(chunk.toB, state.doc.length)
+    const first = state.doc.lineAt(Math.min(chunk.fromB, state.doc.length)).number
+    // Lines only taken out have their old text shown at the start of the line after.
+    const last = end > chunk.fromB ? state.doc.lineAt(end - 1).number : first
     for (let n = first; n <= last; n++) lines.add(n)
   }
   return lines

@@ -177,8 +177,11 @@ describe('on a long note whose paragraphs moved', () => {
     const peek = evalIn<string>(`(async () => {
       document.execCommand('insertText', false, 'A new first line\\n')
       await new Promise((done) => setTimeout(done, 0))
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))
       const line = [...document.querySelectorAll('${editor} .cm-line')].find((element) => element.textContent.endsWith(${JSON.stringify(before[marked - 1])}))
-      line.querySelector('.cm-git-mark').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+      const top = line.getBoundingClientRect().top
+      const mark = [...document.querySelectorAll('${editor} .cm-git-mark')].find((element) => Math.abs(element.getBoundingClientRect().top - 3 - top) < 2)
+      mark.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
       for (let waited = 0; waited < 10000 && !document.querySelector('.cm-git-peek__old'); waited += 50) {
         await new Promise((done) => setTimeout(done, 50))
       }
@@ -262,6 +265,71 @@ describe('comparing a note scrolled under its sticky heading (decision 160)', ()
     await until(() => box('.cm-compare').length, (bars) => bars === 1)
     await until(() => box('.sticky-scroll__row')[0]?.top ?? 0, (top) => top >= box('.cm-compare')[0].bottom - 1)
     ok(dir, 'click', `css=${editor} .cm-compare >> label=Next change`)
+    ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
+  })
+})
+
+describe('a change beside a heading (decision 165)', () => {
+  const HEADS = '# Heads\n\nbody\n\n## Section\n\ntext\n'
+  const peekShown = (): boolean => evalIn(`document.querySelector('${editor} .cm-git-peek') !== null`)
+
+  it('opens the old lines from the mark beside a changed heading, not the heading’s fold button, the caret on it or not', async () => {
+    writeFileSync(path.join(vault, 'Heads.md'), HEADS)
+    git('add', 'Heads.md')
+    git('commit', '-q', '-m', 'heads')
+    ok(dir, 'run', 'refresh-git')
+    await until(() => ok(dir, 'state', 'notes').notes as { relPath: string }[], (notes) => notes.some((note) => note.relPath === 'Heads.md'))
+    ok(dir, 'call', 'openNote', '"Heads.md"', '{"keep":true}')
+    await until(() => doc(), (d) => d.relPath === 'Heads.md' && d.content === HEADS, 10_000)
+    ok(dir, 'select', String(HEADS.indexOf('Section') + 'Section'.length))
+    ok(dir, 'type', ' two')
+    await until(marks, (list) => list.includes('5:modified'))
+    ok(dir, 'click', `css=${editor} .cm-git-mark[data-line="5"]`)
+    await until(peekShown, (shown) => shown)
+    ok(dir, 'press', 'Escape')
+    await until(peekShown, (shown) => !shown)
+    ok(dir, 'select', String(HEADS.indexOf('body')))
+    ok(dir, 'click', `css=${editor} .cm-git-mark[data-line="5"]`)
+    await until(peekShown, (shown) => shown)
+    expect(doc().content).toContain('## Section two')
+  })
+})
+
+describe('changes inside a table, a math block and the properties (decision 165)', () => {
+  const BLOCKS = [
+    '---', 'status: draft', '---', '# Blocks', '', 'Intro line.', '', '```python', 'x = 1', 'y = 2', 'print(x + y)', '```', '',
+    '| Name | Value |', '| ---- | ----- |', '| a    | 1     |', '| b    | 2     |', '', '> A quote line.', '', '$$', 'E = mc^2', '$$', '', 'Outro line.', ''
+  ].join('\n')
+  const CHANGED = BLOCKS.replace('status: draft', 'status: done')
+    .replace('y = 2', 'y = 3')
+    .replace('| b    | 2     |', '| b    | 9     |')
+    .replace('> A quote line.', '> A quote line changed.')
+    .replace('E = mc^2', 'E = mc^3')
+  const OLD = ['status: draft', 'y = 2', '| b    | 2     |', '> A quote line.', 'E = mc^2']
+
+  it('marks each changed line, the ones a table, math or the properties draw over too', async () => {
+    writeFileSync(path.join(vault, 'Blocks.md'), BLOCKS)
+    git('add', 'Blocks.md')
+    git('commit', '-q', '-m', 'blocks')
+    writeFileSync(path.join(vault, 'Blocks.md'), CHANGED)
+    ok(dir, 'run', 'refresh-git')
+    await until(() => ok(dir, 'state', 'notes').notes as { relPath: string }[], (notes) => notes.some((note) => note.relPath === 'Blocks.md'))
+    ok(dir, 'call', 'openNote', '"Blocks.md"', '{"keep":true}')
+    await until(() => doc(), (d) => d.relPath === 'Blocks.md' && d.content === CHANGED, 10_000)
+    await until(() => evalIn<boolean>(`document.querySelector('${editor} .cm-table') !== null`), (drawn) => drawn)
+    await until(marks, (list) => ['2', '10', '17', '19', '22'].every((line) => list.includes(`${line}:modified`)), 10_000)
+    ok(dir, 'click', `css=${editor} .cm-git-mark[data-line="17"]`)
+    await until(() => evalIn<string>(`document.querySelector('${editor} .cm-git-peek__old')?.textContent ?? ''`), (old) => old === '| b    | 2     |')
+    ok(dir, 'press', 'Escape')
+  })
+
+  it('shows every change in the comparison, with its old lines and a Revert, those inside a table or math too', async () => {
+    ok(dir, 'run', 'compare-with-last-commit')
+    // The table row and the quote, one blank line apart, are one change to the comparison, as @codemirror/merge groups them.
+    await until(() => evalIn<string>(`document.querySelector('${editor} .cm-compare__count')?.textContent ?? ''`), (count) => count === '4 changes')
+    const deleted = (): string => evalIn(`[...document.querySelectorAll('${editor} .cm-deletedChunk')].map((chunk) => chunk.textContent).join('|')`)
+    await until(deleted, (text) => OLD.every((line) => text.includes(line)))
+    expect(evalIn<number>(`document.querySelectorAll('${editor} .cm-compare__revert').length`)).toBe(4)
     ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
   })
 })
