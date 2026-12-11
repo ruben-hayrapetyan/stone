@@ -87,10 +87,36 @@ describe('once Git is allowed', () => {
     await until(marks, (m) => m.join() === '4:added')
   })
 
+  it('closes a change’s old lines on Escape, and when the caret moves (decision 159)', async () => {
+    const peekShown = (): boolean => evalIn<boolean>(`Boolean(document.querySelector('.cm-git-peek'))`)
+    ok(dir, 'click', `css=${editor} .cm-content`)
+    ok(dir, 'click', `css=${editor} .cm-git-mark[data-line="4"]`)
+    await until(peekShown, (shown) => shown)
+    ok(dir, 'press', 'Escape')
+    await until(peekShown, (shown) => !shown)
+    ok(dir, 'click', `css=${editor} .cm-git-mark[data-line="4"]`)
+    await until(peekShown, (shown) => shown)
+    ok(dir, 'select', '0')
+    await until(peekShown, (shown) => !shown)
+  })
+
   it('compares the note with its last commit', async () => {
     ok(dir, 'run', 'compare-with-last-commit')
     await until(() => evalIn<string>(`document.querySelector('${editor} .cm-compare')?.innerText.replace(/\\s+/g, ' ') ?? ''`), (text) => text.startsWith('Comparing with the last commit 1 change'))
     ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
+  })
+
+  it('compares in the split being worked in, with the note open in two (decision 159)', async () => {
+    const comparing = (pane: 'true' | 'false'): boolean => evalIn<boolean>(`Boolean(document.querySelector('.panes__pane[data-active="${pane}"] .cm-compare'))`)
+    ok(dir, 'run', 'split')
+    await until(() => evalIn<number>(`document.querySelectorAll('.panes__pane .cm-editor').length`), (n) => n === 2)
+    ok(dir, 'click', `css=${editor} .cm-content`)
+    ok(dir, 'run', 'compare-with-last-commit')
+    await until(() => comparing('true') || comparing('false'), (shown) => shown)
+    expect([comparing('true'), comparing('false')]).toEqual([true, false])
+    ok(dir, 'click', `css=${editor} .cm-compare >> text=Done`)
+    ok(dir, 'call', 'closePane', '1')
+    await until(() => evalIn<number>(`document.querySelectorAll('.panes__pane .cm-editor').length`), (n) => n === 1)
   })
 
   it('follows a commit made outside Stone: the marks go, and the branch counts it as not pushed', async () => {

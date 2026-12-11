@@ -64,6 +64,7 @@
 | Language-server hovers read as Markdown; a server that cannot start is said once, not restarted (156) | Done 2026-12-11 |
 | Node notebook blocks run again and await at the top; completion leaves out the word being typed (157) | Done 2026-12-11 |
 | A language server's problems in the Problems panel, its counts and F8 (158) | Done 2026-12-11 |
+| Stone's copies kept out of git; Compare in the split being worked in; the gutter peek closes (159) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1791,6 +1792,25 @@
     empty panel, and F8 not moving). The Problems and language-server scenario files pass.
     Gates: GATES158
 
+159. **Stone's copies kept out of git, Compare in the split being worked in, and the gutter peek closing**
+    (2026-12-11, the second audit's git 5, 6 and 13). The snapshots and backups under `.stone/` and the vault's
+    `.trash/` were untracked folders inside a vault that is a repository, so `git add -A` committed earlier text
+    and deleted notes (2.7 MB after a few edits to one note); VS Code keeps local history outside the folder.
+    Each of the three folders now gets a `.gitignore` of `*` when Stone first writes to it, as pytest and mypy do
+    with their caches, so git passes over it wherever the repository's root is; one the folder already has is
+    left alone. What is meant to travel with the vault, `.stone/settings.json`, comments and plugins, is left to
+    the repository. With a note open in two splits, Compare (the command, the Versions panel's and "Compare with
+    another note…") drew in the first split, not the one the caret was in: the view a command reaches for a note
+    is now the one being worked in, when it shows that note. The gutter peek of a change's old lines closed only
+    when the text changed; it now closes on Escape, before anything else Escape does, and when the caret moves,
+    as the problem peek does, since it covers the lines below.
+    Tests: `tests/unit/kept-out-of-git.test.ts` (a real git in a temporary vault: snapshots, backups and the
+    trash left out of what it would add; settings and comments not; a `.gitignore` already there not written
+    over), failing first; `tests/ui/git.test.ts` "closes a change's old lines on Escape" and "compares in the
+    split being worked in", both failing first. The scenario files with splits, comparing and the code panel
+    pass, 101 of 101.
+    Gates: GATES159
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1990,7 +2010,7 @@ Medium:
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
-  (13), a branch switch within 0.9 s of typing (14).
+  (13), a branch switch within 0.9 s of typing (14) (5, 6 and 13 fixed in decision 159).
 - Find, keys and menus: regex replace with lookarounds (tools 3) and `\n` in replacements (4) (both fixed in decision 148), a match hidden in
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),

@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { TrashPreview } from '@shared/types'
-import { assertInsideVault, assertNotBackup, ensureDir, exists, toAbsPath, toRelPath, uniquePath } from './fs'
+import { assertInsideVault, assertNotBackup, ensureDir, exists, keepOutOfGit, toAbsPath, toRelPath, uniquePath } from './fs'
 
 export interface TrashedItem {
   /** Path inside `.trash`, relative to the vault. */
@@ -53,6 +53,7 @@ export function trashEntryName(base: string, stamp: string, extension: '' | '.md
 async function moveIntoTrash(vaultPath: string, absPath: string, extension: '' | '.md', now: Date): Promise<string> {
   const trashDir = path.join(vaultPath, '.trash')
   await ensureDir(trashDir)
+  await keepOutOfGit(trashDir)
   const existing = new Set(await fs.readdir(trashDir))
   const name = trashEntryName(path.basename(absPath, extension), trashStamp(now), extension, (n) => existing.has(n))
   const target = path.join(trashDir, name)

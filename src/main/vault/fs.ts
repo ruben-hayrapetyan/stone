@@ -102,6 +102,15 @@ export async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true })
 }
 
+/**
+ * Makes a folder of Stone's own copies one git passes over, as pytest and mypy do with their caches: the snapshots,
+ * the backups and the trash hold earlier text and deleted notes, which `git add -A` would otherwise commit
+ * (decision 159). A .gitignore the folder already has is left as it is. Not worth failing a save or a delete over.
+ */
+export async function keepOutOfGit(dir: string): Promise<void> {
+  await fs.writeFile(path.join(dir, '.gitignore'), "# Stone's own copies, kept out of version control.\n*\n", { flag: 'wx' }).catch(() => undefined)
+}
+
 export interface WriteResult {
   ok: boolean
   mtime: number
@@ -226,6 +235,7 @@ export async function writeSnapshot(
 ): Promise<void> {
   const dir = path.join(vaultPath, '.stone', 'snapshots', snapshotKey(relPath))
   await ensureDir(dir)
+  await keepOutOfGit(path.dirname(dir))
 
   // Skip when the newest snapshot is byte-identical, so a save that changed
   // nothing does not push a real earlier version out of the window.
@@ -329,6 +339,7 @@ export async function writeBackup(
 ): Promise<void> {
   const dir = path.join(backupRoot(vaultPath), snapshotKey(relPath))
   await ensureDir(dir)
+  await keepOutOfGit(backupRoot(vaultPath))
 
   // Dedupe against the newest entry only, so a save that changed nothing adds
   // nothing while a genuine A → B → A still keeps all three versions.

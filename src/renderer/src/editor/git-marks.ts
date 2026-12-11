@@ -1,5 +1,5 @@
-import { StateEffect, StateField, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, WidgetType, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
+import { Prec, StateEffect, StateField, type Extension, type Range, type Text } from '@codemirror/state'
+import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import { chunkAtLine, kindOf, lineMarks, revertEdit, type ChangeKind, type LineChunk } from '@shared/line-changes'
 import { gitSnapshot, subscribeGit } from '../git-state'
 import { notePathFacet } from './run-code'
@@ -58,10 +58,25 @@ const peekField = StateField.define<Tooltip | null>({
   create: () => null,
   update(value, tr) {
     for (const effect of tr.effects) if (effect.is(setPeek)) return effect.value
-    return tr.docChanged ? null : value
+    // It goes as the problem peek does, when the caret or the text moves (decision 159); it covers the lines below.
+    return tr.docChanged || tr.selection ? null : value
   },
   provide: (field) => showTooltip.from(field)
 })
+
+/** Escape closes the peek, as it closes VS Code's, before anything else Escape does. */
+const closePeekKey = Prec.high(
+  keymap.of([
+    {
+      key: 'Escape',
+      run: (view) => {
+        if (!view.state.field(peekField, false)) return false
+        view.dispatch({ effects: setPeek.of(null) })
+        return true
+      }
+    }
+  ])
+)
 
 class ChangeMark extends WidgetType {
   constructor(
@@ -247,5 +262,5 @@ const headLoader = ViewPlugin.fromClass(
 )
 
 export function gitMarks(): Extension {
-  return [diffField, peekField, changeMarks, rediffer, headLoader]
+  return [diffField, peekField, closePeekKey, changeMarks, rediffer, headLoader]
 }

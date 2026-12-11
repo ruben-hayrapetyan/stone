@@ -38,8 +38,10 @@ export function activeEditor(): EditorView | null {
  * transaction rather than a new document: replacing the whole text would take
  * the caret to the top and the undo history with it.
  *
- * A note can be open in two panes, and the first one still in the document
- * wins — the change reaches the other through the store like any other edit.
+ * A note can be open in two panes. The one being worked in wins, so a command
+ * such as Compare acts where it was asked for (decision 159); otherwise the
+ * first one still in the document. The change reaches the other through the
+ * store like any other edit.
  */
 const views = new Map<string, Set<EditorView>>()
 
@@ -58,7 +60,10 @@ export function unregisterEditor(docKey: string, view: EditorView): void {
 
 /** The view showing a note, or null when it is not open anywhere. */
 export function editorFor(docKey: string): EditorView | null {
-  for (const view of views.get(docKey) ?? []) if (view.dom.isConnected) return view
+  const open = views.get(docKey)
+  const current = activeEditor()
+  if (current && open?.has(current)) return current
+  for (const view of open ?? []) if (view.dom.isConnected) return view
   return null
 }
 
