@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
@@ -33,5 +33,30 @@ describe('the Versions panel', () => {
     ok(dir, 'call', 'renameNote', '"Hist/Plan.md"', '"Roadmap"')
     await until(() => ok(dir, 'doc').relPath as string, (relPath) => relPath === 'Hist/Roadmap.md', 10_000)
     await until(versions, (count) => count === 1, 10_000)
+  })
+
+  it('says one version, its size in bytes, what “kept” means, and keeps Restore beside Compare (decision 170)', () => {
+    const shown = evalIn<{ heading: string; size: string; tip: string; compareTop: number; restoreTop: number }>(`(() => {
+      const version = document.querySelector('.version')
+      const [compare, restore] = version.querySelectorAll(':scope > .btn')
+      return {
+        heading: document.querySelector('.panel__section.eyebrow').textContent,
+        size: version.querySelector('.version__main span').firstChild.textContent,
+        tip: version.querySelector('.version__kept')?.dataset.tip ?? '',
+        compareTop: Math.round(compare.getBoundingClientRect().top),
+        restoreTop: Math.round(restore.getBoundingClientRect().top)
+      }
+    })()`)
+    expect(shown.heading).toBe('1 earlier version')
+    expect(shown.size).toBe('4 bytes')
+    expect(shown.tip).toBe('Kept for good: Stone never deletes this copy, as it does the oldest of the last 25 saves')
+    expect(shown.restoreTop).toBe(shown.compareTop)
+  })
+
+  it('names a version in the list as the comparison names it', async () => {
+    const listed = evalIn<string>(`document.querySelector('.version__main b').textContent`)
+    ok(dir, 'click', 'css=.version >> text=Compare')
+    const bar = await until(() => evalIn<string>(`document.querySelector('.cm-compare__label')?.textContent ?? ''`), (text) => text !== '', 10_000)
+    expect(bar).toContain(listed)
   })
 })

@@ -116,6 +116,14 @@ describe('the menu bar names a command as it stands now', () => {
   })
 })
 
+describe.skipIf(process.platform !== 'darwin')('the Window menu (decision 170)', () => {
+  it('has no dead Window item inside it, the menu itself being the one macOS lists the windows in', () => {
+    const paths = (ok(dir, 'menu').items as Array<{ path: string }>).map((item) => item.path)
+    expect(paths.filter((path) => path.startsWith('Window > '))).not.toContain('Window > Window')
+    expect(paths).toContain('Window > Bring All to Front')
+  })
+})
+
 // macOS keeps the app and its menu bar when the last window closes; elsewhere the app quits with it.
 describe.skipIf(process.platform !== 'darwin')('the menu with every window closed (decision 166)', () => {
   const settingsShown = (): boolean => ctl(dir, 'eval', "document.querySelector('[aria-label=\"Settings\"]') !== null").json?.value === true

@@ -51,6 +51,19 @@ async function restoreAll(trashed: string[]): Promise<void> {
   }
 }
 
+/** What the tree last sent to the trash, for Mod+Z there to bring back (decision 170). */
+let lastTrashed: string[] = []
+
+export function rememberTrashed(trashed: string[]): void {
+  lastTrashed = trashed
+}
+
+export async function undoLastTrash(): Promise<void> {
+  const trashed = lastTrashed
+  lastTrashed = []
+  if (trashed.length > 0) await restoreAll(trashed)
+}
+
 /** Trash every row after asking once, with one Undo that brings them all back. */
 export async function trashRows(rows: Row[]): Promise<void> {
   const store = useStone.getState()
@@ -74,6 +87,7 @@ export async function trashRows(rows: Row[]): Promise<void> {
     }
   }
   if (went === 0) return
+  rememberTrashed(trashed)
   const undo = trashed.length > 0 ? { label: 'Undo', run: () => void restoreAll(trashed) } : undefined
   store.toast(`${went} ${went === 1 ? 'item' : 'items'} moved to the vault trash.`, 'success', undo)
 }

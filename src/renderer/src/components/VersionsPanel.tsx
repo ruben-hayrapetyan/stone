@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { editorFor } from '../editor/insert'
 import { startComparing } from '../editor/compare'
 import { IconHistory, IconRestore } from '../ui/icons'
+import { sizeText, versionLabel, versionsHeading } from '../lib/version-text'
 
 /**
  * The Versions panel: earlier copies of the note in front, each one to look
@@ -39,10 +40,6 @@ function readVersion(relPath: string, version: Version): Promise<string | null> 
   return version.permanent ? window.stone.backups.read(relPath, version.id) : window.stone.snapshots.read(relPath, version.id)
 }
 
-/** "4 Dec, 14:02", short enough for the bar over the note. */
-function versionLabel(savedAt: number): string {
-  return new Date(savedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-}
 
 export function HistoryPanel() {
   const snapshots = useStone((s) => s.snapshots)
@@ -57,7 +54,7 @@ export function HistoryPanel() {
     if (!relPath) return
     const body = await readVersion(relPath, version)
     const view = editorFor(relPath)
-    if (body !== null && view) startComparing(view, body, versionLabel(version.savedAt))
+    if (body !== null && view) startComparing(view, body, versionLabel(version.savedAt, Date.now()))
   }
 
   const versions = useMemo(() => mergeVersions(snapshots, backups), [snapshots, backups])
@@ -79,7 +76,7 @@ export function HistoryPanel() {
 
   return (
     <>
-      <div className="panel__section eyebrow">{versions.length} earlier versions</div>
+      <div className="panel__section eyebrow">{versionsHeading(versions.length)}</div>
       {versions.map((version) => (
         <div key={version.id} className="version">
           <button
@@ -95,10 +92,14 @@ export function HistoryPanel() {
               })
             }}
           >
-            <b>{new Date(version.savedAt).toLocaleString()}</b>
+            <b>{versionLabel(version.savedAt, Date.now())}</b>
             <span>
-              {(version.size / 1024).toFixed(1)} kB
-              {version.permanent && <span className="version__kept">kept</span>}
+              {sizeText(version.size)}
+              {version.permanent && (
+                <span className="version__kept" data-tip="Kept for good: Stone never deletes this copy, as it does the oldest of the last 25 saves">
+                  kept
+                </span>
+              )}
             </span>
           </button>
           <button

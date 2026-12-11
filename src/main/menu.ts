@@ -222,15 +222,11 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
 
   template.push({
     label: '&Window',
+    // On the menu itself, the role is what makes macOS list the open windows under it; as an item inside, it
+    // was a dead "Window" entry and no list (decision 170).
+    ...(isMac ? { role: 'window' as const } : {}),
     submenu: isMac
-      ? [
-          { role: 'minimize' },
-          { role: 'zoom' },
-          { type: 'separator' },
-          { role: 'front' },
-          { type: 'separator' },
-          { role: 'window' }
-        ]
+      ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
       : [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, closeWindow]
   })
 

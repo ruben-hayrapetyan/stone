@@ -94,9 +94,15 @@ export async function newTerminal(notePath: string | null): Promise<void> {
   change({ ...current, open: true, tabs: [...current.tabs, { id, name }], active: id })
 }
 
+// The terminal Ctrl+` is opening, if one is: a second press before it opened saw no tab and opened another (decision 170).
+let opening: Promise<void> | null = null
+
 export function toggleTerminal(): void {
+  if (opening) return
   if (current.tabs.length === 0) {
-    void newTerminal(null)
+    opening = newTerminal(null).finally(() => {
+      opening = null
+    })
     return
   }
   const open = !current.open

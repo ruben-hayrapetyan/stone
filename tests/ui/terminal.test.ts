@@ -154,4 +154,21 @@ describe('the terminal panel', () => {
     ok(dir, 'resize', '600x400')
     await until(sizes, (size) => size.window <= 400 && roomy(size))
   })
+
+  it('opens one terminal for two Ctrl+` pressed before the first has opened (decision 170)', async () => {
+    ok(dir, 'resize', '1280x820')
+    ok(dir, 'click', `css=${view}`)
+    await until(typingInTerminal, (yes) => yes)
+    ok(dir, 'type', 'exit\n')
+    await until(tabs, (list) => list.length === 0, 10_000)
+    evalIn(`(() => {
+      const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '\u0060', code: 'Backquote', ctrlKey: true, bubbles: true }))
+      press()
+      press()
+      return true
+    })()`)
+    await until(tabs, (list) => list.length > 0, 10_000)
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    expect(tabs()).toHaveLength(1)
+  })
 })

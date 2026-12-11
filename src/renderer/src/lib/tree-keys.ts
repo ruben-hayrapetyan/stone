@@ -35,8 +35,8 @@ function twistyOf(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>('.treerow__twist--btn')
 }
 
-/** What F2 and Delete (or Mod+Backspace) ask of the focused row, as in VS Code's explorer. */
-export type RowAction = 'rename' | 'trash'
+/** What F2, Delete (or Mod+Backspace) and Mod+Z ask of the focused row, as in VS Code's explorer. */
+export type RowAction = 'rename' | 'trash' | 'undo'
 
 export function useTreeKeyboard(ref: RefObject<HTMLElement | null>, onRowAction: (row: HTMLElement, action: RowAction) => void) {
   return useCallback(
@@ -106,6 +106,16 @@ export function useTreeKeyboard(ref: RefObject<HTMLElement | null>, onRowAction:
           return
         }
 
+        // Undoes the last trash made here, as VS Code's explorer does (decision 170).
+        case 'z': {
+          if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
+          // The rename box lets Mod chords through for the app's shortcuts; its Mod+Z is its own undo.
+          if ((event.target as HTMLElement).closest('input, textarea')) return
+          event.preventDefault()
+          onRowAction(current ?? all[0], 'undo')
+          return
+        }
+
         case 'F2':
         case 'Delete':
         case 'Backspace': {
@@ -122,6 +132,18 @@ export function useTreeKeyboard(ref: RefObject<HTMLElement | null>, onRowAction:
     },
     [ref, onRowAction]
   )
+}
+
+/** Where a row is among those shown, to focus whichever row is there once it has gone. */
+export function rowIndex(row: HTMLElement): { root: HTMLElement; index: number } | null {
+  const root = row.closest<HTMLElement>('[role="tree"]')
+  return root ? { root, index: rows(root).indexOf(row) } : null
+}
+
+/** The keys back in the tree after a row went, on the row now in its place, or the last row (decision 170). */
+export function focusRowInPlace(place: { root: HTMLElement; index: number }): void {
+  const all = rows(place.root)
+  focusRow(all[Math.min(place.index, all.length - 1)], place.root)
 }
 
 /** Put the first row in the tab order, so Tab can reach the tree at all. */

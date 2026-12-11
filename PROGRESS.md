@@ -75,6 +75,7 @@
 | Progress lines; the notifications list and toasts; the menu's keys; git unreadable; a folder into itself (167) | Done 2026-12-11 |
 | A missing interpreter named; a terminal in a gone folder; quiet Git commands; the conflict toast; word wrap (168) | Done 2026-12-11 |
 | Notebook tracebacks; a renamed note keeps its output, session and editor (169) | Done 2026-12-11 |
+| Versions panel words; the Window menu; one terminal per Ctrl+`; keys after a tree trash (170) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2030,6 +2031,22 @@
     module, for its coverage; the scenario is what failed first for it.
     Gates: GATES169
 
+170. **The Versions panel's words; the Window menu; one terminal for a double Ctrl+`; the keys after a trash in
+    the tree** (2026-12-11, the second audit's git 21, tools 22, shell 20 and 15). The Versions panel said "0.0
+    kB" for a small note, "1 earlier versions", and named a version in two formats, one in the list and another
+    in the comparison bar; it gives bytes under a kilobyte, a singular for one, and one format, with the year
+    for a version from another year (`lib/version-text`). "kept" now says what it means, and Restore stays
+    beside Compare rather than going down a row. On macOS the Window menu held a dead "Window" item and no list
+    of windows: the window role belongs on the menu itself, where macOS adds the list. Two Ctrl+` before the
+    first terminal had opened opened two; a press while one opens is ignored. Trashing a row from the tree with
+    the keyboard left the keys on the page; they go to the row now in its place, as in VS Code, and Mod+Z there
+    brings back what the tree last trashed, though not from the rename box, whose Mod+Z is its own. Tests:
+    `tests/unit/version-text.test.ts`; `tests/ui/versions.test.ts` "says one version…" and "names a version in
+    the list as the comparison names it"; `tests/ui/menu-labels.test.ts` "the Window menu";
+    `tests/ui/terminal.test.ts` "opens one terminal for two Ctrl+`"; `tests/ui/tree-multi.test.ts` "trashing from
+    the tree with the keyboard". Each failed first.
+    Gates: GATES170
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2243,7 +2260,8 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; run 23 left as decision 90 has it, each missing server said once).
+169; git 21, tools 22, shell 15 and 20 in 170; run 23 left as decision 90 has it, each missing server said
+once).
 
 ### stone-ctl problems found by the audit
 

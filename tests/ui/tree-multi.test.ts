@@ -233,3 +233,38 @@ describe('moving a folder into itself (decision 167)', () => {
     expect(exists('Lone.md') && exists('Nest/In.md')).toBe(true)
   })
 })
+
+describe('trashing from the tree with the keyboard (decision 170)', () => {
+  const focusedRow = (): string | null => evalIn("document.activeElement?.closest('[data-treerow]')?.dataset.path ?? null")
+
+  it('keeps the keys in the tree, on the row that took the trashed one’s place, and Mod+Z brings it back', async () => {
+    await addNotes(dir, vault, { 'Bin/One.md': '# One\n', 'Bin/Two.md': '# Two\n', 'Bin/Zed.md': '# Zed\n' })
+    await until(() => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="Bin"]') !== null`), (shown) => shown)
+    if (!evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="Bin"]').getAttribute('aria-expanded') === 'true'`)) ok(dir, 'click', row('Bin'))
+    await until(() => evalIn<boolean>(`document.querySelector('.sidebar__list [data-path="Bin/Two.md"]') !== null`), (shown) => shown)
+    ok(dir, 'click', row('Bin/Two.md'))
+    await until(focusedRow, (path) => path === 'Bin/Two.md')
+    ok(dir, 'press', 'Delete')
+    await until(() => exists('Bin/Two.md'), (there) => !there, 10_000)
+    await until(focusedRow, (path) => path === 'Bin/Zed.md')
+    ok(dir, 'press', 'Mod+Z')
+    await until(() => exists('Bin/Two.md'), (there) => there, 10_000)
+  })
+
+  it('leaves Mod+Backspace and Mod+Z to the name box while a row is renamed, with a trash there to undo', async () => {
+    ok(dir, 'click', row('Bin/Two.md'))
+    await until(focusedRow, (path) => path === 'Bin/Two.md')
+    ok(dir, 'press', 'Delete')
+    await until(() => exists('Bin/Two.md'), (there) => !there, 10_000)
+    ok(dir, 'click', row('Bin/One.md'))
+    await until(focusedRow, (path) => path === 'Bin/One.md')
+    ok(dir, 'press', 'F2')
+    await until(() => evalIn<boolean>("document.activeElement?.tagName === 'INPUT'"), (inBox) => inBox)
+    ok(dir, 'press', 'Mod+Backspace')
+    ok(dir, 'press', 'Mod+Z')
+    ok(dir, 'press', 'Escape')
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    expect(exists('Bin/One.md')).toBe(true)
+    expect(exists('Bin/Two.md')).toBe(false)
+  })
+})

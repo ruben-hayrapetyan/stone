@@ -694,7 +694,8 @@ body.is-resizing * {
 
 .version {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* A column for each button: with one, Restore went down a row under the version (decision 170). */
+  grid-template-columns: 1fr auto auto;
   gap: var(--sp-2);
   align-items: center;
   padding: var(--sp-1) var(--sp-2);

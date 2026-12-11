@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStone } from '../store'
 import { actedOn } from '../lib/tree-multi'
-import { trashRows } from '../tree-bulk'
+import { rememberTrashed, trashRows, undoLastTrash } from '../tree-bulk'
 import { useTreeSelection } from '../tree-selection'
 import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem, takenBesides } from '../lib/note-name'
 import { onTreeRequest } from '../lib/tree-requests'
 import { parentFolder } from '../lib/tree-folders'
-import type { RowAction } from '../lib/tree-keys'
+import { focusRowInPlace, rowIndex, type RowAction } from '../lib/tree-keys'
 import { InlineName } from './InlineName'
 
 /**
@@ -111,9 +111,19 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
     const { deleteNote, deleteFolder } = useStone.getState()
     // Delete on one of several selected rows trashes them all; F2 renames only the row it is on.
     const rows = actedOn(useTreeSelection.getState(), { kind, path })
-    if (action === 'rename') startRenaming({ kind, path })
-    else if (rows.length > 1) void trashRows(rows)
-    else void (kind === 'note' ? deleteNote(path) : deleteFolder(path))
+    if (action === 'rename') return startRenaming({ kind, path })
+    if (action === 'undo') return void undoLastTrash()
+    // The keys stayed on the page once the row had gone; they go to the row now in its place (decision 170).
+    const place = rowIndex(row)
+    const trashing =
+      rows.length > 1
+        ? trashRows(rows)
+        : (kind === 'note' ? deleteNote(path) : deleteFolder(path)).then((into) => {
+            if (into) rememberTrashed([into])
+          })
+    void trashing.then(() => {
+      if (place) requestAnimationFrame(() => focusRowInPlace(place))
+    })
   }
 
   return { renaming, startRenaming, renderRenaming, onRowAction }
