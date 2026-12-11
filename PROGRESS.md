@@ -51,6 +51,7 @@
 | A settings read between the two keys of a pair keeps the first one waiting (143) | Done 2026-12-11 |
 | Find starts from the word at the caret (144) | Done 2026-12-11 |
 | A second audit, of what was built after the first (145) | Done 2026-12-11 |
+| Typing held while a note was deleted on disk is saved when the file comes back (146) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1562,6 +1563,18 @@
     fails for the reason the finding gives, which is where a finding is confirmed or set aside.
     Gates: the check passed (1,696 tests, 2 skipped, 100% coverage); no UI run, since no code changed.
 
+146. **Typing held while a note was deleted on disk** (2026-12-11, the second audit's git 1). Decision 132 holds a
+    deleted note's autosave until asked. When the file came back, as a branch switched back brings it, the mark
+    went but the save it had held was never queued again: the note said Saving for good, and nothing wrote it,
+    not even quitting. The same when the typing came just before the deletion was noticed. `noteBackOnDisk` now
+    saves a note that comes back holding typing. The save carries the hash the typing was made on, so a file
+    that came back changed is kept as a conflict copy and the typing written over it, the rule for any note
+    changed outside Stone while it held typing (decisions 122 and 131).
+    Tests: `tests/ui/nav-batch.test.ts` section 1, the file back as it was (the typing saved, the note clean) and
+    back changed (the typing saved, the returned text in a conflict copy); both failed first, the file left as it
+    came back.
+    Gates: GATES146
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1737,7 +1750,7 @@ two; the medium and low items after them, by area.
 
 High:
 1. Typing held while a note is "Deleted on disk" is lost when the file comes back, as after a branch switch and
-   back (git 1).
+   back (git 1). Fixed in decision 146.
 2. CRLF notes: an unchanged one is marked on every line and the peek's Revert doubles it (git 2); one keystroke
    rewrites every line ending (git 3); an outside change adds a blank last line (git 4).
 3. ⌘F over a selection while the find bar is open: Replace and Replace all delete the matches (tools 1). With it:

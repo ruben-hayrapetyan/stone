@@ -7,7 +7,10 @@ import { isDocTarget, useStone } from './store'
  * the file back, undoing a deletion made on purpose elsewhere. Now the note is
  * marked: autosave stops for it, its tab and header say so, and it is written
  * again only when asked, with Save again or ⌘S. If the file comes back, as a
- * sync can bring it, the mark goes.
+ * sync or a branch switched back can bring it, the mark goes, and typing held
+ * while it was gone is saved then: a file that came back changed is kept as a
+ * conflict copy, as for any change made outside Stone to a note holding typing
+ * (decision 146). Before, the held save was never queued again and was lost.
  *
  * Stone's own renames and moves also remove a path. Those are told apart by
  * looking again a moment later, once a move has moved its open note to the new
@@ -49,7 +52,10 @@ export function noteRemovedOnDisk(relPath: string): void {
 }
 
 export function noteBackOnDisk(relPath: string): void {
-  if (useStone.getState().docs[relPath]?.deletedOnDisk) setDeleted(relPath, false)
+  const doc = useStone.getState().docs[relPath]
+  if (!doc?.deletedOnDisk) return
+  setDeleted(relPath, false)
+  if (doc.dirty) void useStone.getState().saveDoc(relPath)
 }
 
 /** Write a deleted note's text back to its file; ⌘S on it does the same. */

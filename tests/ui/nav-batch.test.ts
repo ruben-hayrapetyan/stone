@@ -101,6 +101,37 @@ describe('1. a note deleted outside Stone', () => {
     await until(deletedMark, (shown) => !shown, 8000)
   })
 
+  it('saves the typing it held once the file comes back as it was, as a branch switched back brings it', async () => {
+    await open('Del/Held.md', { 'Del/Held.md': 'Held back.\n' })
+    fs.unlinkSync(path.join(vault, 'Del/Held.md'))
+    await until(deletedMark, (shown) => shown, 8000)
+    caretTo('Held back.')
+    press('End')
+    ok(dir, 'type', ' typed')
+    await sleep(1500)
+    expect(onDisk('Del/Held.md')).toBeNull()
+    fs.writeFileSync(path.join(vault, 'Del/Held.md'), 'Held back.\n')
+    await until(() => onDisk('Del/Held.md'), (text) => text === 'Held back. typed\n', 8000)
+    await until(() => doc().dirty, (dirty) => !dirty)
+  })
+
+  it('saves the typing over a file that came back changed, and keeps that change as a conflict copy', async () => {
+    await open('Del/Changed.md', { 'Del/Changed.md': 'Mine.\n' })
+    fs.unlinkSync(path.join(vault, 'Del/Changed.md'))
+    await until(deletedMark, (shown) => shown, 8000)
+    caretTo('Mine.')
+    press('End')
+    ok(dir, 'type', ' typed')
+    await sleep(1500)
+    fs.writeFileSync(path.join(vault, 'Del/Changed.md'), 'Theirs.\n')
+    await until(() => onDisk('Del/Changed.md'), (text) => text === 'Mine. typed\n', 8000)
+    const copies = await until(
+      () => fs.readdirSync(path.join(vault, 'Del')).filter((name) => name.startsWith('Changed (conflict')),
+      (names) => names.length === 1
+    )
+    expect(onDisk(`Del/${copies[0]}`)).toBe('Theirs.\n')
+  })
+
   it('is not set off by renaming or moving a note in Stone', async () => {
     await open('Del/Name.md', { 'Del/Name.md': 'Named.\n' })
     ok(dir, 'call', 'renameNote', '"Del/Name.md"', '"Renamed"')
