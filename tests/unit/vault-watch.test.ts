@@ -57,3 +57,47 @@ describe('a note added outside Stone', () => {
     expect(await addedOutside('node_modules/Vault')).toBe(true)
   }, 10_000)
 })
+
+/**
+ * The folder list followed only Stone's own changes: a folder made, removed or
+ * renamed by another program stayed as it was until a relaunch (decision 163).
+ */
+describe('folders changed outside Stone', () => {
+  async function openWith(folders: string[]): Promise<string> {
+    const vaultPath = path.join(root, 'Vault')
+    for (const folder of ['', ...folders]) fs.mkdirSync(path.join(vaultPath, folder), { recursive: true })
+    fs.writeFileSync(path.join(vaultPath, 'Top.md'), 'top\n')
+    await vault.open(vaultPath)
+    await new Promise((done) => setTimeout(done, 400))
+    return vaultPath
+  }
+
+  /** Waits until the vault's folder list passes `test`, and says whether the windows were told. */
+  function listed(test: (folders: string[]) => boolean): Promise<boolean> {
+    return new Promise((done) => {
+      const timer = setTimeout(() => done(false), 5000)
+      vault.on('vault-event', (event: { type: string }) => {
+        if (event.type === 'folders-changed' && test(vault.folders())) {
+          clearTimeout(timer)
+          done(true)
+        }
+      })
+    })
+  }
+
+  it('lists a folder made outside Stone, empty as it is', async () => {
+    const vaultPath = await openWith([])
+    const seen = listed((folders) => folders.includes('Made outside'))
+    fs.mkdirSync(path.join(vaultPath, 'Made outside'))
+    expect(await seen).toBe(true)
+  }, 10_000)
+
+  it('drops a folder removed outside Stone, and follows one renamed there', async () => {
+    const vaultPath = await openWith(['Gone', 'Projects/Ideas'])
+    expect(vault.folders()).toEqual(expect.arrayContaining(['Gone', 'Projects/Ideas']))
+    const seen = listed((folders) => !folders.includes('Gone') && !folders.includes('Projects/Ideas') && folders.includes('Projects/Thoughts'))
+    fs.rmdirSync(path.join(vaultPath, 'Gone'))
+    fs.renameSync(path.join(vaultPath, 'Projects/Ideas'), path.join(vaultPath, 'Projects/Thoughts'))
+    expect(await seen).toBe(true)
+  }, 10_000)
+})

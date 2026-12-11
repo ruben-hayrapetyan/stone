@@ -1,0 +1,73 @@
+/**
+ * Reading a notebook session's output streams, which its driver closes after each block with a marker line
+ * (decision 152): what came before the marker is the block's, and the marker says how it ended.
+ */
+
+/**
+ * Splits a stream into the block it belongs to.
+ *
+ * The marker is a whole line, so output is read a line at a time; the tail of a
+ * chunk that stops mid-line is held back only when it could still turn into a
+ * marker, so that a program printing a progress line without a newline is not
+ * held up until it prints one.
+ *
+ * The newline in front of a marker is the protocol's, and bash, which buffers its output by line, can send it in a
+ * chunk of its own; so a chunk's last newline is held until the next shows whether a marker follows it
+ * (decision 163).
+ */
+export function scanner(
+  nonce: string,
+  emit: (text: string) => void,
+  done: (status: string | null) => void,
+  asks: () => void = () => {}
+): (text: string) => void {
+  let buf = ''
+  let owed = false
+
+  const isMarker = (line: string): boolean => line === nonce || line.startsWith(`${nonce} `)
+  const isAsk = (line: string): boolean => line === `${nonce}:INPUT`
+
+  return (text: string): void => {
+    buf += text
+    let out = owed ? '\n' : ''
+    owed = false
+
+    for (let nl = buf.indexOf('\n'); nl !== -1; nl = buf.indexOf('\n')) {
+      const line = buf.slice(0, nl)
+      buf = buf.slice(nl + 1)
+      if (isAsk(line)) {
+        // Asked with a newline in front, as the end marker is; that newline is the protocol's.
+        if (out.endsWith('\n')) out = out.slice(0, -1)
+        if (out) emit(out)
+        out = ''
+        asks()
+        continue
+      }
+      if (!isMarker(line)) {
+        out += `${line}\n`
+        continue
+      }
+      // The marker is written with a newline in front of it, so that it starts
+      // a line whether or not the block's last write ended one. That newline is
+      // the protocol's, not the block's, and giving it back leaves the output
+      // exactly as the block printed it.
+      if (out.endsWith('\n')) out = out.slice(0, -1)
+      if (out) emit(out)
+      out = ''
+      done(line.slice(nonce.length).trim() || null)
+    }
+
+    // A partial line that cannot become the marker is the block's own output,
+    // and waiting for its newline would make a prompt or a progress bar look
+    // like nothing happening.
+    if (buf && !nonce.startsWith(buf) && !buf.startsWith(nonce)) {
+      out += buf
+      buf = ''
+    }
+    if (out.endsWith('\n')) {
+      owed = true
+      out = out.slice(0, -1)
+    }
+    if (out) emit(out)
+  }
+}

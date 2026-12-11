@@ -30,8 +30,10 @@ describe('suggestions in a code block (decision 157)', () => {
 describe('suggestions in a code block, for any word typed in front of a declared name', () => {
   it('never offers the word the two make together, unless another line declares it', () => {
     const word = fc.stringMatching(/^[a-z]{1,6}$/)
+    // A digit at the end, so the two never make a keyword such as `or`, which is offered as one.
+    const declared = fc.stringMatching(/^[a-z]{1,5}[0-9]$/)
     fc.assert(
-      fc.property(word, word, fc.boolean(), (typed, name, declaredAbove) => {
+      fc.property(word, declared, fc.boolean(), (typed, name, declaredAbove) => {
         const above = declaredAbove ? `${typed}${name} = 0\n` : ''
         const labels = offered(`\`\`\`python\n${above}${typed}|${name} = 1\n\`\`\`\n`)
         expect(labels.includes(typed + name)).toBe(declaredAbove)

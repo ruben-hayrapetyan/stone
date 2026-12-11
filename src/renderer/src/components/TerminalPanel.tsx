@@ -1,7 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import '@xterm/xterm/css/xterm.css'
 import '../styles/terminal.css'
-import { gridSize } from '@shared/terminal-tabs'
+import { gridSize, panelHeight } from '@shared/terminal-tabs'
 import {
   TERMINAL_FONT_SIZE,
   closeTerminal,
@@ -23,13 +23,15 @@ import { IconPlus, IconX } from '../ui/icons'
  */
 export function TerminalPanel() {
   const panel = useSyncExternalStore(subscribeTerminal, terminalSnapshot)
+  const [room, place] = useColumnHeight()
   if (panel.tabs.length === 0) return null
+  const height = panelHeight(panel.height, room)
 
   const startResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
     event.preventDefault()
     const startY = event.clientY
-    const startHeight = panel.height
-    const move = (e: PointerEvent): void => setTerminalHeight(startHeight + startY - e.clientY)
+    const startHeight = height
+    const move = (e: PointerEvent): void => setTerminalHeight(panelHeight(startHeight + startY - e.clientY, room))
     const up = (): void => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -39,7 +41,7 @@ export function TerminalPanel() {
   }
 
   return (
-    <section className="terminal-panel" hidden={!panel.open} style={{ height: panel.height }} aria-label="Terminal">
+    <section ref={place} className="terminal-panel" hidden={!panel.open} style={{ height }} aria-label="Terminal">
       <div className="terminal-panel__resize" onPointerDown={startResize} aria-hidden="true" />
       <header className="terminal-panel__bar">
         <div className="terminal-panel__tabs" role="tablist">
@@ -75,7 +77,7 @@ export function TerminalPanel() {
       </header>
       <div className="terminal-panel__views">
         {panel.tabs.map((tab) => (
-          <TerminalView key={tab.id} id={tab.id} active={tab.id === panel.active} shown={panel.open} height={panel.height} />
+          <TerminalView key={tab.id} id={tab.id} active={tab.id === panel.active} shown={panel.open} height={height} />
         ))}
       </div>
     </section>
@@ -84,6 +86,28 @@ export function TerminalPanel() {
 
 /** Room kept for xterm's scrollbar, which sits over the right edge of the text. */
 const SCROLLBAR = 14
+
+/** The height of the column the panel shares with the editor, followed as the window changes size. */
+function useColumnHeight(): [number, (section: HTMLElement | null) => void] {
+  const [room, setRoom] = useState(Infinity)
+  const watching = useRef<ResizeObserver | null>(null)
+  const place = useCallback((section: HTMLElement | null) => {
+    watching.current?.disconnect()
+    watching.current = null
+    const column = section?.parentElement
+    if (!column) return
+    // What the editor and the panel share: the column less its padding and the gap between them.
+    const measure = (): void => {
+      const style = getComputedStyle(column)
+      const taken = [style.paddingTop, style.paddingBottom, style.rowGap].map((value) => parseFloat(value) || 0)
+      setRoom(column.clientHeight - taken.reduce((sum, value) => sum + value, 0))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(column)
+    watching.current = observer
+  }, [])
+  return [room, place]
+}
 
 /**
  * The width of one character and the height of one row. Once xterm has drawn,

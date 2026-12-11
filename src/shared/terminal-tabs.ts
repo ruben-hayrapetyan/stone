@@ -44,3 +44,16 @@ export function nextActive(tabs: string[], closing: string, active: string | nul
   const at = tabs.indexOf(closing)
   return tabs[at + 1] ?? tabs[at - 1] ?? null
 }
+
+/** The least the terminal panel and the editor above it are each given, in pixels. */
+export const PANEL_MIN = 120
+export const EDITOR_MIN = 140
+
+/**
+ * The panel's height in a column `room` pixels tall: what was asked for, but never so much that the editor goes
+ * below its least height, as VS Code limits its panel (decision 163). In a column too short for both, the panel
+ * keeps its own least height.
+ */
+export function panelHeight(wanted: number, room: number): number {
+  return Math.max(PANEL_MIN, Math.min(Math.round(wanted), room - EDITOR_MIN))
+}

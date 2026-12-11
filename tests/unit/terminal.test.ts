@@ -84,6 +84,13 @@ describe.skipIf(process.platform === 'win32')('Terminals', () => {
     expect(exits.map((e) => e.id).sort()).toEqual([one.id, two.id, three.id].sort())
   })
 
+  it('says plainly when its shell is not there, rather than opening one that ends at once (decision 163)', () => {
+    const missing = new Terminals({ data: () => {}, exit: () => {} }, () => ({ file: '/no/such/shell', args: [] }))
+    expect(() => missing.open({ owner: 1, cwd: dir, cols: 80, rows: 24 })).toThrow(
+      'The shell “/no/such/shell” isn’t there, so no terminal could start. Stone starts the shell $SHELL names.'
+    )
+  })
+
   it('opens in the home folder when the folder asked for has gone', async () => {
     const { id } = terminals.open({ owner: 1, cwd: path.join(dir, 'gone'), cols: 80, rows: 24 })
     terminals.write(id, 'pwd\n')

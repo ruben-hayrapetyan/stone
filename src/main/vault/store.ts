@@ -391,7 +391,28 @@ export class Vault extends EventEmitter {
       .on('add', (p) => schedule(p))
       .on('change', (p) => schedule(p))
       .on('unlink', (p) => schedule(p, true))
-      .on('addDir', (dir) => setTimeout(() => void this.lookAgain(watcher, dir, schedule), SECOND_LOOK_MS))
+      .on('addDir', (dir) => {
+        setTimeout(() => void this.lookAgain(watcher, dir, schedule), SECOND_LOOK_MS)
+        this.foldersMoved(watcher)
+      })
+      .on('unlinkDir', () => this.foldersMoved(watcher))
+  }
+
+  private foldersTimer: ReturnType<typeof setTimeout> | null = null
+
+  /**
+   * A folder made, removed or renamed by another program changes the tree as Stone's own do (decision 163). A
+   * rename or a sync moves many at once, so the list is read again once they settle.
+   */
+  private foldersMoved(watcher: FSWatcher): void {
+    if (this.foldersTimer) clearTimeout(this.foldersTimer)
+    this.foldersTimer = setTimeout(() => {
+      this.foldersTimer = null
+      if (this.watcher !== watcher) return
+      void this.refreshFolders().then(() => {
+        if (this.watcher === watcher) this.emitEvent({ type: 'folders-changed' })
+      })
+    }, 150)
   }
 
   /**

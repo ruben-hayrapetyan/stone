@@ -439,6 +439,8 @@ export function registerIpc(): void {
 
   handle('vault:reindex', async () => {
     await vault.reindex()
+    // Folders too: the index is rebuilt when the tree looks wrong (decision 163).
+    await vault.refreshFolders()
     return vault.stats()
   })
 
@@ -1417,6 +1419,10 @@ export function registerIpc(): void {
       win.webContents.once('destroyed', () => {
         watchedOwners.delete(owner)
         void terminals.closeOwner(owner)
+      })
+      // A page loaded again, on a vault switch or after a crash, has no tabs for the shells it had (decision 163).
+      win.webContents.on('did-start-navigation', (details) => {
+        if (details.isMainFrame && !details.isSameDocument) void terminals.closeOwner(owner)
       })
     }
     return terminals.open({ owner, cwd: terminalCwd(vault.vaultPath, request.notePath), cols: request.cols, rows: request.rows })

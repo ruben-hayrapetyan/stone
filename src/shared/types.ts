@@ -777,6 +777,7 @@ export type CaptureAction =
 export type VaultEvent =
   | { type: 'note-changed'; note: NoteMeta }
   | { type: 'note-removed'; relPath: string }
+  | { type: 'folders-changed' }
   | { type: 'reindexed'; count: number }
   | { type: 'conflict'; relPath: string; backupPath: string }
   | { type: 'reminder'; title: string; body: string; relPath: string | null }

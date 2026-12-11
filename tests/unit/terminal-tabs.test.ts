@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { gridSize, nextActive, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
+import { PANEL_MIN, EDITOR_MIN, gridSize, nextActive, panelHeight, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
 
 describe('terminalCwd', () => {
   it('opens in the vault folder, or in the folder of the note asked about', () => {
@@ -47,6 +47,22 @@ describe('gridSize', () => {
   })
 })
 
+describe('panelHeight', () => {
+  it('is the height asked for while the editor keeps its room (decision 163)', () => {
+    expect(panelHeight(260, 800)).toBe(260)
+  })
+
+  it('leaves the editor its least height when more is asked for, as a drag to the top does', () => {
+    expect(panelHeight(812, 820)).toBe(820 - EDITOR_MIN)
+  })
+
+  it('shrinks in a short window, but not below its own least height', () => {
+    expect(panelHeight(260, 340)).toBe(340 - EDITOR_MIN)
+    expect(panelHeight(260, 150)).toBe(PANEL_MIN)
+    expect(panelHeight(10, 800)).toBe(PANEL_MIN)
+  })
+})
+
 describe('nextActive', () => {
   it('keeps the tab in front when another one closes', () => {
     expect(nextActive(['a', 'b', 'c'], 'c', 'a')).toBe('a')
@@ -59,6 +75,18 @@ describe('nextActive', () => {
 
   it('has none in front when the last one closes', () => {
     expect(nextActive(['a'], 'a', 'a')).toBeNull()
+  })
+})
+
+describe('panelHeight, for any height and room', () => {
+  it('stays between its own least height and what leaves the editor its room, when there is room for both', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -100, max: 3000 }), fc.integer({ min: PANEL_MIN + EDITOR_MIN, max: 3000 }), (wanted, room) => {
+        const height = panelHeight(wanted, room)
+        expect(height).toBeGreaterThanOrEqual(PANEL_MIN)
+        expect(room - height).toBeGreaterThanOrEqual(EDITOR_MIN)
+      })
+    )
   })
 })
 

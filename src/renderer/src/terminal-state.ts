@@ -1,6 +1,8 @@
 import { Terminal, type ITheme } from '@xterm/xterm'
 import { nextActive } from '@shared/terminal-tabs'
 import { activeEditor } from './editor/insert'
+import { describeError } from './lib/errors'
+import { useStone } from './store'
 import { IS_MAC } from './lib/keys'
 
 /**
@@ -64,9 +66,20 @@ function leaveToApp(event: KeyboardEvent): boolean {
 }
 
 export async function newTerminal(notePath: string | null): Promise<void> {
-  const { id, name } = await window.stone.terminal.open({ notePath, cols: 80, rows: 24 })
+  const opened = await window.stone.terminal.open({ notePath, cols: 80, rows: 24 }).catch((err: unknown) => {
+    useStone.getState().toast(describeError(err), 'error')
+    return null
+  })
+  if (!opened) return
+  const { id, name } = opened
   // xterm measures a character once, so the font has to be there first, not a fallback standing in for it.
   await document.fonts.load(`${TERMINAL_FONT_SIZE}px ${terminalFont()}`).catch(() => undefined)
+  const early = endedEarly.get(id)
+  if (early !== undefined) {
+    endedEarly.delete(id)
+    useStone.getState().toast(`The shell “${name}” ended as soon as it started${early ? ` (exit code ${early})` : ''}.`, 'error')
+    return
+  }
   const term = new Terminal({
     fontFamily: terminalFont(),
     fontSize: TERMINAL_FONT_SIZE,
@@ -93,7 +106,27 @@ export function toggleTerminal(): void {
 
 export const showTerminalTab = (id: string): void => change({ ...current, open: true, active: id })
 
-export const closeTerminal = (id: string): Promise<void> => window.stone.terminal.close(id)
+/** Shells whose tabs were closed, which may end with a signal's exit code and are not to be reported. */
+const closing = new Set<string>()
+/** Shells that ended before their tab was made, with their exit codes. */
+const endedEarly = new Map<string, number>()
+
+export const closeTerminal = (id: string): Promise<void> => {
+  closing.add(id)
+  return window.stone.terminal.close(id)
+}
+
+/** A shell that ends with an error says so, as VS Code's terminal does, rather than its tab just going (decision 163). */
+function shellEnded(id: string, code: number): void {
+  const asked = closing.delete(id)
+  const tab = current.tabs.find((each) => each.id === id)
+  if (!tab) {
+    if (!asked) endedEarly.set(id, code)
+    return
+  }
+  if (!asked && code !== 0) useStone.getState().toast(`The shell “${tab.name}” ended with exit code ${code}.`, 'error')
+  removeTab(id)
+}
 
 export const setTerminalHeight = (height: number): void => change({ ...current, height: Math.max(MIN_HEIGHT, Math.round(height)) })
 
@@ -110,7 +143,7 @@ function removeTab(id: string): void {
 /** Feeds each terminal its shell's output, closes the tab of a shell that ends, and follows the theme. */
 export function followTerminals(): () => void {
   const offData = window.stone.terminal.onData(({ id, data }) => xterms.get(id)?.write(data))
-  const offExit = window.stone.terminal.onExit(({ id }) => removeTab(id))
+  const offExit = window.stone.terminal.onExit(({ id, code }) => shellEnded(id, code))
   const retheme = (): void => {
     for (const term of xterms.values()) term.options.theme = theme()
   }

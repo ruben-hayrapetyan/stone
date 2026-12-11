@@ -67,6 +67,8 @@
 | Stone's copies kept out of git; Compare in the split being worked in; the gutter peek closes (159) | Done 2026-12-11 |
 | A note's versions kept through a rename; the sticky heading below the compare bar (160) | Done 2026-12-11 |
 | Code and text files take the keys and go to a line; Settings puts a previewed theme back, names every section (161) | Done 2026-12-11 |
+| Hand edits to settings stick; favourites follow; a vault's settings.json takes comments; bulk trash past a failure (162) | Done 2026-12-11 |
+| Shells end with their page; folders changed outside; the terminal's height; a failing shell; no stray blank lines (163) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1846,6 +1848,45 @@
     use quick open, pane focus and themes pass, 135 of 135 and 37 of 37.
     Gates: GATES161
 
+162. **Hand edits to settings stick; favourites follow their notes; a vault's settings.json takes comments; a bulk
+    trash goes on past a failure** (2026-12-11, the second audit's shell 4, 7, 10 and 11). A hand edit of the
+    app's settings.json back to a value Stone had once saved was taken for Stone's own save, ignored, and then
+    overwritten by the next change; once the file changes by hand, Stone's earlier saves are forgotten. Renaming
+    or moving a starred note, or its folder, dropped it from Favourites; favourites now follow, as tabs do
+    (decision 114). The vault's settings.json refused comments and trailing commas, which the app's own file
+    reads around (decision 113); it now reads around them too, and a save that can't read the file refuses with
+    words naming it rather than JSON's. Trashing several rows stopped at the first that failed and still said
+    all of them went; each row now goes on its own, the count is what went, and the error names the file that
+    was gone, not the trash's copy of it. Tests: `tests/unit/settings-save.test.ts` "takes a hand edit back to a
+    text Stone once wrote as a hand edit"; `tests/unit/errors.test.ts` "names the file a move was of";
+    `tests/unit/retarget.test.ts` `movedFavorites`; `tests/unit/vault-settings.test.ts` "reads around comments"
+    and "will not overwrite a file it cannot read"; `tests/ui/app-shell.test.ts` "follows a starred note through
+    a rename"; `tests/ui/tree-multi.test.ts` "trashes the rest when one row is already gone". Each failed first.
+    Gates: GATES162
+
+163. **Shells end with their page; the tree follows folders changed outside Stone; the terminal leaves the editor
+    room; a shell that fails says so; no stray blank lines in a notebook block** (2026-12-11, the second audit's
+    shell 5, 6, 8 and 12, and a race found by 162's check). A vault switch or crash recovery loads the page again,
+    and its shells lived on with no tab; they now end when the page starts loading, and their late exit notices
+    are passed over. A folder made, removed or renamed by another program left the tree as it was, ghosts and
+    all, until a relaunch, and rebuilding the index did not help; the vault now reads its folders again when
+    they change on disk, and on a rebuild. The terminal panel could be dragged over the whole editor and past
+    the window's bottom; it now leaves the editor 140 px, as VS Code limits its panel, in a short window too.
+    A missing shell gave no tab and no word, and a shell ending with an error closed its tab silently; the first
+    now says the shell isn't there, the second gives its exit code, and one that ends as soon as it starts says
+    that. 162's check failed once in `session-late-output.test.ts` with two blank lines in a block's output: bash
+    buffers by line, so the newline in front of each end marker can come in a chunk of its own, and the reader
+    passed it on as the block's. The reader, now `src/shared/session-scanner.ts` (fully covered), holds a
+    chunk's last newline until the next shows whether a marker follows. Tests:
+    `tests/unit/session-scanner.test.ts` (split chunks failing first, and a random suite over any split);
+    `tests/unit/vault-watch.test.ts` "folders changed outside Stone"; `tests/unit/terminal-tabs.test.ts`
+    `panelHeight`; `tests/unit/terminal.test.ts` "says plainly when its shell is not there";
+    `tests/ui/terminal.test.ts` "ends its shells when the page loads again", "leaves the editor its room" and
+    "says when a shell ends with an error". Each failed first. The check also found a fault in decision 157's
+    random suite in `tests/unit/code-complete.test.ts`: a typed `o` before a name `r` makes `or`, which is
+    rightly offered as a Python keyword; the names it makes now end in a digit, so no keyword can come of them.
+    Gates: GATES163
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2054,7 +2095,7 @@ Medium:
 - Terminal, tree and settings: hand edits to settings.json undone (shell 4), shells left after a reload (5),
   folders changed outside Stone (6), favourites after a rename (7), the terminal's height (8), a side panel opened
   in a narrow window (9), comments in a vault's settings.json (10), a bulk trash that fails part way (11), a shell
-  that fails to start (12).
+  that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163).
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22.
 

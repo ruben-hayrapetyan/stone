@@ -108,4 +108,50 @@ describe('the terminal panel', () => {
     await until(panelShown, (shown) => !shown, 10_000)
     expect(tabs()).toEqual([])
   })
+
+  it('says when a shell ends with an error, and closes its tab (decision 163)', async () => {
+    ok(dir, 'press', 'Ctrl+`')
+    await until(tabs, (list) => list.join() === 'sh*', 15_000)
+    await until(typingInTerminal, (yes) => yes)
+    ok(dir, 'type', 'exit 3\n')
+    await until(panelShown, (shown) => !shown, 10_000)
+    const messages = (): string[] => (ok(dir, 'state', 'toasts').toasts as { message: string }[]).map((toast) => toast.message)
+    await until(messages, (all) => all.includes('The shell “sh” ended with exit code 3.'))
+  })
+
+  it('ends its shells when the page loads again, as on a vault switch, so none live on without a tab (decision 163)', async () => {
+    const pidFile = path.join(dir, 'shell.pid')
+    ok(dir, 'press', 'Ctrl+`')
+    await until(tabs, (list) => list.join() === 'sh*', 15_000)
+    await until(typingInTerminal, (yes) => yes)
+    ok(dir, 'type', `echo $$ > '${pidFile}'\n`)
+    await until(() => (fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8').trim() : ''), (pid) => /^\d+$/.test(pid))
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'))
+    const alive = (): boolean => {
+      try {
+        process.kill(pid, 0)
+        return true
+      } catch {
+        return false
+      }
+    }
+    expect(alive()).toBe(true)
+    ok(dir, 'eval', 'setTimeout(() => location.reload(), 50); true')
+    await until(alive, (living) => !living, 10_000)
+    await until(() => ctl(dir, 'state', 'vaultPath').json?.vaultPath, (open) => open === vault, 20_000)
+    ok(dir, 'press', 'Ctrl+`')
+    await until(tabs, (list) => list.join() === 'sh*', 15_000)
+  })
+
+  it('leaves the editor its room when dragged to the top, and in a short window (decision 163)', async () => {
+    const sizes = (): { editor: number; panel: number; bottom: number; window: number } =>
+      evalIn(
+        "(() => { const editor = document.querySelector('.panes').getBoundingClientRect(); const panel = document.querySelector('.terminal-panel').getBoundingClientRect(); return { editor: editor.height, panel: panel.height, bottom: panel.bottom, window: innerHeight } })()"
+      )
+    const roomy = (size: ReturnType<typeof sizes>): boolean => size.editor >= 140 && size.bottom <= size.window + 1
+    ok(dir, 'drag', 'css=.terminal-panel__resize', '640,5', '--steps', '10')
+    await until(sizes, (size) => size.panel > 300 && roomy(size))
+    ok(dir, 'resize', '600x400')
+    await until(sizes, (size) => size.window <= 400 && roomy(size))
+  })
 })

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import os from 'node:os'
+import path from 'node:path'
 import * as pty from 'node-pty'
 import { shellFor, tabName } from '@shared/terminal-tabs'
 
@@ -39,6 +40,10 @@ export class Terminals {
 
   open(request: { owner: number; cwd: string; cols: number; rows: number }): { id: string; name: string } {
     const { file, args } = this.shell()
+    // node-pty starts a terminal for a program that is not there, which ends at once and says nothing (decision 163).
+    if (path.isAbsolute(file) && !existsSync(file)) {
+      throw new Error(`The shell “${file}” isn’t there, so no terminal could start. Stone starts the shell $SHELL names.`)
+    }
     const taken = [...this.sessions.values()].filter((session) => session.owner === request.owner).map((session) => session.name)
     const name = tabName(file, taken)
     const cwd = existsSync(request.cwd) ? request.cwd : os.homedir()
