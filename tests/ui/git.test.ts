@@ -424,3 +424,35 @@ describe('Show Git for this vault once it is shown (decision 168)', () => {
     )
   })
 })
+
+describe('the comparison counts the changes the marks show (decision 174)', () => {
+  const counted = newSession()
+  const gitThere = (...args: string[]): string => execFileSync('git', args, { cwd: counted.vault, env: GIT_ENV, encoding: 'utf8' })
+  const evalThere = <T>(js: string): T => ok(counted.dir, 'eval', js).value as T
+  const OLD_TEXT = 'gamma!\nbeta\ngamma!\n'
+  const NEW_TEXT = 'beta\ndelta\ngamma\nbeta\n'
+
+  beforeAll(() => {
+    writeVault(counted.vault, { 'Plan.md': OLD_TEXT })
+    gitThere('init', '-q', '-b', 'main')
+    gitThere('add', '-A')
+    gitThere('commit', '-q', '-m', 'first')
+    writeFileSync(path.join(counted.vault, 'Plan.md'), NEW_TEXT)
+    ok(counted.dir, 'launch', '--vault', counted.vault)
+  }, 120_000)
+
+  afterAll(() => {
+    ctl(counted.dir, 'quit')
+  })
+
+  it('shows as two changes the two the gutter marks, where the comparison’s own diff of characters made one', async () => {
+    expect(lineDiff(OLD_TEXT, NEW_TEXT)).toHaveLength(2)
+    ok(counted.dir, 'call', 'openNote', '"Plan.md"', '{"keep":true}')
+    await until(() => ok(counted.dir, 'doc') as Doc, (d) => d.relPath === 'Plan.md' && d.content === NEW_TEXT, 10_000)
+    ok(counted.dir, 'dialogs', '--answer', '0')
+    ok(counted.dir, 'run', 'compare-with-last-commit')
+    await until(() => evalThere<string>(`document.querySelector('${editor} .cm-compare__count')?.textContent ?? ''`), (count) => count !== '', 10_000)
+    expect(evalThere<string>(`document.querySelector('${editor} .cm-compare__count').textContent`)).toBe('2 changes')
+    expect(evalThere<number>(`document.querySelectorAll('${editor} .cm-compare__revert').length`)).toBe(2)
+  })
+})

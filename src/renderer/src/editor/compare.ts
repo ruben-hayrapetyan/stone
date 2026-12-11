@@ -1,6 +1,7 @@
 import { Compartment, Facet, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, showPanel, type Panel } from '@codemirror/view'
 import { getChunks, goToNextChunk, goToPreviousChunk, unifiedMergeView } from '@codemirror/merge'
+import { lineAlignedChanges } from './compare-diff'
 
 /**
  * Comparing a note with another text, as VS Code's diff editor does, but in
@@ -28,7 +29,14 @@ export function startComparing(view: EditorView, original: string, label: string
   view.dispatch({
     effects: slot.reconfigure([
       comparedWith.of(label),
-      unifiedMergeView({ original, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true, mergeControls: revertOnly }),
+      unifiedMergeView({
+        original,
+        gutter: true,
+        highlightChanges: true,
+        syntaxHighlightDeletions: true,
+        mergeControls: revertOnly,
+        diffConfig: { override: lineAlignedChanges }
+      }),
       showPanel.of(compareBar)
     ])
   })

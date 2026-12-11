@@ -40,6 +40,12 @@ function longestShared(a: string[], b: string[]): number {
 }
 
 describe('lineDiff', () => {
+  it('pairs the lines both texts end with in place, so the blank line after a final newline is not matched across a change (decision 174)', () => {
+    expect(lineDiff('alpha\n', '\n')).toEqual([{ fromA: 0, toA: 1, fromB: 0, toB: 1 }])
+    expect(lineDiff('alpha beta\ngamma\n', '\n')).toEqual([{ fromA: 0, toA: 2, fromB: 0, toB: 1 }])
+    expect(lineDiff('\nkeep\n', 'new\n\nkeep\n')).toEqual([{ fromA: 0, toA: 0, fromB: 0, toB: 1 }])
+  })
+
   it('finds nothing between equal texts', () => {
     expect(lineDiff('a\nb\n', 'a\nb\n')).toEqual([])
     expect(lineDiff('', '')).toEqual([])

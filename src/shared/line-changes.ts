@@ -43,18 +43,31 @@ type Pair = [number, number]
  * (decision 136).
  */
 function sharedLines(a: string[], b: string[]): Pair[] {
-  const inA = new Set(a)
-  const inB = new Set(b)
-  const keptA = a.flatMap((line, i) => (inB.has(line) ? [i] : []))
-  const keptB = b.flatMap((line, i) => (inA.has(line) ? [i] : []))
-  const pairs: Pair[] = []
+  // The lines both texts start and end with are paired in place first. Once the others were set aside, the blank
+  // line after a final newline could pair with a blank line anywhere in the other text, which split one change
+  // into two (decision 174).
+  let head = 0
+  while (head < a.length && head < b.length && a[head] === b[head]) head++
+  let tail = 0
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++
+  const midA = a.slice(head, a.length - tail)
+  const midB = b.slice(head, b.length - tail)
+  const inA = new Set(midA)
+  const inB = new Set(midB)
+  const keptA = midA.flatMap((line, i) => (inB.has(line) ? [i] : []))
+  const keptB = midB.flatMap((line, i) => (inA.has(line) ? [i] : []))
+  const middle: Pair[] = []
   walk(
-    keptA.map((i) => a[i]),
-    keptB.map((i) => b[i]),
+    keptA.map((i) => midA[i]),
+    keptB.map((i) => midB[i]),
     { aLo: 0, aHi: keptA.length, bLo: 0, bHi: keptB.length },
-    pairs
+    middle
   )
-  return pairs.map(([x, y]) => [keptA[x], keptB[y]])
+  const pairs: Pair[] = []
+  for (let i = 0; i < head; i++) pairs.push([i, i])
+  for (const [x, y] of middle) pairs.push([head + keptA[x], head + keptB[y]])
+  for (let i = tail; i > 0; i--) pairs.push([a.length - i, b.length - i])
+  return pairs
 }
 
 interface Span {

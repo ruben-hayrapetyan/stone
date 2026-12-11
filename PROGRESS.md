@@ -79,6 +79,7 @@
 | The start page's ways to start; new folders come in closed (171) | Done 2026-12-11 |
 | Vault settings errors and marks in Settings; Git conflict lines in a note (172) | Done 2026-12-11 |
 | Output past the limit; the palette's editor keys; folded frontmatter problems; "1 word" (173) | Done 2026-12-11 |
+| The comparison counts the changes the marks show (174) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2095,6 +2096,23 @@
     not parse, folded"; `tests/ui/editor-features.test.ts` "counts one word as one word". Each failed first.
     Gates: GATES173
 
+174. **The comparison counts the changes the marks show** (2026-12-11, the second audit's git 15). The marks
+    beside the lines came from Stone's line diff and the comparison from `@codemirror/merge`'s diff of
+    characters, which can match text across lines, so the two disagreed: a note whose marks showed two changes
+    could be one change to the comparison, or three marks could be one. The comparison now takes its changes
+    from the line diff (`editor/compare-diff.ts`, given to the library as its diff); where a change pairs
+    changed lines one to one, the characters of each pair are still compared, so the words that changed inside
+    a line are the ones marked. Two changes one blank line apart stay one to the comparison, as decision 165
+    says. The line diff itself paired a blank line in one text with any blank line in the other once the lines
+    found in only one were set aside, so the empty line after a final newline could match a blank line far
+    away and split one change into two; the lines both texts start and end with are now paired in place first.
+    Tests: `tests/unit/compare-diff.test.ts`, with random suites that the changes turn one text into the other,
+    never show more changes than the marks, and stay the same while the note is edited as they would be found
+    afresh; `tests/unit/line-changes.test.ts` "pairs the lines both texts end with in place";
+    `tests/ui/git.test.ts` "shows as two changes the two the gutter marks" (it said "1 change"). Each failed
+    first.
+    Gates: GATES174
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2308,7 +2326,7 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 19, 24 and 25 in 173; run 23 left as decision 90 has it, each missing server said
+169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 19, 24 and 25 in 173; git 15 in 174; run 23 left as decision 90 has it, each missing server said
 once).
 
 ### stone-ctl problems found by the audit
