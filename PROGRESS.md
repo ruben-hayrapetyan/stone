@@ -1887,7 +1887,9 @@
     failing first (no focus); `tests/ui/batch-ui.test.ts` "names every section in its list" (three blank entries)
     and "puts the theme back when it closes on Escape" (Tango left), both failing first. The scenario files that
     use quick open, pane focus and themes pass, 135 of 135 and 37 of 37.
-    Gates: GATES161
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 162. **Hand edits to settings stick; favourites follow their notes; a vault's settings.json takes comments; a bulk
     trash goes on past a failure** (2026-12-11, the second audit's shell 4, 7, 10 and 11). A hand edit of the
@@ -1903,7 +1905,9 @@
     `tests/unit/retarget.test.ts` `movedFavorites`; `tests/unit/vault-settings.test.ts` "reads around comments"
     and "will not overwrite a file it cannot read"; `tests/ui/app-shell.test.ts` "follows a starred note through
     a rename"; `tests/ui/tree-multi.test.ts` "trashes the rest when one row is already gone". Each failed first.
-    Gates: GATES162
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 163. **Shells end with their page; the tree follows folders changed outside Stone; the terminal leaves the editor
     room; a shell that fails says so; no stray blank lines in a notebook block** (2026-12-11, the second audit's
@@ -1926,7 +1930,9 @@
     "says when a shell ends with an error". Each failed first. The check also found a fault in decision 157's
     random suite in `tests/unit/code-complete.test.ts`: a typed `o` before a name `r` makes `or`, which is
     rightly offered as a Python keyword; the names it makes now end in a digit, so no keyword can come of them.
-    Gates: GATES163
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 164. **The status bar stays with no note in front; a side panel opened in a narrow window stays inside it**
     (2026-12-11, the second audit's tools 10 and shell 9). The status bar went whenever no note was in front, on
@@ -1939,7 +1945,9 @@
     at all, failing first); `tests/ui/app-shell.test.ts` "keeps a panel opened by hand in a narrow window inside
     it" (the rail at 835 px in a 760 px window, failing first). The other scenario files with the status bar or
     the side panel pass, 72 of 72 and 55 of 55.
-    Gates: GATES164
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 165. **Change marks beside headings, tables, math and the properties; the comparison shows changes inside them**
     (2026-12-11, the second audit's git 7, 8 and 9). A heading's fold button sat over its change mark, so a click
@@ -1956,7 +1964,9 @@
     properties draw over too" (marks on 10 and 19 only) and "shows every change in the comparison" (only
     `y = 2` shown), each failing first. The scenario that clicks a mark just after a line is added above it now
     finds the mark beside the line by its place, since the mark is no longer inside the line.
-    Gates: GATES165
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 166. **The menu with no window open; Settings before a vault; the theme picker undimmed; Compare once Git is
     allowed; sys.exit in a notebook** (2026-12-11, the second audit's tools 13 and 14, git 16 and run 17). On
@@ -1976,7 +1986,9 @@
     `tests/ui/themes.test.ts` "leaves the window it previews undimmed"; `tests/ui/git.test.ts` "compares once
     the question is answered"; `tests/unit/session-queue.test.ts` "sys.exit in a Python block". Each failed
     first.
-    Gates: GATES166
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 167. **Progress lines in run output; the notifications list and the toasts; the menu's keys; a repository git
     can't read; a folder moved into itself** (2026-12-11, the second audit's run 21, tools 18 to 21, git 17 and
@@ -1999,7 +2011,9 @@
     and the toasts" and "a toast held under the pointer"; `tests/ui/menu-labels.test.ts` "shows a key only
     against the command it runs"; `tests/ui/git.test.ts` "a repository Git cannot read";
     `tests/ui/tree-multi.test.ts` "moving a folder into itself". Each failed first.
-    Gates: GATES167
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 168. **A missing interpreter named; a terminal in a folder that has gone; Git commands that have nothing to do;
     the conflict toast; "word wrap" in the palette** (2026-12-11, the second audit's run 22, shell 17, git 18
@@ -2020,7 +2034,9 @@
     nothing to do" and "Show Git for this vault once it is shown"; `tests/ui/outside-changes.test.ts` "names the
     note in its toast"; `tests/ui/app-shell.test.ts` "finds a command by its id read as words". Each failed
     first.
-    Gates: GATES168
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 169. **Notebook tracebacks; a renamed note keeps its output, its session and its editor** (2026-12-11, the
     second audit's run 18 and 20). A Python block's traceback began with the frames of the program Stone runs
@@ -2039,7 +2055,9 @@
     `tests/unit/run-routes.test.ts` "run routes after a note moves" and "movedRunKey"; `tests/ui/code-features.
     test.ts` "a notebook note renamed". Each failed first. `tests/unit/doc-moves.test.ts` was written after its
     module, for its coverage; the scenario is what failed first for it.
-    Gates: GATES169
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 170. **The Versions panel's words; the Window menu; one terminal for a double Ctrl+`; the keys after a trash in
     the tree** (2026-12-11, the second audit's git 21, tools 22, shell 20 and 15). The Versions panel said "0.0
@@ -2055,7 +2073,9 @@
     the list as the comparison names it"; `tests/ui/menu-labels.test.ts` "the Window menu";
     `tests/ui/terminal.test.ts` "opens one terminal for two Ctrl+`"; `tests/ui/tree-multi.test.ts` "trashing from
     the tree with the keyboard". Each failed first.
-    Gates: GATES170
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 171. **The start page's ways to start; folders that appear come in closed** (2026-12-11, the second audit's tools
     23 and 24, shell 16). With no other vault opened yet, the start page's "Open another vault…" led to an empty
@@ -2070,7 +2090,9 @@
     "newFolders" and "carryFolders"; `tests/ui/start-page.test.ts` "the start page with one column, and no
     other vault"; `tests/ui/batch-three.test.ts` "brings in closed a folder that appears while Stone runs". Each
     failed first.
-    Gates: GATES171
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 172. **The vault's settings file in Settings; Git's conflict lines in a note** (2026-12-11, the second audit's
     shell 18 and 19, git 20). An error stays until it is dismissed (decision 122), so the one about the vault's
@@ -2086,7 +2108,9 @@
     conflict"; `tests/ui/editor-steady.test.ts` "a note with a Git conflict"; `tests/ui/app-features.test.ts`
     "takes the error down once the file is fixed" and "marks in Settings what the vault's file sets". Each failed
     first.
-    Gates: GATES172
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 173. **Output past the limit shows its end; the palette's editor keys; the folded frontmatter's problems; "1
     word"** (2026-12-11, the second audit's run 19, 24 and 25, and one found on the way). A block that printed
@@ -2100,7 +2124,9 @@
     `tests/unit/output-cap.test.ts`; `tests/unit/output-tail.test.ts`; `tests/ui/key-chords.test.ts` "shows the
     editor's keys beside the language server's commands"; `tests/ui/problems.test.ts` "frontmatter that does
     not parse, folded"; `tests/ui/editor-features.test.ts` "counts one word as one word". Each failed first.
-    Gates: GATES173
+    Gates: its check passed, at 100% coverage; gated together with 161 to 173 on their last commit (4e02c02): three full
+    debian UI runs, each clean (623 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 174. **The comparison counts the changes the marks show** (2026-12-11, the second audit's git 15). The marks
     beside the lines came from Stone's line diff and the comparison from `@codemirror/merge`'s diff of
