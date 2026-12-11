@@ -78,6 +78,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/search-summary.ts',
   'src/renderer/src/lib/size-text.ts',
   'src/renderer/src/lib/canvas-removal.ts',
+  'src/renderer/src/lib/note-pick.ts',
   'src/renderer/src/lib/note-name.ts',
   'src/renderer/src/lib/tree-label.ts',
   'src/renderer/src/lib/suggest.ts',

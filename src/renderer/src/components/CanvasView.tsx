@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
-import { IconNote, IconPlus, IconTrash, IconX } from '../ui/icons'
+import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { PageIcon } from './PageDressing'
+import { CanvasNotePicker } from './CanvasNotePicker'
 
 /**
  * The canvas.
@@ -697,45 +698,7 @@ export function CanvasView() {
         </div>
       </div>
 
-      {picking && (
-        <div className="overlay overlay--center" onMouseDown={() => setPicking(false)} role="presentation">
-          <div
-            className="palette"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Add a note to the canvas"
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <div className="palette__group eyebrow">
-              Add a note
-              <button
-                type="button"
-                className="btn btn--ghost btn--icon btn--sm"
-                aria-label="Close"
-                style={{ marginLeft: 'auto' }}
-                onClick={() => setPicking(false)}
-              >
-                <IconX size={12} />
-              </button>
-            </div>
-            <div className="palette__list">
-              {notes.slice(0, 200).map((note) => (
-                <button
-                  key={note.relPath}
-                  type="button"
-                  className="palette__row"
-                  onClick={() => addFile(note.relPath)}
-                >
-                  <span className="palette__icon">
-                    <IconNote size={15} />
-                  </span>
-                  <span className="palette__label truncate">{note.title}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {picking && <CanvasNotePicker onPick={addFile} onClose={() => setPicking(false)} />}
     </div>
   )
 }

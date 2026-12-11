@@ -87,6 +87,7 @@
 | Quick open takes a name and a line (179) | Done 2026-12-11 |
 | Excerpts keep the text's own symbols and leave out comments (180) | Done 2026-12-11 |
 | A deleted canvas card comes back from the toast's Undo (181) | Done 2026-12-11 |
+| The canvas's note picker finds every note and names it as the tree does (182) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2230,6 +2231,18 @@
     the same cards and lines; `tests/ui/canvas.test.ts` (new) "brings back a deleted card and its lines from the
     toast's Undo", failing first, run on the Linux box.
     Gates: GATES181
+
+182. **The canvas's note picker finds every note and names it as the tree does** (2026-12-11, found exploring
+    with stone-ctl). The picker for a note card listed the first 200 notes, named by their first headings, with
+    nowhere to type: two notes headed "Lines" looked the same, and in a larger vault the rest could never be put
+    on a canvas. It now has a field to type in, matched on name and path as quick open is (`lib/note-pick.ts`,
+    FULLY_COVERED), with rows named by file and folder as the tree and quick open name them; arrows and Enter
+    add a note, Escape closes. It moved out of `CanvasView.tsx` into `CanvasNotePicker.tsx`. Tests:
+    `tests/unit/note-pick.test.ts`, with properties that each note is offered once, within the limit, and found by
+    its whole path; `tests/ui/canvas.test.ts` "names the notes it offers by file and folder, and adds the one
+    typed with Enter" and "reaches every note of a large vault, and closes with Escape" (210 notes), both
+    failing first, run on the Linux box.
+    Gates: GATES182
 
 ## Friction log
 
