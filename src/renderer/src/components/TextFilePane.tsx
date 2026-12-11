@@ -13,6 +13,7 @@ import { codeHighlight } from '../editor/Editor'
 import { fileGuides } from '../editor/code-guides'
 import { docTarget, useStone } from '../store'
 import { registerEditor, unregisterEditor } from '../editor/insert'
+import { publishCursor } from '../editor/status-feed'
 import { describeError } from '../lib/errors'
 
 /** Saved this long after the last keystroke, as a note is. */
@@ -69,6 +70,8 @@ export function TextFilePane({ absPath }: { absPath: string }) {
               language.of([]),
               keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
               EditorView.updateListener.of((update) => {
+                // The status bar's line and column (decision 164).
+                if (update.selectionSet || update.docChanged || update.focusChanged) publishCursor(docTarget(absPath), update.state)
                 if (!update.docChanged) return
                 if (timer) clearTimeout(timer)
                 timer = setTimeout(save, SAVE_DELAY_MS)

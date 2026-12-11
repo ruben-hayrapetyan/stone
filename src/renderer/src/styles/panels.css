@@ -344,9 +344,11 @@ body.is-resizing * {
 
 /* ------------------------------------------------------------- inspector */
 
+/* A panel opened by hand in a window too narrow for it narrows rather than running off the window (decision 164). */
 .inspector {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   border-left: 1px solid var(--border-hair);
   background: var(--bg-sidebar);
   min-height: 0;
@@ -393,6 +395,8 @@ body.is-resizing * {
   display: flex;
   flex-direction: column;
   width: var(--inspector-w);
+  min-width: 0;
+  flex-shrink: 1;
   min-height: 0;
   order: 1;
 }

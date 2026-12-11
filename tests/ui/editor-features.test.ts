@@ -3,6 +3,8 @@
  * search, editor commands in the palette, folding everything, sticky scroll,
  * your own snippets and the marks along the scrollbar, driven in the real app.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
 
@@ -71,6 +73,19 @@ describe('1. the status bar', () => {
     await until(statusText, (text) => text.includes('Vim'))
     ok(dir, 'call', 'updateSettings', '{"vimMode": false}')
     await until(statusText, (text) => !text.includes('Vim'))
+  })
+
+  it('stays, with the bell and the problems, when no note is in front, and gives the line in a code file (decision 164)', async () => {
+    fs.writeFileSync(path.join(vault, 'tool.py'), 'x = 1\ny = 2\n')
+    ok(dir, 'run', 'close-all-tabs')
+    await until(() => evalIn<boolean>("Boolean(document.querySelector('.status-bar [aria-label=\"Notifications\"]'))"), (shown) => shown)
+    expect(statusText()).not.toMatch(/words|Ln /)
+    ok(dir, 'call', 'openDocument', JSON.stringify(path.join(vault, 'tool.py')))
+    await until(() => evalIn<string>("document.querySelector('.text-file .cm-content')?.innerText ?? ''"), (text) => text.includes('y = 2'))
+    ok(dir, 'click', 'css=.text-file .cm-line:nth-child(2)')
+    ok(dir, 'press', 'End')
+    await until(statusText, (text) => text.includes('Ln 2, Col 6'))
+    expect(statusText()).not.toMatch(/words/)
   })
 
   it('can be hidden and shown again from the palette', async () => {

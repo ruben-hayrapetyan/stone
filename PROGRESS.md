@@ -69,6 +69,7 @@
 | Code and text files take the keys and go to a line; Settings puts a previewed theme back, names every section (161) | Done 2026-12-11 |
 | Hand edits to settings stick; favourites follow; a vault's settings.json takes comments; bulk trash past a failure (162) | Done 2026-12-11 |
 | Shells end with their page; folders changed outside; the terminal's height; a failing shell; no stray blank lines (163) | Done 2026-12-11 |
+| The status bar with no note in front; a side panel in a narrow window (164) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1887,6 +1888,19 @@
     rightly offered as a Python keyword; the names it makes now end in a digit, so no keyword can come of them.
     Gates: GATES163
 
+164. **The status bar stays with no note in front; a side panel opened in a narrow window stays inside it**
+    (2026-12-11, the second audit's tools 10 and shell 9). The status bar went whenever no note was in front, on
+    the start page, in a code file or another view, and the bell, the branch and the problems count with it; it
+    now stays, and a code or text file in front gives its line and column, without a word count, since it is
+    not prose. A panel opened by hand in a window too narrow for it (decision 122 folds it only as the window
+    narrows) ran past the window's edge with its rail and close button; it now narrows to the room left beside
+    the note. Tests: `tests/unit/status-line.test.ts` "counts no words in a code or text file";
+    `tests/ui/editor-features.test.ts` "stays, with the bell and the problems, when no note is in front" (no bar
+    at all, failing first); `tests/ui/app-shell.test.ts` "keeps a panel opened by hand in a narrow window inside
+    it" (the rail at 835 px in a 760 px window, failing first). The other scenario files with the status bar or
+    the side panel pass, 72 of 72 and 55 of 55.
+    Gates: GATES164
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2091,11 +2105,11 @@ Medium:
   rendered math (6), Find and Replace as commands (7), a text file opened from quick open unfocused (8), go to line
   in text files (9), the status bar missing without a note (10), a theme preview left after Escape in Settings (11),
   three blank Settings sections (12), the menu with no window (13, code), the theme picker's dimming (14) (8, 9, 11
-  and 12 fixed in decision 161).
+  and 12 fixed in decision 161; 10 in 164).
 - Terminal, tree and settings: hand edits to settings.json undone (shell 4), shells left after a reload (5),
   folders changed outside Stone (6), favourites after a rename (7), the terminal's height (8), a side panel opened
   in a narrow window (9), comments in a vault's settings.json (10), a bulk trash that fails part way (11), a shell
-  that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163).
+  that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163; 9 in 164).
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22.
 

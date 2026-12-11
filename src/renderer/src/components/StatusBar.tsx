@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { useStone } from '../store'
+import { isDocTarget, useStone } from '../store'
 import { cursorSnapshot, subscribeCursor } from '../editor/status-feed'
 import { noteSessions, subscribeSessions } from '../editor/run-code'
 import { countWords, statusItems } from '../lib/status-line'
@@ -17,7 +17,10 @@ import { NotificationsBell } from './NotificationsBell'
 export function StatusBar() {
   const shown = useStone((s) => s.settings?.statusBar ?? false)
   const vim = useStone((s) => s.settings?.vimMode ?? false)
-  const relPath = useStone((s) => (s.view === 'notes' ? s.activeRelPath : null))
+  const front = useStone((s) => (s.view === 'notes' ? s.activeRelPath : null))
+  // A code or text file in front gives its line, but no word count and no sessions (decision 164).
+  const file = front !== null && isDocTarget(front)
+  const relPath = file ? null : front
   const content = useStone((s) => (relPath ? (s.docs[relPath]?.content ?? null) : null))
   const cursor = useSyncExternalStore(subscribeCursor, cursorSnapshot)
   // Sessions change outside the store; the version makes the list read again.
@@ -33,20 +36,24 @@ export function StatusBar() {
     [relPath, sessionsVersion]
   )
 
-  if (!shown || !relPath || content === null) return null
+  // The bar stays with no note in front, for the branch, the problems and the bell (decision 164).
+  if (!shown) return null
 
-  const here = cursor?.relPath === relPath ? cursor.state : null
+  const here = front !== null && cursor?.relPath === front ? cursor.state : null
   const main = here?.selection.main
   const line = here && main ? here.doc.lineAt(main.head) : null
-  const items = statusItems({
-    line: line?.number ?? null,
-    column: line && main ? main.head - line.from + 1 : 1,
-    selections: here?.selection.ranges.length ?? 1,
-    selectedChars: here ? here.selection.ranges.reduce((sum, range) => sum + range.to - range.from, 0) : 0,
-    words,
-    vim,
-    sessions
-  })
+  const items =
+    file || content !== null
+      ? statusItems({
+          line: line?.number ?? null,
+          column: line && main ? main.head - line.from + 1 : 1,
+          selections: here?.selection.ranges.length ?? 1,
+          selectedChars: here ? here.selection.ranges.reduce((sum, range) => sum + range.to - range.from, 0) : 0,
+          words: file ? null : words,
+          vim,
+          sessions
+        })
+      : []
 
   return (
     <footer className="status-bar" aria-label="Status bar">

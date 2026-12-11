@@ -163,6 +163,20 @@ describe('5. a small window', () => {
     await until(panelOpen, (open) => open)
   })
 
+  it('keeps a panel opened by hand in a narrow window inside it, its rail and close button too (decision 164)', async () => {
+    ok(dir, 'resize', '760x500')
+    await until(size, ([width]) => width === 760)
+    await until(panelOpen, (open) => !open)
+    ok(dir, 'call', 'setSidePanel', '"outline"')
+    await until(panelOpen, (open) => open)
+    const edges = (): { rail: number; body: number } =>
+      evalIn("({ rail: Math.round(document.querySelector('.inspector__rail').getBoundingClientRect().right), body: Math.round(document.querySelector('.inspector__body')?.getBoundingClientRect().width ?? 0) })")
+    await until(edges, (edge) => edge.rail <= 760 && edge.body > 0)
+    expect(editorWidth()).toBeGreaterThanOrEqual(290)
+    ok(dir, 'resize', '1280x820')
+    await until(size, ([width]) => width === 1280)
+  })
+
   it('hides the sidebar with Toggle the sidebar, and shows it again', async () => {
     ok(dir, 'run', 'toggle-sidebar')
     await until(sidebarShown, (shown) => !shown)

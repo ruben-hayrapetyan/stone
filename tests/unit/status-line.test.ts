@@ -46,6 +46,10 @@ describe('statusItems', () => {
     ])
   })
 
+  it('counts no words in a code or text file, which is not prose (decision 164)', () => {
+    expect(statusItems({ ...base, words: null })).toEqual(['Ln 3, Col 7'])
+  })
+
   it('has no cursor position when no note has the cursor', () => {
     expect(statusItems({ ...base, line: null })).toEqual(['340 words'])
   })

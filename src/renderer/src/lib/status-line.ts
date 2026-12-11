@@ -16,7 +16,8 @@ export interface StatusInput {
   column: number
   selections: number
   selectedChars: number
-  words: number
+  /** Null in a code or text file, which is not prose (decision 164). */
+  words: number | null
   vim: boolean
   /** Names of the code sessions running for this note. */
   sessions: string[]
@@ -30,7 +31,7 @@ export function statusItems(input: StatusInput): string[] {
     if (input.selections > 1) items.push(`${input.selections} selections${selected ? ` ${selected}` : ''}`)
     else if (selected) items.push(selected)
   }
-  items.push(`${input.words} ${input.words === 1 ? 'word' : 'words'}`)
+  if (input.words !== null) items.push(`${input.words} ${input.words === 1 ? 'word' : 'words'}`)
   if (input.vim) items.push('Vim')
   for (const session of input.sessions) items.push(`${session} running`)
   return items
