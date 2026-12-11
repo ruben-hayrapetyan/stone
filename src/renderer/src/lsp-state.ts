@@ -13,6 +13,11 @@ export function diagnosticsFor(notePath: string): LspDiagnostic[] {
   return [...(problems.get(notePath)?.values() ?? [])].flat()
 }
 
+/** Every note the servers have said something about, for the Problems panel (decision 158). */
+export function allDiagnostics(): Map<string, LspDiagnostic[]> {
+  return new Map([...problems.keys()].map((notePath) => [notePath, diagnosticsFor(notePath)]))
+}
+
 export function subscribeDiagnostics(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)

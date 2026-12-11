@@ -123,6 +123,31 @@ describe('a hover (decision 156)', () => {
   })
 })
 
+describe('the server’s problems among the note’s (decision 158)', () => {
+  const rows = (): string[] =>
+    evalIn(
+      `[...document.querySelectorAll('.problems__row')].map((r) => r.closest('.problems__note').querySelector('.problems__title').textContent + ' | ' + r.querySelector('.problems__where').textContent + ' | ' + r.querySelector('.problems__message').textContent)`
+    )
+  const message = (): string => evalIn("document.querySelector('.cm-problem-peek')?.textContent ?? ''")
+
+  it('lists them in the Problems panel and counts them in the status bar', async () => {
+    await open('Code/Main.md')
+    ok(dir, 'run', 'show-problems')
+    await until(rows, (r) => r.includes('Main | Ln 6 | "undefined_name" is not defined'), 10_000)
+    await until(() => evalIn<string>(`document.querySelector('.status-bar__problems')?.getAttribute('aria-label') ?? ''`), (label) => label.startsWith('1 error'))
+  })
+
+  it('goes to one with F8, saying what it is', async () => {
+    ok(dir, 'click', `css=${editor} .cm-content`)
+    caretAt(0, 0)
+    ok(dir, 'press', 'F8')
+    await until(() => doc().selection, (selection) => selection?.line === 6)
+    const selection = doc().selection!
+    expect(doc().content.slice(selection.from, selection.to)).toBe('undefined_name')
+    await until(message, (m) => m === '"undefined_name" is not defined')
+  })
+})
+
 describe('changing code', () => {
   it('renames with F2 here, in another note the server has seen, and in a file in the vault, but never outside it', async () => {
     await open('Code/Other.md')

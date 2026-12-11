@@ -2,6 +2,7 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { parseQuery } from './query'
 import { splitTarget } from './sections'
+import type { LspDiagnostic } from './lsp-docs'
 
 /**
  * What is wrong in a note, as VS Code's Problems panel lists it for code: a
@@ -22,6 +23,8 @@ export type ProblemCode =
   | 'unquoted-time'
   | 'bad-date'
   | 'query'
+  /** Said by a code block's language server (decision 158). */
+  | 'server'
 
 export interface Problem {
   /** From 0. */
@@ -283,9 +286,29 @@ export function nextProblem(problems: Problem[], caret: { line: number; column: 
  * The index reads a note when it is saved; an open editor knows sooner. What
  * the editor sees replaces the index's list for that note.
  */
-export function mergeNoteProblems(indexed: NoteProblems[], live: Map<string, Problem[]>): NoteProblems[] {
+/**
+ * A language server's problems as the note's own, for the Problems panel, its counts and F8 (decision 158). A
+ * problem runs on one line here; one a server marks across lines is taken to its first line's end.
+ */
+export function serverProblems(items: LspDiagnostic[]): Problem[] {
+  return items.map((item) => ({
+    line: item.line,
+    from: item.from,
+    to: item.toLine === item.line ? item.to : Number.MAX_SAFE_INTEGER,
+    severity: item.severity,
+    code: 'server',
+    message: item.message
+  }))
+}
+
+export function mergeNoteProblems(
+  indexed: NoteProblems[],
+  live: Map<string, Problem[]>,
+  server: Map<string, Problem[]> = new Map()
+): NoteProblems[] {
   const byPath = new Map(indexed.map((note) => [note.relPath, note.problems]))
   for (const [relPath, problems] of live) byPath.set(relPath, problems)
+  for (const [relPath, problems] of server) byPath.set(relPath, [...(byPath.get(relPath) ?? []), ...problems])
   return [...byPath]
     .filter(([, problems]) => problems.length > 0)
     .sort(([a], [b]) => a.localeCompare(b))

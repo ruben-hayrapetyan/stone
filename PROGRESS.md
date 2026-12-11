@@ -63,6 +63,7 @@
 | A notebook's first question takes the keys; a block that ends its session shows its exit code (155) | Done 2026-12-11 |
 | Language-server hovers read as Markdown; a server that cannot start is said once, not restarted (156) | Done 2026-12-11 |
 | Node notebook blocks run again and await at the top; completion leaves out the word being typed (157) | Done 2026-12-11 |
+| A language server's problems in the Problems panel, its counts and F8 (158) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1775,6 +1776,21 @@
     suite), failing first with `Annname` offered. The scenarios that run code pass, 26 of 26.
     Gates: GATES157
 
+158. **A language server's problems in the Problems panel, its counts and F8** (2026-12-11, the second audit's run
+    14). A server's problems were underlined in its block but left out of the Problems panel, the status bar's
+    counts and F8, which read only Stone's own note checks. VS Code's panel lists every problem a language
+    reports, so a server's problems now join the note's own there (`serverProblems` and `mergeNoteProblems` in
+    `@shared/problems`): listed under the note, counted, and stepped to with F8 and Shift+F8, which select the
+    name and say what is wrong. They stay drawn as the server marks them, once. A problem a server marks across
+    lines is listed on its first. Run 15, two separate C programs in one note reported as one, is a question:
+    see Open questions.
+    Found on the way: section 20's hover scenario asserted the raw Markdown decision 156 stopped showing; it now
+    expects the bold word (f49f3fc).
+    Tests: `tests/unit/problems.test.ts` (the merge with a server's problems, and `serverProblems`), failing
+    first; `tests/ui/lsp-actions.test.ts` "the server's problems among the note's", both failing first (an
+    empty panel, and F8 not moving). The Problems and language-server scenario files pass.
+    Gates: GATES158
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1970,7 +1986,7 @@ Medium:
   (9) (7 and 9 fixed in decision 155), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12)
   (10, 12 and 11's top-level await fixed in decision 157; 11's `require` an open question),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
-  relaunched on every key (16) (13 and 16 fixed in decision 156).
+  relaunched on every key (16) (13 and 16 fixed in decision 156; 14 in decision 158; 15 an open question).
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
   marks under the fold button (7), no marks or diff in tables, math and frontmatter (8, 9), the sticky heading over
   the compare bar (10), a slow comparison on long notes (11), versions lost on rename (12), the peek ignoring Escape
@@ -2044,6 +2060,14 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should each block of a language with no notebook be its own program to a language server?** (2026-12-11,
+  the second audit's run 15; decision 158) Decision 90 shows a server every block of a language in a note as one
+  document, so a notebook reads as one program. C, C++, Rust and Go have no notebook sessions: each block runs on
+  its own, so two C blocks with their own `main` are two programs, yet clangd sees one and reports "redefinition
+  of 'main'". Showing those languages' blocks one at a time, or each as its own document, changes decision 90's
+  rule that moving between blocks does not rewrite what the server sees. Left as decision 90 has it until
+  decided.
 
 - **Should a JavaScript block run on its own have `require`?** (2026-12-11, the second audit's run 11; decision 157)
   A block run on its own is an ES module (`.mjs`, so `import` and top-level `await` work without a package.json),

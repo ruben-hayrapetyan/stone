@@ -1,12 +1,13 @@
-import { mergeNoteProblems, problemLookup, type NoteProblems, type Problem, type ProblemLookup } from '@shared/problems'
+import { mergeNoteProblems, problemLookup, serverProblems, type NoteProblems, type Problem, type ProblemLookup } from '@shared/problems'
 import type { NoteMeta, SavedView } from '@shared/types'
+import { allDiagnostics, subscribeDiagnostics } from './lsp-state'
 import { useStone } from './store'
 
 /**
  * The vault's problems, outside the store: open editors recheck their note on
  * every pause in typing, and a store update would re-render the panes for it.
  * Main's list covers every note as last saved; an open editor's own list
- * replaces it for that note.
+ * replaces it for that note. What the language servers say is added to both.
  */
 
 let indexed: NoteProblems[] = []
@@ -15,7 +16,8 @@ let merged: NoteProblems[] = []
 const listeners = new Set<() => void>()
 
 function publish(): void {
-  merged = mergeNoteProblems(indexed, live)
+  const server = new Map([...allDiagnostics()].map(([notePath, items]) => [notePath, serverProblems(items)]))
+  merged = mergeNoteProblems(indexed, live, server)
   for (const listener of listeners) listener()
 }
 
@@ -72,12 +74,14 @@ export function followProblems(): () => void {
   }
   void refresh()
   const offVault = window.stone.vault.onEvent(soon)
+  const offServers = subscribeDiagnostics(publish)
   const offViews = useStone.subscribe((state, before) => {
     if (state.settings?.savedViews !== before.settings?.savedViews || state.vaultPath !== before.vaultPath) soon()
   })
   return () => {
     if (timer) clearTimeout(timer)
     offVault()
+    offServers()
     offViews()
   }
 }

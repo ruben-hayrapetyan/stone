@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildLinkIndex, resolveName } from '../../src/shared/link-index'
-import { compareProblems, countBySeverity, frontmatterFaultLine, mergeNoteProblems, nextProblem, noteProblems, problemCountLabel, problemLookup, type Problem, type ProblemLookup } from '../../src/shared/problems'
+import { compareProblems, countBySeverity, frontmatterFaultLine, mergeNoteProblems, nextProblem, noteProblems, problemCountLabel, problemLookup, serverProblems, type Problem, type ProblemLookup } from '../../src/shared/problems'
 
 const NOTES: Record<string, { headings: string[]; blocks: string[] }> = {
   plan: { headings: ['The **plan**', 'Later ^later', 'Risks'], blocks: ['b1'] },
@@ -237,6 +237,33 @@ describe('mergeNoteProblems', () => {
     expect(mergeNoteProblems(indexed, live)).toEqual([
       { relPath: 'a.md', problems: [at(0, 0)] },
       { relPath: 'b.md', problems: [at(0, 0, 'error'), at(3, 0)] }
+    ])
+  })
+
+  it('adds what the language servers say about a note to its own problems, in order (decision 158)', () => {
+    const indexed = [{ relPath: 'b.md', problems: [at(4, 0)] }]
+    const server = new Map([
+      ['a.md', [at(2, 1, 'error')]],
+      ['b.md', [at(1, 0, 'warning')]],
+      ['c.md', []]
+    ])
+    expect(mergeNoteProblems(indexed, new Map(), server)).toEqual([
+      { relPath: 'a.md', problems: [at(2, 1, 'error')] },
+      { relPath: 'b.md', problems: [at(1, 0, 'warning'), at(4, 0)] }
+    ])
+  })
+})
+
+describe('serverProblems', () => {
+  it('reads a language server’s problems as the note’s, one that runs on to a later line marked to its line’s end', () => {
+    expect(
+      serverProblems([
+        { line: 3, from: 4, toLine: 3, to: 18, severity: 'error', message: '"x" is not defined' },
+        { line: 5, from: 2, toLine: 7, to: 1, severity: 'info', message: 'unused' }
+      ])
+    ).toEqual([
+      { line: 3, from: 4, to: 18, severity: 'error', code: 'server', message: '"x" is not defined' },
+      { line: 5, from: 2, to: Number.MAX_SAFE_INTEGER, severity: 'info', code: 'server', message: 'unused' }
     ])
   })
 })
