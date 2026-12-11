@@ -29,7 +29,7 @@ import { IS_MAC, normaliseChord } from './lib/keys'
 import { bindingsOf, type Bindings } from './lib/key-sequence'
 import { focusPaneEditor } from './lib/pane-focus'
 import { startTabSwitch } from './components/TabSwitcher'
-import { indexForNumber } from './lib/tab-moves'
+import { indexForNumber, tabForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
 import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
@@ -125,7 +125,7 @@ function focusSplit(number: number): void {
 
 function goToTab(number: number): void {
   const { panes, activePane } = s()
-  const tab = indexForNumber(panes[activePane]?.tabs.length ?? 0, number)
+  const tab = tabForNumber(panes[activePane]?.tabs.length ?? 0, number)
   if (tab === null) return
   s().focusTab(activePane, tab)
   focusPaneEditor(activePane, s().activeRelPath)
@@ -516,7 +516,7 @@ export const COMMANDS: CommandDef[] = [
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
     (number): CommandDef => ({
       id: `go-to-tab-${number}`,
-      label: `Go to tab ${number}`,
+      label: number === 9 ? 'Go to the last tab' : `Go to tab ${number}`,
       group: 'Navigation',
       icon: IconChevronRight,
       // Ctrl arrives as Mod outside macOS, where VS Code uses Alt instead.

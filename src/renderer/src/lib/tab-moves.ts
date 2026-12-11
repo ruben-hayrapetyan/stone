@@ -66,6 +66,12 @@ export function cycleIndex(count: number, active: number, step: 1 | -1): number 
   return (active + step + count) % count
 }
 
+/** The tab a number key picks: 9 is the last tab however many there are, as in VS Code (decision 176). */
+export function tabForNumber(count: number, number: number): number | null {
+  if (number === 9) return count > 0 ? count - 1 : null
+  return indexForNumber(count, number)
+}
+
 /** The place a number key picks, counting from 1, or null when there is nothing there. */
 export function indexForNumber(count: number, number: number): number | null {
   return Number.isInteger(number) && number >= 1 && number <= count ? number - 1 : null

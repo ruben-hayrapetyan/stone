@@ -149,8 +149,15 @@ describe('2. focusing a split and picking a tab by number', () => {
   })
 
   it('does nothing for a number past the last tab', () => {
-    ok(dir, 'press', ctrlDigit(9))
+    ok(dir, 'press', ctrlDigit(5))
     expect(state().activeRelPath).toBe('Num/Three.md')
+  })
+
+  it('goes to the last tab on 9, however many tabs there are, as VS Code does (decision 176)', async () => {
+    ok(dir, 'press', ctrlDigit(1))
+    expect(state().activeRelPath).toBe('Num/One.md')
+    ok(dir, 'press', ctrlDigit(9))
+    await until(() => state().activeRelPath, (relPath) => relPath === 'Num/Three.md')
   })
 
   it('leaves Mod+1 and Mod+2 switching views', () => {

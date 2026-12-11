@@ -81,6 +81,7 @@
 | Output past the limit; the palette's editor keys; folded frontmatter problems; "1 word" (173) | Done 2026-12-11 |
 | The comparison counts the changes the marks show (174) | Done 2026-12-11 |
 | The terminal reached by keyboard (175) | Done 2026-12-11 |
+| Vault search counts only its matches; Ctrl+9 goes to the last tab (176) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2126,6 +2127,21 @@
     random suite; `tests/ui/terminal.test.ts` "is reached with F6 from the note, its tabs stepped through with
     the arrows and opened with Enter". Each failed first.
     Gates: GATES175
+
+176. **Vault search counts only its matches; Ctrl+9 goes to the last tab** (2026-12-11, found exploring with
+    stone-ctl after the second audit's list ran out). A plain search goes through MiniSearch, which also finds a
+    note by a word one letter off ("starch" for "search") or by a word's start. Such a note holds no match, yet
+    the summary counted it as one ("4 matches in 3 notes" for three matches) and it could be listed among the
+    notes that hold the word. Only matches are counted now, the others are named apart ("3 matches in 2 notes,
+    and 1 note with similar words") and listed after (`lib/search-summary.ts`); a search of operators alone
+    says "N notes", as nothing in it is matched. Ctrl+9 picked the ninth tab and did nothing with fewer, though
+    decision 25 says the keys work as VS Code's, whose 9 is the last tab however many there are; it now is,
+    and the scenario that held 9 to do nothing with three tabs uses 5. Tests:
+    `tests/unit/search-summary.test.ts`, with a random suite; `tests/unit/tab-moves.test.ts` `tabForNumber`;
+    `tests/ui/search-every-match.test.ts` "counts only the matches, and lists a note with only similar words
+    after" (it said "4 matches in 3 notes"); `tests/ui/batch-two.test.ts` "goes to the last tab on 9". Each
+    failed first.
+    Gates: GATES176
 
 ## Friction log
 

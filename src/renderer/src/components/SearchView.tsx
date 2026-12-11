@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReplaceCount, SearchHit, SearchMatch } from '@shared/types'
+import { searchSummary, wordsFirst } from '../lib/search-summary'
 import { replaceInOneNote, replaceOneMatch } from '../replace-actions'
 import { useStone } from '../store'
 import { IconSearch, IconX } from '../ui/icons'
@@ -172,10 +173,7 @@ export function SearchView() {
   const preview = usePreview(hits, replacing, replacement)
   const replacingWith = replacing ? { preview, replacement } : null
 
-  const total = useMemo(
-    () => hits.reduce((sum, hit) => sum + Math.max(hit.count, 1), 0),
-    [hits]
-  )
+  const shown = useMemo(() => wordsFirst(hits), [hits])
 
   return (
     <div className="searchview">
@@ -291,7 +289,7 @@ export function SearchView() {
         {searching
           ? 'Searching…'
           : draft.trim()
-            ? `${total} match${total === 1 ? '' : 'es'} in ${hits.length} note${hits.length === 1 ? '' : 's'}`
+            ? searchSummary(hits)
             : 'Results appear as you type.'}
       </div>
 
@@ -307,7 +305,7 @@ export function SearchView() {
             </div>
           </div>
         )}
-        {hits.map((hit) => (
+        {shown.map((hit) => (
           <HitRow key={hit.relPath} hit={hit} replacing={replacingWith} />
         ))}
       </div>

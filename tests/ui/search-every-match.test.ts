@@ -14,7 +14,9 @@ beforeAll(() => {
   writeVault(vault, {
     'Long.md': `${LONG}\n`,
     'Ship.md': 'Ship the search feature. The search must be fast.\n',
-    'Indented.md': '# Indented\n\n    - find the search here\n'
+    'Indented.md': '# Indented\n\n    - find the search here\n',
+    // One letter from "search": MiniSearch finds it, though it holds no match.
+    'Starch.md': '# Starch\n\nPotato starch thickens the soup.\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -52,5 +54,13 @@ describe('the vault search', () => {
 
   it('marks the match on an indented line', async () => {
     await until(() => marksIn('Indented'), (marks) => marks.join() === 'search')
+  })
+
+  it('counts only the matches, and lists a note with only similar words after the notes that hold the word (decision 176)', async () => {
+    const summary = (): string => evalIn(`document.querySelector('.searchview__meta')?.textContent ?? ''`)
+    await until(summary, (text) => text === '3 matches in 2 notes, and 1 note with similar words')
+    const order = evalIn<string[]>(`[...document.querySelectorAll('.hit .hit__path')].map((p) => p.textContent)`)
+    expect(order.at(-1)).toBe('Starch')
+    expect(order.slice(0, -1).sort()).toEqual(['Indented', 'Ship'])
   })
 })

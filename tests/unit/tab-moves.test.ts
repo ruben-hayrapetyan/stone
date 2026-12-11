@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Pane, Tab } from '../../src/renderer/src/store'
 import {
-  CLOSED_TAB_LIMIT, closeInPane, closedTabs, cycleIndex, indexForNumber, rememberClosed, reopenInto, takeReopenable, type ClosedTab
+  CLOSED_TAB_LIMIT, closeInPane, closedTabs, cycleIndex, indexForNumber, rememberClosed, reopenInto, tabForNumber, takeReopenable, type ClosedTab
 } from '../../src/renderer/src/lib/tab-moves'
 
 const tab = (relPath: string, extra: Partial<Tab> = {}): Tab => ({
@@ -112,6 +112,24 @@ describe('cycleIndex', () => {
   it('stays put with one tab or none', () => {
     expect(cycleIndex(1, 0, 1)).toBe(0)
     expect(cycleIndex(0, 0, -1)).toBe(0)
+  })
+})
+
+describe('tabForNumber (decision 176)', () => {
+  it('picks the tab with that number for 1 to 8, as indexForNumber does', () => {
+    expect(tabForNumber(3, 2)).toBe(1)
+    expect(tabForNumber(3, 5)).toBeNull()
+    expect(tabForNumber(12, 8)).toBe(7)
+  })
+
+  it('picks the last tab for 9, however many there are, as VS Code does', () => {
+    expect(tabForNumber(3, 9)).toBe(2)
+    expect(tabForNumber(12, 9)).toBe(11)
+    expect(tabForNumber(1, 9)).toBe(0)
+  })
+
+  it('gives nothing for 9 with no tabs', () => {
+    expect(tabForNumber(0, 9)).toBeNull()
   })
 })
 
