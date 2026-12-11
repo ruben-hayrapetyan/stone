@@ -7,6 +7,8 @@
  * the rest of the file byte-for-byte intact.
  */
 
+import type { PropertyType } from './types'
+
 const BLOCK_RE = /^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*\r?\n?)/
 
 function keyLineRe(key: string): RegExp {
@@ -32,6 +34,7 @@ export function yamlScalar(value: string): string {
     !YAML_NUMBER_RE.test(value) &&
     !YAML_KEYWORD_RE.test(value) &&
     !value.includes(': ') &&
+    !value.endsWith(':') &&
     !/\s#/.test(value)
   return bare ? value : `'${value.replace(/'/g, "''")}'`
 }
@@ -60,34 +63,43 @@ export function readFrontmatterKey(raw: string, key: string): string | null {
 
 /**
  * Set or remove a scalar key. Creates the frontmatter block when the note has
- * none, and removes the block entirely when the last key is cleared.
+ * none, and removes the block entirely when the last key is cleared. A key's
+ * value takes in the lines under it, the items of a list written one to a
+ * line: left behind, they would belong to the key above (decision 177). An
+ * empty value is written as the key alone.
  */
 export function setFrontmatterKey(raw: string, key: string, value: string | null): string {
   const m = BLOCK_RE.exec(raw)
+  const line = `${key}:${value ? ` ${value}` : ''}`
 
   if (!m) {
     if (value === null) return raw
-    return `---\n${key}: ${value}\n---\n\n${raw}`
+    return `---\n${line}\n---\n\n${raw}`
   }
 
   const [full, open, block, close] = m
   const rest = raw.slice(full.length)
   const lines = block.split(/\r?\n/)
-  const index = lines.findIndex((line) => keyLineRe(key).test(line))
+  const index = lines.findIndex((text) => keyLineRe(key).test(text))
 
-  if (value === null) {
-    if (index === -1) return raw
-    lines.splice(index, 1)
-  } else if (index >= 0) {
-    lines[index] = `${key}: ${value}`
+  if (index === -1) {
+    if (value === null) return raw
+    lines.push(line)
   } else {
-    lines.push(`${key}: ${value}`)
+    lines.splice(index, valueSpan(lines, index), ...(value === null ? [] : [line]))
   }
 
   const next = lines.join('\n')
   // An empty block would leave a bare `---` pair, which markdown reads as a rule.
   if (!next.trim()) return rest.replace(/^\r?\n/, '')
   return `${open}${next}${close}${rest}`
+}
+
+/** How many lines the key on line `index` holds: its own and the indented or `- ` lines under it. */
+function valueSpan(lines: string[], index: number): number {
+  let end = index + 1
+  while (end < lines.length && /^(\s+\S|\s*-(\s|$))/.test(lines[end])) end++
+  return end - index
 }
 
 /**
@@ -109,7 +121,7 @@ export function readFrontmatterList(raw: string, key: string): string[] {
     return inline
       .replace(/^\[|\]$/g, '')
       .split(',')
-      .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+      .map((s) => unquote(s.trim()))
       .filter(Boolean)
   }
 
@@ -117,36 +129,24 @@ export function readFrontmatterList(raw: string, key: string): string[] {
   for (let i = index + 1; i < lines.length; i++) {
     const item = /^\s*-\s+(.*)$/.exec(lines[i])
     if (!item) break
-    out.push(item[1].trim().replace(/^["']|["']$/g, ''))
+    out.push(unquote(item[1].trim()))
   }
   return out
 }
 
-/** Write a list key in the inline `[a, b]` form, or remove it when empty. */
+/**
+ * Write a list key in the inline `[a, b]` form on its own line, in place. An
+ * emptied list stays as `[]`: removing the key is the panel's x, not clearing
+ * the field (decision 177).
+ */
 export function setFrontmatterList(raw: string, key: string, values: string[]): string {
-  const cleaned = values.map((v) => v.trim()).filter(Boolean)
-  const existing = readFrontmatterList(raw, key)
+  const items = values.map((v) => v.trim()).filter(Boolean).map(flowScalar)
+  return setFrontmatterKey(raw, key, `[${items.join(', ')}]`)
+}
 
-  // Drop any block-form items first, so we never leave orphaned `- ` lines.
-  let working = raw
-  if (existing.length > 0) {
-    const m = BLOCK_RE.exec(working)
-    if (m) {
-      const lines = m[2].split(/\r?\n/)
-      const index = lines.findIndex((line) => keyLineRe(key).test(line))
-      if (index >= 0) {
-        let end = index + 1
-        while (end < lines.length && /^\s*-\s+/.test(lines[end])) end++
-        lines.splice(index, end - index)
-        const next = lines.join('\n')
-        const rest = working.slice(m[0].length)
-        working = next.trim() ? `${m[1]}${next}${m[3]}${rest}` : rest.replace(/^\r?\n/, '')
-      }
-    }
-  }
-
-  if (cleaned.length === 0) return working
-  return setFrontmatterKey(working, key, `[${cleaned.join(', ')}]`)
+/** A list item as `yamlScalar` writes it, quoted too when it holds what ends or opens a list. */
+function flowScalar(value: string): string {
+  return /[[\]{}]/.test(value) ? `'${value.replace(/'/g, "''")}'` : yamlScalar(value)
 }
 
 /** Every key present in the block, in file order. */
@@ -171,4 +171,14 @@ export function isListValue(raw: string, key: string): boolean {
   const inline = lines[index].slice(lines[index].indexOf(':') + 1).trim()
   if (inline.startsWith('[')) return true
   return index + 1 < lines.length && /^\s*-\s+/.test(lines[index + 1])
+}
+
+/**
+ * What the properties panel writes for a typed value (decision 177): trimmed, and quoted where YAML would read
+ * it as something else, as `Note: see x` or `#1`, except a number, which is meant to be read as one.
+ */
+export function propertyScalar(type: PropertyType, text: string): string {
+  const value = text.trim()
+  if (!value || type === 'number') return value
+  return yamlScalar(value)
 }

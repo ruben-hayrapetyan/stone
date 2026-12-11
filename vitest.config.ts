@@ -134,6 +134,7 @@ export const FULLY_COVERED = [
   'src/shared/link-index.ts',
   'src/shared/display-protocol.ts',
   'src/shared/line-changes.ts',
+  'src/shared/frontmatter.ts',
   'src/renderer/src/editor/compare-diff.ts',
   'src/shared/lsp-edits.ts',
   'src/shared/lsp-replies.ts',

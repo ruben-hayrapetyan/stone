@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
-import {
-  isListValue,
-  listFrontmatterKeys,
-  readFrontmatterKey,
-  readFrontmatterList,
-  setFrontmatterKey,
-  setFrontmatterList
-} from '@shared/frontmatter'
+import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
 import { RESERVED_KEYS } from '@shared/properties'
 import { folderDefinedBy, homeFolder } from '@shared/folder-note'
 import { useStone, type SidePanel } from '../store'
@@ -31,6 +24,7 @@ import {
   IconX
 } from '../ui/icons'
 import { describeError } from '../lib/errors'
+import { PropertyValue } from './PropertyValue'
 import { SuggestInput } from './SuggestInput'
 import { FrontmatterFault } from './FrontmatterFault'
 import { frontmatterFaultLine } from '@shared/problems'
@@ -352,13 +346,6 @@ function LinksPanel() {
 
 // --------------------------------------------------------------- properties
 
-function inputTypeFor(type: PropertyType): string {
-  if (type === 'number') return 'number'
-  if (type === 'date') return 'date'
-  if (type === 'url') return 'url'
-  return 'text'
-}
-
 function PropertiesPanel() {
   const relPath = useStone((s) => s.activeRelPath)
   const docs = useStone((s) => s.docs)
@@ -368,6 +355,13 @@ function PropertiesPanel() {
   const openNote = useStone((s) => s.openNote)
   const [adding, setAdding] = useState(false)
   const [newKey, setNewKey] = useState('')
+  // A property just named hands the keyboard to its value, as its name's field goes away (decision 177).
+  const [valueToFocus, setValueToFocus] = useState<string | null>(null)
+  useEffect(() => {
+    if (valueToFocus === null) return
+    document.getElementById(`prop-${valueToFocus}`)?.focus()
+    setValueToFocus(null)
+  }, [valueToFocus])
 
   const content = relPath ? docs[relPath]?.content : null
   if (!relPath || content == null) {
@@ -408,44 +402,20 @@ function PropertiesPanel() {
           const def = schema.find((p) => p.key === key)
 
           return (
-            <div key={key} className="props__row">
+            <div key={`${relPath}\n${key}`} className="props__row">
               <label className="props__key truncate" htmlFor={`prop-${key}`} data-tip={key}>
                 {key}
               </label>
 
-              {type === 'checkbox' ? (
-                <input
-                  id={`prop-${key}`}
-                  type="checkbox"
-                  className="props__check"
-                  checked={readFrontmatterKey(content, key) === 'true'}
-                  onChange={(e) => setScalar(key, e.target.checked ? 'true' : 'false')}
-                />
-              ) : type === 'multi' ? (
-                <input
-                  id={`prop-${key}`}
-                  className="field props__value"
-                  value={readFrontmatterList(content, key).join(', ')}
-                  placeholder="a, b, c"
-                  onChange={(e) => setList(key, e.target.value.split(','))}
-                />
-              ) : type === 'select' && def && def.options.length > 0 ? (
-                <SuggestInput
-                  id={`prop-${key}`}
-                  className="field props__value"
-                  options={def.options}
-                  value={readFrontmatterKey(content, key) ?? ''}
-                  onValueChange={(next) => setScalar(key, next || null)}
-                />
-              ) : (
-                <input
-                  id={`prop-${key}`}
-                  className="field props__value"
-                  type={inputTypeFor(type)}
-                  value={readFrontmatterKey(content, key) ?? ''}
-                  onChange={(e) => setScalar(key, e.target.value || null)}
-                />
-              )}
+              <PropertyValue
+                id={`prop-${key}`}
+                name={key}
+                type={type}
+                def={def}
+                content={content}
+                setScalar={(value) => setScalar(key, value)}
+                setList={(values) => setList(key, values)}
+              />
 
               <button
                 type="button"
@@ -471,9 +441,11 @@ function PropertiesPanel() {
             onValueChange={setNewKey}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && newKey.trim()) {
-                setScalar(newKey.trim().replace(/\s+/g, '-'), '')
+                const named = newKey.trim().replace(/\s+/g, '-')
+                setScalar(named, '')
                 setNewKey('')
                 setAdding(false)
+                setValueToFocus(named)
               }
               if (e.key === 'Escape') {
                 setNewKey('')

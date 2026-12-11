@@ -589,7 +589,8 @@ body.is-resizing * {
   opacity: 0;
 }
 
-.props__row:hover .props__remove {
+.props__row:hover .props__remove,
+.props__row:focus-within .props__remove {
   opacity: 1;
 }
 

@@ -82,6 +82,7 @@
 | The comparison counts the changes the marks show (174) | Done 2026-12-11 |
 | The terminal reached by keyboard (175) | Done 2026-12-11 |
 | Vault search counts only its matches; Ctrl+9 goes to the last tab (176) | Done 2026-12-11 |
+| The Properties panel keeps what is typed (177) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2142,6 +2143,22 @@
     after" (it said "4 matches in 3 notes"); `tests/ui/batch-two.test.ts` "goes to the last tab on 9". Each
     failed first.
     Gates: GATES176
+
+177. **The Properties panel keeps what is typed** (2026-12-11, found exploring with stone-ctl). Each key wrote
+    the value to the note and the field then showed it read back, trimmed, so a space or comma typed at the end
+    vanished: "in progress" was saved as "inprogress", and ", bob" typed into a list made `[annbob]`. A field
+    with the keyboard now shows what was typed and writes each key as before (`components/PropertyValue.tsx`).
+    Values went in unquoted, so "Note: see x" made the frontmatter unreadable; they are quoted where YAML would
+    misread them, numbers left bare (`propertyScalar`), and list items too. Clearing a value removed the
+    property; it now stays, empty (`status:`, a list `[]`), and its x removes it. That x took only the key's
+    line from a list written as `- ` items, leaving the items under the key above, which broke the block; a
+    key's value now takes in the lines under it, set or removed. The x shows when its row has the keyboard, not
+    only under the mouse, and a property just named puts the keyboard in its value. `src/shared/frontmatter.ts`
+    had no tests; it has them now and is on the fully covered list. Tests: `tests/unit/frontmatter.test.ts`,
+    with a random suite that whatever is typed reads back the same, by the panel and by the indexer;
+    `tests/ui/properties-panel.test.ts` (six scenarios, each failing first; a value ending in ":" found by the
+    random suite is quoted too).
+    Gates: GATES177
 
 ## Friction log
 
