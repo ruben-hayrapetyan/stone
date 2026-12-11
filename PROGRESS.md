@@ -93,6 +93,7 @@
 | A copy of a copy is numbered, as in VS Code (185) | Done 2026-12-11 |
 | Settings search finds a setting by the name VS Code gives it (186) | Done 2026-12-11 |
 | A tree filter's matches say where they are, and how many it left out (187) | Done 2026-12-11 |
+| A comment quotes the text selected in the note (188) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2298,6 +2299,14 @@
     shown. Type more to narrow them down." Tests: `tests/ui/tree-filter.test.ts` (new), both scenarios failing
     first, run on the Linux box; the four other scenario files that filter the tree pass, 87 of 87.
     Gates: GATES187
+
+188. **A comment quotes the text selected in the note** (2026-12-11, found exploring with stone-ctl). The
+    Comments panel says to select text in the note and then comment on it, and quotes the selection above the
+    comment. It read the page's selection when Comment was pressed, but clicking into the comment box to type
+    had moved that selection there, so a comment made as the panel says was saved quoting nothing. It now reads
+    the note's editor, which keeps its selection while the comment is typed. Tests: `tests/ui/comments.test.ts`
+    (new), failing first with an empty anchor, run on the Linux box.
+    Gates: GATES188
 
 ## Friction log
 

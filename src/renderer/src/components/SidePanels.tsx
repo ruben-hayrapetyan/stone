@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
 import { treeLabel } from '../lib/tree-label'
+import { editorFor } from '../editor/insert'
 import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
 import { RESERVED_KEYS } from '@shared/properties'
 import { folderDefinedBy, homeFolder } from '@shared/folder-note'
@@ -489,8 +490,11 @@ function CommentsPanel() {
 
   const submit = (): void => {
     if (!draft.trim()) return
-    // Whatever is selected in the editor becomes the quoted anchor.
-    const anchor = window.getSelection()?.toString().trim() ?? ''
+    // What is selected in the note becomes the quoted anchor. The editor's own selection, since typing
+    // the comment has moved the page's selection into the comment box (decision 188).
+    const view = editorFor(relPath)
+    const { from, to } = view?.state.selection.main ?? { from: 0, to: 0 }
+    const anchor = view ? view.state.sliceDoc(from, to).trim() : ''
     void addComment(anchor, draft)
     setDraft('')
   }
