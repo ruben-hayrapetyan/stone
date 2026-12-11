@@ -90,3 +90,33 @@ describe('output printed after a notebook block has finished (decision 152)', ()
     await until(output, (text) => text === 'early\nlate\n', 10_000)
   }, 60_000)
 })
+
+describe('Run all in a notebook (decision 153)', () => {
+  const blocks = '.panes__pane[data-active="true"] .cm-run'
+  const each = (part: string): string[] => evalIn(`[...document.querySelectorAll('${blocks}')].map((b) => b.querySelector('${part}')?.innerText ?? '')`)
+  async function openNote(relPath: string, content: string): Promise<void> {
+    await addNotesTo(dir, vault, { [relPath]: content })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'call', 'openNote', JSON.stringify(relPath), JSON.stringify({ keep: true }))
+    await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === relPath)
+    await until(() => each('.cm-run__status').length, (count) => count === 2)
+  }
+
+  it('runs every block once the one-time question is answered, not only the first', async () => {
+    ok(dir, 'call', 'updateSettings', '{"codeRunConfirmed": false}')
+    await openNote('In/All.md', '---\nnotebook: true\n---\n\n```python\nx = 41\nprint("one")\n```\n\n```python\nprint(x + 1)\n```\n')
+    ok(dir, 'run', 'run-code-all')
+    await until(() => evalIn<boolean>(`Boolean(document.querySelector('${blocks} .cm-run__consent:not([hidden])'))`), (shown) => shown)
+    ok(dir, 'click', `css=${blocks} .cm-run__consent >> text=Run it`)
+    await until(() => each('.cm-run__status'), (list) => list.every((text) => text.startsWith('Done')), 30_000)
+    expect(each('.cm-run__out')).toEqual(['one\n', '42\n'])
+  }, 60_000)
+
+  it('stops at a block that fails, and says so under the blocks after it', async () => {
+    await openNote('In/Fails.md', '---\nnotebook: true\n---\n\n```python\nraise ValueError("no")\n```\n\n```python\nprint("after")\n```\n')
+    ok(dir, 'run', 'run-code-all')
+    await until(() => each('.cm-run__note')[1] ?? '', (text) => text === 'Not run, since a block before it failed.', 30_000)
+    expect(each('.cm-run__status')[0]).toMatch(/^Exit 1/)
+    expect(each('.cm-run__out')[1]).toBe('')
+  }, 60_000)
+})

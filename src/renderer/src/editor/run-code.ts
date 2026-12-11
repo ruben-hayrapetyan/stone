@@ -323,14 +323,20 @@ export function startRun(key: string, request: RunRequest): void {
   patch(key, { status: 'consent', pending: request, chunks: [], result: null, error: null })
 }
 
+/** The rest of a Run all that waits on the one-time question asked at its first block (decision 153). */
+const afterConsent = new Map<string, () => void>()
+
 export function confirmRun(key: string): void {
   const pending = runState(key).pending
   if (!pending) return
   void useStone.getState().updateSettings({ codeRunConfirmed: true })
   void launch(key, pending)
+  afterConsent.get(key)?.()
+  afterConsent.delete(key)
 }
 
 export function dismissRun(key: string): void {
+  afterConsent.delete(key)
   diagramTargets.delete(key)
   patch(key, { status: 'idle', pending: null })
 }
@@ -651,14 +657,19 @@ export function runFences(view: EditorView, scope: 'all' | 'above'): number {
   // it is asked once and the rest wait for the answer rather than stacking up
   // five copies of the same panel.
   if (!useStone.getState().settings?.codeRunConfirmed) {
-    const first = fences[0]
+    const [first, ...rest] = fences
     startRun(fenceKey(notePath, first), requestFor(first, notePath, notebook))
+    // Launched without asking again: the answer is being saved, and is not in the settings yet.
+    afterConsent.set(fenceKey(notePath, first), () => {
+      for (const fence of rest) {
+        const key = fenceKey(notePath, fence)
+        if (runState(key).status === 'idle' || runState(key).status === 'done') void launch(key, requestFor(fence, notePath, notebook))
+      }
+    })
     return 1
   }
 
-  for (const fence of fences) {
-    startRun(fenceKey(notePath, fence), requestFor(fence, notePath, notebook))
-  }
+  for (const fence of fences) startRun(fenceKey(notePath, fence), requestFor(fence, notePath, notebook))
   return fences.length
 }
 

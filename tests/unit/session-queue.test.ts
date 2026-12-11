@@ -1,0 +1,82 @@
+/**
+ * A notebook session's queue (PROGRESS.md decision 153). A block that fails or is stopped takes the blocks queued
+ * after it with it, as Jupyter's Run All stops at a failing cell; and a block waiting for a line the user types is
+ * not running away, so the time limit waits with it. Real interpreters, no network.
+ */
+import { afterAll, describe, expect, it } from 'vitest'
+import { cancelSessionRun, endAllSessions, runInSession, sendSessionInput, type SessionPhase } from '../../src/main/code-session'
+
+afterAll(() => endAllSessions())
+
+let seq = 0
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Starts a block in the note's session without waiting for it, keeping what it prints and where it has got to. */
+function block(notePath: string, code: string, timeoutMs = 20_000) {
+  const id = `queue-${++seq}`
+  let printed = ''
+  const phases: SessionPhase[] = []
+  const done = runInSession({
+    id,
+    lang: 'python',
+    code,
+    notePath,
+    cwd: null,
+    timeoutMs,
+    overrides: {},
+    onChunk: (_stream, text) => (printed += text),
+    onPhase: (phase) => phases.push(phase)
+  })
+  return { id, done, printed: () => printed, phases }
+}
+
+async function until(check: () => boolean, ms = 10_000): Promise<void> {
+  const by = Date.now() + ms
+  while (!check() && Date.now() < by) await wait(25)
+}
+
+describe('a block that fails or is stopped', () => {
+  it('takes the blocks queued after it with it, and says why they did not run', async () => {
+    const one = block('Queue/Fail.md', 'raise ValueError("no")')
+    const two = block('Queue/Fail.md', 'print("two")')
+    const three = block('Queue/Fail.md', 'print("three")')
+    const [first, second, third] = await Promise.all([one.done, two.done, three.done])
+    expect(first.code).toBe(1)
+    for (const result of [second, third]) {
+      expect(result.cancelled).toBe(true)
+      expect(result.note).toBe('Not run, since a block before it failed.')
+    }
+    expect(two.printed() + three.printed()).toBe('')
+  }, 30_000)
+
+  it('leaves the session as it was for the next block run', async () => {
+    const again = block('Queue/Fail.md', 'print("again")')
+    const result = await again.done
+    expect(result.code).toBe(0)
+    expect(again.printed()).toBe('again\n')
+  }, 30_000)
+
+  it('takes them with it when it is stopped', async () => {
+    const one = block('Queue/Stop.md', 'import time\ntime.sleep(10)')
+    const two = block('Queue/Stop.md', 'print("two")')
+    await until(() => one.phases.includes('running'))
+    await wait(300)
+    expect(cancelSessionRun(one.id)).toBe(true)
+    const [first, second] = await Promise.all([one.done, two.done])
+    expect(first.cancelled).toBe(true)
+    expect(second.note).toBe('Not run, since a block before it was stopped.')
+    expect(two.printed()).toBe('')
+  }, 30_000)
+})
+
+describe('a block waiting for input', () => {
+  it('is not stopped by the time limit while it waits, which starts again with the answer', async () => {
+    const asking = block('Queue/Ask.md', 'name = input("Name: ")\nprint("hi", name)', 1500)
+    await until(() => asking.phases.includes('input'))
+    await wait(2500)
+    expect(sendSessionInput(asking.id, 'Ada\n')).toBe(true)
+    const result = await asking.done
+    expect(result.timedOut).toBe(false)
+    expect(asking.printed()).toContain('hi Ada')
+  }, 30_000)
+})

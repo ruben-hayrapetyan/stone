@@ -58,6 +58,7 @@
 | One picker at a time: a second replaces the first rather than fighting it for focus (150) | Done 2026-12-11 |
 | Zsh blocks run in notebooks, and Ctrl+Shift+` opens a terminal (151) | Done 2026-12-11 |
 | A notebook block's late output, from a timer or a background job, is shown under it (152) | Done 2026-12-11 |
+| Run all after the first question and stopping at a failure; no time limit while waiting for input (153) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1678,6 +1679,23 @@
     printed after a notebook block has finished": failed first with the source change set aside ("early" only).
     Gates: GATES152
 
+153. **Run all, and the time limit while a block waits for input** (2026-12-11, the second audit's run 4, 5 and
+    6). Run every code block, used before the one-time question had been answered, asked it on the first block
+    and ran only that block once it was answered; the rest now run after it. In a notebook a block that failed, or
+    was stopped, left the blocks queued behind it to run on what it never made; as Jupyter stops Run All at a
+    failing cell, they are now not run, and each says "Not run, since a block before it failed" (or "was
+    stopped"). This is the session's queue, so blocks queued one by one are dropped the same way, as Jupyter
+    drops them; the next block run starts as usual. A block waiting in `input()` was stopped by the time limit,
+    though decision 96 restarts the limit with each line because a person is answering; the limit now waits
+    while the block does, and starts again with the answer. (A block run on its own cannot say when it is
+    waiting, so there the limit still starts again only with each line typed.)
+    Tests: `tests/unit/session-queue.test.ts`, real Python sessions: the queue after a failure and after a stop
+    (both failed first, the blocks ran), the session usable after it (already so; a guard), and a block waiting
+    past its limit answered and finishing (failed first, stopped at 1.5 s). `tests/ui/run-input.test.ts` "Run
+    all in a notebook": after the question, and stopping at a failure; both failed first with the changes set
+    aside. The six other scenario files that run code pass, 100 of 100.
+    Gates: GATES153
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1869,7 +1887,7 @@ High:
 
 Medium:
 - Running code: outputs filed by block position (run 3), Run all after consent (4) and past a failure (5), the
-  time limit while waiting for input (6), the first prompt's focus (7), bash input in notebooks (8), "Exit null"
+  time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8), "Exit null"
   (9), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
   relaunched on every key (16).

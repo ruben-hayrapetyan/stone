@@ -549,6 +549,8 @@ function pump(session: Session): void {
       note: cell.note
     })
     if (!cell.quiet) changed()
+    if (!cell.quiet && (cell.cancelled || cell.timedOut)) dropQueue(session, 'was stopped')
+    else if (!cell.quiet && failed) dropQueue(session, 'failed')
     pump(session)
   }
 
@@ -563,6 +565,9 @@ function pump(session: Session): void {
   cell.scan = {
     out: scanner(session.nonce, (text) => deliverPieces(cell.pictures.push(text), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay), complete('out'), () => {
       cell.waiting = true
+      // Waiting for a person is not the block running away; the limit starts again with the answer.
+      if (cell.timer) clearTimeout(cell.timer)
+      cell.timer = null
       cell.onPhase('input')
     }),
     err: scanner(session.nonce, (text) => deliver(session, cell, 'err', text), complete('err'))
@@ -573,6 +578,27 @@ function pump(session: Session): void {
   touch(session)
   session.child.stdin?.write(session.kernel.wire(cell.code, session.nonce))
   if (!cell.quiet) changed()
+}
+
+/**
+ * A block that failed or was stopped takes the blocks queued after it with it, as Jupyter's Run All stops at a
+ * failing cell (decision 153): what they were meant to build on is not there. A look at the variables is kept.
+ */
+function dropQueue(session: Session, why: 'failed' | 'was stopped'): void {
+  const dropped = session.queue.filter((cell) => !cell.quiet)
+  session.queue = session.queue.filter((cell) => cell.quiet)
+  for (const cell of dropped) {
+    cell.settle({
+      code: null,
+      signal: null,
+      timedOut: false,
+      cancelled: true,
+      ms: 0,
+      session: true,
+      count: null,
+      note: `Not run, since a block before it ${why}.`
+    })
+  }
 }
 
 /**
