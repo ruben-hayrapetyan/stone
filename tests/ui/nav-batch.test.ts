@@ -130,6 +130,12 @@ describe('1. a note deleted outside Stone', () => {
       (names) => names.length === 1
     )
     expect(onDisk(`Del/${copies[0]}`)).toBe('Theirs.\n')
+    // The conflict is told as an error, which stays until dismissed; later scenarios count errors of their own.
+    const toasts = ok(dir, 'state', 'toasts').toasts as { message: string; tone: string }[]
+    expect(toasts.filter((toast) => toast.tone === 'error').map((toast) => toast.message)).toEqual([
+      expect.stringContaining(`kept as “${copies[0].replace(/\.md$/, '')}”`)
+    ])
+    ok(dir, 'call', 'dismissAllToasts')
   })
 
   it('is not set off by renaming or moving a note in Stone', async () => {
