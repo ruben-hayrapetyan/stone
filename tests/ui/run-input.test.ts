@@ -73,6 +73,18 @@ describe('typing into a Python notebook block', () => {
     expect(output()).toBe('First: note\nSecond: book\nnotebook\n')
   }, 60_000)
 
+  it('takes the keys at the first question, so the answer does not go into the code (decision 155)', async () => {
+    const content = '---\nnotebook: true\n---\n\n```python\nname = input("Name: ")\nprint("hi", name)\n```\n'
+    await runBlockIn('In/First.md', content, 5)
+    await until(rowShown, (shown) => shown, 30_000)
+    await until(fieldFocused, (focused) => focused)
+    ok(dir, 'type', 'Ann')
+    ok(dir, 'press', 'Enter')
+    await until(status, (text) => text.startsWith('Done'), 20_000)
+    expect(output()).toBe('Name: Ann\nhi Ann\n')
+    expect(ok(dir, 'doc').content).toBe(content)
+  }, 60_000)
+
   it('gives input() the end of input on Ctrl+D, which Python reports', async () => {
     await runBlockIn('In/Eof.md', '---\nnotebook: true\n---\n\n```python\ninput("Again: ")\n```\n', 5)
     await until(rowShown, (shown) => shown, 30_000)

@@ -55,7 +55,9 @@ export function inputRow(key: string): { root: HTMLElement; update: (state: RunS
     const open = state.status === 'running' && state.input !== null
     const opening = open && root.hidden
     root.hidden = !open
-    if (opening && answering) field.focus()
+    // A program that asks takes the keys, as VS Code's input box does, or the answer is typed into the code
+    // (decision 155). A block run on its own is only listening, and leaves the caret where it is.
+    if (opening && (answering || state.input === 'asked')) field.focus()
     if (!open && state.status !== 'running') answering = false
   }
 

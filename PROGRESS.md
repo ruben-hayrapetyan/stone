@@ -60,6 +60,7 @@
 | A notebook block's late output, from a timer or a background job, is shown under it (152) | Done 2026-12-11 |
 | Run all after the first question and stopping at a failure; no time limit while waiting for input (153) | Done 2026-12-11 |
 | A code block's output stays with it as blocks are added and removed above it (154) | Done 2026-12-11 |
+| A notebook's first question takes the keys; a block that ends its session shows its exit code (155) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1721,6 +1722,21 @@
     change set aside. The six other scenario files that run code pass, 100 of 100.
     Gates: GATES154
 
+155. **The first question's focus, and a block that ends its session** (2026-12-11, the second audit's run 7 and
+    9). At a notebook block's first `input()` the caret stayed in the note, so the answer was typed into the code
+    (`Ann` turned `name = input(...)` into `Annname = ...`); decision 96 kept focus only between questions. A
+    program that asks now takes the keys, as VS Code's input box does; a block run on its own is only listening,
+    and leaves the caret where it was. A block that ended its own session (`exit 2` in bash, `os._exit(5)` in
+    Python) showed "Exit null"; it now gets the code the session's process exited with, as a block run on its
+    own does, with "The Bash session ended." under it. A block running when Stone ends or restarts the session
+    shows Stopped, and blocks queued behind it are not run. The audit's run 8, bash notebook blocks reading
+    input, is a question rather than a fix: see Open questions.
+    Tests: `tests/unit/session-queue.test.ts` "a block that ends its session" (Python's `os._exit(5)`, with a
+    queued block not run, and bash's `exit 2`), both failing first with a null code. `tests/ui/run-input.test.ts`
+    "takes the keys at the first question", failing first (the field never focused). The other six scenario
+    files that run code pass, 100 of 100.
+    Gates: GATES155
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1912,8 +1928,8 @@ High:
 
 Medium:
 - Running code: outputs filed by block position (run 3) (fixed in decision 154), Run all after consent (4) and past a failure (5), the
-  time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8), "Exit null"
-  (9), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
+  time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8, an open question), "Exit null"
+  (9) (7 and 9 fixed in decision 155), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server
   relaunched on every key (16).
 - Git and versions: `.stone/` and `.trash/` inside the repository (git 5), Compare in the wrong split (6), heading
@@ -1989,6 +2005,15 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should shell blocks in a notebook read input?** (2026-12-11, the second audit's run 8; decision 155) A bash or
+  zsh block in a notebook note runs with its standard input closed, so `read` gets nothing and the block goes on
+  at once; decision 96 names only Node and Java sessions as not covered. Python asks through its driver, but a
+  shell's `read` reads its standard input directly, and the session's input is the pipe that carries the next
+  blocks. Giving shell blocks input means a new channel per block (a named pipe the block reads, written to as
+  the user types), which is new work rather than a fix, and there is no prompt to say when to ask, since `read
+  -p` prints its prompt only to a terminal. Until decided, decision 96's "not covered" should be read as
+  including shell sessions.
 
 Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
 test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three

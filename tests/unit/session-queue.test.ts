@@ -12,13 +12,13 @@ let seq = 0
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Starts a block in the note's session without waiting for it, keeping what it prints and where it has got to. */
-function block(notePath: string, code: string, timeoutMs = 20_000) {
+function block(notePath: string, code: string, timeoutMs = 20_000, lang = 'python') {
   const id = `queue-${++seq}`
   let printed = ''
   const phases: SessionPhase[] = []
   const done = runInSession({
     id,
-    lang: 'python',
+    lang,
     code,
     notePath,
     cwd: null,
@@ -78,5 +78,23 @@ describe('a block waiting for input', () => {
     const result = await asking.done
     expect(result.timedOut).toBe(false)
     expect(asking.printed()).toContain('hi Ada')
+  }, 30_000)
+})
+
+describe('a block that ends its session', () => {
+  it('gives the exit code the session ended with, and the blocks queued after it are not run', async () => {
+    const ends = block('Queue/Exit.md', 'import os\nos._exit(5)')
+    const after = block('Queue/Exit.md', 'print("after")')
+    const [ended, queued] = await Promise.all([ends.done, after.done])
+    expect(ended.code).toBe(5)
+    expect(ended.note).toBe('The Python session ended.')
+    expect(queued.cancelled).toBe(true)
+    expect(after.printed()).toBe('')
+  }, 30_000)
+
+  it('gives a shell’s exit code too', async () => {
+    const result = await block('Queue/Exit.md', 'echo "out line"\nexit 2', 20_000, 'bash').done
+    expect(result.code).toBe(2)
+    expect(result.note).toBe('The Bash session ended.')
   }, 30_000)
 })

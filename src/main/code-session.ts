@@ -409,10 +409,10 @@ async function start(
       reject(new Error(`The ${language.label} session could not be started: ${error.message}`))
       end(session, false)
     })
-    child.on('close', () => {
+    child.on('close', (code, signal) => {
       clearTimeout(timer)
       reject(new Error(`The ${language.label} session ended before it could be used.`))
-      end(session, false)
+      end(session, false, { code, signal })
     })
 
     child.stdin.write(kernel.prologue?.(nonce) ?? '')
@@ -424,24 +424,30 @@ async function start(
   return session
 }
 
-/** Ends a session and tells whatever was waiting on it. */
-function end(session: Session, restarted: boolean): void {
+/**
+ * Ends a session and tells whatever was waiting on it. The block running when the session's process exits on its
+ * own gets the code it exited with, as a block run on its own would (decision 155); the blocks queued are not run.
+ */
+function end(session: Session, restarted: boolean, exit: { code: number | null; signal: NodeJS.Signals | null } | null = null): void {
   if (session.dead) return
   session.dead = true
   if (session.idle) clearTimeout(session.idle)
   sessions.delete(session.key)
 
-  const waiting = [session.current, ...session.queue].filter((cell): cell is Cell => cell !== null)
+  const running = session.current
+  const waiting = [running, ...session.queue].filter((cell): cell is Cell => cell !== null)
   session.current = null
   session.queue = []
 
   for (const cell of waiting) {
     if (cell.timer) clearTimeout(cell.timer)
+    // Only an exit of the session's own carries a code; ended by Stone, the block was stopped.
+    const ran = cell === running && exit !== null
     cell.settle({
-      code: null,
-      signal: null,
+      code: ran ? exit.code : null,
+      signal: ran ? exit.signal : null,
       timedOut: cell.timedOut,
-      cancelled: cell.cancelled,
+      cancelled: cell.cancelled || !ran,
       ms: Date.now() - cell.started,
       session: true,
       count: null,
