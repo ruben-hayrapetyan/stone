@@ -143,7 +143,9 @@ describe('20. language servers in code blocks', () => {
       for (const dx of [-30, -15, 0]) ok(dir, 'hover', `${x + dx},${y}`)
       await until(said, (text) => text.includes('says hello'), 4000).catch(() => undefined)
     }
-    expect(said()).toContain('print** says hello')
+    // The server writes Markdown, read as such since decision 156: bold, with no asterisks left.
+    expect(said()).toBe('print says hello')
+    expect(evalIn<string>("document.querySelector('.cm-lsp-hover strong')?.textContent ?? ''")).toBe('print')
   })
 
   it('says once that a server is not installed', async () => {
