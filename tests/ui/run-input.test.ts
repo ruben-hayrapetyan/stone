@@ -120,3 +120,35 @@ describe('Run all in a notebook (decision 153)', () => {
     expect(each('.cm-run__out')[1]).toBe('')
   }, 60_000)
 })
+
+describe('outputs stay with their blocks (decision 154)', () => {
+  const blocks = '.panes__pane[data-active="true"] .cm-run'
+  const outputs = (): string[] => evalIn(`[...document.querySelectorAll('${blocks}')].map((b) => b.querySelector('.cm-run__out')?.innerText ?? '')`)
+  const top = '---\nnotebook: true\n---\n\n'
+  const added = 'Added:\n\n```python\nprint("new")\n```\n\n'
+
+  it('keeps each output under its block when a block is typed in above them, and the new one has none', async () => {
+    await addNotesTo(dir, vault, { 'In/Order.md': `${top}\`\`\`python\nprint("first")\n\`\`\`\n\n\`\`\`python\nprint("second")\n\`\`\`\n` })
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'call', 'openNote', '"In/Order.md"', '{"keep":true}')
+    await until(() => outputs().length, (count) => count === 2)
+    ok(dir, 'run', 'run-code-all')
+    await until(outputs, (list) => list.join('|') === 'first\n|second\n', 30_000)
+    ok(dir, 'click', `css=.panes__pane[data-active="true"] .cm-content`)
+    ok(dir, 'select', String(top.length))
+    ok(dir, 'type', added)
+    await until(() => ok(dir, 'doc').content as string, (text) => text.startsWith(top + added), 10_000)
+    await until(outputs, (list) => list.length === 3)
+    expect(outputs()).toEqual(['', 'first\n', 'second\n'])
+  }, 60_000)
+
+  it('keeps the output of the block below one that is deleted, and lets the deleted one’s go', async () => {
+    const first = '```python\nprint("first")\n```\n\n'
+    const from = top.length + added.length
+    expect((ok(dir, 'doc').content as string).slice(from, from + first.length)).toBe(first)
+    ok(dir, 'select', String(from), String(from + first.length))
+    ok(dir, 'press', 'Backspace')
+    await until(() => outputs().length, (count) => count === 2)
+    expect(outputs()).toEqual(['', 'second\n'])
+  })
+})

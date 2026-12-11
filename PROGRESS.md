@@ -59,6 +59,7 @@
 | Zsh blocks run in notebooks, and Ctrl+Shift+` opens a terminal (151) | Done 2026-12-11 |
 | A notebook block's late output, from a timer or a background job, is shown under it (152) | Done 2026-12-11 |
 | Run all after the first question and stopping at a failure; no time limit while waiting for input (153) | Done 2026-12-11 |
+| A code block's output stays with it as blocks are added and removed above it (154) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1703,6 +1704,23 @@
     aside. The six other scenario files that run code pass, 100 of 100.
     Gates: GATES153
 
+154. **Outputs stay with their blocks** (2026-12-11, the second audit's run 3). A block's output was filed under
+    its place among the note's runnable blocks, so typing a block in above ones that had run moved every output
+    down a block: the new block showed the first one's output, and the last its neighbour's error. Deleting a
+    block moved them the other way. The editor now gives each fence line an id and carries it through every edit
+    by where the line starts (`editor/fence-ids.ts`); a block's run is filed under its opening line's id. A block
+    added or deleted above another leaves that one's output where it is, and a new block starts with none. An id
+    goes when the first character of its line is deleted. Text typed at the start of a fence line goes in front
+    of it, so a block typed above another a key at a time leaves that one's id alone, even while the typing runs
+    into its line. The code panel reads the ids from the note's editor. Where no editor keeps ids, a block is
+    still filed by its place, as before.
+    Tests: `tests/unit/fence-ids.test.ts` (ids in order on opening; kept below a block added or deleted; kept
+    through editing; kept while a block is typed above a key at a time; a fast-check suite for text added on
+    lines of its own), failing first against a stub; `tests/ui/run-input.test.ts` "outputs stay with their
+    blocks", a block typed in above two that had run and the first of them deleted, both failing first with the
+    change set aside. The six other scenario files that run code pass, 100 of 100.
+    Gates: GATES154
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1893,7 +1911,7 @@ High:
 8. Ctrl+Shift+` never opens a terminal: the key arrives as `~` (shell 1). Fixed in decision 151.
 
 Medium:
-- Running code: outputs filed by block position (run 3), Run all after consent (4) and past a failure (5), the
+- Running code: outputs filed by block position (run 3) (fixed in decision 154), Run all after consent (4) and past a failure (5), the
   time limit while waiting for input (6) (all three fixed in decision 153), the first prompt's focus (7), bash input in notebooks (8), "Exit null"
   (9), Node `const` on a re-run (10), notebook against one-shot JavaScript (11), completion doubling the word (12),
   raw Markdown hovers (13), server problems missing from the panel (14), one C file per note (15), a crashing server

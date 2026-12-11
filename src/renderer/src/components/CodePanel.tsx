@@ -15,6 +15,7 @@ import {
   type RunState
 } from '../editor/run-code'
 import { readsSymbols, symbolsIn, type CodeSymbol, type SymbolKind } from '../lib/symbols'
+import { editorFor } from '../editor/insert'
 import { useStone } from '../store'
 import { IconRefresh } from '../ui/icons'
 import { SessionVariables } from './SessionVariables'
@@ -183,7 +184,8 @@ export function CodePanel() {
   useEffect(() => {
     if (!relPath) return
     const tick = (): void => bump((n) => n + 1)
-    const offs = fences.map((fence) => subscribeRun(fenceKey(relPath, fence), tick))
+    const editor = editorFor(relPath)?.state ?? null
+    const offs = fences.map((fence) => subscribeRun(fenceKey(relPath, fence, editor), tick))
     offs.push(subscribeSessions(tick))
     return () => offs.forEach((off) => off())
   }, [fences, relPath])
@@ -300,7 +302,7 @@ function Frame({
   inherited: CodeSymbol[]
   onJump: (line: number) => void
 }) {
-  const state = runState(fenceKey(notePath, fence))
+  const state = runState(fenceKey(notePath, fence, editorFor(notePath)?.state ?? null))
   const status = statusOf(state, fence.code)
   const value = lastValue(state)
 

@@ -10,6 +10,7 @@ import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
 import { displayElement } from './run-output'
 import { revealOutput } from './page-scroller'
+import { fenceIdAt } from './fence-ids'
 import { FENCE_MARK, factsOf } from './line-facts'
 import type { DisplayItem } from '@shared/display-protocol'
 
@@ -604,8 +605,13 @@ export function runnableFences(doc: Text): RunnableFence[] {
   return found
 }
 
-export function fenceKey(notePath: string, fence: RunnableFence): string {
-  return `${notePath}#${fence.index}`
+/**
+ * What a block's run is filed under: the id its editor keeps for its opening line, so that its output stays with
+ * it as blocks are added and removed above it (decision 154); where no editor keeps ids, its place in the note.
+ */
+export function fenceKey(notePath: string, fence: RunnableFence, state: EditorState | null): string {
+  const id = state ? fenceIdAt(state, fence.startLine) : null
+  return id === null ? `${notePath}#${fence.index}` : `${notePath}@${id}`
 }
 
 function requestFor(fence: RunnableFence, notePath: string, notebook: boolean): RunRequest {
@@ -628,7 +634,7 @@ export function runFenceAtCursor(view: EditorView): boolean {
   const fence = runnableFences(view.state.doc).find((f) => line >= f.startLine && line <= f.endLine)
   if (!fence) return false
 
-  const key = fenceKey(notePath, fence)
+  const key = fenceKey(notePath, fence, view.state)
   const state = runState(key).status
   if (state === 'running' || state === 'queued' || state === 'starting') stopRun(key)
   else startRun(key, requestFor(fence, notePath, notebookDoc(view.state.doc)))
@@ -653,23 +659,24 @@ export function runFences(view: EditorView, scope: 'all' | 'above'): number {
   )
   if (fences.length === 0) return 0
 
+  // Filed now: by the time a question is answered the note may have moved under them.
+  const keyed = fences.map((fence) => ({ key: fenceKey(notePath, fence, view.state), request: requestFor(fence, notePath, notebook) }))
   // The consent question is about running code at all, not about this block, so
   // it is asked once and the rest wait for the answer rather than stacking up
   // five copies of the same panel.
   if (!useStone.getState().settings?.codeRunConfirmed) {
-    const [first, ...rest] = fences
-    startRun(fenceKey(notePath, first), requestFor(first, notePath, notebook))
+    const [first, ...rest] = keyed
+    startRun(first.key, first.request)
     // Launched without asking again: the answer is being saved, and is not in the settings yet.
-    afterConsent.set(fenceKey(notePath, first), () => {
-      for (const fence of rest) {
-        const key = fenceKey(notePath, fence)
-        if (runState(key).status === 'idle' || runState(key).status === 'done') void launch(key, requestFor(fence, notePath, notebook))
+    afterConsent.set(first.key, () => {
+      for (const { key, request } of rest) {
+        if (runState(key).status === 'idle' || runState(key).status === 'done') void launch(key, request)
       }
     })
     return 1
   }
 
-  for (const fence of fences) startRun(fenceKey(notePath, fence), requestFor(fence, notePath, notebook))
+  for (const { key, request } of keyed) startRun(key, request)
   return fences.length
 }
 
@@ -942,7 +949,7 @@ export function runWidgetRanges(state: EditorState): Range<Decoration>[] {
   const notebook = notebookDoc(state.doc)
   return runnableFences(state.doc).map((fence) =>
     Decoration.widget({
-      widget: new RunWidget(fenceKey(notePath, fence), fence, notePath, notebook),
+      widget: new RunWidget(fenceKey(notePath, fence, state), fence, notePath, notebook),
       block: true,
       side: 1
     }).range(state.doc.line(fence.endLine).to)

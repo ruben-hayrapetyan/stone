@@ -61,6 +61,7 @@ import { changesReveal, editorFocus, liveLines as caretLines, revealHold, reveal
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
 import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from './fence-index'
+import { fenceIdField } from './fence-ids'
 import {
   CALLOUT_OPEN_RE,
   EMBED,
@@ -1814,6 +1815,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
   return [
     // First, so every field after it that asks about fences or lines finds this version's index already made.
     fenceField,
+    fenceIdField,
     lineFactsField,
     editorFocus,
     revealHold,
