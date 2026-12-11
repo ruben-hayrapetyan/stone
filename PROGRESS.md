@@ -91,6 +91,7 @@
 | Linking an unlinked mention works for any name and keeps the whole line (183) | Done 2026-12-11 |
 | The lists that take you to a note name it as the tree does (184) | Done 2026-12-11 |
 | A copy of a copy is numbered, as in VS Code (185) | Done 2026-12-11 |
+| Settings search finds a setting by the name VS Code gives it (186) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2279,6 +2280,15 @@
     copy is named as the note's; `tests/ui/fix-first.test.ts` "numbers a copy of a copy, as VS Code does",
     failing first, run on the Linux box.
     Gates: GATES185
+
+186. **Settings search finds a setting by the name VS Code gives it** (2026-12-11, found exploring with
+    stone-ctl). The search matches a setting's words, and four settings use other words than VS Code's, so a
+    VS Code user's search found nothing: "font" (Font Size, Font Family) missed "Editor text size" and "Editor
+    typeface", "color theme" missed "Theme", and "local history" missed "Keep earlier versions". A row can now
+    say what else it is called (`data-also`), which the search reads with its text. Tests:
+    `tests/ui/batch-ui.test.ts` "finds a setting by the name VS Code gives it", failing first, run on the
+    Linux box.
+    Gates: GATES186
 
 ## Friction log
 

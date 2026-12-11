@@ -332,6 +332,19 @@ describe('8. settings', () => {
     await until(() => evalIn<boolean>("Boolean(document.querySelector('.settings__empty')?.checkVisibility())"), (shown) => shown)
   })
 
+  it('finds a setting by the name VS Code gives it (decision 186)', async () => {
+    const finds = async (words: string, rows: string[]): Promise<void> => {
+      ok(dir, 'click', 'css=.settings__search')
+      ok(dir, 'press', 'Mod+A')
+      ok(dir, 'type', words)
+      await until(() => shownRows(), (shown) => shown.join('|') === rows.join('|'))
+    }
+    await finds('font', ['Editor text size', 'Editor typeface'])
+    await finds('font size', ['Editor text size'])
+    await finds('color theme', ['Theme'])
+    await finds('local history', ['Keep earlier versions'])
+  })
+
   it('clears the search with Escape before closing on the next', async () => {
     ok(dir, 'press', 'Escape')
     expect(evalIn("document.querySelector('.settings__search').value")).toBe('')

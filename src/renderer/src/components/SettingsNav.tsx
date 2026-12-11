@@ -10,12 +10,14 @@ import { matchSettings, sectionInView } from '../lib/settings-search'
 const sectionsOf = (pane: HTMLElement): HTMLElement[] => [...pane.querySelectorAll<HTMLElement>(':scope > section')]
 const titleOf = (section: HTMLElement): string => section.querySelector('.eyebrow')?.textContent?.trim() ?? ''
 const rowsOf = (section: HTMLElement): HTMLElement[] => [...section.querySelectorAll<HTMLElement>('.row')]
+// A row's data-also gives the words VS Code and others use for it, so "font" finds the text size (decision 186).
+const searchTextOf = (row: HTMLElement): string => `${row.textContent ?? ''} ${row.dataset.also ?? ''}`
 
 /** Hide what the search does not match; returns which sections are left. */
 function applySearch(pane: HTMLElement, query: string): boolean[] {
   const sections = sectionsOf(pane)
   const matches = matchSettings(
-    sections.map((section) => ({ title: titleOf(section), rows: rowsOf(section).map((row) => row.textContent ?? '') })),
+    sections.map((section) => ({ title: titleOf(section), rows: rowsOf(section).map(searchTextOf) })),
     query
   )
   sections.forEach((section, i) => {

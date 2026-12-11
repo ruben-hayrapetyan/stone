@@ -161,7 +161,7 @@ export function SettingsModal() {
             <div className="eyebrow" style={{ marginBottom: 'var(--sp-3)' }}>
               Appearance
             </div>
-            <div className="row">
+            <div className="row" data-also="color colour">
               <div className="row__label">
                 <b>Theme</b>
                 <span>Rest the pointer or the keyboard on one to see it.</span>
@@ -190,7 +190,7 @@ export function SettingsModal() {
               </div>
             </div>
 
-            <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+            <div className="row" style={{ marginTop: 'var(--sp-3)' }} data-also="font zoom">
               <div className="row__label">
                 <b>Editor text size</b>
                 <span>The prose measure grows with it, so the line length stays right.</span>
@@ -226,7 +226,7 @@ export function SettingsModal() {
               </div>
             </div>
 
-            <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+            <div className="row" style={{ marginTop: 'var(--sp-3)' }} data-also="font family">
               <div className="row__label">
                 <b>Editor typeface</b>
                 <span>Serif reads best for long prose; mono for code-heavy notes.</span>
@@ -412,7 +412,7 @@ export function SettingsModal() {
               />
             </div>
 
-            <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+            <div className="row" style={{ marginTop: 'var(--sp-3)' }} data-also="local history backups">
               <div className="row__label">
                 <b>Keep earlier versions</b>
                 <span>
