@@ -3,6 +3,7 @@ import { StateEffect, StateField, type EditorState, type Extension } from '@code
 import { Decoration, EditorView, keymap, type Panel, type ViewUpdate } from '@codemirror/view'
 import { countLabel, keepCase, matchIndex } from '@shared/find-in-note'
 import { IS_MAC } from '../lib/keys'
+import { findSeed } from './find-seed'
 
 /**
  * Stone's find bar (PROGRESS.md decision 101), in place of CodeMirror's: a
@@ -263,8 +264,26 @@ class FindPanel implements Panel {
   }
 }
 
+/**
+ * Puts the word at the caret in as the search before the bar opens, keeping its switches. CodeMirror's opening
+ * then takes it as the last search, and still puts in a selection over it.
+ */
+function seedFromCaret(view: EditorView): void {
+  const query = getSearchQuery(view.state)
+  const search = findSeed(view.state, query.regexp)
+  if (search === null) return
+  const { replace, caseSensitive, wholeWord, regexp, literal, test } = query
+  view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search, replace, caseSensitive, wholeWord, regexp, literal, test })) })
+}
+
+function openFind(view: EditorView): boolean {
+  seedFromCaret(view)
+  return openSearchPanel(view)
+}
+
 /** Opens the bar with the replace field ready, as VS Code's Replace does. */
 function openReplace(view: EditorView): boolean {
+  seedFromCaret(view)
   openSearchPanel(view)
   const focusReplace = (): void => view.dom.querySelector<HTMLInputElement>('.cm-find [aria-label="Replace"]')?.select()
   focusReplace()
@@ -309,6 +328,6 @@ export function findBar(): Extension {
     findTheme,
     scopeField,
     search({ top: true, createPanel: (view) => new FindPanel(view) }),
-    keymap.of([{ key: 'Mod-Alt-f', run: openReplace }, ...(IS_MAC ? [] : [{ key: 'Mod-h', run: openReplace }])])
+    keymap.of([{ key: 'Mod-f', run: openFind }, { key: 'Mod-Alt-f', run: openReplace }, ...(IS_MAC ? [] : [{ key: 'Mod-h', run: openReplace }])])
   ]
 }

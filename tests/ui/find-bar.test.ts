@@ -139,3 +139,38 @@ describe('replacing while keeping case', () => {
     await until(() => doc().content, (text) => text.startsWith('wallaby one\nwallaby two\nQUOKKA'))
   })
 })
+
+describe('what the bar starts from', () => {
+  const findText = (): string => evalIn(`document.querySelector('${bar} [aria-label="Find"]')?.value ?? ''`)
+
+  it('starts from the word at the caret, counting its matches, and leaves the caret where it was', async () => {
+    await reset()
+    ok(dir, 'select', '19')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    await until(findText, (text) => text === 'two')
+    await until(count, (text) => text === '1 result')
+    expect(doc().selection).toMatchObject({ from: 19, to: 19 })
+  })
+
+  it('has that word selected in the field, so typing replaces it', async () => {
+    ok(dir, 'type', 'four')
+    await until(findText, (text) => text === 'four')
+  })
+
+  it('keeps the last search when no word is beside the caret', async () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'select', '47')
+    ok(dir, 'press', 'Mod+F')
+    await until(focusedLabel, (label) => label === 'Find')
+    expect(findText()).toBe('four')
+  })
+
+  it('starts Replace from the word at the caret too', async () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'select', '31')
+    ok(dir, 'press', 'Mod+Alt+F')
+    await until(focusedLabel, (label) => label === 'Replace')
+    await until(findText, (text) => text === 'three')
+  })
+})

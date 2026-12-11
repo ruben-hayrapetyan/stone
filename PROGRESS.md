@@ -49,6 +49,7 @@
 | Notes written just after their new folder are still loaded (141) | Done 2026-12-10 |
 | The menu bar names a command as it stands now (142) | Done 2026-12-11 |
 | A settings read between the two keys of a pair keeps the first one waiting (143) | Done 2026-12-11 |
+| Find starts from the word at the caret (144) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1532,6 +1533,24 @@
     passed, 8 skipped), and the Mac's full suite passed, 549 of 549. `key-chords` alone, ten times on each:
     10 of 10 on the Mac, where it failed 8 runs of 10 in decision 142, and 10 of 10 on debian.
 
+144. **Find starts from the word at the caret** (2026-12-11; from here every batch is approved ahead, the user
+    said, "without implementing anything really new ... until i say stop or there is nothing else that is
+    caught").
+    - The last open item of the friction log (editor 13). ⌘F with nothing selected put the last search in the
+      bar; VS Code puts the word at the caret. `editor/find-seed.ts` gives that word, by CodeMirror's
+      `wordAt`, so a word is what the note's language says it is (letters of any alphabet, digits and `_`;
+      `$` in a language that counts it). ⌘F and Replace (⌘⌥F) put it in before the bar opens, keeping its
+      switches; with regular expressions on, it is escaped. A selection still goes in as before, and a
+      caret with no word beside it keeps the last search. The caret does not move until Enter. The
+      plain-text file pane has the same bar.
+    Tests: `tests/unit/find-seed.test.ts`, examples that reach full coverage alone and a fast-check suite (for
+    any note and caret, the seed is the run of word characters around the caret; any selection gives none);
+    eight of eleven failed first against a stub. `tests/ui/find-bar.test.ts` "what the bar starts from": the
+    word at the caret with its count and the caret left alone, and Replace the same, failed first; typing over
+    the seed and a caret with no word keeping the last search passed before and stay as guards.
+    Gates: the check passed (1,696 tests, 2 skipped, 100% coverage). Both full debian UI runs were clean (545
+    passed, 8 skipped), and the Mac's full suite passed, 553 of 553.
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -1679,8 +1698,8 @@ is fixed, and where not, what is still wrong. "b2", "b3" and "bui" are `tests/ui
   (files 11), "Move to" (files 15), the side panel after a relaunch (app 11), a vault that can't be read
   (app 17), commands for Links, Relations, Comments, Local graph and Versions (app 19).
 - Fixed, M (decision 121, `tree-multi`): several rows selected at once, moved or trashed together (files 14).
-- Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, though not seeded
-  from the word at the caret), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
+- Fixed: the 2026-12-01 batch (decisions 52–59, `editor-batch`), the find bar (13; 101, and seeded from
+  the word at the caret in 144), `*` around a selection (18; 92), unresolved links drawn apart (23; 95), the
   heading gap (25; 35).
 - Fixed, M (decision 123, `editor-steady`): a click's line reflowing under the mouse (5), the code block
   moving as the caret reaches its fence (6), code wrapping to column 0 with no way to turn wrapping off (16).
