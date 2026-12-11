@@ -1,8 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useStone } from './store'
-import { COMMANDS, buildKeymap, commandLabel, keysFor } from './commands'
-import { toAccelerator } from './lib/keys'
-import { menuKey } from './lib/key-sequence'
+import { COMMANDS, buildKeymap } from './commands'
 import { ChordNote, followKeys } from './key-dispatch'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
@@ -19,6 +17,7 @@ import { RecentVaults } from './components/RecentVaults'
 import { InlineEdit } from './components/InlineEdit'
 import { useZen } from './zen'
 import { followVaultSettings } from './settings-sync'
+import { followMenu } from './menu-sync'
 import { followLanguageServers } from './lsp-state'
 import { followProblems } from './problems-state'
 import { followGit } from './git-state'
@@ -105,20 +104,7 @@ export function App() {
     }
   }, [])
 
-  // Main builds the application menu from this, so a rebound command shows the
-  // chord it actually answers to rather than the one it shipped with.
-  useEffect(() => {
-    window.stone.menu.publish(
-      COMMANDS.map((command) => {
-        const chord = menuKey(keysFor(command, settings?.keybindings ?? {}))
-        return {
-          id: command.id,
-          label: commandLabel(command, { query: '' }),
-          accelerator: chord ? toAccelerator(chord) : undefined
-        }
-      })
-    )
-  }, [settings?.keybindings, settings?.vimMode, settings?.theme])
+  useEffect(() => followMenu(), [])
 
   useEffect(() => {
     // A menu item runs the same command body the keystroke does.

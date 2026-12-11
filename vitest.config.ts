@@ -25,6 +25,7 @@ export const FULLY_COVERED = [
   'src/main/window-slots.ts',
   'src/renderer/src/lib/tab-release.ts',
   'src/renderer/src/lib/run-routes.ts',
+  'src/renderer/src/lib/menu-entries.ts',
   'src/renderer/src/lib/save-failure.ts',
   'src/renderer/src/lib/tag-choices.ts',
   'src/renderer/src/lib/editor-keys.ts',

@@ -47,6 +47,7 @@
 | A run's output comes into sight even when its result arrives before the last of it (139) | Done 2026-12-10 |
 | A vault's settings file written just after its `.stone` folder is still read (140) | Done 2026-12-10 |
 | Notes written just after their new folder are still loaded (141) | Done 2026-12-10 |
+| The menu bar names a command as it stands now (142) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1477,6 +1478,40 @@
     dropped, so it was stopped and run again. The Mac was on battery, so a third debian run stood in for its
     suite, and one test failed: `key-chords` found the menu's zen item named "Leave zen mode" with zen off.
     That is older than this batch (open questions, 2026-12-10).
+142. **The menu bar names a command as it stands now** (2026-12-10 to 11, the plan answered "go for the new batch").
+    - Main builds the application menu from the renderer's commands, which were sent again only when the key
+      bindings, vim mode or theme changed. A name that says what a command will do now kept the one it had
+      then: the View menu could offer "Leave zen mode" with zen off, File "Pin this tab" on a pinned tab, and
+      "Show open editors" with the list shown. Seen as a `key-chords` failure in batch 141's gates (open
+      questions, 2026-12-10). The plan named the status bar too, wrongly: hiding it writes the settings, which
+      already sent the menu again.
+    - `menu-sync.ts` works the names out again on any change to the store, zen mode or the open editors list,
+      which is every keystroke, so `lib/menu-entries.ts` sends them on only when one differs: each send
+      rebuilds the whole menu. The keys are worked out again only when the bindings change. `App.tsx` lost its
+      effect for one call.
+    - Asked during the batch (2026-12-10, about 20:30): limit remote runs to two cores, then all activity to
+      two cores until 1 am. `scripts/remote.sh` pinned its shell to debian's last two CPUs (6 and 7; other
+      projects' runs pin from the first) with `taskset`, uncommitted, and the Mac ran nothing heavy, since it
+      can't pin cores. The check took 78 s instead of 23; the UI suite took its usual 16 minutes. The pin was
+      dropped at 1 am, as the user had been told.
+    - Found while checking it: `key-chords` "⌘K ⌘⇧Enter pins the tab" failed on the Mac in most runs, as often
+      without this change as with it (4 of 5 each way, alternating, 2026-12-11). The test's first save writes
+      a snapshot, which makes the vault's `.stone` folder; decision 140's second look reports that as a
+      possible settings change a second later; the settings read again bring a new `keybindings` object,
+      `App.tsx` builds the key map again, and `followKeys` starts over, forgetting the ⌘K it was holding, so
+      ⌘⇧Enter runs Run code block on its own. With a settings file in the vault from the start, 5 of 5
+      passed. Not changed here; proposed as the next batch.
+    Tests: `tests/unit/menu-entries.test.ts`, examples that reach full coverage alone and a fast-check suite
+    (for any run of states, each list that differs from the one before is sent, and the menu ends as the
+    names are now). `tests/ui/menu-labels.test.ts` reads the real menu: zen mode's name on and off, and again
+    when the settings were read while zen was on (the failure seen in batch 141), pin and unpin across two
+    tabs, the open editors list, and the status bar and a key, which already passed. The first four failed
+    first. Its vault starts with a settings file, since a new `.stone` folder would have the settings read
+    again a second later and hide the failure.
+    Gates: the check passed (1,684 tests, 100% coverage). The first full debian UI run, on two CPUs, was clean
+    (540 passed, 8 skipped); the second, at full speed, failed only `key-chords`' ⌘K ⌘⇧Enter and the ⌘K ⌘W
+    test after it, the older failure above, with the same signs (Run code block's toast, the tab not
+    pinned). The Mac's full suite passed, 548 of 548.
 
 ## Friction log
 
@@ -1756,7 +1791,8 @@ View menu's zen item named "Leave zen mode" after zen was turned off. The menu t
 key bindings, vim mode or theme change, so a label that follows other state stays as it was then: zen mode,
 open editors and the status bar. Here the settings were read again while zen was on: the test's first save
 wrote a snapshot, which made the vault's `.stone` folder, and decision 140's second look reports a new
-`.stone` folder as a possible settings change a second later. Proposed as batch 142.
+`.stone` folder as a possible settings change a second later. Fixed in decision 142. The same late read also
+made `key-chords` forget a pending ⌘K on the Mac (decision 142); proposed as batch 143.
 
 Asked and answered 2026-12-07 (decision 125): the sidebar said "New page" and the first screen "New note" for
 the same thing (audit app 23). Stone says note.
