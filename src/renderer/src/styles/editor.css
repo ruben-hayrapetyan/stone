@@ -255,6 +255,17 @@
   color: var(--text-ghost);
 }
 
+/* As the tree's name box says why a name won't do, under the title (decision 190). */
+.note__title-error {
+  margin: var(--sp-1) 0 var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--t-sm);
+  color: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--r-sm);
+  width: fit-content;
+}
+
 /*
  * A page in a narrow split gives up some of its margin and some of its title's
  * size, so the title wraps between its words rather than through them

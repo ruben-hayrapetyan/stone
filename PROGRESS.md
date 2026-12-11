@@ -95,6 +95,7 @@
 | A tree filter's matches say where they are, and how many it left out (187) | Done 2026-12-11 |
 | A comment quotes the text selected in the note (188) | Done 2026-12-11 |
 | A note's word count is the same under its name and in the status bar (189) | Done 2026-12-11 |
+| Renaming from the title checks the name as the tree does (190) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2320,6 +2321,16 @@
     first; `tests/ui/word-count.test.ts` (new), failing first with "7 words" against 6, run on the Linux box.
     Gates: GATES189
 
+190. **Renaming from the title checks the name as the tree does** (2026-12-11, found exploring with stone-ctl).
+    The title passed what was typed straight to the rename, and main made it fit: `Q3/Q4: plans?` became
+    `Q3Q4 plans`, and the name of another note in the folder became `case 2`. Decision 119 had ended names no
+    one typed for every other name box. The title now uses the tree's rules (`noteNameProblem`,
+    `renameOutcome`): the reason shows under it as it is typed, Enter on a bad name keeps asking, Escape and
+    leaving the title drop it, and changing only the letter case of its own name still renames. Tests:
+    `tests/ui/title-name.test.ts` (new), three of its four failing first with no reason shown, run on the
+    Linux box.
+    Gates: GATES190
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2594,6 +2605,12 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should renaming from the title also change a first heading that repeated the old name?** (2026-12-11,
+  decision 190) A first line `# Name` that repeats the file name is hidden, since the title says it (decision
+  32, which leaves the file untouched). After a rename from the title the two differ, so the old heading
+  appears under the new title. Changing it with the name would edit the note's text on a rename, which
+  nothing else does. Left as it is until decided.
 
 - **Should views name notes by file?** (2026-12-11, decision 184) The tree, tabs, palette, quick open and now the
   side panels name a note by its file. A view's cards, rows and timeline name it by its `title`, the first

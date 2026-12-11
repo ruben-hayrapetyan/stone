@@ -25,7 +25,8 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { HoverPreview } from './SidePanels'
 import { exportNoteToPdf } from '../export-note'
 import { relativeDay, toISODate } from '../lib/dates'
-import { dayTitle, treeLabel } from '../lib/tree-label'
+import { dayTitle, folderOf, treeLabel } from '../lib/tree-label'
+import { cleanNoteName, namesInFolder, noteNameProblem, renameOutcome, takenBesides } from '../lib/note-name'
 import { describeError } from '../lib/errors'
 import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
@@ -109,17 +110,20 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const isDaily = DATE_NAME_RE.test(name)
   const isWeekly = WEEK_NAME_RE.test(name)
 
+  // The title is a name box with the tree's rules: a name no file can hold, or one another note here has,
+  // is refused with the reason, rather than changed by main to one no one typed (decision 190).
+  const titleProblem =
+    title.trim() === '' || title.trim() === name
+      ? null
+      : noteNameProblem(title, takenBesides(namesInFolder(notes.map((n) => n.relPath), folderOf(relPath)), name))
+
   const commitTitle = (): void => {
     if (titleSettled.current) {
       titleSettled.current = false
       return
     }
-    const next = title.trim()
-    if (!next || next === name) {
-      setTitle(name)
-      return
-    }
-    void renameNote(relPath, next)
+    if (renameOutcome(title, name, titleProblem, 'leave') === 'rename') void renameNote(relPath, cleanNoteName(title))
+    else setTitle(name)
   }
 
   /**
@@ -353,6 +357,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             value={title}
             placeholder="Untitled"
             aria-label="Note title"
+            aria-invalid={titleProblem ? true : undefined}
             spellCheck={settings?.spellcheck ?? true}
             onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
             onFocus={() => {
@@ -362,11 +367,12 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
-                const next = title.trim()
+                const outcome = renameOutcome(title, name, titleProblem, 'enter')
+                if (outcome === 'stay') return
                 titleSettled.current = true
                 // On into the note, as Enter at the end of a title line does.
-                if (next && next !== name) {
-                  void renameNote(relPath, next).then(() => focusPaneEditor(paneIndex, useStone.getState().activeRelPath))
+                if (outcome === 'rename') {
+                  void renameNote(relPath, cleanNoteName(title)).then(() => focusPaneEditor(paneIndex, useStone.getState().activeRelPath))
                 } else {
                   setTitle(name)
                   focusPaneEditor(paneIndex, relPath)
@@ -379,6 +385,12 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
               }
             }}
           />
+        )}
+
+        {titleProblem && (
+          <p className="note__title-error" role="alert">
+            {titleProblem}
+          </p>
         )}
 
         <div className="note__subline">
