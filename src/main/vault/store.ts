@@ -64,6 +64,7 @@ import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
 import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
+import { mentionNames, mentionPattern } from '@shared/mention-link'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -576,13 +577,11 @@ export class Vault extends EventEmitter {
     const meta = this.notes.get(relPath)
     if (!meta) return []
 
-    const names = [path.basename(relPath, '.md'), meta.title, ...meta.aliases]
-      .map((n) => n.trim())
-      .filter((n) => n.length >= 3)
+    const names = mentionNames(relPath, meta.title, meta.aliases)
     if (names.length === 0) return []
 
     const linked = this.backlinkMap.get(relPath) ?? new Set<string>()
-    const pattern = new RegExp(`(?<![\\w[])(${names.map(escapeRegex).join('|')})(?![\\w\\]])`, 'i')
+    const pattern = mentionPattern(names)
 
     const out: Mention[] = []
     for (const [candidate, candidateMeta] of this.notes) {

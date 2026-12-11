@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
+import { linkFirstMention, mentionNames } from '@shared/mention-link'
 import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
 import { RESERVED_KEYS } from '@shared/properties'
 import { folderDefinedBy, homeFolder } from '@shared/folder-note'
@@ -205,10 +206,8 @@ function LinksPanel() {
   const setDoc = useStone((s) => s.setDoc)
   const toast = useStone((s) => s.toast)
 
-  const title = activeRelPath
-    ? (notes.find((n) => n.relPath === activeRelPath)?.title ??
-      activeRelPath.split('/').pop()!.replace(/\.md$/, ''))
-    : ''
+  const active = notes.find((n) => n.relPath === activeRelPath)
+  const names = activeRelPath ? mentionNames(activeRelPath, active?.title ?? '', active?.aliases ?? []) : []
 
   /** The folder this note defines, when it is a folder note. */
   const defines = activeRelPath ? folderDefinedBy(activeRelPath) : null
@@ -238,11 +237,14 @@ function LinksPanel() {
     }
   }, [activeRelPath, backlinks])
 
-  /** Turn a plain mention into a real `[[wikilink]]` in the mentioning note. */
-  const link = async (relPath: string, line: number, text: string): Promise<void> => {
-    const needle = new RegExp(`(?<!\\[)\\b${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b(?!\\])`, 'i')
-    const next = text.replace(needle, `[[${title}]]`)
-    if (next === text) {
+  /**
+   * Turn a plain mention into a real `[[wikilink]]` in the mentioning note. The
+   * mention's text is cut for the panel, so the whole line is read here.
+   */
+  const link = async (relPath: string, line: number): Promise<void> => {
+    const content = docs[relPath]?.content ?? (await window.stone.notes.get(relPath))?.content ?? ''
+    const next = linkFirstMention(content.split('\n')[line] ?? '', names)
+    if (next === null) {
       toast('That mention could not be rewritten automatically.', 'error')
       return
     }
@@ -334,7 +336,7 @@ function LinksPanel() {
             type="button"
             className="btn btn--sm"
             data-tip="Turn this mention into a link"
-            onClick={() => void link(mention.relPath, mention.line, mention.text)}
+            onClick={() => void link(mention.relPath, mention.line)}
           >
             Link
           </button>

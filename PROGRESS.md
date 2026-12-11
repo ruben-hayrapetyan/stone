@@ -88,6 +88,7 @@
 | Excerpts keep the text's own symbols and leave out comments (180) | Done 2026-12-11 |
 | A deleted canvas card comes back from the toast's Undo (181) | Done 2026-12-11 |
 | The canvas's note picker finds every note and names it as the tree does (182) | Done 2026-12-11 |
+| Linking an unlinked mention works for any name and keeps the whole line (183) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2243,6 +2244,20 @@
     typed with Enter" and "reaches every note of a large vault, and closes with Escape" (210 notes), both
     failing first, run on the Linux box.
     Gates: GATES182
+
+183. **Linking an unlinked mention works for any name and keeps the whole line** (2026-12-11, found reading the
+    Links panel while exploring). Unlinked mentions are found by a note's file name, heading or alias, but the
+    panel's Link looked only for the heading: a note headed "# Two" could not link a mention of "Second", its
+    file, and said the mention could not be rewritten. Link also rewrote the line from the text the panel shows,
+    which is trimmed and cut at 200 characters, so the rest of a long line and its indent were lost from the
+    note. Link now reads the whole line from the open note or the file and wraps the first mention of any of
+    the names, as typed (`@shared/mention-link`, FULLY_COVERED, which the vault's search for mentions uses
+    too, longer names first). Which note `[[Two]]` reaches is the link index's rule, unchanged: a heading or
+    alias wins over another note's file name (`problems.test.ts`). Tests: `tests/unit/mention-link.test.ts`,
+    with a property that linking adds one `[[` and `]]` around a name and changes nothing else;
+    `tests/unit/vault-mentions.test.ts` against a temporary folder; `tests/ui/mentions.test.ts` (new), both
+    scenarios failing first.
+    Gates: GATES183
 
 ## Friction log
 
