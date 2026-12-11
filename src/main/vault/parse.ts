@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { BlockAnchor, Heading, NoteMeta, Task } from '@shared/types'
 import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
+import { countWords } from '@shared/word-count'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -218,12 +219,3 @@ export function parseNote(
   return { meta, tasks, content: raw }
 }
 
-/** Word count that ignores frontmatter, code fences, and markup punctuation. */
-export function countWords(raw: string): number {
-  const text = raw
-    .replace(/^---[\s\S]*?---/, '')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/[#*_`>[\]()|-]/g, ' ')
-  const words = text.match(/[\p{L}\p{N}''-]+/gu)
-  return words ? words.length : 0
-}

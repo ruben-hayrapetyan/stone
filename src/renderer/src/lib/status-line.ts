@@ -3,13 +3,6 @@
  * selected, how long the note is, and what is switched on or running.
  */
 
-const FRONTMATTER = /^---\n[\s\S]*?\n---(?:\n|$)/
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
-
-export function countWords(markdown: string): number {
-  return markdown.replace(FRONTMATTER, '').match(WORD)?.length ?? 0
-}
-
 export interface StatusInput {
   /** From 1; null when no note has the cursor. */
   line: number | null

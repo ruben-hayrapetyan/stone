@@ -33,7 +33,8 @@ import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems
 import { rewriteLinks } from '@shared/link-rewrite'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
-import { parseNote, countWords, type ParsedNote } from './parse'
+import { parseNote, type ParsedNote } from './parse'
+import { countWords } from '@shared/word-count'
 import {
   carryHistory,
   appendLine,

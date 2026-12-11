@@ -94,6 +94,7 @@
 | Settings search finds a setting by the name VS Code gives it (186) | Done 2026-12-11 |
 | A tree filter's matches say where they are, and how many it left out (187) | Done 2026-12-11 |
 | A comment quotes the text selected in the note (188) | Done 2026-12-11 |
+| A note's word count is the same under its name and in the status bar (189) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2307,6 +2308,17 @@
     the note's editor, which keeps its selection while the comment is typed. Tests: `tests/ui/comments.test.ts`
     (new), failing first with an empty anchor, run on the Linux box.
     Gates: GATES188
+
+189. **A note's word count is the same under its name and in the status bar** (2026-12-11, found exploring with
+    stone-ctl). The line under a note's name and the status bar counted words by different rules: one split
+    "well-known" in two and left code out, the other kept it one word and counted the code, so one note read
+    "11 words" and "10 words" at once. Both now use one counter, `src/shared/word-count.ts`, on the full
+    coverage list. A hyphen or apostrophe inside a word keeps it one word, and a fenced code block counts for
+    nothing, including one left open, which runs to the end as it does when shown. Frontmatter with Windows
+    line endings is left out too. Tests: `tests/unit/word-count.test.ts` (moved from the status-line tests,
+    with code blocks, CRLF frontmatter and a property that adding a code block changes nothing), failing
+    first; `tests/ui/word-count.test.ts` (new), failing first with "7 words" against 6, run on the Linux box.
+    Gates: GATES189
 
 ## Friction log
 

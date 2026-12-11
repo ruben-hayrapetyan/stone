@@ -1,25 +1,5 @@
-import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { countWords, statusItems } from '../../src/renderer/src/lib/status-line'
-
-describe('countWords', () => {
-  it('counts words, with apostrophes and hyphens inside one', () => {
-    expect(countWords("Don't stop the well-known show, 2 times.")).toBe(7)
-  })
-
-  it('leaves out the frontmatter and markdown marks', () => {
-    expect(countWords('---\ntags: [a, b]\n---\n# Title\n\n- [ ] one **two**\n')).toBe(3)
-  })
-
-  it('counts nothing in an empty note or one of marks only', () => {
-    expect(countWords('')).toBe(0)
-    expect(countWords('# \n---\n> ')).toBe(0)
-  })
-
-  it('counts words in any script', () => {
-    expect(countWords('Привет мир γειά')).toBe(3)
-  })
-})
+import { statusItems } from '../../src/renderer/src/lib/status-line'
 
 describe('statusItems', () => {
   const base = { line: 3, column: 7, selections: 1, selectedChars: 0, words: 340, vim: false, sessions: [] as string[] }
@@ -52,15 +32,5 @@ describe('statusItems', () => {
 
   it('has no cursor position when no note has the cursor', () => {
     expect(statusItems({ ...base, line: null })).toEqual(['340 words'])
-  })
-})
-
-describe('countWords, for any words', () => {
-  it('counts words joined by spaces and punctuation', () => {
-    fc.assert(
-      fc.property(fc.array(fc.stringMatching(/^[a-zA-Z]{1,8}$/), { maxLength: 30 }), fc.constantFrom(' ', ', ', '. ', '\n'), (words, gap) => {
-        expect(countWords(words.join(gap))).toBe(words.length)
-      })
-    )
   })
 })
