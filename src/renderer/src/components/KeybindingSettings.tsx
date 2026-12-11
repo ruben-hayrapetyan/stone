@@ -4,6 +4,7 @@ import { COMMANDS, buildKeymap, commandLabel, keysFor, type CommandGroup } from 
 import { chordFromEvent, formatChord } from '../lib/keys'
 import { bindingMatches, clashText } from '../lib/keybinding-search'
 import { reachable } from '../lib/key-sequence'
+import { idWords } from '../lib/palette-rank'
 import { useStone } from '../store'
 import { IconPlus, IconX } from '../ui/icons'
 
@@ -120,7 +121,7 @@ export function KeybindingSettings() {
     ...new Set(keys.flatMap((k) => clashes.get(k) ?? []).filter((other) => other !== id).map(labelOf))
   ]
 
-  const visible = COMMANDS.filter((c) => bindingMatches(filter, commandLabel(c, { query: '' }), keysFor(c, overrides)))
+  const visible = COMMANDS.filter((c) => bindingMatches(filter, commandLabel(c, { query: '' }), keysFor(c, overrides)) || bindingMatches(filter, idWords(c.id), []))
 
   return (
     <section ref={section}>

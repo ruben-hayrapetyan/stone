@@ -391,3 +391,36 @@ describe('a repository Git cannot read (decision 167)', () => {
     expect(item).toEqual({ text: 'Git', title: 'Git could not read this repository. Click to try again' })
   })
 })
+
+describe('the Git commands where they have nothing to do (decision 168)', () => {
+  const plain = newSession()
+  const toasts = (): string[] => (ok(plain.dir, 'state', 'toasts').toasts as Array<{ message: string }>).map((toast) => toast.message)
+
+  beforeAll(() => {
+    writeVault(plain.vault, { 'Plan.md': 'one\n' })
+    ok(plain.dir, 'launch', '--vault', plain.vault)
+  }, 120_000)
+
+  afterAll(() => {
+    ctl(plain.dir, 'quit')
+  })
+
+  it('say the vault is not in a Git repository, rather than nothing', async () => {
+    ok(plain.dir, 'run', 'refresh-git')
+    await until(toasts, (said) => said.includes('This vault is not in a Git repository.'))
+    ok(plain.dir, 'call', 'dismissAllToasts')
+    ok(plain.dir, 'run', 'allow-git')
+    await until(toasts, (said) => said.includes('This vault is not in a Git repository.'))
+  })
+})
+
+describe('Show Git for this vault once it is shown (decision 168)', () => {
+  it('says Git is already shown, rather than nothing', async () => {
+    ok(dir, 'call', 'dismissAllToasts')
+    ok(dir, 'run', 'allow-git')
+    await until(
+      () => (ok(dir, 'state', 'toasts').toasts as Array<{ message: string }>).map((toast) => toast.message),
+      (said) => said.includes('Git is already shown for this vault.')
+    )
+  })
+})

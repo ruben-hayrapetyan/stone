@@ -1,3 +1,4 @@
+import { notFoundHint } from '@shared/not-found'
 import { parseVariables, variablesProbe, type SessionVariable } from '@shared/variables'
 import { scanner } from '@shared/session-scanner'
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -353,7 +354,8 @@ async function start(
     })
     child.on('close', (code, signal) => {
       clearTimeout(timer)
-      reject(new Error(`The ${language.label} session ended before it could be used.`))
+      const missing = kernel.driver ? notFoundHint(code, commandFor(language, overrides, process.platform), language.label) : null
+      reject(new Error(missing ? `The ${language.label} session could not start. ${missing}` : `The ${language.label} session ended before it could be used.`))
       end(session, false, { code, signal })
     })
 

@@ -12,6 +12,19 @@ export function terminalCwd(vaultPath: string, notePath: string | null): string 
 }
 
 /**
+ * The folder asked for, or the nearest one above it still there: a note's folder can go while the note is
+ * open, and the home folder, used before, was nowhere near the vault (decision 168).
+ */
+export function nearestFolder(dir: string, exists: (dir: string) => boolean): string | null {
+  let at = dir.replace(/[\\/]+$/, '')
+  while (at) {
+    if (exists(at)) return at
+    at = at.replace(/[\\/]?[^\\/]*$/, '')
+  }
+  return null
+}
+
+/**
  * The user's own shell, started as a login shell so their profile puts the
  * same programs on the path as in any other terminal. Only the environment
  * names it: nothing a vault's settings can set does (decision 89).

@@ -1,12 +1,40 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { PANEL_MIN, EDITOR_MIN, gridSize, nextActive, panelHeight, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
+import { PANEL_MIN, EDITOR_MIN, gridSize, nearestFolder, nextActive, panelHeight, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
 
 describe('terminalCwd', () => {
   it('opens in the vault folder, or in the folder of the note asked about', () => {
     expect(terminalCwd('/v', null)).toBe('/v')
     expect(terminalCwd('/v', 'Top.md')).toBe('/v')
     expect(terminalCwd('/v/', 'Projects/Alpha/Plan.md')).toBe('/v/Projects/Alpha')
+  })
+})
+
+describe('nearestFolder (decision 168)', () => {
+  const there = (...folders: string[]) => (dir: string): boolean => folders.includes(dir)
+
+  it('is the folder asked for while it is there, and else the nearest one above it that is', () => {
+    expect(nearestFolder('/v/Notes', there('/v/Notes', '/v'))).toBe('/v/Notes')
+    expect(nearestFolder('/v/Notes/Gone/Deeper', there('/v/Notes', '/v'))).toBe('/v/Notes')
+    expect(nearestFolder('/v/Gone/', there('/v'))).toBe('/v')
+    expect(nearestFolder('C:\\v\\Gone', there('C:\\v'))).toBe('C:\\v')
+  })
+
+  it('is null when no folder on the way up is there', () => {
+    expect(nearestFolder('/gone/too', there())).toBeNull()
+  })
+})
+
+describe('nearestFolder, for any folders still there', () => {
+  it('is the deepest of the folder and those above it that is there', () => {
+    const part = fc.constantFrom('a', 'b', 'c')
+    fc.assert(
+      fc.property(fc.array(part, { minLength: 1, maxLength: 5 }), fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }), (parts, kept) => {
+        const chain = parts.map((_, i) => `/${parts.slice(0, i + 1).join('/')}`)
+        const present = chain.filter((_, i) => kept[i])
+        expect(nearestFolder(chain.at(-1)!, (dir) => present.includes(dir))).toBe(present.at(-1) ?? null)
+      })
+    )
   })
 })
 

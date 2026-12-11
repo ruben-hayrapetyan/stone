@@ -133,6 +133,15 @@ describe('a note changed outside Stone while it is open in the split that is not
     expect(fs.readFileSync(file('Left.md'), 'utf8')).toBe('Typed, not yet saved.\n')
     expect(conflictCopies().map((name) => fs.readFileSync(file(name), 'utf8'))).toContain('Left, changed while typing.\n')
   }, 30_000)
+
+  it('names the note in its toast, and says so when the copy has gone before Compare is clicked (decision 168)', async () => {
+    const toasts = (): string[] => (ok(dir, 'state', 'toasts').toasts as Array<{ message: string }>).map((toast) => toast.message)
+    await until(toasts, (said) => said.some((message) => message.startsWith('“Left” was changed outside Stone')))
+    for (const name of conflictCopies()) fs.rmSync(file(name))
+    await until(() => ok(dir, 'eval', `document.querySelector('.toast .toast__action') !== null`).value, (shown) => shown === true)
+    ok(dir, 'click', 'css=.toast >> text=Compare')
+    await until(toasts, (said) => said.some((message) => message.startsWith('The copy “Left (conflict ') && message.endsWith('” is gone, so there is nothing to compare.')), 10_000)
+  }, 30_000)
 })
 
 describe('a note changed outside Stone while its tab waits behind another', () => {

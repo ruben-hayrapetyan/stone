@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { notFoundHint } from '@shared/not-found'
 import { remoteScript, sshArgs } from '@shared/remote-run'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -268,7 +269,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
             ms: Date.now() - started,
             session: false,
             count: null,
-            note: request.note ?? null
+            note: [request.note, notFoundHint(code, command, language.label)].filter(Boolean).join(' ') || null
           })
         )
       })

@@ -126,6 +126,22 @@ describe('4. the keybinding list', () => {
     expect(shownCommands()).not.toContain('Go to a file')
   })
 
+  it('finds a command by its id read as words, VS Code’s name for it, here and in the palette (decision 168)', async () => {
+    const wrapping = (rows: string[]): boolean => rows.some((row) => /^(Stop wrapping|Wrap) long lines$/.test(row))
+    ok(dir, 'click', FILTER, '--triple')
+    ok(dir, 'type', 'word wrap')
+    await until(shownCommands, wrapping)
+    ok(dir, 'press', 'Escape')
+    await until(() => evalIn<boolean>("document.querySelector('.settings__pane') !== null"), (open) => !open)
+    ok(dir, 'press', 'Mod+K')
+    await until(() => evalIn<boolean>("document.activeElement?.closest('.palette') != null"), (inside) => inside)
+    ok(dir, 'type', 'word wrap')
+    await until(() => evalIn<string[]>("[...document.querySelectorAll('.palette__row .palette__label')].map((r) => r.textContent)"), wrapping)
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'press', 'Mod+,')
+    await until(() => evalIn<boolean>("document.querySelector('.settings__pane') !== null"), Boolean)
+  })
+
   it('names the command a chord is also bound to', async () => {
     ok(dir, 'call', 'updateSettings', JSON.stringify({ keybindings: { 'toggle-sidebar': ['Mod+Alt+B'] } }))
     ok(dir, 'click', FILTER, '--triple')

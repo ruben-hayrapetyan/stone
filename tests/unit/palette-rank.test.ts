@@ -124,6 +124,12 @@ describe('commandMatchScore', () => {
 })
 
 describe('rankPalette, with something typed', () => {
+  it('finds a command by its id read as words, VS Code’s name for it, below those its label matches (decision 168)', () => {
+    const commands = [cmd('word-wrap', 'Stop wrapping long lines'), cmd('wrap-note', 'Word wrap the note')]
+    expect(ids(rankPalette({ query: 'word wrap', commands, documents: [], notes: [], hits: [] }))).toEqual(['wrap-note', 'word-wrap'])
+    expect(ids(rankPalette({ query: 'toggle word', commands, documents: [], notes: [], hits: [] }))).toEqual([])
+  })
+
   it('puts the command that matches first, not one that only repeats what was typed', () => {
     const rows = rank('split')
     expect(ids(rows)[0]).toBe('split')

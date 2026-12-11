@@ -56,7 +56,9 @@ async function mountedEditor(relPath: string): Promise<ReturnType<typeof editorF
 export async function compareWithConflictCopy(relPath: string, backupPath: string): Promise<void> {
   await useStone.getState().openNote(relPath)
   const [view, copy] = await Promise.all([mountedEditor(relPath), window.stone.notes.get(backupPath)])
-  if (view && copy) startComparing(view, copy.content, conflictCopyName(backupPath))
+  // Compare did nothing once the copy was trashed or moved (decision 168).
+  if (!copy) return useStone.getState().toast(`The copy “${conflictCopyName(backupPath)}” is gone, so there is nothing to compare.`, 'info')
+  if (view) startComparing(view, copy.content, conflictCopyName(backupPath))
 }
 
 export const COMPARE_COMMANDS: CommandDef[] = [

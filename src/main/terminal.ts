@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import * as pty from 'node-pty'
-import { shellFor, tabName } from '@shared/terminal-tabs'
+import { nearestFolder, shellFor, tabName } from '@shared/terminal-tabs'
 
 /**
  * The shells behind the terminal panel (PROGRESS.md decision 104), each in a
@@ -46,7 +46,7 @@ export class Terminals {
     }
     const taken = [...this.sessions.values()].filter((session) => session.owner === request.owner).map((session) => session.name)
     const name = tabName(file, taken)
-    const cwd = existsSync(request.cwd) ? request.cwd : os.homedir()
+    const cwd = nearestFolder(request.cwd, existsSync) ?? os.homedir()
     const env: Record<string, string> = {}
     for (const [key, value] of Object.entries(process.env)) if (value !== undefined && !key.startsWith('ELECTRON_')) env[key] = value
     Object.assign(env, { TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'Stone', PWD: cwd, LANG: process.env.LANG || 'en_US.UTF-8' })

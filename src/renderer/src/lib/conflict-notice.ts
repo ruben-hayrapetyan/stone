@@ -5,11 +5,12 @@
  * program and a hand edit all look the same from here.
  */
 
-/** The conflict copy's name, without its folder or `.md`. */
+/** A note's or a conflict copy's name, without its folder or `.md`. */
 export function conflictCopyName(backupPath: string): string {
   return backupPath.slice(backupPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
 }
 
-export function conflictMessage(backupPath: string): string {
-  return `This note was changed outside Stone while you were editing it. Your version was saved, and the other one is kept as “${conflictCopyName(backupPath)}”.`
+/** "This note" did not say which, and the toast stays after its note is out of sight (decision 168). */
+export function conflictMessage(relPath: string, backupPath: string): string {
+  return `“${conflictCopyName(relPath)}” was changed outside Stone while you were editing it. Your version was saved, and the other one is kept as “${conflictCopyName(backupPath)}”.`
 }

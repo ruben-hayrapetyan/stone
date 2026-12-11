@@ -763,7 +763,7 @@ export const useStone = create<StoneState>((set, get) => ({
     window.stone.vault.onEvent((event) => {
       if (event.type === 'conflict') {
         const { relPath, backupPath } = event
-        get().toast(conflictMessage(backupPath), 'error', {
+        get().toast(conflictMessage(relPath, backupPath), 'error', {
           label: 'Compare',
           run: () => void import('./compare-commands').then((compare) => compare.compareWithConflictCopy(relPath, backupPath))
         })

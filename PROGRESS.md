@@ -73,6 +73,7 @@
 | Change marks beside headings, tables, math and the properties; the comparison shows changes in them (165) | Done 2026-12-11 |
 | The menu with no window; Settings before a vault; the theme picker undimmed; Compare once allowed; sys.exit (166) | Done 2026-12-11 |
 | Progress lines; the notifications list and toasts; the menu's keys; git unreadable; a folder into itself (167) | Done 2026-12-11 |
+| A missing interpreter named; a terminal in a gone folder; quiet Git commands; the conflict toast; word wrap (168) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -1988,6 +1989,27 @@
     `tests/ui/tree-multi.test.ts` "moving a folder into itself". Each failed first.
     Gates: GATES167
 
+168. **A missing interpreter named; a terminal in a folder that has gone; Git commands that have nothing to do;
+    the conflict toast; "word wrap" in the palette** (2026-12-11, the second audit's run 22, shell 17, git 18
+    and 19, tools 25). A block whose interpreter isn't there showed only the shell's "command not found"; a run
+    that exits 127 now says which program the shell could not find and that its command is in Settings, under
+    Code (`@shared/not-found`), and a notebook session that cannot start says the same instead of "ended before
+    it could be used". "New terminal" for a note whose folder has gone opened in the home folder; it opens in the
+    nearest folder above that is still there. Refresh Git and Show Git for this vault said nothing in a vault
+    with no repository, or once Git was shown; they say which. The conflict toast said "This note"; it names
+    the note, and its Compare says the copy is gone rather than doing nothing. The palette and the keyboard
+    list find a command by its id read as words, `word-wrap` as "word wrap", below the commands whose name
+    matches, since several of Stone's names say what a command does now ("Stop wrapping long lines") where VS
+    Code's say what it is. Nothing turns Git off for a vault once allowed (the rest of git 18): an open
+    question. Tests: `tests/unit/not-found.test.ts` (the hint, and real runs and sessions with an interpreter
+    that isn't there); `tests/unit/terminal-tabs.test.ts` "nearestFolder"; `tests/unit/terminal.test.ts` "opens
+    in the nearest folder above it"; `tests/unit/palette-rank.test.ts` "finds a command by its id read as
+    words"; `tests/unit/conflict-notice.test.ts`; `tests/ui/git.test.ts` "the Git commands where they have
+    nothing to do" and "Show Git for this vault once it is shown"; `tests/ui/outside-changes.test.ts` "names the
+    note in its toast"; `tests/ui/app-shell.test.ts` "finds a command by its id read as words". Each failed
+    first.
+    Gates: GATES168
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2200,7 +2222,8 @@ Medium:
   that fails to start (12) (4, 7, 10 and 11 fixed in decision 162; 5, 6, 8 and 12 in 163; 9 in 164).
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
-tools 18 to 21 and shell 21 in 167; run 23 left as decision 90 has it, each missing server said once).
+tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 23 left as
+decision 90 has it, each missing server said once).
 
 ### stone-ctl problems found by the audit
 
@@ -2260,6 +2283,11 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should something turn Git off for a vault once it is allowed?** (2026-12-11, the second audit's git 18;
+  decision 168) Show Git for this vault adds the repository to the app's settings, and only editing
+  `gitRepositories` by hand takes it out. VS Code has `git.enabled`, per workspace. A command "Stop showing Git
+  for this vault" would be new, so it waits for a yes.
 
 - **Should each block of a language with no notebook be its own program to a language server?** (2026-12-11,
   the second audit's run 15; decision 158) Decision 90 shows a server every block of a language in a note as one

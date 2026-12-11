@@ -79,10 +79,16 @@ function matchesWordStarts(label: string, query: string): boolean {
   return from(0, 0)
 }
 
+/** A command's id read as words, `word-wrap` as "word wrap": near VS Code's name for it, which a user may type (decision 168). */
+export const idWords = (id: string): string => id.replace(/-/g, ' ')
+
 /** As matchScore, and below every such match, -1 for a query that spells the starts of the label's words. */
 export function commandMatchScore(label: string, query: string): number | null {
   return matchScore(label, query) ?? (matchesWordStarts(label, query) ? -1 : null)
 }
+
+/** -2, below every match of the label, for a query its id read as words holds. */
+const idMatchScore = (id: string, query: string): number | null => (matchScore(idWords(id), query) === null ? null : -2)
 
 /** How well a note's name matches: its file name, or for a daily note the date the tree shows, whichever fits better. */
 export function noteMatchScore(relPath: string, query: string): number | null {
@@ -128,7 +134,7 @@ export function rankPalette<C extends Command, D extends Document, N extends Not
 
   return [
     ...exact.map(note('Best match')),
-    ...bestMatches(commands.filter((c) => !c.usesQuery), (c, q) => commandMatchScore(c.label, q), query, LIMITS.commands).map(command('Commands')),
+    ...bestMatches(commands.filter((c) => !c.usesQuery), (c, q) => commandMatchScore(c.label, q) ?? idMatchScore(c.id, q), query, LIMITS.commands).map(command('Commands')),
     ...bestMatches(input.documents, (d, q) => matchScore(d.name, q), query, LIMITS.documents).map((doc): PaletteRow<C, D, N> => ({ kind: 'doc', doc, section: 'Documents' })),
     ...others.slice(0, Math.max(0, LIMITS.notes - exact.length)).map(note('Matching notes')),
     ...input.commands.filter((c) => c.usesQuery).map(command('Create'))

@@ -91,9 +91,11 @@ describe.skipIf(process.platform === 'win32')('Terminals', () => {
     )
   })
 
-  it('opens in the home folder when the folder asked for has gone', async () => {
-    const { id } = terminals.open({ owner: 1, cwd: path.join(dir, 'gone'), cols: 80, rows: 24 })
-    terminals.write(id, 'pwd\n')
-    await until(() => printed(id).includes(fs.realpathSync(os.homedir())) || printed(id).includes(os.homedir()))
+  it('opens in the nearest folder above it when the folder asked for has gone, not the home folder (decision 168)', async () => {
+    const { id } = terminals.open({ owner: 1, cwd: path.join(dir, 'gone', 'deeper'), cols: 80, rows: 24 })
+    terminals.write(id, 'pwd; echo done\n')
+    await until(() => /\ndone/.test(printed(id)))
+    const shown = printed(id)
+    expect(shown.includes(`${fs.realpathSync(dir)}\r\n`) || shown.includes(`${dir}\r\n`)).toBe(true)
   })
 })
