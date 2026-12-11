@@ -97,6 +97,8 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [x] A list of past notifications (decision 102).
 - [x] A start page in place of "Nothing open": ways to start, recent notes, today's tasks and starred notes (decision 108).
 - [x] Find inside a selection, and replacing while keeping capitalisation (decision 101).
+- [ ] Commands to switch to the next or previous terminal and to clear one, as VS Code's (found by the second
+  audit, shell 22; the keyboard reach it also found is decision 175). Not started: it would be new.
 
 ## Left out on purpose
 

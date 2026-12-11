@@ -58,6 +58,18 @@ export function nextActive(tabs: string[], closing: string, active: string | nul
   return tabs[at + 1] ?? tabs[at - 1] ?? null
 }
 
+/**
+ * The tab the keyboard moves to from tab `index` of `count` on `key`, as in any row of tabs: the arrows step
+ * and go round, Home and End go to the ends. Null for a key that does not move it (decision 175).
+ */
+export function tabToFocus(index: number, count: number, key: string): number | null {
+  if (key === 'ArrowRight') return (index + 1) % count
+  if (key === 'ArrowLeft') return (index - 1 + count) % count
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  return null
+}
+
 /** The least the terminal panel and the editor above it are each given, in pixels. */
 export const PANEL_MIN = 120
 export const EDITOR_MIN = 140

@@ -171,4 +171,30 @@ describe('the terminal panel', () => {
     await new Promise((resolve) => setTimeout(resolve, 1500))
     expect(tabs()).toHaveLength(1)
   })
+
+  it('is reached with F6 from the note, its tabs stepped through with the arrows and opened with Enter (decision 175)', async () => {
+    ok(dir, 'run', 'new-terminal')
+    await until(tabs, (list) => list.length === 2 && list[1].endsWith('*'), 10_000)
+    const focusedTab = (): string | null =>
+      evalIn(`document.activeElement?.closest('.terminal-panel__tab')?.querySelector('.terminal-panel__name').innerText ?? null`)
+    await open('Top.md')
+    ok(dir, 'run', 'focus-note')
+    await until(() => evalIn<boolean>(`document.activeElement?.closest('.panes .cm-content') != null`), (yes) => yes)
+    const [first, second] = tabs().map((name) => name.replace('*', ''))
+
+    ok(dir, 'press', 'F6')
+    await until(focusedTab, (name) => name === second)
+    ok(dir, 'press', 'ArrowLeft')
+    await until(focusedTab, (name) => name === first)
+    expect(tabs()).toEqual([first, `${second}*`])
+    ok(dir, 'press', 'Enter')
+    await until(tabs, (list) => list.join() === `${first}*,${second}`)
+    await until(typingInTerminal, (yes) => yes)
+    expect(evalIn<boolean>(`document.activeElement?.closest('${view}') != null`)).toBe(true)
+
+    ok(dir, 'press', 'F6')
+    await until(() => evalIn<boolean>(`document.activeElement?.closest('.status-bar') != null`), (yes) => yes)
+    ok(dir, 'press', 'Shift+F6')
+    await until(focusedTab, (name) => name === first)
+  })
 })

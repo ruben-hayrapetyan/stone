@@ -58,10 +58,14 @@ function theme(): ITheme {
   }
 }
 
-/** Chords the app answers keep reaching it from inside a terminal: Ctrl+` and, on a Mac, every Cmd chord. */
+/**
+ * Chords the app answers keep reaching it from inside a terminal: Ctrl+`, F6 and Shift+F6, which move on to the
+ * next part of the window as VS Code's do (decision 175), and on a Mac every Cmd chord.
+ */
 function leaveToApp(event: KeyboardEvent): boolean {
   if (event.type !== 'keydown') return true
   if (event.ctrlKey && event.code === 'Backquote') return false
+  if (event.key === 'F6' && !event.ctrlKey && !event.altKey && !event.metaKey) return false
   return !(IS_MAC && event.metaKey)
 }
 

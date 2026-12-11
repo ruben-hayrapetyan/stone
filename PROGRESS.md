@@ -80,6 +80,7 @@
 | Vault settings errors and marks in Settings; Git conflict lines in a note (172) | Done 2026-12-11 |
 | Output past the limit; the palette's editor keys; folded frontmatter problems; "1 word" (173) | Done 2026-12-11 |
 | The comparison counts the changes the marks show (174) | Done 2026-12-11 |
+| The terminal reached by keyboard (175) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2113,6 +2114,19 @@
     first.
     Gates: GATES174
 
+175. **The terminal reached by keyboard** (2026-12-11, the second audit's shell 22). F6 went round the tree, the
+    note, the side panel and the status bar but never the terminal, its tabs took no focus, and inside a shell
+    F6 went to the shell, so the keyboard could neither reach the tabs nor leave a terminal except by hiding
+    the panel. F6 now visits the terminal after the note, as it sits under it, landing on the tab in front; the
+    tabs take focus one at a time, the arrows, Home and End move between them, and Enter or Space shows one and
+    puts the keyboard in its shell. The arrows only move the keyboard, since a terminal shown takes it. F6 and
+    Shift+F6 leave a shell as VS Code's do. The audit also found no command to switch or clear a terminal;
+    those would be new, so they are left for the backlog. Tests: `tests/unit/focus-regions.test.ts` (the
+    terminal between the note and the side panel); `tests/unit/terminal-tabs.test.ts` `tabToFocus`, with a
+    random suite; `tests/ui/terminal.test.ts` "is reached with F6 from the note, its tabs stepped through with
+    the arrows and opened with Enter". Each failed first.
+    Gates: GATES175
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2326,7 +2340,7 @@ Medium:
 
 Low: run 17–25, git 15–21, tools 18–25, shell 15–22 (run 17 and git 16 fixed in decision 166; run 21, git 17,
 tools 18 to 21 and shell 21 in 167; run 22, git 18 and 19, tools 25 and shell 17 in 168; run 18 and 20 in
-169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 19, 24 and 25 in 173; git 15 in 174; run 23 left as decision 90 has it, each missing server said
+169; git 21, tools 22, shell 15 and 20 in 170; tools 23 and 24, shell 16 in 171; shell 18 and 19, git 20 in 172; run 19, 24 and 25 in 173; git 15 in 174; shell 22's keyboard reach in 175, its commands left as new; run 23 left as decision 90 has it, each missing server said
 once).
 
 ### stone-ctl problems found by the audit

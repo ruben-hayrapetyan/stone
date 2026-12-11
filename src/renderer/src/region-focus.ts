@@ -11,6 +11,7 @@ import { isDocTarget, useStone } from './store'
 const AREA: Record<Region, string> = {
   tree: '.sidebar',
   note: '.panes',
+  terminal: '.terminal-panel:not([hidden])',
   panel: '.inspector:not(.inspector--collapsed) .inspector__body',
   status: '.status-bar'
 }
@@ -39,6 +40,7 @@ function landingIn(region: Region): HTMLElement | null {
       area.querySelector<HTMLElement>(FOCUSABLE)
     )
   }
+  if (region === 'terminal') return area.querySelector<HTMLElement>('.terminal-panel__tab[aria-selected="true"]')
   return area.querySelector<HTMLElement>(FOCUSABLE)
 }
 

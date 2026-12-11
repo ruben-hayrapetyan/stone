@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import '@xterm/xterm/css/xterm.css'
 import '../styles/terminal.css'
-import { gridSize, panelHeight } from '@shared/terminal-tabs'
+import { gridSize, panelHeight, tabToFocus } from '@shared/terminal-tabs'
 import {
   TERMINAL_FONT_SIZE,
   closeTerminal,
@@ -51,7 +59,9 @@ export function TerminalPanel() {
               role="tab"
               className="terminal-panel__tab"
               aria-selected={tab.id === panel.active}
+              tabIndex={tab.id === panel.active ? 0 : -1}
               onClick={() => showTerminalTab(tab.id)}
+              onKeyDown={(event) => onTabKey(event, tab.id)}
             >
               <span className="terminal-panel__name">{tab.name}</span>
               <button
@@ -82,6 +92,24 @@ export function TerminalPanel() {
       </div>
     </section>
   )
+}
+
+/**
+ * The keys of a row of tabs (decision 175). The arrows only move the keyboard, since showing a terminal puts
+ * the keyboard in its shell; Enter or Space shows the tab it is on.
+ */
+function onTabKey(event: ReactKeyboardEvent<HTMLDivElement>, id: string): void {
+  if (event.target !== event.currentTarget) return
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    showTerminalTab(id)
+    return
+  }
+  const row = [...(event.currentTarget.parentElement?.children ?? [])] as HTMLElement[]
+  const to = tabToFocus(row.indexOf(event.currentTarget), row.length, event.key)
+  if (to === null) return
+  event.preventDefault()
+  row[to].focus()
 }
 
 /** Room kept for xterm's scrollbar, which sits over the right edge of the text. */

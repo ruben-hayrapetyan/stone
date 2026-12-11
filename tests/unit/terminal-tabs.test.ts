@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { PANEL_MIN, EDITOR_MIN, gridSize, nearestFolder, nextActive, panelHeight, shellFor, tabName, terminalCwd } from '@shared/terminal-tabs'
+import { PANEL_MIN, EDITOR_MIN, gridSize, nearestFolder, nextActive, panelHeight, shellFor, tabName, tabToFocus, terminalCwd } from '@shared/terminal-tabs'
 
 describe('terminalCwd', () => {
   it('opens in the vault folder, or in the folder of the note asked about', () => {
@@ -88,6 +88,39 @@ describe('panelHeight', () => {
     expect(panelHeight(260, 340)).toBe(340 - EDITOR_MIN)
     expect(panelHeight(260, 150)).toBe(PANEL_MIN)
     expect(panelHeight(10, 800)).toBe(PANEL_MIN)
+  })
+})
+
+describe('tabToFocus (decision 175)', () => {
+  it('moves to the next tab on the right arrow and the one before on the left, round from the ends', () => {
+    expect(tabToFocus(0, 3, 'ArrowRight')).toBe(1)
+    expect(tabToFocus(2, 3, 'ArrowRight')).toBe(0)
+    expect(tabToFocus(1, 3, 'ArrowLeft')).toBe(0)
+    expect(tabToFocus(0, 3, 'ArrowLeft')).toBe(2)
+  })
+
+  it('goes to the first tab on Home and the last on End', () => {
+    expect(tabToFocus(1, 3, 'Home')).toBe(0)
+    expect(tabToFocus(1, 3, 'End')).toBe(2)
+  })
+
+  it('leaves other keys to the tab', () => {
+    expect(tabToFocus(1, 3, 'Enter')).toBeNull()
+    expect(tabToFocus(1, 3, 'ArrowDown')).toBeNull()
+  })
+})
+
+describe('tabToFocus, for any row of tabs', () => {
+  it('lands on a tab, and a step right undoes a step left', () => {
+    const place = fc.integer({ min: 1, max: 20 }).chain((count) => fc.tuple(fc.nat({ max: count - 1 }), fc.constant(count)))
+    fc.assert(
+      fc.property(place, fc.constantFrom('ArrowRight', 'ArrowLeft', 'Home', 'End'), ([index, count], key) => {
+        const to = tabToFocus(index, count, key)!
+        expect(to).toBeGreaterThanOrEqual(0)
+        expect(to).toBeLessThan(count)
+        expect(tabToFocus(tabToFocus(index, count, 'ArrowLeft')!, count, 'ArrowRight')).toBe(index)
+      })
+    )
   })
 })
 

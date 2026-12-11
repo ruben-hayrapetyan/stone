@@ -1,12 +1,13 @@
 /**
  * The parts of the window F6 moves the keyboard between, as VS Code's F6 does
- * (decision 125): the file tree, the note, the side panel and the status bar,
- * in the order they sit on screen. Shift+F6 goes the other way.
+ * (decision 125): the file tree, the note, the terminal under it (decision 175),
+ * the side panel and the status bar, in the order they sit on screen. Shift+F6
+ * goes the other way.
  */
 
-export type Region = 'tree' | 'note' | 'panel' | 'status'
+export type Region = 'tree' | 'note' | 'terminal' | 'panel' | 'status'
 
-export const REGIONS: readonly Region[] = ['tree', 'note', 'panel', 'status']
+export const REGIONS: readonly Region[] = ['tree', 'note', 'terminal', 'panel', 'status']
 
 /**
  * Where F6 goes from `from`, among the regions on screen; null with none. From

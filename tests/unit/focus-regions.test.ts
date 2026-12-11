@@ -2,12 +2,13 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { REGIONS, nextRegion, type Region } from '../../src/renderer/src/lib/focus-regions'
 
-const all: Region[] = ['tree', 'note', 'panel', 'status']
+const all: Region[] = ['tree', 'note', 'terminal', 'panel', 'status']
 
 describe('nextRegion', () => {
-  it('goes from the file tree to the note, the side panel and the status bar, then round again', () => {
+  it('goes from the file tree to the note, the terminal under it, the side panel and the status bar, then round again', () => {
     expect(nextRegion('tree', all)).toBe('note')
-    expect(nextRegion('note', all)).toBe('panel')
+    expect(nextRegion('note', all)).toBe('terminal')
+    expect(nextRegion('terminal', all)).toBe('panel')
     expect(nextRegion('panel', all)).toBe('status')
     expect(nextRegion('status', all)).toBe('tree')
   })
@@ -19,6 +20,7 @@ describe('nextRegion', () => {
 
   it('skips a region that is not on screen', () => {
     expect(nextRegion('note', ['tree', 'note', 'status'])).toBe('status')
+    expect(nextRegion('status', ['tree', 'note', 'terminal', 'status'], true)).toBe('terminal')
     expect(nextRegion('status', ['note', 'status'])).toBe('note')
   })
 
