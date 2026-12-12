@@ -7,7 +7,7 @@
  */
 
 import { codeSpanText, frontmatterBlock, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
-import { headingWords } from './without-formatting'
+import { headingWords, UNDERSCORE_EMPHASIS } from './without-formatting'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
@@ -83,7 +83,7 @@ export function noteExcerpt(note: string, relPath: string): string {
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
     .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
     .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
-    .replace(/(?<!\w)(__?)(?=\S)(.*?\S)\1(?!\w)/g, '$2')
+    .replace(UNDERSCORE_EMPHASIS, '$2')
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*[-*+]\s+\[[ xX/-]\]\s*/gm, '')

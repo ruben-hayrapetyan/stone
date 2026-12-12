@@ -185,6 +185,7 @@
 | A tag in a script with combining marks is one tag (277) | Done 2026-12-12 |
 | A word with combining marks in it is one word (278) | Done 2026-12-12 |
 | Renaming a folder's case keeps every note in it (279) | Done 2026-12-12 |
+| An underscore inside a word in any alphabet is not emphasis (280) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3584,6 +3585,15 @@
     a Mac's disk cannot hold the two, so it is skipped there) and `tests/ui/folder-case.test.ts`, the same in
     the app on debian.
     Gates: GATES279
+
+280. **An underscore inside a word in any alphabet is not emphasis** (2026-12-12, follows 243 and 276). An `_`
+    counts as emphasis only around words (decision 243), and a word's edge was `\w`, which knows only A to Z.
+    "мой_файл_тест" lost its underscores to Clear formatting, in a note's excerpt, and in the title a note
+    takes from its first heading, which the tree, tabs and quick open show. The excerpt and Clear formatting
+    now share one rule, `UNDERSCORE_EMPHASIS` in `@shared/without-formatting`, whose edges know any alphabet.
+    Tests: `tests/unit/without-formatting.test.ts` and `tests/unit/note-excerpt.test.ts` (failing first) and
+    `tests/ui/underscore-words.test.ts`: the title, and Clear formatting on a Cyrillic line.
+    Gates: GATES280
 
 ## Friction log
 

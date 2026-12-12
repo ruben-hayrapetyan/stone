@@ -3,6 +3,12 @@ import { codeSpanText, inlineCodePattern } from './visible-text'
 const HELD_CODE = /\u0000(\d+)\u0000/g
 
 /**
+ * An `_` or `__` around words, and not one inside a word, in any alphabet. Its edge was `\w`, which knows only A to
+ * Z, so "мой_файл_тест" lost its underscores, in a note's title and to Clear formatting (decision 280).
+ */
+export const UNDERSCORE_EMPHASIS = /(?<![\p{L}\p{M}\p{N}_])(__?)(?=\S)(.*?\S)\1(?![\p{L}\p{M}\p{N}_])/gu
+
+/**
  * A selection's text without its inline formatting, for the toolbar's Clear formatting. Code spans are held aside
  * first, so their ticks come off and nothing inside them changes, and a `*` or `_` counts as a mark only where it
  * opens and closes around words, as the excerpt reads them (decision 180). Any pair had counted, so
@@ -16,7 +22,7 @@ export function withoutFormatting(text: string): string {
     .replace(inlineCodePattern(), hold)
     .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
     .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
-    .replace(/(?<!\w)(__?)(?=\S)(.*?\S)\1(?!\w)/g, '$2')
+    .replace(UNDERSCORE_EMPHASIS, '$2')
     .replace(/<(u|sup|sub)>([\s\S]*?)<\/\1>/gi, '$2')
     // A colour is formatting too, and Tx is the one button that says so.
     .replace(/<span style="(?:color|background)[^"]*">([\s\S]*?)<\/span>/gi, '$1')

@@ -30,6 +30,17 @@ describe('withoutFormatting', () => {
   })
 })
 
+describe('an underscore inside a word in any alphabet (decision 280)', () => {
+  it('is not emphasis', () => {
+    expect(withoutFormatting('мой_файл_тест')).toBe('мой_файл_тест')
+    expect(withoutFormatting('Երևան_2_օր')).toBe('Երևան_2_օր')
+  })
+
+  it('leaves emphasis around a word in any alphabet a mark to take off', () => {
+    expect(withoutFormatting('очень _важно_ сейчас')).toBe('очень важно сейчас')
+  })
+})
+
 describe('withoutFormatting, for any text (decision 243)', () => {
   it('leaves words with their own symbols as they are', () => {
     const token = fc.constantFrom('my_var', 'a_b_c', 'x', '2', '*', '->', '3.5', 'snake_case')

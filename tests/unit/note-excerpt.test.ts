@@ -57,6 +57,13 @@ describe('noteExcerpt', () => {
   })
 })
 
+describe('an underscore inside a word in any alphabet (decision 280)', () => {
+  it('is kept in the excerpt and in the title from the heading', () => {
+    expect(excerpt('Файл мой_файл_тест здесь.', 'Other.md')).toBe('Файл мой_файл_тест здесь.')
+    expect(parseNote('x.md', '/v/x.md', '# мой_файл_тест\n', { mtimeMs: 0, birthtimeMs: 0, size: 0 }).meta.title).toBe('мой_файл_тест')
+  })
+})
+
 describe('code in an excerpt (decision 242)', () => {
   it('leaves out every code block the note shows, ~~~ and longer fences too', () => {
     expect(excerpt('Intro\n~~~py\nsecret()\n~~~\nafter', 'Other.md')).toBe('Intro after')
