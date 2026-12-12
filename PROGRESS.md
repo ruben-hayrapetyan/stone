@@ -228,6 +228,7 @@
 | Saving a canvas keeps every key its file holds beside its cards and arrows (320) | Done 2026-12-12 |
 | A canvas card for another canvas opens it in the canvas view (321) | Done 2026-12-12 |
 | A canvas card for a web page opens it in the browser on a double-click (322) | Done 2026-12-12 |
+| Following a link to a PDF, a picture or a canvas makes no note named after it (323) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4214,6 +4215,19 @@
     failing first. There is no new logic for a unit test to reach.
     Gates: GATES322
 
+323. **Following a link to a PDF, a picture or a canvas makes no note named after it** (2026-12-12, found beside
+    321). A wikilink that reaches no note makes that note when followed, and a link to a file is one: `[[paper.pdf]]`
+    said "Creating "paper.pdf"." and made a note of that name beside the PDF, and `[[Board.canvas]]` did the same.
+    A markdown link to such a file does nothing, and whether a link should open a file is still open (the question
+    from decision 194). So a link to a picture, a sound, a film, a PDF or a canvas now says what it is in an info
+    toast, how to see a file (embed it) or where a canvas opens, and makes nothing (`fileNotNote` in
+    `src/shared/attachments.ts`). A name a note may have, `Node.js`, still makes the note. So does `report.docx`,
+    which can't be told from one without asking the disk.
+    Tests: `tests/unit/link-to-file.test.ts` (failing first against a stub that let every name make a note, with a
+    random suite) and `tests/ui/link-to-file.test.ts`: `[[paper.pdf]]` and `[[Board.canvas]]` followed say what
+    they are and make no note, failing first, and `[[Node.js]]` still makes one.
+    Gates: GATES323
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -4570,7 +4584,10 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 - **What should clicking a link to a file that is not a note do?** (2026-12-11, decision 194) `[report](files/
   report.pdf)` does nothing when clicked. An embedded file opens with the system's own app, but doing that
-  from a link would also launch a script or an app a note links to, so it is left until decided.
+  from a link would also launch a script or an app a note links to, so it is left until decided. A wikilink to
+  a picture, a PDF or a canvas says what it is and makes nothing (decision 323). Note that an embed's card, and
+  since decision 316 a canvas card for a file, hand any file of the vault to the system's app on a click, a
+  script included; whether those should refuse programs is part of the same question.
 
 - **Should renaming from the title also change a first heading that repeated the old name?** (2026-12-11,
   decision 190) A first line `# Name` that repeats the file name is hidden, since the title says it (decision

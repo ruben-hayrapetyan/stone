@@ -61,6 +61,19 @@ export function embedKind(target: string): EmbedKind {
 }
 
 /**
+ * What following a link to no note says in place of making one, when the name is a picture's, a sound's, a film's, a
+ * PDF's or a canvas's: `[[paper.pdf]]` made a note called "paper.pdf" (decision 323). Null for a name a note may
+ * have; `Node.js` or `report.docx` can't be told from one without asking the disk, so they still make the note.
+ */
+export function fileNotNote(name: string): string | null {
+  const shown = name.slice(name.lastIndexOf('/') + 1)
+  if (/\.canvas$/i.test(name)) return `"${shown}" is a canvas, not a note: open it from the canvas view.`
+  const kind = embedKind(name)
+  if (kind === 'note' || kind === 'file') return null
+  return `"${shown}" is a file, not a note: embed it as ![[${name}]] to see it.`
+}
+
+/**
  * The vault-relative path an embed target names.
  *
  * A bare filename means the attachments folder — that is where paste and drop

@@ -27,6 +27,7 @@ import type {
 } from '@shared/types'
 import { listItems, setProperty } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
+import { fileNotNote } from '@shared/attachments'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
@@ -1001,6 +1002,12 @@ export const useStone = create<StoneState>((set, get) => ({
       get().documents.find((d) => d.name.toLowerCase().startsWith(needle))
     if (doc) {
       get().openDocument(doc.path, where)
+      return
+    }
+
+    const notNote = fileNotNote(name)
+    if (notNote) {
+      get().toast(notNote, 'info')
       return
     }
 
