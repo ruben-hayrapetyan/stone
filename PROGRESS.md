@@ -2905,6 +2905,11 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
 
+- **Should lists and tasks inside a quote or a callout draw as lists and count as tasks?** (2026-12-11) `> - [ ]
+  in a quote` and a task inside `> [!note]` show as raw `- [ ]` text: no bullet, no checkbox to tick, and the
+  note's count, the tree's badge and the task views leave them out. GitHub and Obsidian draw them as checkboxes.
+  Drawing lists inside quotes is new rendering rather than a fix, so it is left until decided.
+
 - **Does a tag take in the tags nested under it?** (2026-12-11) Renaming `#proj` renames `#proj/alpha` with it,
   as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing
   `#proj` leaves out a note tagged only `#proj/alpha`, and `#proj · 1 note` counts it out; Obsidian's tag search
