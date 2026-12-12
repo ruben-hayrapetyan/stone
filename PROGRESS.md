@@ -239,6 +239,7 @@
 | The library and the templates list order names as the tree does (331) | Done 2026-12-12 |
 | An address in angle brackets exports as the editor draws it (332) | Done 2026-12-12 |
 | Code taken from HTML keeps its text and its language (333) | Done 2026-12-12 |
+| An ordered list taken from HTML keeps its numbers (334) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4386,6 +4387,16 @@
     `tests/ui/evernote-code.test.ts`: an Evernote export with an HTML sample imports with its tags and language,
     failing first.
     Gates: GATES333
+
+334. **An ordered list taken from HTML keeps its numbers** (2026-12-12, follows 333). Every item of an imported or
+    clipped list was written as a bullet, so a recipe's steps lost their numbers. An ordered list now counts its
+    items from its `start`, and a list inside it is indented past its number, `1. ` or `10. `, as CommonMark
+    needs to read it as nested; under a bullet the indent stays two spaces. A `<link>` tag in the page had been
+    taken for a list item, and is no longer.
+    Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over the count and start) and
+    `tests/ui/evernote-lists.test.ts`: an Evernote recipe imports with its steps numbered and a list nested in
+    one, failing first.
+    Gates: GATES334
 
 ## Friction log
 

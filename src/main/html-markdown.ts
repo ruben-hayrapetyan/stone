@@ -29,24 +29,30 @@ function decodeEntities(input: string): string {
 /**
  * Nested lists, flattened to indentation.
  *
- * Depth is tracked by counting how many list tags are open rather than by
- * recursing, which keeps this a single pass and degrades sanely on the
- * unbalanced markup that real pages are full of.
+ * The open lists are tracked on a stack rather than by recursing, which keeps
+ * this a single pass and degrades sanely on the unbalanced markup that real
+ * pages are full of. An ordered list counts its items from its `start`; each
+ * was written as a bullet, so a recipe's steps lost their numbers (decision
+ * 334). A nested list is indented past its parent's marker, as CommonMark
+ * needs to read it as nested.
  */
 function convertLists(html: string): string {
-  let depth = -1
-  return html.replace(
-    /<(\/?)(ul|ol|li)[^>]*>/gi,
-    (_match, closing: string, tag: string) => {
-      const name = tag.toLowerCase()
-      if (name === 'ul' || name === 'ol') {
-        depth += closing ? -1 : 1
-        return '\n'
-      }
-      if (closing) return '\n'
-      return `${'  '.repeat(Math.max(depth, 0))}- `
+  const open: { ordered: boolean; next: number; width: number }[] = []
+  return html.replace(/<(\/?)(ul|ol|li)\b([^>]*)>/gi, (_match, closing: string, tag: string, attributes: string) => {
+    const name = tag.toLowerCase()
+    if (name === 'ul' || name === 'ol') {
+      const start = Number(/\bstart=["']?(\d+)/i.exec(attributes)?.[1] ?? 1)
+      if (closing) open.pop()
+      else open.push({ ordered: name === 'ol', next: start, width: 0 })
+      return '\n'
     }
-  )
+    if (closing) return '\n'
+    const list = open.at(-1)
+    const marker = list?.ordered ? `${list.next++}. ` : '- '
+    const indent = open.slice(0, -1).reduce((sum, outer) => sum + outer.width, 0)
+    if (list) list.width = marker.length
+    return `${' '.repeat(indent)}${marker}`
+  })
 }
 
 // The language a highlighter names in a class, `language-python` or `lang-js`, for the fence to carry.

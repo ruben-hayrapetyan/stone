@@ -108,3 +108,38 @@ describe('code taken from HTML, for any text (decision 333)', () => {
     )
   })
 })
+
+describe('an ordered list taken from HTML (decision 334)', () => {
+  it('keeps its numbers', () => {
+    expect(htmlToMarkdown('<ol><li>Preheat</li><li>Mix</li></ol>')).toBe('1. Preheat\n2. Mix')
+  })
+
+  it('counts from where it starts', () => {
+    expect(htmlToMarkdown('<ol start="3"><li>c</li><li>d</li></ol>')).toBe('3. c\n4. d')
+  })
+
+  it('indents a list inside it past its numbers, so it reads as nested', () => {
+    expect(htmlToMarkdown('<ol><li>A<ul><li>x</li></ul></li><li>B</li></ol>')).toBe('1. A\n   - x\n\n2. B')
+    expect(htmlToMarkdown('<ol start="9"><li>i</li><li>j<ul><li>k</li></ul></li></ol>')).toBe('9. i\n10. j\n    - k')
+  })
+
+  it('numbers inside a bulleted list', () => {
+    expect(htmlToMarkdown('<ul><li>a<ol><li>b</li><li>c</li></ol></li></ul>')).toBe('- a\n  1. b\n  2. c')
+  })
+
+  it('leaves a link tag alone', () => {
+    expect(htmlToMarkdown('<p>a<link rel="x">b</p>')).toBe('ab')
+  })
+})
+
+describe('an ordered list taken from HTML, for any number of items (decision 334)', () => {
+  it('numbers them one by one from its start', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 30 }), fc.integer({ min: 0, max: 200 }), (count, start) => {
+        const items = Array.from({ length: count }, (_, i) => `<li>item ${i}</li>`).join('')
+        const expected = Array.from({ length: count }, (_, i) => `${start + i}. item ${i}`).join('\n')
+        expect(htmlToMarkdown(`<ol start="${start}">${items}</ol>`)).toBe(expected)
+      })
+    )
+  })
+})
