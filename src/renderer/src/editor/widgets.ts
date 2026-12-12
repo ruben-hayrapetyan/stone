@@ -3,6 +3,7 @@ import { isDarkTheme } from '@shared/themes'
 import { EditorSelection } from '@codemirror/state'
 import katex from 'katex'
 import { sanitizeSvg } from '../lib/svg'
+import { IS_MAC } from '../lib/keys'
 import { renderViz, type Rendered, type VizKind } from '../viz'
 import { datatypeFor } from './datatypes'
 import { useStone } from '../store'
@@ -1344,6 +1345,14 @@ export class TableWidget extends WidgetType {
         event.preventDefault()
         apply(cell, goingTo(null))
         view.focus()
+        return
+      }
+
+      // Select all takes the cell's text, as in any text field. Left to the menu's Select All, it took the
+      // whole note and the caret with it, so the next key typed replaced everything (decision 209).
+      if (event.key.toLowerCase() === 'a' && (IS_MAC ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey) {
+        event.preventDefault()
+        getSelection()?.selectAllChildren(cell)
         return
       }
 

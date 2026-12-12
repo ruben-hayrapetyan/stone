@@ -11,7 +11,7 @@ const { dir, vault } = newSession()
 const TABLE = 'Above.\n\n| Name | Qty |\n| --- | --- |\n| Apples | 3 |\n\nBelow.\n'
 
 beforeAll(() => {
-  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE })
+  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE, 'All.md': TABLE })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -66,5 +66,21 @@ describe('leaving a table cell after typing in it (decision 203)', () => {
     await until(() => content(), (text) => text.includes('ApplesX'))
     expect(await until(caretIn, (at) => at === 'text', 1000).catch(() => caretIn())).toBe('text')
     expect(ok(dir, 'doc').selection).toMatchObject({ line: 6 })
+  })
+})
+
+describe('select all in a table cell (decision 209)', () => {
+  it('selects the cell’s text, so what is typed next replaces only that', async () => {
+    ok(dir, 'call', 'openNote', JSON.stringify('All.md'))
+    await until(() => evalIn<boolean>(`Boolean(document.querySelector('.note[data-focused="true"] [data-row="1"][data-col="0"]'))`), Boolean)
+    ok(dir, 'click', cell(1, 0))
+    await until(caretIn, (at) => at === '1,0')
+    ok(dir, 'press', 'Mod+a')
+    expect(caretIn()).toBe('1,0')
+    expect(evalIn<string>('String(getSelection())')).toBe('Apples')
+    ok(dir, 'type', 'Pears')
+    ok(dir, 'press', 'Escape')
+    await until(content, (text) => text.includes('Pears'))
+    expect(content()).toMatch(/^Above\.\n\n\| Name +\| Qty \|\n\| -+ \| --- \|\n\| Pears +\| 3 +\|\n\nBelow\.\n$/)
   })
 })

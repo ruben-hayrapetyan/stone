@@ -114,6 +114,7 @@
 | The card for a link to a heading shows that section (206) | Done 2026-12-11 |
 | A note exported as HTML shows the notes it embeds (207) | Done 2026-12-11 |
 | An exported note prints its title once (208) | Done 2026-12-11 |
+| Select all in a table cell selects the cell's text (209) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2585,6 +2586,14 @@
     a scenario in `tests/ui/html-export.test.ts`, which found two title headings before the fix, run on the
     Linux box. A PDF of the same note was read back by hand with `pdftotext`.
     Gates: GATES208
+
+209. **Select all in a table cell selects the cell's text** (2026-12-11, found exploring with stone-ctl). A table
+    cell is its own small text field inside the note, and the editor leaves its keys alone, so Mod+A went to
+    the menu's Select All, which selected the whole note and took the caret out of the cell. The next key then
+    acted on all of it: Mod+B wrapped the note in `**`, and a typed letter would have replaced it. In a cell
+    Mod+A now selects the cell's text. Tests: a scenario in `tests/ui/table-cells.test.ts`, which found the
+    caret in the note's text before the fix, run on the Linux box, and the same steps by hand on the Mac.
+    Gates: GATES209
 
 ## Friction log
 
