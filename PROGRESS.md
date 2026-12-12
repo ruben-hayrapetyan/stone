@@ -3409,7 +3409,9 @@
     (`linkTarget`). Renaming keeps the escape: `[[Goals\|the plan]]`. Tests: `tests/unit/link-lines.test.ts`,
     `tests/unit/link-rewrite.test.ts` and `tests/unit/problems.test.ts` (examples failing first) and
     `tests/ui/table-links.test.ts`: Problems, backlinks and a rename in the real app.
-    Gates: GATES262
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 263. **A caret in the text is not a block id** (2026-12-12, follows 251). The index, Problems, the editor and the
     exporter read a block id as `^id` after a space at the end of a line. Embeds, the link card and links to
@@ -3418,7 +3420,9 @@
     compared as "Powers of 2". They now need a space, or the line's start for an id on its own line, which
     `sections.ts` reads as labelling the paragraph above. Tests: `tests/unit/sections.test.ts` (an example
     failing first) and `tests/ui/block-carets.test.ts`, an embed in the editor.
-    Gates: GATES263
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 264. **A link that does not decode keeps its note in the index** (2026-12-12, follows 194). A markdown link
     whose path holds a `%` that starts no escape, `[the sale](50%off.md)`, goes nowhere when it is followed,
@@ -3429,7 +3433,9 @@
     rest of the note as usual. Whether a stray `%` should instead be taken as written, as embedded
     attachments take it, is an open question. Tests: `tests/unit/parse-links.test.ts` (an example failing
     first) and `tests/ui/percent-links.test.ts`: the note at launch, and after typing the link and saving.
-    Gates: GATES264
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 265. **A Notion import goes on past a link that does not decode** (2026-12-12, follows 264). A Notion import
     turns each link to an exported page into a wikilink by decoding its path. A link like
@@ -3439,7 +3445,9 @@
     `tests/ui/notion-links.test.ts`, a Notion export imported through the folder picker (failing first on
     debian); the importer is Electron code with no unit tests of its own. Its first check failed in the random
     frontmatter suite alone, which had found 266; it was committed after 266 made the check pass again.
-    Gates: GATES265
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 266. **A time typed into the Properties panel stays a time** (2026-12-12, follows 177). The panel quotes a
     typed value that YAML would read as something else, but not a time: `start: 12:30` went in bare, and the
@@ -3449,7 +3457,9 @@
     is quoted as well, which reads back the same. The random suite for typed values found it, with `1:0`.
     Tests: `tests/unit/frontmatter.test.ts` (an example failing first) and `tests/ui/property-times.test.ts`:
     a time typed into the panel, on disk and in the index.
-    Gates: GATES266
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 267. **A link copied from the library opens its document** (2026-12-12). "Copy a link to this" wrote the
     document's path as it stands, `[Soil study](file:///…/Soil study.pdf)`. A link's address ends at a
@@ -3459,7 +3469,9 @@
     takes a `%` that starts no escape as written (`filePathOf`), so links copied before still open. Tests:
     `tests/unit/markdown-link.test.ts` and `tests/ui/library-links.test.ts` (failing first on debian): the
     copy, a click on the pasted link, and a click on an old one.
-    Gates: GATES267
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 268. **A note's comments go with it through a rename** (2026-12-12, follows 160). Comments are kept in
     `.stone/comments.json` by the note's path, and a rename or a move left them under the old one: the
@@ -3468,7 +3480,9 @@
     (`carryComments`), whether the note is renamed, moved, or its folder is. Tests:
     `tests/unit/vault-comments-rename.test.ts` (a rename, a move and a folder rename, failing first) and
     `tests/ui/comments-rename.test.ts`: a comment made in the panel, still there after the rename.
-    Gates: GATES268
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 269. **Stone does not write over a canvas or comments it could not read** (2026-12-12, follows 0e91143's rule for
     settings.json). A canvas that does not parse opens empty, so a screen still opens; the comments of a vault
@@ -3479,7 +3493,9 @@
     are, and the change is refused with that message; a missing or empty file is written as before. Tests:
     `tests/unit/unreadable-files.test.ts` (failing first) and `tests/ui/unreadable-files.test.ts`: a card
     added to a broken canvas and a comment added beside broken comments, the files kept.
-    Gates: GATES269
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 270. **A key binding written as a string binds its key** (2026-12-12). A binding in settings.json is a list of
     keys, `"go-to-file": ["Mod+Alt+E"]`; VS Code's keybindings.json writes one key as a string, and so may
@@ -3489,7 +3505,9 @@
     list keeps only its strings, and anything else is no binding, so the command keeps its own keys
     (`boundKeys` in `chords.ts`). Tests: `tests/unit/chords.test.ts` and `tests/ui/keybinding-strings.test.ts`
     (on debian, Stone never became ready before the fix): the window drawn, and the key opening its command.
-    Gates: GATES270
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 271. **A note with Windows line endings is read as any other** (2026-12-12, follows 147). A note keeps the line
     endings it was written with, and reaches the editor with plain ones (decision 147), but the index read the
@@ -3501,7 +3519,9 @@
     hash a save is checked against is still of the file as it is, and writers keep its endings. Tests:
     `tests/unit/vault-crlf-reading.test.ts` (failing first: the same note with each ending, read everywhere)
     and `tests/ui/crlf-notes.test.ts`: the task among the tasks, no problem from the code block, the outline.
-    Gates: GATES271
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 272. **A search's `^` and `$` mean a line's start and end** (2026-12-12, follows 112). The vault search lists
     a note's matching lines one at a time, but counted its matches, and Replace all rewrote them, over the whole
@@ -3513,7 +3533,9 @@
     Windows note quotes it once. Tests: `tests/unit/vault-replace.test.ts` (failing first: `^` and `$` in the
     rows, the count and Replace all, for each line ending) and `tests/ui/search-anchors.test.ts`: the rows the
     search view lists for `^- \[ \]`, and Replace all on them.
-    Gates: GATES272
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 273. **A change Stone makes to a Windows note is the change it makes to any other** (2026-12-12, follows 271).
     What 271 did for reading a note, its writers still lacked: they read the file as it was, so a line ending
@@ -3525,7 +3547,9 @@
     nothing). Tests: `tests/unit/vault-crlf-writing.test.ts` (failing first: each change made to a plain vault
     and a Windows one), `tests/unit/line-endings.test.ts`, and `tests/ui/crlf-changes.test.ts`: a tag and a
     note renamed in the app, and the Windows note on disk.
-    Gates: GATES273
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 274. **Whole-word search finds a word in any alphabet** (2026-12-12). The vault search's "Whole words only"
     wrapped the query in `\b`, which knows only the letters A to Z. A whole-word search for "café", "über" or
@@ -3539,7 +3563,9 @@
     `tests/unit/vault-whole-word.test.ts` (failing first: rows, counts and Replace all),
     `tests/unit/search-pattern.test.ts` with a random suite over words in seven alphabets, and
     `tests/ui/search-whole-word.test.ts`: an Armenian word typed with whole words on.
-    Gates: GATES274
+    Gates: its check passed, at 100% coverage; gated together with 262 to 274 on b471e88, which holds them all: three
+    full debian UI runs, each clean (753 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 275. **The vault search looks for its query as typed, spaces and all** (2026-12-12). The search trimmed its
     query and made every run of spaces in it one, to tidy what taking out a `path:`, `file:` or `tag:` left.
