@@ -223,41 +223,36 @@ function inline(text: string, options: MarkdownOptions): string {
    * same numbered marker, because on the page they are the same thing — the
    * difference is only in how the file is kept.
    */
+  // Both kinds are read in one pass, so they number in the order they are written: reading the inline ones first
+  // had numbered `A[^x] B^[note]` as 2 then 1 (decision 232).
   const sink = options.footnotes
   if (sink) {
-    work = work
-      .replace(/\^\[([^\]\n]+)\]/g, (_, body: string) => {
-        const key = `inline-${++sink.inline}`
-        sink.order.push(key)
-        sink.text.set(key, sourceOf(body))
-        return footnoteMarker(sink.order.length)
-      })
-      .replace(/\[\^([^\]]+)\]/g, (whole: string, id: string) => {
-        const key = `ref-${id.trim()}`
-        let at = sink.order.indexOf(key)
-        if (at === -1) at = sink.order.push(key) - 1
-        return footnoteMarker(at + 1)
-      })
+    work = work.replace(/\^\[([^\]\n]+)\]|\[\^([^\]]+)\]/g, (_, body: string | undefined, id: string | undefined) => {
+      const key = body !== undefined ? `inline-${++sink.inline}` : `ref-${id!.trim()}`
+      if (body !== undefined) sink.text.set(key, sourceOf(body))
+      let at = sink.order.indexOf(key)
+      if (at === -1) at = sink.order.push(key) - 1
+      return footnoteMarker(at + 1)
+    })
   }
 
   work = work
     // `![[image.png]]` — an embedded asset mid-sentence. A note embed is left
     // alone: the block pass inlines it, and there is nowhere to put a page here.
-    .replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (whole, target: string, alias?: string) => {
+    // A note embedded mid-sentence, or one the block pass could not inline, is a link to the note; it had printed
+    // as "!" and a link (decision 232).
+    .replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => {
       const spec = parseEmbed(unescapeHtml(target), alias === undefined ? undefined : unescapeHtml(alias))
-      return spec.kind === 'note' ? whole : assetHtml(spec, options, false)
+      return spec.kind === 'note' ? wikilinkHtml(target, alias) : assetHtml(spec, options, false)
     })
-    // The text here is escaped already. A link to a heading in this note is labelled with the heading alone.
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => {
-      const [page, anchor] = target.split('#')
-      return `<span class="wikilink">${alias ?? (anchor ? (page ? `${page} › ${anchor}` : anchor) : page)}</span>`
-    })
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => wikilinkHtml(target, alias))
+    // A title is read in its escaped form, `&quot;…&quot;`; read as `"…"`, it kept the whole link as text (decision 232).
     .replace(
-      /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
+      /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;.*?&quot;)?\)/g,
       (_, alt: string, src: string) => assetHtml(parseEmbed(unescapeHtml(src), unescapeHtml(alt)), options, false)
     )
     .replace(
-      /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
+      /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;.*?&quot;)?\)/g,
       (_, label: string, href: string) => `<a href="${href}">${label}</a>`
     )
     // Emphasis only where the marks hug the words, as the editor reads it: `2 * 3 * 4` is arithmetic (decision 231).
@@ -303,6 +298,15 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(/\\\$/g, '$')
 
   return work.replace(HELD_RE, (_, i: string) => held[Number(i)])
+}
+
+/**
+ * A wikilink as print shows it, from text escaped already: the alias, or the note and heading. A link to a heading
+ * in this note is labelled with the heading alone.
+ */
+function wikilinkHtml(target: string, alias: string | undefined): string {
+  const [page, anchor] = target.split('#')
+  return `<span class="wikilink">${alias ?? (anchor ? (page ? `${page} › ${anchor}` : anchor) : page)}</span>`
 }
 
 /** Callout kinds the editor knows, mapped to the tone the print sheet paints. */
@@ -474,12 +478,13 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   }
 
   for (const raw of lines) {
-    const line = raw.replace(/\t/g, '    ')
+    let line = raw.replace(/\t/g, '    ')
 
     // ---- fenced code, and `$$` display math, which fences the same way
     if (fenceMark !== null) {
       if (line.trimStart().startsWith(fenceMark)) {
         const body = fenceBody.join('\n')
+        const viz = vizKind(fenceLang)
         // A diagram or a drawing goes out as escaped source in a data
         // attribute, to be drawn by whoever renders this: Mermaid needs a DOM
         // to lay out in, and an SVG block has to be scrubbed before it can be
@@ -492,8 +497,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
               ? `<figure class="md-svg" data-src="${escapeHtml(body)}"><pre>${escapeHtml(body)}</pre></figure>`
             // A program figure — a memory diagram, a tree, an algorithm run.
             // Same reasoning: the source travels, and whoever has a DOM draws it.
-            : vizKind(fenceLang)
-              ? `<figure class="md-viz" data-kind="${escapeHtml(vizKind(fenceLang) ?? '')}" data-src="${escapeHtml(body)}"><pre>${escapeHtml(body)}</pre></figure>`
+            : viz
+              ? `<figure class="md-viz" data-kind="${viz}" data-src="${escapeHtml(body)}"><pre>${escapeHtml(body)}</pre></figure>`
             // A ```toc fence is the note's own headings. It is emitted as an
             // empty placeholder and filled in after the whole document has
             // been read, because a contents list usually sits above the
@@ -542,6 +547,9 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       inComment = true
       continue
     }
+
+    // A block id is an anchor, not prose: the editor hides it, and print had shown it (decision 232).
+    line = line.replace(/\s\^[A-Za-z0-9-]+\s*$/, '')
 
     // `!` is allowed in front of the name: it turns the editor's suggestions
     // off for the block and means nothing at all out here — see `fenceInfo`.
@@ -686,7 +694,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       flushParagraph()
       const indent = item[1].length
       const kind: 'ul' | 'ol' = item[2] ? 'ul' : 'ol'
-      const open = kind === 'ul' ? '<ul>' : `<ol start="${item[3] ?? 1}">`
+      // A numbered item always has its number.
+      const open = kind === 'ul' ? '<ul>' : `<ol start="${item[3]}">`
 
       closeLists(indent)
       const top = lists[lists.length - 1]
@@ -708,14 +717,15 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
         }
       }
 
-      const task = /^\[([ xX/\-])\]\s+(.*)$/.exec(item[4])
+      // A task may have no words yet, `- [ ]`, as the task syntax allows (decision 232).
+      const task = /^\[([ xX/\-])\](?:\s+(.*))?$/.exec(item[4])
       if (task) {
         const state = task[1].toLowerCase().trim() || 'open'
         const done = state === 'x'
         out.push(
           `<li class="task${done ? ' task--done' : ''}" data-state="${state}">` +
             `<span class="task__box${done ? ' task__box--done' : ''}" aria-hidden="true"></span>` +
-            inline(task[2], options)
+            inline(task[2] ?? '', options)
         )
       } else {
         out.push(`<li>${inline(item[4], options)}`)

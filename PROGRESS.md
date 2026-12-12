@@ -137,6 +137,7 @@
 | A note named with a version or a date is a note, not a file (229) | Done 2026-12-12 |
 | Sections of a note fully tested (230) | Done 2026-12-12 |
 | The exporter prints inline markup as the editor shows it (231) | Done 2026-12-12 |
+| The exporter hides block ids, numbers footnotes in order, and is fully tested (232) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2902,6 +2903,20 @@
     rule shared by both and is left for its own item. Tests: `tests/unit/markdown-html.test.ts` (five, failing
     first).
     Gates: GATES231
+
+232. **The exporter hides block ids, numbers footnotes in order, and is fully tested** (2026-12-12). Covering the
+    rest of `markdown-html.ts` found five more places where print and HTML export disagreed with the editor. A
+    block id, `Some text ^b1`, is hidden by the editor but was printed, in paragraphs, list items, embedded
+    sections and headings, where it also reached the heading's anchor and the contents list; it is now dropped
+    outside code. Footnotes were numbered inline ones first, so `A[^x] B^[note]` gave A the number 2; both kinds
+    are now read in one pass, in the order written. A link with a title, `[x](Plan.md "the plan")`, stayed text,
+    because the title was looked for unescaped in escaped text. A note embedded mid-sentence, or one that could
+    not be inlined, printed as "!" and a link; it is now a link to the note. And an empty task, `- [ ]`, printed
+    its brackets; it now draws its box. Two `??` fallbacks nothing could reach are gone. `markdown-html.ts` is
+    now FULLY_COVERED, from examples alone. Tests: `tests/unit/markdown-html.test.ts`, examples for every block
+    and inline form (six failing first), and a property that no markup from a note gets through unescaped; the
+    HTML export scenario still passes.
+    Gates: GATES232
 
 ## Friction log
 
