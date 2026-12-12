@@ -208,6 +208,7 @@
 | Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]` (300) | Done 2026-12-12 |
 | A backslash escape reads as its mark in the editor, the export, the excerpt and a title (301) | Done 2026-12-12 |
 | An HTML comment is hidden in the exported page (302) | Done 2026-12-12 |
+| A line that ends in two spaces or a backslash breaks in the exported page (303) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3931,6 +3932,18 @@
     `tests/ui/html-comments.test.ts`: an exported page without the comments and with the one in a code span,
     failing first.
     Gates: GATES302
+
+303. **A line that ends in two spaces or a backslash breaks in the exported page** (2026-12-12). CommonMark and
+    GitHub break a line there, which is how an address or a verse is written in markdown. The page ran such lines
+    together, "12 High Street Springfield", and printed the backslash. Each line of a paragraph but its last now
+    breaks where it ends in two spaces or an odd run of backslashes; an even run is escaped backslashes. A quote
+    gets the same, as its paragraphs are made the same way. On a paragraph's last line nothing breaks, and a
+    backslash there is printed, as CommonMark has it. Found in the same pass over the export, and left as they are:
+    a list item holding a second paragraph splits the list around it, an indented code block prints as a paragraph,
+    and `~one~` is not struck through. Each would change how the page is built, not fix one rule.
+    Tests: `tests/unit/hard-breaks.test.ts` (failing first, with a random suite) and
+    `tests/ui/hard-breaks.test.ts`: an address exported with both kinds of break, failing first.
+    Gates: GATES303
 
 ## Friction log
 

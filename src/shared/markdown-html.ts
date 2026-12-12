@@ -205,6 +205,14 @@ function assetHtml(spec: EmbedSpec, options: MarkdownOptions, block: boolean): s
  * note, and none of the inline patterns can match across one, so a span that has
  * been pulled out is untouchable until it goes back in.
  */
+/**
+ * Where a paragraph's line ends in two spaces or a backslash, it breaks, as CommonMark has it; the page had run such
+ * lines together and printed the backslash (decision 303). An even run of backslashes is escaped ones, and the
+ * paragraph's last line breaks nowhere.
+ */
+const BREAKS_LINE = /(?: {2,}|(?<!\\)((?:\\\\)*)\\)$/
+const HARD_BREAK = '\u0002'
+
 const HOLD_OPEN = '\u{E000}'
 const HOLD_CLOSE = '\u{E001}'
 const HELD_RE = /\u{E000}(\d+)\u{E001}/gu
@@ -462,7 +470,9 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
   const flushParagraph = (): void => {
     if (paragraph.length === 0) return
-    out.push(`<p>${inline(paragraph.join(' '), options)}</p>`)
+    const last = paragraph.length - 1
+    const text = paragraph.map((line, n) => (n < last ? line.replace(BREAKS_LINE, `$1${HARD_BREAK}`) : line).trim()).join(' ')
+    out.push(`<p>${inline(text, options).replaceAll(`${HARD_BREAK} `, '<br />\n')}</p>`)
     paragraph = []
   }
 
@@ -774,7 +784,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       continue
     }
     closeLists()
-    paragraph.push(line.trim())
+    paragraph.push(line.replaceAll(HARD_BREAK, '').trimStart())
   }
 
   if (fence !== null && fenceBody.length) {
