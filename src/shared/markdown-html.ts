@@ -26,6 +26,7 @@ import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
+import { inlineCodePattern } from './visible-text'
 
 export interface Heading {
   level: number
@@ -89,6 +90,14 @@ export function escapeHtml(input: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+/**
+ * The text an escaped stretch stood for. A link's address, a wikilink's label and a picture's path are read out of
+ * text already escaped; escaping them again put `&amp;` on the page where the note said `&` (decision 231).
+ */
+function unescapeHtml(input: string): string {
+  return input.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
 }
 
 /** Strip a leading YAML frontmatter block. */
@@ -178,16 +187,28 @@ const HELD_RE = /\u{E000}(\d+)\u{E001}/gu
  */
 function inline(text: string, options: MarkdownOptions): string {
   const held: string[] = []
-  const hold = (html: string): string => `${HOLD_OPEN}${held.push(html) - 1}${HOLD_CLOSE}`
+  const sources: string[] = []
+  const hold = (html: string, source: string): string => {
+    sources.push(source)
+    return `${HOLD_OPEN}${held.push(html) - 1}${HOLD_CLOSE}`
+  }
+  // The markdown an escaped stretch was written as, held spans and all. An inline footnote keeps this to render at
+  // the foot; it had kept the escaped text, so its `&` was escaped twice and its code printed as "undefined".
+  const sourceOf = (escaped: string): string => unescapeHtml(escaped).replace(HELD_RE, (_, i: string) => sources[Number(i)])
 
   let work = text
 
-  // Code spans first: nothing inside one is markup.
-  work = work.replace(/`([^`]+)`/g, (_, code: string) => hold(`<code>${escapeHtml(code)}</code>`))
+  // Code spans first: nothing inside one is markup. A span closes on as many backticks as opened it, and one space
+  // at each end is padding, as CommonMark has it (decision 231).
+  work = work.replace(inlineCodePattern(), (span: string, ticks: string) => {
+    const code = span.slice(ticks.length, -ticks.length)
+    const padded = /^ [\s\S]*[^ ][\s\S]* $/.test(code)
+    return hold(`<code>${escapeHtml(padded ? code.slice(1, -1) : code)}</code>`, span)
+  })
 
   // Inline math. `\$` is an escaped dollar, and a lone `$` is just a dollar.
-  work = work.replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, tex: string) =>
-    hold(`<span class="md-math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`)
+  work = work.replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (span: string, tex: string) =>
+    hold(`<span class="md-math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`, span)
   )
 
   // Comments are removed before anything else is read: `%%…%%` is the one
@@ -208,7 +229,7 @@ function inline(text: string, options: MarkdownOptions): string {
       .replace(/\^\[([^\]\n]+)\]/g, (_, body: string) => {
         const key = `inline-${++sink.inline}`
         sink.order.push(key)
-        sink.text.set(key, body)
+        sink.text.set(key, sourceOf(body))
         return footnoteMarker(sink.order.length)
       })
       .replace(/\[\^([^\]]+)\]/g, (whole: string, id: string) => {
@@ -223,24 +244,26 @@ function inline(text: string, options: MarkdownOptions): string {
     // `![[image.png]]` — an embedded asset mid-sentence. A note embed is left
     // alone: the block pass inlines it, and there is nowhere to put a page here.
     .replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (whole, target: string, alias?: string) => {
-      const spec = parseEmbed(target, alias)
+      const spec = parseEmbed(unescapeHtml(target), alias === undefined ? undefined : unescapeHtml(alias))
       return spec.kind === 'note' ? whole : assetHtml(spec, options, false)
     })
+    // The text here is escaped already. A link to a heading in this note is labelled with the heading alone.
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => {
       const [page, anchor] = target.split('#')
-      return `<span class="wikilink">${escapeHtml(alias ?? (anchor ? `${page} › ${anchor}` : page))}</span>`
+      return `<span class="wikilink">${alias ?? (anchor ? (page ? `${page} › ${anchor}` : anchor) : page)}</span>`
     })
     .replace(
       /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
-      (_, alt: string, src: string) => assetHtml(parseEmbed(src, alt), options, false)
+      (_, alt: string, src: string) => assetHtml(parseEmbed(unescapeHtml(src), unescapeHtml(alt)), options, false)
     )
     .replace(
       /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
-      (_, label: string, href: string) => `<a href="${escapeHtml(href)}">${label}</a>`
+      (_, label: string, href: string) => `<a href="${href}">${label}</a>`
     )
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-    .replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g, '$1<em>$2</em>')
+    // Emphasis only where the marks hug the words, as the editor reads it: `2 * 3 * 4` is arithmetic (decision 231).
+    .replace(/\*\*(?!\s)([^*]+?)(?<!\s)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '$1<em>$2</em>')
+    .replace(/(^|\W)_(?!\s)([^_\n]+?)(?<!\s)_(?=\W|$)/g, '$1<em>$2</em>')
     .replace(/~~([^~]+)~~/g, '<del>$1</del>')
     .replace(/==([^=]+)==/g, '<mark>$1</mark>')
     /*

@@ -136,6 +136,7 @@
 | Five small shared modules fully tested (228) | Done 2026-12-12 |
 | A note named with a version or a date is a note, not a file (229) | Done 2026-12-12 |
 | Sections of a note fully tested (230) | Done 2026-12-12 |
+| The exporter prints inline markup as the editor shows it (231) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2887,6 +2888,20 @@
     `tests/unit/sections.test.ts`, examples for every function, and a property that each heading's section runs
     to the next heading at its level or above.
     Gates: GATES230
+
+231. **The exporter prints inline markup as the editor shows it** (2026-12-12, found starting tests for
+    `markdown-html.ts`, which HTML export and print share). It read a link's address, a wikilink's label and an
+    inline picture's path out of text it had already escaped, then escaped them again: `[x](…?a=1&b=2)` exported
+    a broken address and `[[Note|Tom & Jerry]]` printed "Tom &amp; Jerry". It now unescapes before building them.
+    A code span written with two backticks, ``` ``a ` b`` ```, came out mangled; spans now close on as many
+    backticks as opened them, with one space of padding dropped, as CommonMark and the editor have it. `2 * 3 *
+    4` and `** x **` became emphasis; stars and underscores now count only where they hug the words. `[[#Heading]]`
+    read " › Heading"; it now reads "Heading". An inline footnote kept its escaped text, with placeholders for its
+    code, for rendering at the foot, so a footnote holding a code span and an `&` printed "see undefined &amp;amp; y"; it now keeps the
+    markdown it was written as. The editor reads `$5 and $10` as maths too, where Obsidian does not; that needs one
+    rule shared by both and is left for its own item. Tests: `tests/unit/markdown-html.test.ts` (five, failing
+    first).
+    Gates: GATES231
 
 ## Friction log
 
