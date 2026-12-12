@@ -31,7 +31,7 @@ import { collectLatexMacros } from '../lib/latex'
 import { alignmentsOf, splitRow, tableSource } from './table'
 import { listGeometry, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
-import { runWidgetRanges } from './run-code'
+import { notePathFacet, runWidgetRanges } from './run-code'
 import { problemsBetween, problemsChanged } from './note-problems'
 import { vizKind } from '../viz'
 import { isDrawing as isAnimating } from './animate'
@@ -57,6 +57,7 @@ import {
 } from './widgets'
 import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
+import { repeatedTitle } from './title-line'
 import { hiddenMarkEnd } from './heading-mark'
 import { changesReveal, comparedLines, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
 import { holdRevealWhileClicking } from './click-hold'
@@ -336,10 +337,14 @@ function foldableStarts(state: EditorState): Set<number> {
   const doc = state.doc
   const fences = fencesOf(doc)
   const frontmatter = frontmatterEnd(doc)
+  // A first heading that only repeats the note's name is hidden, so folding its section would leave nothing in
+  // sight but one placeholder for the whole note (decision 204).
+  const title = repeatedTitle(doc, state.facet(notePathFacet))
   const starts = new Set<number>()
   for (let n = frontmatter + 1; n <= doc.lines; n++) {
     const fence = fences.get(n)
     if (fence && fence.start !== n) continue
+    if (n === title?.fromLine) continue
     if (isFoldable(state, n)) starts.add(n)
   }
   return starts

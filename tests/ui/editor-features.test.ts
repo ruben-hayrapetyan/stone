@@ -212,6 +212,15 @@ describe('4. folding everything', () => {
     ok(dir, 'click', 'css=.note[data-focused="true"] .cm-collapsed')
     await until(shownText, (text) => text.includes('print(2)'))
   })
+
+  it('leaves the headings under a hidden title in sight, rather than folding the whole note into one line (decision 204)', async () => {
+    await open('Fold/Guide.md', { 'Fold/Guide.md': '# Guide\n\nintro\n\n## Setup\n\nsetup body\n\n## Usage\n\nusage body\n' })
+    caretTo('usage body')
+    ok(dir, 'run', 'fold-all')
+    await until(shownText, (text) => !text.includes('setup body') && !text.includes('usage body'))
+    expect(shownText()).toMatch(/Setup[\s\S]*Usage/)
+    ok(dir, 'run', 'unfold-all')
+  })
 })
 
 describe('5. sticky scroll', () => {

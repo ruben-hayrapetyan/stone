@@ -109,6 +109,7 @@
 | Frontmatter that does not parse is not read as the note's text (201) | Done 2026-12-11 |
 | A note's word count counts the words a reader sees (202) | Done 2026-12-11 |
 | Leaving a table cell after typing goes where it was asked to (203) | Done 2026-12-11 |
+| Fold everything leaves the headings under a hidden title in sight (204) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2527,6 +2528,14 @@
     (new), Tab, a click, Escape and the arrow off the end, all four failing first with the caret left in the
     cell, run on the Linux box.
     Gates: GATES203
+
+204. **Fold everything leaves the headings under a hidden title in sight** (2026-12-11, found exploring with
+    stone-ctl). A first heading that only repeats the note's name is hidden, and the rest of a note usually
+    sits under it, so Fold everything folded that one section and left a single "494 lines hidden" with no
+    heading at all. Fold everything now passes over that heading and folds the sections under it, the way it
+    would if the note began with them. Tests: a scenario in `tests/ui/editor-features.test.ts`, which found
+    nothing of the note in sight before the fix, run on the Linux box.
+    Gates: GATES204
 
 ## Friction log
 
