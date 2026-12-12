@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { compareTreeNames, compareTreeNotes, dayTitle, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
+import { compareNames as compareTreeNames } from '../../src/shared/name-order'
+import { compareTreeNotes, dayTitle, folderOf, noteFileName, treeLabel } from '../../src/renderer/src/lib/tree-label'
 
 describe('noteFileName', () => {
   it('is the file’s own name, without its folder or .md', () => {

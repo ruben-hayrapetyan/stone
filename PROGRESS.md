@@ -235,6 +235,7 @@
 | A canvas draws its groups beneath its cards (327) | Done 2026-12-12 |
 | Frontmatter tags written as a string with spaces between them are each a tag (328) | Done 2026-12-12 |
 | An empty entry in a note's aliases is no alias (329) | Done 2026-12-12 |
+| Every list of notes and folders orders names as the tree does (330) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4305,6 +4306,16 @@
     Tests: `tests/unit/alias-entries.test.ts` (failing first, with a random suite over lists holding empty entries)
     and `tests/ui/alias-entries.test.ts`: such a note answers to its alias and not to "null", failing first.
     Gates: GATES329
+
+330. **Every list of notes and folders orders names as the tree does** (2026-12-12). The tree orders names with
+    their numbers by value, `Standup 2` before `Standup 10`, and `Lecture1` beside `Lecture 2`. The Start page's
+    notes for today, the folders "Move to" offers and the palette's ties of equal score compared names letter by
+    letter, so `Standup 10` came first there and second in the tree. The tree's comparison moved to
+    `src/shared/name-order.ts` (`compareNames`, FULLY_COVERED) unchanged, and all four lists use it.
+    Tests: `tests/unit/name-order.test.ts` (failing first against a stub that compared letter by letter, with a
+    random suite over numbered names; the tree's own tests now read it from its new place) and
+    `tests/ui/name-order.test.ts`: the Start page lists `Standup 2` before `Standup 10`, failing first.
+    Gates: GATES330
 
 ## Friction log
 

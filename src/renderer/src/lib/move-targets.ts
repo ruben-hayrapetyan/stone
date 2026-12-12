@@ -1,4 +1,5 @@
 import { folderNameProblem } from './note-name'
+import { compareNames } from '@shared/name-order'
 
 /**
  * "Move to…" as a prompt that narrows as you type (decision 119), in place of
@@ -18,7 +19,7 @@ function folderOf(relPath: string): string {
  */
 export function moveChoices(folders: string[], relPath: string | null): string[] {
   const here = relPath === null ? null : folderOf(relPath)
-  const others = folders.filter((folder) => folder !== here).sort((a, b) => a.localeCompare(b))
+  const others = folders.filter((folder) => folder !== here).sort(compareNames)
   return here === '' ? others : [VAULT_ROOT, ...others]
 }
 

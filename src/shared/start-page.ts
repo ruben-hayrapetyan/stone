@@ -1,5 +1,6 @@
 import type { NoteMeta, Task } from './types'
 import { compareTasks, dueDay } from './task-syntax'
+import { compareNames } from './name-order'
 
 /** What the start page needs to know about a note. */
 export type StartNote = Pick<NoteMeta, 'relPath' | 'title' | 'mtime' | 'date'>
@@ -79,7 +80,7 @@ export function todayForStart(
     .map(({ task }) => task)
   const dated = notes
     .filter((note) => note.date === today)
-    .sort((a, b) => a.title.localeCompare(b.title))
+    .sort((a, b) => compareNames(a.title, b.title))
     .map(rowOf)
   return { tasks: waiting, notes: dated }
 }

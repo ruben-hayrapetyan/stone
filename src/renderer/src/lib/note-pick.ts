@@ -1,5 +1,6 @@
 import { fuzzyWords } from './fuzzy'
 import { folderOf, treeLabel } from './tree-label'
+import { compareNames } from '@shared/name-order'
 
 export interface NoteToPick {
   relPath: string
@@ -23,6 +24,6 @@ export function notesToPick(relPaths: readonly string[], query: string, limit: n
     const score = Math.max(byName ? byName.score + 12 : -Infinity, byPath ? byPath.score : -Infinity)
     return [{ relPath, name, folder: folderOf(relPath), score }]
   })
-  scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.relPath.localeCompare(b.relPath))
+  scored.sort((a, b) => b.score - a.score || compareNames(a.name, b.name) || a.relPath.localeCompare(b.relPath))
   return scored.slice(0, limit).map(({ relPath, name, folder }) => ({ relPath, name, folder }))
 }

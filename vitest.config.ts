@@ -186,6 +186,7 @@ export const FULLY_COVERED = [
   'src/shared/theme-picker.ts',
   'src/shared/contrast.ts',
   'src/shared/start-page.ts',
+  'src/shared/name-order.ts',
   'src/shared/git.ts',
   'src/renderer/src/lib/code-guides.ts',
   'src/shared/replace-one.ts',
