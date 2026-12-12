@@ -143,6 +143,7 @@
 | A `%%` inside inline code is code (235) | Done 2026-12-12 |
 | The editor dims an aside after code holding `%%` (236) | Done 2026-12-12 |
 | A broken figure's help reads right for every fence (237) | Done 2026-12-12 |
+| A fence closes on its own mark, in every shared reader (238) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3003,6 +3004,23 @@
     written". It now reads "How algo blocks are written": plural, so no article has to agree with the fence name.
     Tests: `tests/ui/figure-help.test.ts`, which read the old label before the fix.
     Gates: GATES237
+
+238. **A fence closes on its own mark, in every shared reader** (2026-12-12, noted since 223). CommonMark, and so
+    the editor, close a code fence only on its own character, at least as many of them, with nothing after.
+    Each reader outside the editor had its own rule. The vault's index, the problem marks and Link mention's
+    prose lines closed a fence on any fence line. Sections, hovers and print closed it on any line starting with
+    three of the same mark, even ```` ```js ````. Link rewriting minded the length but also let an info string
+    close a block. So a four-backtick block showing a ```` ``` ```` example, or a `~~~` block holding one, ended
+    at the example's first line: its `#tags` and `[[links]]` were indexed, its links were flagged as missing,
+    its `# comments` cut sections short, and print showed it as an empty block followed by prose. A new
+    `src/shared/fences.ts` holds the rule, `fenceOpening` and `closesFence`, taken from `code-format.ts`, which
+    already had it right, and every shared reader and the vault parser use it. A backtick fence's info string
+    may not hold a backtick, so a line like ```` ```a``` ```` is inline code, as CommonMark has it. Link
+    rewriting now also treats a fence indented four or more spaces, as inside a list item, as a fence, like the
+    other readers. The editor's own helpers have the same fault and are the next item. Tests:
+    `tests/unit/fences.test.ts` (seven readers failing first, the rule's examples, and a property);
+    `fences.ts` is FULLY_COVERED.
+    Gates: GATES238
 
 ## Friction log
 

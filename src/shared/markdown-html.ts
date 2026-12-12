@@ -28,6 +28,7 @@ import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
 import { inlineCodePattern } from './visible-text'
 import { ownEntry } from './own-entry'
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
 export interface Heading {
   level: number
@@ -414,7 +415,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   const headings: Heading[] = []
   const slugs = new Set<string>()
 
-  let fenceMark: string | null = null
+  let fence: FenceOpening | null = null
   let fenceLang = ''
   /** Inside a `%%` block, whose lines are dropped rather than rendered. */
   let inComment = false
@@ -482,8 +483,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     let line = raw.replace(/\t/g, '    ')
 
     // ---- fenced code, and `$$` display math, which fences the same way
-    if (fenceMark !== null) {
-      if (line.trimStart().startsWith(fenceMark)) {
+    if (fence !== null) {
+      if (closesFence(line, fence)) {
         const body = fenceBody.join('\n')
         const viz = vizKind(fenceLang)
         // A diagram or a drawing goes out as escaped source in a data
@@ -513,7 +514,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
               ? `<div class="md-math md-math--block" data-tex="${escapeHtml(body)}">${escapeHtml(body)}</div>`
               : `<pre class="md-code"${fenceLang ? ` data-lang="${escapeHtml(fenceLang)}"` : ''}><code>${escapeHtml(body)}</code></pre>`
         )
-        fenceMark = null
+        fence = null
         fenceBody = []
       } else {
         fenceBody.push(line)
@@ -554,11 +555,11 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
     // `!` is allowed in front of the name: it turns the editor's suggestions
     // off for the block and means nothing at all out here — see `fenceInfo`.
-    const fence = /^\s*(```|~~~)\s*(!?[\w+-]*)/.exec(line)
-    if (fence) {
+    const opening = fenceOpening(line)
+    if (opening) {
       closeBlocks()
-      fenceMark = fence[1]
-      fenceLang = fenceInfo(fence[2]).name
+      fence = opening
+      fenceLang = fenceInfo(opening.info).name
       continue
     }
     // `$$…$$` written on one line, which is how most display maths gets typed.
@@ -744,7 +745,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     paragraph.push(line.trim())
   }
 
-  if (fenceMark !== null && fenceBody.length) {
+  if (fence !== null && fenceBody.length) {
     out.push(`<pre class="md-code"><code>${escapeHtml(fenceBody.join('\n'))}</code></pre>`)
   }
   if (mathBody !== null && mathBody.length) {

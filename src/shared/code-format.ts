@@ -1,5 +1,6 @@
 import { CODE_LANGUAGES } from './code-langs'
 import { ownEntry } from './own-entry'
+import { closesFence, fenceOpening } from './fences'
 
 /** A fenced code block in a note: the fence lines and the code between them. */
 export interface CodeBlock {
@@ -26,24 +27,21 @@ export function formatterFor(lang: string, formatters: Record<string, string>): 
   return null
 }
 
-const OPENER = /^\s*(`{3,}|~{3,})\s*(.*)$/
 
 /** Every closed code block in the lines, in order; a block left open is not one. */
 export function codeBlocks(lines: string[]): CodeBlock[] {
   const blocks: CodeBlock[] = []
   let i = 0
   while (i < lines.length) {
-    const open = OPENER.exec(lines[i])
+    const open = fenceOpening(lines[i])
     if (!open) {
       i++
       continue
     }
-    const fence = open[1]
-    const closer = new RegExp(`^\\s*${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`)
     let end = i + 1
-    while (end < lines.length && !closer.test(lines[end])) end++
+    while (end < lines.length && !closesFence(lines[end], open)) end++
     if (end >= lines.length) break
-    blocks.push({ start: i, end, lang: open[2].split(/\s+/)[0], body: lines.slice(i + 1, end).join('\n') })
+    blocks.push({ start: i, end, lang: open.info.split(/\s+/)[0], body: lines.slice(i + 1, end).join('\n') })
     i = end + 1
   }
   return blocks

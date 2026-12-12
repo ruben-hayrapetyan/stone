@@ -10,6 +10,8 @@
  * title or alias survives a rename.
  */
 
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
+
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
   source: { before: string; after: string }
@@ -19,7 +21,6 @@ export interface RewriteContext {
   resolve: (name: string) => string | null
 }
 
-const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 /** Inline code first, so links inside it are skipped; then wikilinks and embeds; then markdown links. */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const TOKEN = /(`+)[^`]*?\1|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g
@@ -118,20 +119,16 @@ function rewriteLine(line: string, ctx: RewriteContext): string {
 }
 
 export function rewriteLinks(content: string, ctx: RewriteContext): string {
-  let fence: string | null = null
+  let fence: FenceOpening | null = null
   return content
     .split('\n')
     .map((line) => {
-      const marker = FENCE.exec(line)?.[1]
-      if (fence !== null) {
-        if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null
+      if (fence) {
+        if (closesFence(line, fence)) fence = null
         return line
       }
-      if (marker) {
-        fence = marker
-        return line
-      }
-      return rewriteLine(line, ctx)
+      fence = fenceOpening(line)
+      return fence ? line : rewriteLine(line, ctx)
     })
     .join('\n')
 }

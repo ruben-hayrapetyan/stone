@@ -13,6 +13,8 @@
  * another on paper is the drift keeping one copy prevents.
  */
 
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
+
 export interface Target {
   /** The note, without any fragment. */
   name: string
@@ -65,17 +67,16 @@ interface HeadingLine {
 
 function headingsOf(lines: string[]): HeadingLine[] {
   const found: HeadingLine[] = []
-  let fence: string | null = null
+  let fence: FenceOpening | null = null
   lines.forEach((line, index) => {
-    const mark = /^\s*(```|~~~)/.exec(line)
-    if (mark) {
-      if (fence === null) fence = mark[1]
-      else if (line.trimStart().startsWith(fence)) fence = null
-      return
-    }
     // A `# comment` inside a code block is not a heading, and treating one as
     // a section boundary would cut an embed off in the middle of a snippet.
-    if (fence !== null) return
+    if (fence) {
+      if (closesFence(line, fence)) fence = null
+      return
+    }
+    fence = fenceOpening(line)
+    if (fence) return
     const heading = HEADING_RE.exec(line)
     if (heading) found.push({ index, level: heading[1].length, text: headingText(heading[2]) })
   })

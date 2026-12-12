@@ -6,6 +6,7 @@ import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
 import { frontmatterTags } from '@shared/note-tags'
 import { visibleText } from '@shared/visible-text'
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -22,7 +23,6 @@ const HEADING_RE = /^(#{1,6})\s+(.*)$/
 /** A trailing `^id` marks the line as a linkable block. */
 const BLOCK_ID_RE = /\s\^([A-Za-z0-9-]+)\s*$/
 const DAILY_NAME_RE = /(\d{4}-\d{2}-\d{2})/
-const FENCE_RE = /^\s*(```|~~~)/
 /** `%%` alone on a line, opening or closing a comment block. */
 const COMMENT_FENCE_RE = /^\s*%%\s*$/
 /** `%%an aside%%` inside a line. */
@@ -127,17 +127,19 @@ export function parseNote(
   const embeds = new Set<string>()
   const tags = new Set<string>(frontmatterTags(frontmatter.tags))
   const today = new Date()
-  let inFence = false
+  let fence: FenceOpening | null = null
   let inComment = false
 
   for (let i = 0; i < lines.length; i++) {
     const source = lines[i]
 
-    if (FENCE_RE.test(source)) {
-      inFence = !inFence
+    // A fence closes on its own mark, so a fenced example inside a longer fence stays code (decision 238).
+    if (fence) {
+      if (closesFence(source, fence)) fence = null
       continue
     }
-    if (inFence) continue
+    fence = fenceOpening(source)
+    if (fence) continue
 
     /*
      * `%%` … `%%` is commented out, and commenting a line out has to mean it

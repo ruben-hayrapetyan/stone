@@ -4,6 +4,7 @@ import { visibleText } from './visible-text'
 import { parseQuery } from './query'
 import { splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
 /**
  * What is wrong in a note, as VS Code's Problems panel lists it for code: a
@@ -45,7 +46,6 @@ export interface ProblemLookup {
   view(name: string): boolean
 }
 
-const FENCE = /^\s*(```|~~~)\s*([^\s`]*)/
 const COMMENT_FENCE = /^\s*%%\s*$/
 const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
 const HEADING = /^(#{1,6})\s+(.*)$/
@@ -115,24 +115,23 @@ export function noteProblems(
   for (let i = 1; i < fmEnd; i++) unquotedTime(lines[i], i, add)
 
   const own = ownAnchors(lines, fmEnd)
-  let fence: { line: number; query: boolean } | null = null
+  let fence: { line: number; query: boolean; opening: FenceOpening } | null = null
   let queryLines: number[] = []
   let inComment = false
   for (let i = fmEnd + 1; i < lines.length; i++) {
     const text = lines[i]
-    const fenceMatch = FENCE.exec(text)
-    if (fenceMatch && !inComment) {
-      if (fence) {
+    if (fence) {
+      if (!closesFence(text, fence.opening)) queryLines.push(i)
+      else {
         if (fence.query) queryProblems(lines, fence.line, queryLines, lookup, add)
         fence = null
-      } else {
-        fence = { line: i, query: QUERY_FENCES.has(fenceMatch[2].toLowerCase()) }
-        queryLines = []
       }
       continue
     }
-    if (fence) {
-      queryLines.push(i)
+    const opening = inComment ? null : fenceOpening(text)
+    if (opening) {
+      fence = { line: i, query: QUERY_FENCES.has(opening.info.split(/\s/)[0].toLowerCase()), opening }
+      queryLines = []
       continue
     }
     if (COMMENT_FENCE.test(text)) {
@@ -155,10 +154,14 @@ type Add = (line: number, from: number, to: number, severity: ProblemSeverity, c
 function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; blocks: string[] } {
   const headings: string[] = []
   const blocks: string[] = []
-  let inFence = false
+  let fence: FenceOpening | null = null
   for (let i = fmEnd + 1; i < lines.length; i++) {
-    if (FENCE.test(lines[i])) inFence = !inFence
-    if (inFence || FENCE.test(lines[i])) continue
+    if (fence) {
+      if (closesFence(lines[i], fence)) fence = null
+      continue
+    }
+    fence = fenceOpening(lines[i])
+    if (fence) continue
     const heading = HEADING.exec(lines[i])
     if (heading) headings.push(heading[2])
     const block = BLOCK_ID.exec(lines[i])

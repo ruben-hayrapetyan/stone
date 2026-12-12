@@ -5,9 +5,10 @@
  * among Plan's links.
  */
 
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
+
 const INLINE_COMMENT = /%%.*?%%/g
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
-const FENCE = /^\s*(```|~~~)/
 const COMMENT_FENCE = /^\s*%%\s*$/
 
 const blank = (match: string): string => ' '.repeat(match.length)
@@ -29,12 +30,17 @@ export function frontmatterBlock(raw: string): string {
 
 /** Whether each line is prose as the note's parser reads it: not in a code block or a `%%` block, nor their fences. */
 export function proseLines(lines: readonly string[]): boolean[] {
-  let inFence = false
+  let fence: FenceOpening | null = null
   let inComment = false
   return lines.map((line) => {
-    if (FENCE.test(line)) inFence = !inFence
-    else if (!inFence && COMMENT_FENCE.test(line)) inComment = !inComment
-    else return !inFence && !inComment
+    if (fence) {
+      if (closesFence(line, fence)) fence = null
+      return false
+    }
+    const opening = fenceOpening(line)
+    if (opening) fence = opening
+    else if (COMMENT_FENCE.test(line)) inComment = !inComment
+    else return !inComment
     return false
   })
 }

@@ -5,6 +5,8 @@
  * nothing; a link shows as its words.
  */
 
+import { closesFence, fenceOpening } from './fences'
+
 export interface HoverPart {
   text: string
   code?: boolean
@@ -17,7 +19,6 @@ export type HoverBlock =
   | { kind: 'code'; lang: string; text: string }
   | { kind: 'rule' }
 
-const FENCE = /^\s*(```|~~~)\s*(\S*)/
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
 const HEADING = /^#{1,6}\s+(.*)$/
 
@@ -45,12 +46,12 @@ export function hoverBlocks(markdown: string): HoverBlock[] {
 
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n]
-    const fence = FENCE.exec(line)
+    const fence = fenceOpening(line)
     if (fence) {
       endParagraph()
       const body: string[] = []
-      for (n++; n < lines.length && !lines[n].trimStart().startsWith(fence[1]); n++) body.push(lines[n])
-      blocks.push({ kind: 'code', lang: fence[2], text: body.join('\n') })
+      for (n++; n < lines.length && !closesFence(lines[n], fence); n++) body.push(lines[n])
+      blocks.push({ kind: 'code', lang: fence.info.split(/\s/)[0], text: body.join('\n') })
       continue
     }
     if (!line.trim()) endParagraph()
