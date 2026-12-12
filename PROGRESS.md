@@ -116,6 +116,7 @@
 | An exported note prints its title once (208) | Done 2026-12-11 |
 | Select all in a table cell selects the cell's text (209) | Done 2026-12-11 |
 | A table only passed through stays as written, and Tab moves on (210) | Done 2026-12-11 |
+| A table typed by hand keeps every key where it was typed (211) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2605,6 +2606,17 @@
     a scenario in `tests/ui/table-cells.test.ts`, which visits cells with a click, Tab and Escape and expects
     the note unchanged; it failed first with Tab stuck in the first cell. Run on the Linux box.
     Gates: GATES210
+
+211. **A table typed by hand keeps every key where it was typed** (2026-12-11, found exploring with stone-ctl).
+    A table is drawn as a grid even with the caret in it, and the grid pushes the caret out of its lines. So
+    the moment typing made a line part of a table, the rule under a header or a row under the last one, the
+    caret was thrown out mid-line: typing `| a | b |`, the rule and a row gave
+    `Start.\n --- |\n | 1 | 2 |\n| a | b |\n| --- |`, and a row typed under a table put its end in front
+    of the next paragraph. Typing that makes the caret's line part of a table now shows that table as
+    markdown, as its Markdown button does, until the caret leaves it; a pasted table is drawn at once, as
+    before. Tests: `tests/ui/table-typing.test.ts` (new), a table typed line by line and a row typed under one,
+    both failing first with the text scrambled, run on the Linux box, and the same steps by hand on the Mac.
+    Gates: GATES211
 
 ## Friction log
 

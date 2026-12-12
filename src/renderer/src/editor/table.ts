@@ -3,7 +3,8 @@ import {
   StateEffect,
   StateField,
   type EditorState,
-  type Text
+  type Text,
+  type Transaction
 } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import {
@@ -289,6 +290,17 @@ export function writeTable(view: EditorView, model: TableModel, edit: TableEdit)
 export const revealTableSource = StateEffect.define<number | null>()
 
 /**
+ * The table that typing has just made the caret's line part of: the rule under a header, or a row under the
+ * last. That is someone writing the table's markdown, so it shows as markdown until the caret leaves; drawn as
+ * a grid at once, it pushed the caret out mid-line and the rest of the line landed elsewhere (decision 211).
+ */
+function typedIntoTable(tr: Transaction): number | null {
+  if (!tr.docChanged || !tr.isUserEvent('input.type')) return null
+  const table = findTable(tr.state.doc, tr.state.doc.lineAt(tr.state.selection.main.head).number)
+  return table ? table.fromLine : null
+}
+
+/**
  * The table currently showing source, by its first line.
  *
  * It follows the document through edits and clears itself once the caret is no
@@ -301,7 +313,7 @@ export const tableSource = StateField.define<number | null>({
     for (const effect of tr.effects) {
       if (effect.is(revealTableSource)) return effect.value
     }
-    if (value === null) return null
+    if (value === null) return typedIntoTable(tr)
 
     let line = value
     if (tr.docChanged) {
