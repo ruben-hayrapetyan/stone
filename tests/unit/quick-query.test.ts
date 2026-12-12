@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { parseNote } from '../../src/main/vault/parse'
-import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '../../src/renderer/src/lib/quick-query'
+import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery, shownHeadings } from '../../src/renderer/src/lib/quick-query'
 
 describe('parseQuickQuery', () => {
   it('reads plain text as a search for files', () => {
@@ -93,6 +93,26 @@ describe('matchHeadings', () => {
   it('keeps the order of the note among equal matches', () => {
     const same = headingsOf('## Alpha\n## Alpha')
     expect(matchHeadings(same, 'alpha').map((h) => h.line)).toEqual([0, 1])
+  })
+})
+
+describe('the words a heading shows (decision 258)', () => {
+  const raw = headingsOf('# **Launch** plan\n## The `api_key` and [[Plan|the plan]]\n## Done ^done\n## snake_case')
+
+  it('are what the Outline lists: marks, link markup and a trailing block id off, code kept', () => {
+    expect(shownHeadings(raw)).toEqual([
+      { level: 1, text: 'Launch plan', line: 0 },
+      { level: 2, text: 'The api_key and the plan', line: 1 },
+      { level: 2, text: 'Done', line: 2 },
+      { level: 2, text: 'snake_case', line: 3 }
+    ])
+  })
+
+  it('are what the palette shows and matches, in the note and across the vault', () => {
+    expect(matchHeadings(raw, '').map((h) => h.text)).toEqual(['Launch plan', 'The api_key and the plan', 'Done', 'snake_case'])
+    expect(matchHeadings(raw, 'launch plan').map((h) => h.text)).toEqual(['Launch plan'])
+    const notes = [{ relPath: 'Launch.md', headings: [{ level: 2, text: 'See [[Plan|the plan]]', line: 4 }] }]
+    expect(matchVaultHeadings(notes, 'the plan', 10).map((h) => h.text)).toEqual(['See the plan'])
   })
 })
 

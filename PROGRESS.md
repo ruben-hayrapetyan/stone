@@ -163,6 +163,7 @@
 | A link into the same note is followed and previewed (255) | Done 2026-12-12 |
 | An embed of the same note shows its part (256) | Done 2026-12-12 |
 | A link to no note brings up no card (257) | Done 2026-12-12 |
+| The Outline names a heading as the note shows it (258) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3266,6 +3267,15 @@
     is left. Tests: `tests/ui/hover-missing.test.ts`, failing first; the card is Electron-only wiring with no pure
     part to test alone.
     Gates: GATES257
+
+258. **The Outline names a heading as the note shows it** (2026-12-12, follows 254). The Outline, "go to heading"
+    (`@`) and the vault's headings (`#`) listed a heading's markdown, so "## **Bold** part" showed its stars,
+    "## See [[Plan|the plan]]" its brackets and a block id its `^id`, beside a note that showed "Bold part" and
+    "See the plan"; typing "bold part" found it only by luck of the fuzzy match. They now take the words the note
+    shows, through `shownHeadings`, which uses Clear formatting's `withoutFormatting` and drops a trailing block
+    id. The index keeps the raw text, which links compare with (253). Tests: `tests/unit/quick-query.test.ts`
+    (examples failing first) and `tests/ui/outline-words.test.ts`, the Outline and the palette.
+    Gates: GATES258
 
 ## Friction log
 
