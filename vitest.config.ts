@@ -65,6 +65,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/code-indent.ts',
   'src/main/crash-policy.ts',
   'src/main/vault/replace.ts',
+  'src/main/vault/search-pattern.ts',
   'src/renderer/src/editor/token-scan.ts',
   'src/renderer/src/editor/resume-state.ts',
   'src/renderer/src/lib/retarget.ts',

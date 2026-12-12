@@ -71,6 +71,7 @@ import { lineMatches } from '@shared/search-lines'
 import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { carryComments } from '../comments'
+import { searchPattern } from './search-pattern'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -640,7 +641,7 @@ export class Vault extends EventEmitter {
     const inScope = (meta: NoteMeta): boolean => inSearchScope(meta, scope)
 
     if (options.regex || !scope.text) {
-      const matcher = scope.text ? buildMatcher(scope.text, options) : null
+      const matcher = scope.text ? searchPattern(scope.text, options) : null
       if (scope.text && !matcher) return []
       const hits: SearchHit[] = []
       for (const meta of this.notes.values()) {
@@ -661,7 +662,7 @@ export class Vault extends EventEmitter {
       return hits
     }
 
-    const matcher = buildMatcher(scope.text, options)
+    const matcher = searchPattern(scope.text, options)
     const hits: SearchHit[] = []
     for (const result of this.search_.search(scope.text)) {
       const meta = this.notes.get(result.id as string)
@@ -754,7 +755,7 @@ export class Vault extends EventEmitter {
 
   /** What each matched text becomes, for the search view to show before anything is written. */
   previewReplace(query: string, replacement: string, options: SearchOptions, matched: string[]): string[] {
-    const matcher = buildMatcher(extractOperators(query.trim()).text, options, true)
+    const matcher = searchPattern(extractOperators(query.trim()).text, options, true)
     return matched.map((text) => (matcher ? replacementFor(text, matcher, replacement, Boolean(options.regex)) : text))
   }
 
@@ -787,7 +788,7 @@ export class Vault extends EventEmitter {
     options: SearchOptions
   ): Promise<{ meta: NoteMeta; before: string; after: string; count: number }[]> {
     const scope = extractOperators(query.trim())
-    const matcher = buildMatcher(scope.text, options, true)
+    const matcher = searchPattern(scope.text, options, true)
     if (!matcher) return []
     const out: { meta: NoteMeta; before: string; after: string; count: number }[] = []
     for (const meta of [...this.notes.values()]) {
@@ -1541,27 +1542,4 @@ function extractOperators(query: string): {
     file: fileScope,
     tag: tagScope ? tagScope.replace(/^#/, '') : null
   }
-}
-
-/** Compile a query into a line matcher, honouring the regex and case flags. */
-function buildMatcher(
-  text: string,
-  options: SearchOptions,
-  global = false
-): RegExp | null {
-  if (!text) return null
-  let source = options.regex ? text : escapeRegex(text)
-  if (options.wholeWord) source = `\\b${source}\\b`
-  try {
-    // `^` and `$` are a line's start and end, as in the find bar and VS Code; the rows are read a line at a time,
-    // and the count and the replace read the whole note (decision 272).
-    return new RegExp(source, `m${global ? 'g' : ''}${options.caseSensitive ? '' : 'i'}`)
-  } catch {
-    // An unfinished regex is normal while typing; treat it as no match.
-    return null
-  }
-}
-
-function escapeRegex(input: string): string {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

@@ -179,6 +179,7 @@
 | A note with Windows line endings is read as any other (271) | Done 2026-12-12 |
 | A search's `^` and `$` mean a line's start and end (272) | Done 2026-12-12 |
 | A change Stone makes to a Windows note is the change it makes to any other (273) | Done 2026-12-12 |
+| Whole-word search finds a word in any alphabet (274) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3486,6 +3487,20 @@
     and a Windows one), `tests/unit/line-endings.test.ts`, and `tests/ui/crlf-changes.test.ts`: a tag and a
     note renamed in the app, and the Windows note on disk.
     Gates: GATES273
+
+274. **Whole-word search finds a word in any alphabet** (2026-12-12). The vault search's "Whole words only"
+    wrapped the query in `\b`, which knows only the letters A to Z. A whole-word search for "café", "über" or
+    any Armenian or Cyrillic word found nothing but the word inside a longer one ("café" in "cafés"), "caf"
+    was a whole word in "café", and Replace all with whole words did the same. With a regular expression,
+    only its first and last alternatives were held to a word's edges, so `cat|dog` found "hotdog". A word's
+    edges are now where no letter, mark, digit or underscore of any alphabet stands on the other side, around
+    the whole expression; the find bar's whole word was right already, as CodeMirror reads words itself. An
+    expression that the `u` flag these edges need refuses, such as `\-`, keeps `\b`. The pattern moved out of
+    the vault store into `src/main/vault/search-pattern.ts`, fully covered. Tests:
+    `tests/unit/vault-whole-word.test.ts` (failing first: rows, counts and Replace all),
+    `tests/unit/search-pattern.test.ts` with a random suite over words in seven alphabets, and
+    `tests/ui/search-whole-word.test.ts`: an Armenian word typed with whole words on.
+    Gates: GATES274
 
 ## Friction log
 
