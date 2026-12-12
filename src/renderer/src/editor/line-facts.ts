@@ -25,9 +25,34 @@ const QUOTE_PREFIX_RE = /^(\s*(?:>[ \t]*)+)/
  * The form that does not make you go and invent an identifier, keep it unique,
  * and maintain a list at the bottom of the file — which is why it is the one
  * people actually use. Drawn as a numbered marker with the text on hover, and
- * the numbering runs in document order over the whole note.
+ * the numbering runs in document order over the whole note. It follows a word
+ * directly, `First^[one]`, as the export and Pandoc read it (decision 219).
  */
-export const INLINE_FOOTNOTE_RE = /(?<![\\\w])\^\[([^\]\n]+)\]/g
+export const INLINE_FOOTNOTE_RE = /(?<!\\)\^\[([^\]\n]+)\]/g
+const INLINE_CODE_RE = /(`+)(?:[^`]|(?!\1)`)+\1/g
+
+/** Where each `code span` on a line starts and ends: what is inside one is drawn and counted as typed (decision 218). */
+export function inlineCodeSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = []
+  INLINE_CODE_RE.lastIndex = 0
+  let m: RegExpExecArray | null
+  while ((m = INLINE_CODE_RE.exec(text)) !== null) spans.push([m.index, m.index + m[0].length])
+  return spans
+}
+
+/** Where each inline footnote on a line starts, leaving out any inside a code span, which the editor does not draw. */
+function inlineFootnoteStarts(text: string): number[] {
+  if (!text.includes('^[')) return []
+  const code = inlineCodeSpans(text)
+  const starts: number[] = []
+  INLINE_FOOTNOTE_RE.lastIndex = 0
+  let hit: RegExpExecArray | null
+  while ((hit = INLINE_FOOTNOTE_RE.exec(text)) !== null) {
+    const at = hit.index
+    if (!code.some(([from, until]) => at >= from && at < until)) starts.push(at)
+  }
+  return starts
+}
 /** `$$E = mc^2$$` alone on its line, once trimmed. */
 export const MATH_ALONE_RE = /^\$\$(?!\s*$)([\s\S]+?)\$\$$/
 /** A line the handles, line classes and run bars count as opening or closing code. */
@@ -54,11 +79,7 @@ export function quoteDepth(text: string): number {
 }
 
 function footnotesIn(text: string): number {
-  if (!text.includes('^[')) return 0
-  INLINE_FOOTNOTE_RE.lastIndex = 0
-  let count = 0
-  while (INLINE_FOOTNOTE_RE.exec(text) !== null) count++
-  return count
+  return inlineFootnoteStarts(text).length
 }
 
 function flagsOf(text: string): number {
@@ -301,9 +322,7 @@ export function footnoteNumbers(doc: Text, from: number, to: number): Map<number
   for (let n = from; n <= to; n++) {
     if (facts.footnotes(n) === 0 || fences.has(n)) continue
     const line = doc.line(n)
-    INLINE_FOOTNOTE_RE.lastIndex = 0
-    let hit: RegExpExecArray | null
-    while ((hit = INLINE_FOOTNOTE_RE.exec(line.text)) !== null) numbers.set(line.from + hit.index, next++)
+    for (const at of inlineFootnoteStarts(line.text)) numbers.set(line.from + at, next++)
   }
   return numbers
 }

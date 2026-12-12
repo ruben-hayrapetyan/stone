@@ -124,6 +124,7 @@
 | Links and tags inside inline code count for nothing (216) | Done 2026-12-12 |
 | An unlinked mention is a name in plain prose (217) | Done 2026-12-12 |
 | Inline code shows what was typed (218) | Done 2026-12-12 |
+| An inline footnote may follow a word directly (219) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2733,6 +2734,18 @@
     span's text as typed and finds no tag drawn from code, while a link and a highlight outside code still draw;
     all three failed first. `editor-steady`, `editor-features` and `comments` pass with it, on the Linux box.
     Gates: GATES218
+
+219. **An inline footnote may follow a word directly** (2026-12-12, found with stone-ctl after 218).
+    `First^[one]`, the way Pandoc and Obsidian write an inline footnote, was a footnote in the HTML and PDF
+    export but not in the editor, whose pattern wanted a space or punctuation before the `^`; the editor drew
+    `[one]` as a link reading "one" instead. The editor now takes `^[…]` after a word too, as the export does,
+    and still not an escaped `\^[`. With that, `x^[in code]` inside a code span matched as well: it is not drawn
+    (218) and now takes no number either, so the footnotes after it are numbered from 1. Code spans are found
+    in one place, `inlineCodeSpans` in `line-facts.ts` (FULLY_COVERED), which the drawing and the numbering
+    share. Tests: `tests/unit/line-facts.test.ts`, three examples and the property's reference numbering, now
+    with footnotes after words and in code, failing first; `tests/ui/inline-footnotes.test.ts` (new), failing
+    first; `code-spans` and `large-notes` on the Linux box.
+    Gates: GATES219
 
 ## Friction log
 

@@ -70,6 +70,7 @@ import {
   EMBED,
   HEADING,
   INLINE_FOOTNOTE_RE,
+  inlineCodeSpans,
   MATH_ALONE,
   MATH_ALONE_RE,
   QUOTE,
@@ -207,17 +208,6 @@ const ARROW_GLYPH: Record<string, string> = {
  * print — see `markdownToHtml`, which drops comments on the way to HTML.
  */
 const COMMENT_RE = /%%([\s\S]*?)%%/g
-
-/** Inline code spans on a line, as `[start, end)` offsets including the ticks. */
-const INLINE_CODE_RE = /(`+)(?:[^`]|(?!\1)`)+\1/g
-
-function inlineCodeSpans(text: string): Array<[number, number]> {
-  const spans: Array<[number, number]> = []
-  INLINE_CODE_RE.lastIndex = 0
-  let m: RegExpExecArray | null
-  while ((m = INLINE_CODE_RE.exec(text)) !== null) spans.push([m.index, m.index + m[0].length])
-  return spans
-}
 
 /**
  * Whether an `algo` block is waiting on a request that is actually running.

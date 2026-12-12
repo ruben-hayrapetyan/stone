@@ -16,6 +16,7 @@ import {
   commentRanges,
   factsOf,
   footnoteNumbers,
+  inlineCodeSpans,
   lineFactsField,
   markedFences,
   scanLineFacts,
@@ -62,7 +63,8 @@ function plain(facts: LineFacts): Array<[number, number, number]> {
 
 // The passes the index replaced, kept as the answers it must agree with.
 
-const INLINE_FOOTNOTE = /(?<![\\\w])\^\[([^\]\n]+)\]/g
+const INLINE_FOOTNOTE = /(?<!\\)\^\[([^\]\n]+)\]/g
+const CODE_SPAN = /(`+)(?:[^`]|(?!\1)`)+\1/g
 
 function oldFootnoteNumbers(text: Text, fences: FenceIndex): Map<number, number> {
   const numbers = new Map<number, number>()
@@ -70,9 +72,10 @@ function oldFootnoteNumbers(text: Text, fences: FenceIndex): Map<number, number>
   for (let n = 1; n <= text.lines; n++) {
     if (fences.has(n)) continue
     const line = text.line(n)
+    const visible = line.text.replace(CODE_SPAN, (code) => ' '.repeat(code.length))
     INLINE_FOOTNOTE.lastIndex = 0
     let hit: RegExpExecArray | null
-    while ((hit = INLINE_FOOTNOTE.exec(line.text)) !== null) numbers.set(line.from + hit.index, next++)
+    while ((hit = INLINE_FOOTNOTE.exec(visible)) !== null) numbers.set(line.from + hit.index, next++)
   }
   return numbers
 }
@@ -289,6 +292,25 @@ describe('what the facts answer', () => {
     ])
   })
 
+  it('numbers a footnote written straight after a word, as the export does, but not an escaped one (decision 219)', () => {
+    const text = doc('First^[one] and second^[two].', 'Escaped \\^[not one].')
+    expect([...footnoteNumbers(text, 1, 2).values()]).toEqual([1, 2])
+  })
+
+  it('gives no number to a footnote inside a code span (decision 219)', () => {
+    const text = doc('Code `x^[in code]` then^[one].', '``a ^[b]`` and ^[two]')
+    expect([...footnoteNumbers(text, 2, 2).entries()]).toEqual([[text.line(2).from + 15, 2]])
+    expect([...footnoteNumbers(text, 1, 1).entries()]).toEqual([[text.line(1).from + 23, 1]])
+  })
+
+  it('finds where each code span on a line starts and ends', () => {
+    expect(inlineCodeSpans('a `b` c ``d ` e`` f')).toEqual([
+      [2, 5],
+      [8, 17]
+    ])
+    expect(inlineCodeSpans('a lone ` tick')).toEqual([])
+  })
+
   it('reads only the lines asked about for their footnotes', () => {
     const text = Text.of(Array.from({ length: 3000 }, (_, i) => `line ${i} ^[note ${i}]`))
     const note = counted(text)
@@ -314,7 +336,7 @@ describe('what the facts answer, for any note', () => {
   const line = fc.constantFrom(
     '```', '```js', '~~~', '$$', '%%', '  %%', '> [!note]', '> [!tip]- Fold', '> > [!warning]+', '> quote', '>> deep', '> > two',
     '# Head', '## Sub', '| a | b |', '| --- | --- |', '$$x^2$$', '![[pic.png]]', '![alt](a.png)', 'text ^[note] and ^[two]',
-    '\\^[not one]', 'prose', '', '- item', '  - nested'
+    '\\^[not one]', 'prose', '', '- item', '  - nested', 'word^[attached]', '`code ^[no]` then^[yes]'
   )
   const note = fc.array(line, { maxLength: 40 }).map((lines) => Text.of(lines.length ? lines : ['']))
 
