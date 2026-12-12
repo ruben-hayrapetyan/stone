@@ -2637,7 +2637,9 @@
     acted on all of it: Mod+B wrapped the note in `**`, and a typed letter would have replaced it. In a cell
     Mod+A now selects the cell's text. Tests: a scenario in `tests/ui/table-cells.test.ts`, which found the
     caret in the note's text before the fix, run on the Linux box, and the same steps by hand on the Mac.
-    Gates: GATES209
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 210. **A table only passed through stays as written, and Tab moves on** (2026-12-11, found exploring with
     stone-ctl). Leaving a cell writes the table back padded into columns, and the write was skipped only when
@@ -2647,7 +2649,9 @@
     in stayed in that cell. The write is now skipped when the grid is unchanged, whatever the spacing. Tests:
     a scenario in `tests/ui/table-cells.test.ts`, which visits cells with a click, Tab and Escape and expects
     the note unchanged; it failed first with Tab stuck in the first cell. Run on the Linux box.
-    Gates: GATES210
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 211. **A table typed by hand keeps every key where it was typed** (2026-12-11, found exploring with stone-ctl).
     A table is drawn as a grid even with the caret in it, and the grid pushes the caret out of its lines. So
@@ -2658,7 +2662,9 @@
     markdown, as its Markdown button does, until the caret leaves it; a pasted table is drawn at once, as
     before. Tests: `tests/ui/table-typing.test.ts` (new), a table typed line by line and a row typed under one,
     both failing first with the text scrambled, run on the Linux box, and the same steps by hand on the Mac.
-    Gates: GATES211
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 212. **A canvas card follows its file when the file is renamed or moved** (2026-12-11, found exploring with
     stone-ctl). A canvas's file card names its file by its path in the vault. A rename or a move rewrote every
@@ -2669,7 +2675,9 @@
     `tests/unit/canvas-retarget.test.ts`, with a property; `tests/unit/vault-canvas-rename.test.ts` against a
     temporary vault, three of its four failing without the fix; `tests/ui/canvas-follow.test.ts` (new), all
     three failing first, run on the Linux box.
-    Gates: GATES212
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 213. **Export the whole vault copies the files the notes show** (2026-12-11, found exploring with stone-ctl). The
     export copied the notes and nothing else, so a note's embedded picture, a canvas and a document in the vault
@@ -2680,7 +2688,9 @@
     as the notes. Tests: `tests/unit/vault-copy.test.ts` against temporary folders; `tests/ui/vault-export.test.ts`
     (new), which exports through the command with the folder dialog answered and failed first with the canvas
     missing, run on the Linux box.
-    Gates: GATES213
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 214. **A name two notes share reaches the same note however they came to be** (2026-12-11, found duplicating a
     note with stone-ctl). When two notes answer to one title, alias or file name, the first to ask took it, and
@@ -2693,7 +2703,9 @@
     by its path. Tests: `tests/unit/problems.test.ts` (examples, and a property that any order of the same
     notes gives the same index, all failing first); `tests/unit/vault-link-ties.test.ts` against a temporary
     vault, where a note made after the vault was read failed to take a name its path comes first for.
-    Gates: GATES214
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 215. **Renaming a tag rewrites the tags and nothing else** (2026-12-11, found reading the vault's tags with
     stone-ctl). Renaming `garden` to `yard` rewrote the word anywhere in the frontmatter, so `summary: plan the
@@ -2709,7 +2721,9 @@
     counts and that renaming back gives the note as it was; `tests/unit/vault-tag-rename.test.ts` against a
     temporary vault, failing first; `tests/ui/sidebar-files.test.ts`, which renames a tag from the tree, on the
     Linux box.
-    Gates: GATES215
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 216. **Links and tags inside inline code count for nothing** (2026-12-12, found in the Links panel with
     stone-ctl). A note that wrote `` `[[Tgt]]` `` to show the syntax was listed as a linked mention of Tgt, and
@@ -2721,7 +2735,9 @@
     `tests/unit/visible-text.test.ts`, with a property, and `parseNote` cases for a plain line and a task line,
     failing first; `tests/unit/note-tags.test.ts` "leaves inline code alone", failing first, and its property
     pieces now hold inline code.
-    Gates: GATES216
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 217. **An unlinked mention is a name in plain prose** (2026-12-12, found in the Links panel with stone-ctl).
     Mentions were matched in every raw line, so `target` inside `[[Alias target|shown words]]` was listed as an
@@ -2735,7 +2751,9 @@
     and a property that Link makes one more link and never one inside another (which failed on `[[x Second|y]]`
     before the fix, and then on an address run up against a link, now blanked after links);
     `tests/unit/vault-mentions.test.ts` against a temporary vault; `tests/ui/mentions.test.ts` on the Linux box.
-    Gates: GATES217
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 218. **Inline code shows what was typed** (2026-12-12, found with stone-ctl after 216). The editor drew links,
     embeds, highlights, `<u>`, `<sup>`, `<sub>`, coloured text, inline images, inline footnotes and tags inside
@@ -2747,7 +2765,9 @@
     code stay clickable, as they hide nothing. Tests: `tests/ui/code-spans.test.ts` (new), which reads each code
     span's text as typed and finds no tag drawn from code, while a link and a highlight outside code still draw;
     all three failed first. `editor-steady`, `editor-features` and `comments` pass with it, on the Linux box.
-    Gates: GATES218
+    Gates: its check passed, at 100% coverage; gated together with 209 to 218 on f5f811d, which holds them all: three
+    full debian UI runs, each clean (694 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 219. **An inline footnote may follow a word directly** (2026-12-12, found with stone-ctl after 218).
     `First^[one]`, the way Pandoc and Obsidian write an inline footnote, was a footnote in the HTML and PDF
