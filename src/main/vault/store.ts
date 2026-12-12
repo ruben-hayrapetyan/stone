@@ -71,6 +71,7 @@ import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-
 import { lineMatches } from '@shared/search-lines'
 import { editKeepingEndings, withLf, writtenLike } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
+import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
 
@@ -1312,7 +1313,7 @@ export class Vault extends EventEmitter {
   private planLinkRewrite(moving: string[]): { resolve: (name: string) => string | null; candidates: string[] } {
     const index = new Map(this.linkIndex)
     const resolve = (name: string): string | null => resolveName(index, name)
-    const names = new Set(moving.map((relPath) => nameKey(path.basename(relPath, '.md'))))
+    const names = new Set(moving.map((relPath) => nameKey(noteStem(path.basename(relPath)))))
     const linksTo = (link: string): boolean => names.has(nameKey(link.slice(link.lastIndexOf('/') + 1)))
     const candidates = [...this.notes.values()]
       .filter((meta) => moving.includes(meta.relPath) || [...meta.links, ...meta.embeds].some(linksTo))

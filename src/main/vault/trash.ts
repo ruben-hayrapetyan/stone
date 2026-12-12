@@ -7,6 +7,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { TrashPreview } from '@shared/types'
+import { noteStem } from '@shared/file-names'
 import { assertInsideVault, assertNotBackup, ensureDir, exists, keepOutOfGit, toAbsPath, toRelPath, uniquePath } from './fs'
 
 export interface TrashedItem {
@@ -28,18 +29,14 @@ export function trashStamp(now: Date): string {
   return now.toISOString().replace(/[:.]/g, '-').slice(0, 19)
 }
 
-function withoutNoteExtension(name: string): string {
-  return name.replace(/\.md$/i, '')
-}
-
 /** When an entry was deleted, read from its name; a rename keeps the file's own times. */
 export function deletedAtOf(name: string): number | null {
-  const match = STAMP.exec(withoutNoteExtension(name))
+  const match = STAMP.exec(noteStem(name))
   return match ? Date.parse(`${match[2]}T${match[3]}:${match[4]}:${match[5]}Z`) : null
 }
 
 function titleOf(name: string): string {
-  const bare = withoutNoteExtension(name)
+  const bare = noteStem(name)
   return STAMP.exec(bare)?.[1] ?? bare
 }
 
@@ -55,7 +52,8 @@ async function moveIntoTrash(vaultPath: string, absPath: string, extension: '' |
   await ensureDir(trashDir)
   await keepOutOfGit(trashDir)
   const existing = new Set(await fs.readdir(trashDir))
-  const name = trashEntryName(path.basename(absPath, extension), trashStamp(now), extension, (n) => existing.has(n))
+  const base = extension ? noteStem(path.basename(absPath)) : path.basename(absPath)
+  const name = trashEntryName(base, trashStamp(now), extension, (n) => existing.has(n))
   const target = path.join(trashDir, name)
   await fs.rename(absPath, target)
   // Without the record a restore falls back to the inbox, which is not worth failing the delete over.
@@ -127,11 +125,13 @@ export async function restoreFromTrash(vaultPath: string, trashRelPath: string, 
   assertInsideVault(vaultPath, source)
   const origin = (await fs.readFile(`${source}${ORIGIN}`, 'utf8').catch(() => '')).trim()
   const isFolder = (await fs.stat(source)).isDirectory()
-  const base = origin ? path.basename(origin, isFolder ? '' : '.md') : titleOf(path.basename(trashRelPath))
+  const base = !origin ? titleOf(path.basename(trashRelPath)) : isFolder ? path.basename(origin) : noteStem(path.basename(origin))
+  // A note goes back under the extension it had, so README.MD is not restored as README.md (decision 293).
+  const extension = origin && !isFolder ? path.extname(origin) : '.md'
   const parent = origin ? path.dirname(toAbsPath(vaultPath, origin)) : toAbsPath(vaultPath, fallbackFolder)
 
   await ensureDir(parent)
-  const target = isFolder ? await uniqueFolder(parent, base) : await uniquePath(parent, base)
+  const target = isFolder ? await uniqueFolder(parent, base) : await uniquePath(parent, base, undefined, extension)
   assertInsideVault(vaultPath, target)
   await fs.rename(source, target)
   await fs.rm(`${source}${ORIGIN}`, { force: true })

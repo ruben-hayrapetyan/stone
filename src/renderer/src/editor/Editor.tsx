@@ -97,6 +97,7 @@ import {
 } from './insert'
 import { useStone } from '../store'
 import { filePathOf, markdownLinkGoal } from '@shared/markdown-link'
+import { noteStem } from '@shared/file-names'
 import { describeError } from '../lib/errors'
 import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
@@ -491,7 +492,7 @@ export function Editor({
         from: match.from + opening + 2,
         options: notesRef.current.slice(0, 400).map((note) => ({
           label: note.title,
-          detail: note.relPath.replace(/\.md$/, ''),
+          detail: noteStem(note.relPath),
           type: 'text',
           // The heading is what is shown and searched; the link names the note picked (decision 205).
           apply: (view: EditorView, _picked: Completion, from: number, to: number) =>

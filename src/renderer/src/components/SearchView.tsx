@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReplaceCount, SearchHit, SearchMatch } from '@shared/types'
+import { noteStem } from '@shared/file-names'
 import { searchSummary, wordsFirst } from '../lib/search-summary'
 import { replaceInOneNote, replaceOneMatch } from '../replace-actions'
 import { useStone } from '../store'
@@ -51,7 +52,7 @@ function HitRow({ hit, replacing }: { hit: SearchHit; replacing: Replacing | nul
       <div className="hit__headrow">
         <button type="button" className="hit__head" onClick={() => setExpanded((v) => !v)}>
           <b className="truncate">{hit.title}</b>
-          <span className="hit__path truncate">{hit.relPath.replace(/\.md$/, '')}</span>
+          <span className="hit__path truncate">{noteStem(hit.relPath)}</span>
           {hit.count > 0 && <span className="hit__count">{hit.count}</span>}
         </button>
         {replacing && hit.matches.length > 0 && (

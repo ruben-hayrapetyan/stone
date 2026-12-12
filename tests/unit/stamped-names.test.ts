@@ -44,4 +44,11 @@ describe('a file stamped with the time it was made (decision 197)', () => {
     const result = await writeNoteAtomic(note, 'mine', 'a hash from before the change')
     expect(path.basename(result.conflictBackup ?? '')).toBe('Plan (conflict 2026-12-11T21-42-58).md')
   })
+
+  it('names the copy of a note written README.MD by its name alone (decision 293)', async () => {
+    const note = path.join(vault, 'README.MD')
+    fs.writeFileSync(note, 'changed elsewhere')
+    const result = await writeNoteAtomic(note, 'mine', 'a hash from before the change')
+    expect(path.basename(result.conflictBackup ?? '')).toBe('README (conflict 2026-12-11T21-42-58).md')
+  })
 })

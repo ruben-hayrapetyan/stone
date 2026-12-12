@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
+import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
 import { freeSpot } from '../lib/canvas-place'
@@ -629,7 +630,7 @@ export function CanvasView() {
                   <>
                     <div className="cnode__title truncate">
                       {note?.icon && <PageIcon icon={note.icon} />}
-                      {note?.title ?? node.file.replace(/\.md$/, '')}
+                      {note?.title ?? noteStem(node.file)}
                     </div>
                     <div className="cnode__excerpt">
                       {note?.excerpt ?? 'This note is no longer in the vault.'}

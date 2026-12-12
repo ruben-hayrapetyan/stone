@@ -1,5 +1,6 @@
 import { Notification } from 'electron'
 import type { Task } from '@shared/types'
+import { noteStem } from '@shared/file-names'
 
 /**
  * Due-time reminders.
@@ -70,7 +71,7 @@ export async function checkReminders(
     fired.add(key)
 
     const minutes = Math.max(0, Math.round((at - now) / 60_000))
-    const body = minutes === 0 ? 'Due now' : `Due in ${minutes} min · ${task.relPath.replace(/\.md$/, '')}`
+    const body = minutes === 0 ? 'Due now' : `Due in ${minutes} min · ${noteStem(task.relPath)}`
     fire(task.text || 'Task', body)
     onFire?.({ title: task.text || 'Task', body, relPath: task.relPath })
   }

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { sanitizeFilename } from '../../shared/file-names'
+import { noteStem, sanitizeFilename } from '../../shared/file-names'
 import { fileStamp } from '../../shared/file-stamp'
 import { lineEndingOf } from '../../shared/line-endings'
 import { isIgnored } from './skip-list'
@@ -144,7 +144,7 @@ export async function writeNoteAtomic(
       const current = await fs.readFile(absPath, 'utf8')
       if (hashContent(current) !== expectedHash) {
         const stamp = fileStamp(new Date())
-        const base = path.basename(absPath, '.md')
+        const base = noteStem(path.basename(absPath))
         conflictBackup = path.join(dir, `${base} (conflict ${stamp}).md`)
         await fs.writeFile(conflictBackup, current, 'utf8')
       }
@@ -553,16 +553,16 @@ export { sanitizeFilename }
  * collides with itself on a case-insensitive filesystem, and treating that as
  * taken turns "Foo" → "foo" into "foo 2".
  */
-export async function uniquePath(dir: string, base: string, ignore?: string): Promise<string> {
+export async function uniquePath(dir: string, base: string, ignore?: string, extension = '.md'): Promise<string> {
   const free = async (candidate: string): Promise<boolean> => {
     if (!(await exists(candidate))) return true
     return ignore ? isSameEntry(candidate, ignore) : false
   }
 
-  let candidate = path.join(dir, `${base}.md`)
+  let candidate = path.join(dir, `${base}${extension}`)
   let n = 2
   while (!(await free(candidate))) {
-    candidate = path.join(dir, `${base} ${n}.md`)
+    candidate = path.join(dir, `${base} ${n}${extension}`)
     n++
   }
   return candidate

@@ -43,3 +43,13 @@ function fitted(name: string): string {
   }
   return kept
 }
+
+/**
+ * A note's name or path without its extension, in whatever case that is written: `README.MD`, as many repositories
+ * have it, is a note named README, as the vault lists it and the index finds it. Taking off `.md` in lower case
+ * alone titled it "README.MD", left the links to it behind when it was renamed, and restored it from the trash as
+ * `README.MD.md` (decision 293).
+ */
+export function noteStem(name: string): string {
+  return name.replace(/\.md$/i, '')
+}

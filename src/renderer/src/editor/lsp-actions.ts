@@ -1,6 +1,7 @@
 import { Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { virtualText } from '@shared/lsp-docs'
+import { noteStem } from '@shared/file-names'
 import { changeReport, insideBlocks, textChanges, type ChangeCounts, type LspEdits, type LspPlace } from '@shared/lsp-edits'
 import { IS_MAC } from '../lib/keys'
 import { useStone } from '../store'
@@ -52,7 +53,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 
 function placeName(place: LspPlace, notePath: string): string {
   const { target } = place
-  if (target.kind === 'note') return target.notePath === notePath ? '' : target.notePath.replace(/\.md$/, '')
+  if (target.kind === 'note') return target.notePath === notePath ? '' : noteStem(target.notePath)
   return target.kind === 'file' ? target.relPath : target.path
 }
 

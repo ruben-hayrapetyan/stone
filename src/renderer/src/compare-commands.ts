@@ -4,6 +4,7 @@ import type { TextRequest } from './store'
 import { editorFor } from './editor/insert'
 import { startComparing, stopComparing } from './editor/compare'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
+import { noteStem } from '@shared/file-names'
 import { IconHistory } from './ui/icons'
 import { conflictCopyName } from './lib/conflict-notice'
 
@@ -21,7 +22,7 @@ async function askForNote(): Promise<string | null> {
     title: 'Compare with which note?',
     placeholder: 'Note name',
     confirmLabel: 'Compare',
-    options: notes.map((note) => note.relPath.replace(/\.md$/, ''))
+    options: notes.map((note) => noteStem(note.relPath))
   }
   for (;;) {
     const answer = await useStone.getState().askText(request)
@@ -39,7 +40,7 @@ async function compareWithNote(): Promise<void> {
   const view = editorFor(relPath)
   if (!other || !view) return
   const note = await window.stone.notes.get(other)
-  if (note) startComparing(view, note.content, other.replace(/\.md$/, ''))
+  if (note) startComparing(view, note.content, noteStem(other))
 }
 
 /** The note's editor, once the tab just opened for it has mounted one. */

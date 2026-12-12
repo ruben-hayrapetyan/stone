@@ -3,6 +3,7 @@ import { readFrontmatterKey, setFrontmatterKey, yamlScalar } from '@shared/front
 import { ancestorFolders, folderDefinedBy, folderName } from '@shared/folder-note'
 import { previewOf } from '@shared/link-preview'
 import { targetFrom } from '@shared/sections'
+import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { Editor } from '../editor/Editor'
 import { activeEditor } from '../editor/insert'
@@ -38,7 +39,7 @@ import { moveNoteTo } from '../move-note'
 import { composing } from '../lib/composing'
 
 function basename(relPath: string): string {
-  return relPath.split('/').pop()!.replace(/\.md$/, '')
+  return noteStem(relPath.split('/').pop()!)
 }
 
 const DATE_NAME_RE = /^\d{4}-\d{2}-\d{2}$/

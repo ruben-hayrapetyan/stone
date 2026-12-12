@@ -198,6 +198,7 @@
 | A setext heading is a heading wherever the editor draws one (290) | Done 2026-12-12 |
 | A markdown link in angle brackets or with a title is a link (291) | Done 2026-12-12 |
 | A picture or link in angle brackets is drawn and printed (292) | Done 2026-12-12 |
+| A note named README.MD is named, linked, renamed and restored as any other (293) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3770,6 +3771,19 @@
     Tests: `tests/unit/angle-pictures.test.ts` (failing first, with a random suite) and
     `tests/ui/angle-pictures.test.ts`: both pictures drawn and the table cell's link, failing first.
     Gates: GATES292
+
+293. **A note named README.MD is named, linked, renamed and restored as any other** (2026-12-12). Many repositories
+    write the extension in capitals, and the vault lists such a file as a note. But several readers removed the
+    extension only when it was a lower-case `.md`. The note was titled "README.MD", in its title field too. A link
+    written `[r](README.MD)` was not in the index. Renaming the note left every link to it on the old name. The
+    trash listed it as "README.MD" and restored it as `README.MD.md`. A conflict copy was named
+    `README.MD (conflict …).md`. Every place that names a note now removes the extension in any case
+    (`noteStem` in `src/shared/file-names.ts`). That includes the search hits, task rows, canvas cards, link
+    suggestions, the compare list and the due-task notice. A note goes back from the trash under the extension it had.
+    Tests: `tests/unit/upper-case-extension.test.ts` (failing first, with a vault and a trash in a temporary
+    folder and a random suite), the conflict copy in `tests/unit/stamped-names.test.ts`, and
+    `tests/ui/upper-case-extension.test.ts`: the title field, a search hit and a rename from the title, failing first.
+    Gates: GATES293
 
 ## Friction log
 

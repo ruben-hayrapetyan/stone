@@ -1,5 +1,6 @@
 import type { Task } from '@shared/types'
 import { dueDay } from '@shared/task-syntax'
+import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { relativeDay, today } from '../lib/dates'
 import { IconCheck, IconCopy, IconNote } from '../ui/icons'
@@ -93,7 +94,7 @@ export function TaskRow({ task, showSource = true }: { task: Task; showSource?: 
               className="task__source"
               onClick={() => void openNote(task.relPath)}
             >
-              {task.relPath.replace(/\.md$/, '')}
+              {noteStem(task.relPath)}
             </button>
           )}
         </div>

@@ -5,6 +5,7 @@
 
 import path from 'node:path'
 import type { NoteMeta, SearchOptions } from '@shared/types'
+import { noteStem } from '@shared/file-names'
 
 /**
  * A word's edges in any alphabet, as a letter, a mark, a digit or an underscore does not stand on the other side.
@@ -72,7 +73,7 @@ export function extractOperators(query: string): SearchScope {
 /** Whether a note is inside a query's `path:`, `file:` and `tag:` filters. Search and replace share it. */
 export function inSearchScope(meta: NoteMeta, scope: SearchScope): boolean {
   if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
-  if (scope.file && !path.basename(meta.relPath, '.md').toLowerCase().includes(scope.file)) return false
+  if (scope.file && !noteStem(path.basename(meta.relPath)).toLowerCase().includes(scope.file)) return false
   if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
   return true
 }

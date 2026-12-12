@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import { describeError } from '../lib/errors'
+import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { activeEditor, editorFor, insertBlock, selectedText } from './insert'
 import { notePathFacet } from './run-code'
@@ -171,7 +172,7 @@ async function draw(
     // Only worth saying when they are somewhere else — if they are watching the
     // block, the figure appearing in it is the notification.
     if (activeEditor()?.state.facet(notePathFacet) !== notePath) {
-      store().toast(`The animation landed in ${notePath.replace(/\.md$/, '')}.`, 'success')
+      store().toast(`The animation landed in ${noteStem(notePath)}.`, 'success')
     }
   } catch (err) {
     const message = describeError(err)

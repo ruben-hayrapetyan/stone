@@ -5,6 +5,7 @@ import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
 import { headingWords } from '@shared/without-formatting'
+import { noteStem } from '@shared/file-names'
 import { frontmatterTags, TAG_CHARS } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
@@ -77,7 +78,7 @@ function resolveDate(frontmatter: Record<string, unknown>, relPath: string): str
   }
   if (typeof fm === 'string' && DAILY_NAME_RE.test(fm)) return DAILY_NAME_RE.exec(fm)![1]
 
-  const base = path.basename(relPath, '.md')
+  const base = noteStem(path.basename(relPath))
   const inName = DAILY_NAME_RE.exec(base)
   return inName ? inName[1] : null
 }
@@ -89,7 +90,7 @@ function resolveDate(frontmatter: Record<string, unknown>, relPath: string): str
 /** The first top heading's words as the note shows them (decision 259), or the file's name. */
 function firstHeadingOrName(headings: readonly Heading[], relPath: string): string {
   const first = headings.find((heading) => heading.level === 1)
-  return (first && headingWords(first.text)) || path.basename(relPath, '.md')
+  return (first && headingWords(first.text)) || noteStem(path.basename(relPath))
 }
 
 /**
@@ -179,9 +180,9 @@ export function parseNote(
     while ((ml = MD_LINK_RE.exec(visible)) !== null) {
       // A path that does not decode goes nowhere when followed. Decoding it threw here, and the whole note
       // left the index (decision 264).
-      const path = linkDestination(ml[1]).href.split('#')[0]
-      const linked = path.endsWith('.md') ? decodePath(path) : null
-      if (linked !== null) links.add(linked.replace(/\.md$/, ''))
+      const target = linkDestination(ml[1]).href.split('#')[0]
+      const linked = /\.md$/i.test(target) ? decodePath(target) : null
+      if (linked !== null) links.add(noteStem(linked))
     }
 
     const block = BLOCK_ID_RE.exec(line)
