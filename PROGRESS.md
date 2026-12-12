@@ -230,6 +230,7 @@
 | A canvas card for a web page opens it in the browser on a double-click (322) | Done 2026-12-12 |
 | Following a link to a PDF, a picture or a canvas makes no note named after it (323) | Done 2026-12-12 |
 | A callout's type may hold a hyphen, as Obsidian's custom callouts do (324) | Done 2026-12-12 |
+| A line holding a long run of `[` is read for links in a moment (325) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4240,6 +4241,21 @@
     a callout with its marker hidden, failing first. Its words are looked for rather than matched whole, since
     the line also holds the block handle.
     Gates: GATES324
+
+325. **A line holding a long run of `[` is read for links in a moment** (2026-12-12, found fuzzing the readers with
+    long runs of one character). The Links panel's lines (`linkLines`) and the rewrite of links after a rename
+    (`rewriteLinks`) read a wikilink as a name, then anything but `]`, then `]]`. Both parts took `[`, so on a
+    line holding a long run of `[` and no `]]` every split of the run between them was tried from every start:
+    1,000 took half a second, 3,000 ten, 6,000 over a minute, and a note pasted with such a line held up
+    whatever read it. What follows a name now has to begin with what a name cannot hold, `|`, `#`, `^` or an
+    escaped pipe (`LINK_REST` beside `LINK_NAME` in `sections.ts`). Every link is read as before, since the name
+    already stopped at those, and 3,000 now take a few milliseconds. The index's own pattern was already written
+    this way. The rest of the fuzzing, 4,000 random documents through every reader and runs of 30 other characters,
+    found nothing else.
+    Tests: `tests/unit/link-scan-time.test.ts`: a run of 3,000 is read and rewritten in well under a second, with
+    the next line's link still found, failing first at 10 and 5.6 seconds; and a heading, block, label and escaped
+    pipe are kept through a rename. No scenario: the readers are pure, and the time was theirs.
+    Gates: GATES325
 
 ## Friction log
 

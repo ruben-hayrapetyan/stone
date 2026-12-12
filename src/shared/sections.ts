@@ -51,6 +51,13 @@ export function headingText(rest: string): string {
  */
 export const LINK_NAME = String.raw`(?:[^\]|#^\\]|\\(?!\|))+`
 
+/**
+ * What follows a wikilink's name up to its `]`: a heading, a block, a label or an escaped pipe, so it begins with what
+ * a name cannot hold. Read as anything but `]`, it could take `[` as the name could, and a line holding a long run
+ * of `[` was split between the two every way from every start: 6,000 took over a minute (decision 325).
+ */
+export const LINK_REST = String.raw`(?:[|#^]|\\\|)[^\]]*`
+
 /** A wikilink's inside without its label: what comes before `|`, or before `\|` in a table (decision 262). */
 export function linkTarget(inner: string): string {
   return inner.split(/\\?\|/)[0]

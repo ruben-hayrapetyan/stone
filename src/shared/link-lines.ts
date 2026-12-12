@@ -6,7 +6,7 @@
  */
 
 import { proseLines, visibleText } from './visible-text'
-import { LINK_NAME } from './sections'
+import { LINK_NAME, LINK_REST } from './sections'
 import { LINK_INSIDE, linkDestination } from './markdown-link'
 
 export interface LinkLine {
@@ -17,7 +17,7 @@ export interface LinkLine {
 
 /** Wikilinks and embeds, then markdown links. */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const TOKEN = new RegExp(String.raw`!?\[\[(${LINK_NAME})[^\]]*\]\]|\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
+const TOKEN = new RegExp(String.raw`!?\[\[(${LINK_NAME})(?:${LINK_REST})?\]\]|\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 /** Room for a line in the panel; longer ones are cut around the link. */
 const SHOWN = 160
