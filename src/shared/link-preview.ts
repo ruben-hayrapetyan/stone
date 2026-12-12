@@ -3,6 +3,7 @@
  * (decision 206). Both show the note, or only the section or block the link names, so they share one answer.
  */
 import { sectionLabel, sliceSection, splitTarget } from './sections'
+import { frontmatterBlock } from './visible-text'
 
 export interface Preview {
   /** The note's title, with the heading or block after it when the link names one. */
@@ -14,7 +15,9 @@ export interface Preview {
 
 export function previewOf(content: string, title: string, target: string): Preview {
   const { heading, block } = splitTarget(target)
-  const body = content.replace(/^---[\s\S]*?---\n?/, '').trim()
+  // The frontmatter the index reads, not text up to the first three dashes, which a value such as
+  // "Q1 --- Q2" holds (decision 261).
+  const body = content.slice(frontmatterBlock(content).length).trim()
   const label = sectionLabel(title, heading, block)
   if (!heading && !block) return { title: label, body, missing: false }
 

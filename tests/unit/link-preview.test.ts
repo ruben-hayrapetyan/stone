@@ -90,3 +90,10 @@ describe('what a preview of a link shows, for any note', () => {
     )
   })
 })
+
+describe('the frontmatter a preview leaves out (decision 261)', () => {
+  it('is the block the index reads, not text up to the first three dashes', () => {
+    expect(previewOf('---\nsummary: Q1 --- Q2\n---\nBody text\n', 'Note', 'Note').body).toBe('Body text')
+    expect(previewOf('---\ntitle: A\n--- \nBody text\n', 'Note', 'Note').body).toBe('Body text')
+  })
+})

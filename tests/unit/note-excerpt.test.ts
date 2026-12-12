@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { headingNamesNote, noteExcerpt, withoutTitleHeading } from '../../src/shared/note-excerpt'
+import { parseNote } from '../../src/main/vault/parse'
 
 const excerpt = (body: string, relPath = 'Projects/Launch plan.md'): string => noteExcerpt(body, relPath)
 
@@ -168,5 +169,18 @@ describe('noteExcerpt, for any note', () => {
         expect(out).not.toMatch(/\s{2}/)
       })
     )
+  })
+})
+
+describe('the frontmatter an excerpt leaves out (decision 261)', () => {
+  const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
+
+  it('is the block the index reads, not text up to the first three dashes', () => {
+    expect(excerpt('---\nsummary: Q1 --- Q2\n---\nBody text')).toBe('Body text')
+  })
+
+  it('leaves the note a rule that opens its text, and the paragraph after it', () => {
+    const meta = parseNote('Note.md', '/v/Note.md', '---\ntitle: A\n---\n---\nIntro text.\n---\nMore.\n', stat).meta
+    expect(meta.excerpt).toContain('Intro text.')
   })
 })

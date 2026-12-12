@@ -166,6 +166,12 @@ describe('contents lists', () => {
   })
 })
 
+describe('the frontmatter an export leaves out (decision 261)', () => {
+  it('is the block the index reads, closing line spaces and all', () => {
+    expect(body('---\ntitle: A\n--- \nBody')).toBe('<p>Body</p>')
+  })
+})
+
 describe('blocks', () => {
   it('gives headings anchors that stay unique, and a name when the words give none', () => {
     const result = markdownToHtml('# Plan\n## Plan\n## *Plan*\n## ???')

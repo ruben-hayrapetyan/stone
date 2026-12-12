@@ -7,8 +7,8 @@
  */
 
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { frontmatterBlock } from './visible-text'
 
-const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/
 const LIST_MARK = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[^\]\n]\](?=[ \t]|$))?/gm
 const LINK_ADDRESS = /\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g
 const ALIASED_LINK = /\[\[[^\]|]*\|([^\]]*)\]\]/g
@@ -16,7 +16,7 @@ const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^\s<>]+/gi
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
 
 export function countWords(markdown: string): number {
-  const seen = withoutCode(markdown.replace(FRONTMATTER, ''))
+  const seen = withoutCode(markdown.slice(frontmatterBlock(markdown).length))
     .replace(LIST_MARK, '$1')
     .replace(LINK_ADDRESS, ']')
     .replace(ALIASED_LINK, '$1')

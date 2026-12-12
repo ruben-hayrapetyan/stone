@@ -6,7 +6,7 @@
  * here and in the editor, by the same rule.
  */
 
-import { codeSpanText, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
+import { codeSpanText, frontmatterBlock, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
 import { headingWords } from './without-formatting'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
@@ -46,14 +46,13 @@ function withoutHeadingNaming(text: string, name: string, says = headingNamesNot
   return lines.slice(first + 1).join('\n')
 }
 
-const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 
 /**
  * A note's markdown without a first heading that only says its title, for an export that prints the title
  * above the note: most notes begin with `# Their name`, and the page printed it twice (decision 208).
  */
 export function withoutTitleHeading(markdown: string, title: string): string {
-  const frontmatter = FRONTMATTER.exec(markdown)?.[0] ?? ''
+  const frontmatter = frontmatterBlock(markdown)
   return frontmatter + withoutHeadingNaming(markdown.slice(frontmatter.length), title, headingGivesTitle)
 }
 
@@ -68,8 +67,8 @@ const HELD_CODE = /\u0000(\d+)\u0000/g
  * aside until the comments and markup are gone. A `%%` inside a code span had opened a comment that hid the rest
  * of the note, and a `~~~` block printed its code.
  */
-export function noteExcerpt(body: string, relPath: string): string {
-  const text = withoutHeadingNaming(body.replace(/^---[\s\S]*?---/, ''), fileName(relPath))
+export function noteExcerpt(note: string, relPath: string): string {
+  const text = withoutHeadingNaming(note.slice(frontmatterBlock(note).length), fileName(relPath))
   const lines = text.replaceAll('\u0000', '').split('\n')
   const prose = proseLines(lines)
   const code: string[] = []

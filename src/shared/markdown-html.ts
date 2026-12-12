@@ -26,7 +26,7 @@ import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
-import { codeSpanText, inlineCodePattern, withoutAsides } from './visible-text'
+import { codeSpanText, frontmatterBlock, inlineCodePattern, withoutAsides } from './visible-text'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
@@ -103,9 +103,9 @@ function unescapeHtml(input: string): string {
   return input.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
 }
 
-/** Strip a leading YAML frontmatter block. */
+/** Strip a leading YAML frontmatter block, as the index finds it (decision 261). */
 export function stripFrontmatter(markdown: string): string {
-  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
+  return markdown.slice(frontmatterBlock(markdown).length)
 }
 
 /**

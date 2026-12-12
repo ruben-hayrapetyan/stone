@@ -14,6 +14,7 @@ describe('countWords', () => {
 
   it('leaves out frontmatter written with Windows line endings', () => {
     expect(countWords('---\r\ntags: [a, b]\r\n---\r\nOne two\r\n')).toBe(2)
+    expect(countWords('---\ntitle: A\n--- \nBody\n')).toBe(1)
   })
 
   it('leaves out code blocks, which are not prose', () => {

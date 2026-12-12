@@ -166,6 +166,7 @@
 | The Outline names a heading as the note shows it (258) | Done 2026-12-12 |
 | A note titled by its heading is named by the words it shows (259) | Done 2026-12-12 |
 | The word count reads code blocks by the fence rule (260) | Done 2026-12-12 |
+| Every reader finds the frontmatter as the index does (261) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3302,6 +3303,19 @@
     Tests: `tests/unit/word-count.test.ts` (examples failing first) and `tests/ui/word-count-fences.test.ts`,
     both places the count shows.
     Gates: GATES260
+
+261. **Every reader finds the frontmatter as the index does** (2026-12-12, follows 201 and 260). Five readers
+    found a note's frontmatter with patterns of their own. The link card and embeds cut the note at the first
+    three dashes anywhere, so "summary: Q1 --- Q2", which the index reads whole, put "Q2" and the closing line on
+    the card. The word count missed a closing `--- ` with a space after it, which the index accepts, and counted
+    the properties. The excerpt cut "frontmatter" a second time from a body that had lost it, so a rule opening
+    the text took the paragraph after it away. They, and the exporter, now use `frontmatterBlock`, the pattern
+    the index falls back on when the YAML is broken, and the index hands the excerpt the whole note. The editor
+    keeps its own reading of the block's lines, which trims them; it agrees on every case here. Tests:
+    `tests/unit/link-preview.test.ts`, `tests/unit/note-excerpt.test.ts` and `tests/unit/word-count.test.ts`
+    (examples failing first; the export's example passed before, and guards it) and
+    `tests/ui/frontmatter-readers.test.ts`, the link card, the word count and the index's excerpt.
+    Gates: GATES261
 
 ## Friction log
 

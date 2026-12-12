@@ -219,7 +219,8 @@ export function parseNote(
     aliases: asStringArray(frontmatter.aliases ?? frontmatter.alias),
     taskCount: tasks.length,
     doneCount: tasks.filter((t) => t.status === 'done').length,
-    excerpt: noteExcerpt(body, relPath),
+    // The whole note: the body has lost its frontmatter, and a rule that opens it read as more (decision 261).
+    excerpt: noteExcerpt(raw, relPath),
     date: resolveDate(frontmatter, relPath),
     icon: resolveIcon(frontmatter.icon),
     cover: typeof frontmatter.cover === 'string' ? frontmatter.cover.trim() || null : null,
