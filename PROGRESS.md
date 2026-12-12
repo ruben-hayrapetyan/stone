@@ -216,6 +216,7 @@
 | A task with an Obsidian Tasks start day, `🛫`, reads without a broken character (308) | Done 2026-12-12 |
 | A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low (309) | Done 2026-12-12 |
 | A task's words leave out the Obsidian Tasks fields Stone does not use (310) | Done 2026-12-12 |
+| A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it (311) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4051,6 +4052,17 @@
     `tests/ui/task-other-fields.test.ts`: such a task listed on the start page by its words alone, failing first.
     Gates: GATES310
 
+311. **A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it** (2026-12-12).
+    With wikilinks turned off, Obsidian writes a link to a heading as `[Meeting with John](Meetings.md#Meeting%20with%20John)`.
+    Following one unescaped the path but not the heading, so it looked for a heading named
+    "Meeting%20with%20John" and opened the note at its top. The heading is now unescaped as the path is. A `%`
+    that starts no escape is taken as written, as in a path. Problems does not check a markdown link's heading,
+    as before. A link by a GitHub-style slug, `#meeting-with-john`, still finds no heading. That is an open
+    question below.
+    Tests: `tests/unit/markdown-link-heading.test.ts` (failing first, with a random suite) and
+    `tests/ui/markdown-link-heading.test.ts`: following such a link puts the caret on the heading, failing first.
+    Gates: GATES311
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -4356,6 +4368,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+
+- **Should a markdown link find a heading by its slug, `#meeting-with-john`?** (2026-12-12, decision 311)
+  GitHub, VS Code's preview and most static site tools link a heading by a slug: lower case, spaces as dashes,
+  most punctuation dropped. Obsidian writes the heading itself, escaped, which Stone now follows. A note
+  written elsewhere and opened in Stone may hold slug links, and they open the note at its top. Matching a slug
+  too is easy, but two headings can share one. It is left until decided.
 
 - **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under

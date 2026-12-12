@@ -41,7 +41,9 @@ export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (rel
 
   const anchorAt = written.indexOf('#')
   const rawPath = anchorAt === -1 ? written : written.slice(0, anchorAt)
-  const fragment = anchorAt === -1 ? '' : written.slice(anchorAt)
+  // The heading unescaped too, as Obsidian writes it, `#Meeting%20with%20John`; as written it named no heading, and
+  // the note opened at its top (decision 311).
+  const fragment = anchorAt === -1 ? '' : `#${decodePath(written.slice(anchorAt + 1)) ?? written.slice(anchorAt + 1)}`
   if (rawPath === '') return fragment ? { kind: 'note', target: stem(fromRelPath) + fragment } : null
   if (!/\.md$/i.test(rawPath)) return null
 
