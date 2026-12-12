@@ -25,10 +25,10 @@ const NOTE = [
 ].join('\n')
 
 describe('what a preview of a link shows', () => {
-  it('is the whole note without its frontmatter, under its title, for a link to the note', () => {
+  it('is the whole note but its frontmatter and the heading its title is, for a link to the note', () => {
     expect(previewOf(NOTE, 'Long', 'Long')).toEqual({
       title: 'Long',
-      body: NOTE.slice(NOTE.indexOf('# Long')).trim(),
+      body: NOTE.slice(NOTE.indexOf('Intro.')).trim(),
       missing: false
     })
   })
@@ -59,6 +59,36 @@ describe('what a preview of a link shows', () => {
   })
 })
 
+describe('the text under a preview’s title (decision 368)', () => {
+  it('leaves out the heading the title was taken from, as the note shows it', () => {
+    expect(previewOf('# Site two\n\nThe second site.\n', 'Site two', 'Site (3)')).toEqual({
+      title: 'Site two',
+      body: 'The second site.',
+      missing: false
+    })
+    expect(previewOf('---\nstatus: draft\n---\n# **Site** two #\nThe second site.', 'Site two', 'Site (3)').body).toBe(
+      'The second site.'
+    )
+  })
+
+  it('keeps a heading that is not the title, or not at the top', () => {
+    expect(previewOf('# Other\n\nText.', 'Name', 'Name').body).toBe('# Other\n\nText.')
+    expect(previewOf('Intro.\n\n# Name\n\nMore.', 'Name', 'Name').body).toBe('Intro.\n\n# Name\n\nMore.')
+  })
+})
+
+describe('the text under a preview’s title, for any title and text (decision 368)', () => {
+  it('is the text after the heading the title was taken from', () => {
+    const title = fc.stringMatching(/^[A-Za-z0-9]+( [A-Za-z0-9]+){0,3}$/)
+    const text = fc.string().filter((written) => !written.includes('#'))
+    fc.assert(
+      fc.property(title, text, (name, written) => {
+        expect(previewOf(`# ${name}\n\n${written}`, name, 'Any').body).toBe(written.trim())
+      })
+    )
+  })
+})
+
 describe('what a preview says when the part is missing', () => {
   it('names the heading', () => {
     expect(missingPart('Long#Part 9')).toBe('That note has no "Part 9".')
@@ -72,7 +102,7 @@ describe('what a preview says when the part is missing', () => {
 describe('what a preview of a link shows, for any note', () => {
   it('is the whole note for a link without a heading or block', () => {
     fc.assert(
-      fc.property(fc.string(), (text) => {
+      fc.property(fc.string().filter((text) => !text.includes('#')), (text) => {
         const body = text.replace(/^---[\s\S]*?---\n?/, '').trim()
         expect(previewOf(text, 'Any', 'Any')).toEqual({ title: 'Any', body, missing: false })
       })

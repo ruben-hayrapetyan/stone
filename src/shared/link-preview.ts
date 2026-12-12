@@ -2,6 +2,7 @@
  * What a preview of a link's target shows: an embed in the editor, and the card over a hovered link
  * (decision 206). Both show the note, or only the section or block the link names, so they share one answer.
  */
+import { withoutTitleHeading } from './note-excerpt'
 import { sectionLabel, sliceSection, splitTarget } from './sections'
 import { frontmatterBlock } from './visible-text'
 
@@ -19,7 +20,8 @@ export function previewOf(content: string, title: string, target: string): Previ
   // "Q1 --- Q2" holds (decision 261).
   const body = content.slice(frontmatterBlock(content).length).trim()
   const label = sectionLabel(title, heading, block)
-  if (!heading && !block) return { title: label, body, missing: false }
+  // The title is the note's first heading as often as not, and a preview shows it once (decision 368).
+  if (!heading && !block) return { title: label, body: withoutTitleHeading(body, title).trim(), missing: false }
 
   const section = sliceSection(body, heading, block)
   if (section === null) return { title: label, body: '', missing: true }

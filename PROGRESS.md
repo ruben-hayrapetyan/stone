@@ -273,6 +273,7 @@
 | Typing a quote in code reads the code, however far down the note (365) | Done 2026-12-12 |
 | A tag takes in the tags nested under it (366) | Done 2026-12-12 |
 | A link finds a heading by its slug (367) | Done 2026-12-12 |
+| A preview leaves out the heading it takes as its title (368) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4907,6 +4908,18 @@
     (failing first), and a random suite finding each heading by its slug. `tests/ui/heading-slugs.test.ts`:
     following `[the meeting](Meetings.md#meeting-with-john)` puts the caret on the heading, failing first.
     Gates: GATES367
+
+368. **A preview leaves out the heading it takes as its title** (2026-12-12, answering the open question "Should a
+    preview repeat a note's heading under it?"). An embed, the card over a link and a canvas card show a note's
+    title, which is its first top heading as often as not, and then the note, which began with that heading:
+    `Site (3).md` headed "# Site two" showed "Site two" over "Site two". The user chose to drop the heading
+    from the text under the title. `previewOf` in `src/shared/link-preview.ts` now cuts it with
+    `withoutTitleHeading`, the rule an export already uses: the note's first top heading, when its words as the
+    note shows them are the title. A heading lower down, or one that is not the title, stays.
+    Tests: two in `tests/unit/link-preview.test.ts` and its first example changed, failing first, and a random
+    suite over titles and text. `tests/ui/preview-title.test.ts`: an embed and the card over a link name
+    "Site two" once, failing first.
+    Gates: GATES368
 
 ## Friction log
 
