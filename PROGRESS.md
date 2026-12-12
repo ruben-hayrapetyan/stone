@@ -267,6 +267,7 @@
 | A linked picture taken from HTML stays a picture in its link (359) | Done 2026-12-12 |
 | A list item's later blocks, taken from HTML, stay in the item (360) | Done 2026-12-12 |
 | A highlight taken from HTML stays a highlight (361) | Done 2026-12-12 |
+| A clipped picture that loads late comes in as the picture (362) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4819,6 +4820,18 @@
     through Stone's own markdown), 352's empty marks with an empty highlight among them, and
     `tests/ui/evernote-highlights.test.ts`: an Evernote 10 highlight imported as one, failing first.
     Gates: GATES361
+
+362. **A clipped picture that loads late comes in as the picture** (2026-12-12). A news page or a blog loads its
+    pictures as they scroll into view: until then a picture's `src` holds a placeholder, often a one-pixel
+    `data:` image, and its address waits in `data-src`, `data-lazy-src` or `data-original`. The bookmarklet
+    sends the page as it stands, so a clip took the placeholder of every picture below the fold. The rule also
+    read the first `src=` in the tag, which could be the end of `data-src=`, so the result hung on the order of
+    the attributes, and a picture given only a `srcset` was lost. A picture's address is now the one a late
+    page keeps waiting, then its own `src`, then the first of its sizes, each attribute read by its whole name.
+    Tests: four in `tests/unit/html-markdown.test.ts` (three failing first, one a random suite over the order of
+    the attributes) and `tests/ui/clip-lazy-pictures.test.ts`: a clipped article's picture below the fold,
+    failing first with the placeholder.
+    Gates: GATES362
 
 ## Friction log
 

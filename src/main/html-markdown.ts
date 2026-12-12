@@ -188,6 +188,24 @@ function encryptedBlock(_match: string, attributes: string, cipher: string): str
  */
 const markdownAddress = (url: string): string => url.replace(/\s/g, encodeURIComponent)
 
+/** An attribute's value, read by its whole name, so that `src` is not read out of `data-src`. */
+function attributeOf(tag: string, name: string): string | undefined {
+  return new RegExp(String.raw`\s${name}\s*=\s*["']([^"']*)["']`, 'i').exec(tag)?.[1]
+}
+
+// Where a page that loads its pictures late keeps a picture's address till then, its `src` showing a placeholder.
+const LATE_SOURCES = ['data-src', 'data-lazy-src', 'data-original']
+
+/**
+ * A picture's address: the one a page that loads it late keeps waiting, then its own, then the first of its sizes.
+ * A clip took the placeholder a page shows below the fold, and a picture given only sizes was lost (decision 362).
+ */
+function pictureAddress(tag: string): string {
+  const late = LATE_SOURCES.map((name) => attributeOf(tag, name)?.trim()).find(Boolean)
+  const sizes = attributeOf(tag, 'srcset') ?? attributeOf(tag, 'data-srcset') ?? ''
+  return late || attributeOf(tag, 'src')?.trim() || sizes.trim().split(/[\s,]+/)[0]
+}
+
 // A picture written in a link's text and a code span, each passed over whole, or a lone square bracket.
 const LINK_TEXT_PART_RE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(`+)[\s\S]*?\1|[[\]]/g
 
@@ -240,13 +258,12 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   })
 
   // Attribute-reading rules, before anything strips tags.
-  out = out.replace(
-    /<img[^>]*?src=["']([^"']+)["'][^>]*?>/gi,
-    (match, src: string) => {
-      const alt = /alt=["']([^"']*)["']/i.exec(match)?.[1] ?? ''
-      return `\n![${escapeBrackets(alt)}](${markdownAddress(rewrite(src.trim(), 'image'))})\n`
-    }
-  )
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const address = pictureAddress(tag)
+    if (!address) return ''
+    const alt = attributeOf(tag, 'alt') ?? ''
+    return `\n![${escapeBrackets(alt)}](${markdownAddress(rewrite(address, 'image'))})\n`
+  })
   out = out.replace(
     /<a[^>]*?href=["']([^"']+)["'][^>]*?>([\s\S]*?)<\/a>/gi,
     (_m, href: string, label: string) => {

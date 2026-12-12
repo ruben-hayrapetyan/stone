@@ -619,3 +619,35 @@ describe('a highlight, for any words (decision 361)', () => {
     )
   })
 })
+
+describe('a picture that loads late, taken from HTML (decision 362)', () => {
+  it('is the picture its page loads later, not the placeholder shown till then', () => {
+    const placeholder = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+    expect(htmlToMarkdown(`<img src="${placeholder}" data-src="/photos/beach.jpg" alt="Beach">`)).toBe(
+      '![Beach](/photos/beach.jpg)'
+    )
+    expect(htmlToMarkdown('<img src="/blank.gif" data-lazy-src="/a.jpg">')).toBe('![](/a.jpg)')
+    expect(htmlToMarkdown('<img data-original="/b.jpg" src="/blank.gif">')).toBe('![](/b.jpg)')
+  })
+
+  it('is the first of its sizes when it is given only a set of them', () => {
+    expect(htmlToMarkdown('<img srcset="/s.jpg 1x, /l.jpg 2x" alt="x">')).toBe('![x](/s.jpg)')
+    expect(htmlToMarkdown('<img data-srcset=" /m.jpg 300w, /w.jpg 600w">')).toBe('![](/m.jpg)')
+  })
+
+  it('reads each attribute by its whole name, and goes when it has no address', () => {
+    expect(htmlToMarkdown('<img data-caption="c" src="a.png" data-srcset="">')).toBe('![](a.png)')
+    expect(htmlToMarkdown('<p>a<img alt="x">b</p>')).toBe('ab')
+  })
+})
+
+describe('a picture that loads late, for any order of its attributes (decision 362)', () => {
+  it('is the picture its page loads later', () => {
+    const attributes = ['src="/blank.gif"', 'data-src="/real.jpg"', 'alt="r"', 'srcset="/s.jpg 1x"', 'class="lazy"']
+    fc.assert(
+      fc.property(fc.shuffledSubarray(attributes, { minLength: attributes.length }), (order) => {
+        expect(htmlToMarkdown(`<img ${order.join(' ')}>`)).toBe('![r](/real.jpg)')
+      })
+    )
+  })
+})
