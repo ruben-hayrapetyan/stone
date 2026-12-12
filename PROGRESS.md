@@ -131,6 +131,7 @@
 | Quick-add's date phrases fully tested (223) | Done 2026-12-12 |
 | A column's type does not hang on note order; relations and mappings show as written (224) | Done 2026-12-12 |
 | A view filters a frontmatter date by its day (225) | Done 2026-12-12 |
+| A query block reads a condition at its first operator, as a whole word (226) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2827,6 +2828,19 @@
     and properties that no note passes a filter and its opposite, and that a frontmatter date filters as its
     written day does (failing first).
     Gates: GATES225
+
+226. **A query block reads a condition at its first operator, as a whole word** (2026-12-12). The `stone` block
+    in a note (`from:`, `where:`, `sort:`) had no tests. A condition was read at whichever operator came first in
+    a list, found anywhere in the text and inside longer words: `where: type is note` meant "type is not e",
+    `mood is emptyish` meant "mood is empty", and `status is after school` named a property "status is". It is
+    now read at the first operator in the condition, the longest there, and only as a whole word. `from:
+    Projects/` matched no note, since a folder matches by path; slashes around a folder are now dropped. `sort:
+    due date desc` sorted by `due`, ascending; the last word now gives the direction and the words before it the
+    property. `where: status is not started` still reads as "is not started"; the words allow both readings.
+    `query.ts` is now FULLY_COVERED. Tests: `tests/unit/query.test.ts`, examples for every setting, operator and
+    warning (five failing first), and a property that a condition reads back as written (failing first on `a is
+    note`).
+    Gates: GATES226
 
 ## Friction log
 

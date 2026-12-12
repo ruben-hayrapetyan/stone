@@ -39,7 +39,7 @@ export interface ParsedQuery {
 const KINDS: ViewKind[] = ['table', 'board', 'gallery', 'timeline', 'list']
 
 const OPS: { text: string; op: ViewFilter['op'] }[] = [
-  // Longest first: "is not" has to win against "is".
+  // Longest first: where two start at one place, "is not empty" has to win against "is not" and "is".
   { text: 'not contains', op: 'not-contains' },
   { text: 'does not contain', op: 'not-contains' },
   { text: 'is not empty', op: 'not-empty' },
@@ -51,29 +51,45 @@ const OPS: { text: string; op: ViewFilter['op'] }[] = [
   { text: 'is', op: 'is' }
 ]
 
-/** `status is active` → a filter. Returns null when no operator is present. */
+/**
+ * `status is active` → a filter, read at the first operator in the condition and only as a whole word. Taking
+ * whichever operator came first in the list, anywhere and inside longer words, read `type is note` as "is not e"
+ * and `status is after school` as a property "status is" (decision 226). Returns null when no operator is present.
+ */
 function parseFilter(text: string): ViewFilter | null {
   const trimmed = text.trim()
+  const lower = trimmed.toLowerCase()
+  let first: { at: number; word: string; op: ViewFilter['op'] } | null = null
   for (const { text: word, op } of OPS) {
-    const at = trimmed.toLowerCase().indexOf(` ${word}`)
-    if (at === -1) continue
-    const property = trimmed.slice(0, at).trim()
-    const value = trimmed.slice(at + word.length + 1).trim()
-    if (!property) continue
-    return { property, op, value }
+    const at = lower.search(new RegExp(` ${word}(?=\\s|$)`))
+    if (at !== -1 && (!first || at < first.at)) first = { at, word, op }
   }
-  return null
+  if (!first) return null
+  // The condition is trimmed and an operator follows a space, so the property is never empty.
+  return {
+    property: trimmed.slice(0, first.at).trim(),
+    op: first.op,
+    value: trimmed.slice(first.at + first.word.length + 1).trim()
+  }
 }
 
-/** `due asc` → a sort. Direction defaults to ascending. */
+const DIRECTIONS = new Map<string, ViewSort['direction']>([
+  ['asc', 'asc'],
+  ['ascending', 'asc'],
+  ['desc', 'desc'],
+  ['descending', 'desc']
+])
+
+/**
+ * `due asc` → a sort, ascending unless the last word says otherwise. The words before it name the property, which
+ * may hold spaces: `due date desc` had sorted by `due` (decision 226).
+ */
 function parseSort(text: string): ViewSort | null {
-  const parts = text.trim().split(/\s+/)
-  if (parts.length === 0 || !parts[0]) return null
-  const direction = (parts[1] ?? 'asc').toLowerCase()
-  return {
-    property: parts[0],
-    direction: direction === 'desc' || direction === 'descending' ? 'desc' : 'asc'
-  }
+  const words = text.trim().split(/\s+/)
+  const direction = DIRECTIONS.get(words[words.length - 1].toLowerCase())
+  const property = (direction ? words.slice(0, -1) : words).join(' ')
+  if (!property) return null
+  return { property, direction: direction ?? 'asc' }
 }
 
 export function parseQuery(source: string): ParsedQuery {
@@ -116,7 +132,8 @@ export function parseQuery(source: string): ParsedQuery {
 
       case 'from':
       case 'folder':
-        view.folder = value
+        // A folder matches the notes under it by path, so `Projects/` had matched none (decision 226).
+        view.folder = value.replace(/^\/+|\/+$/g, '')
         sawInline = true
         break
 
