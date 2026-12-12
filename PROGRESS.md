@@ -162,6 +162,7 @@
 | The contents list names a heading as the page shows it (254) | Done 2026-12-12 |
 | A link into the same note is followed and previewed (255) | Done 2026-12-12 |
 | An embed of the same note shows its part (256) | Done 2026-12-12 |
+| A link to no note brings up no card (257) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3257,6 +3258,14 @@
     the section it sits in. Tests: `tests/unit/markdown-html.test.ts` and `tests/unit/sections.test.ts`
     (examples failing first) and `tests/ui/own-embeds.test.ts`, the editor and a real HTML export.
     Gates: GATES256
+
+257. **A link to no note brings up no card** (2026-12-12, follows 255). The hover card waited for the note a link
+    reaches, and when it reached none, a note not written yet or a document in the library, it said "Loading…"
+    for as long as the pointer stayed. It now closes, as Obsidian shows no preview for such a link; clicking the
+    link still makes the note or opens the document. Showing what a click would do instead is new behaviour, and
+    is left. Tests: `tests/ui/hover-missing.test.ts`, failing first; the card is Electron-only wiring with no pure
+    part to test alone.
+    Gates: GATES257
 
 ## Friction log
 

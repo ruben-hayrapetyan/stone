@@ -741,9 +741,10 @@ export function HoverPreview({
   useEffect(() => {
     let live = true
     void window.stone.notes.resolveLink(target).then(async (hit) => {
-      if (!hit || !live) return
-      const note = await window.stone.notes.get(hit.relPath)
-      if (!note || !live) return
+      const note = hit && live ? await window.stone.notes.get(hit.relPath) : null
+      if (!live) return
+      // A link that reaches no note has nothing to show, and the card said "Loading…" for good (decision 257).
+      if (!note) return onClose()
       // A link to a heading or block shows that part, as an embed of it does (decision 206).
       const preview = previewOf(note.content, note.title, target)
       setTitle(preview.title)
