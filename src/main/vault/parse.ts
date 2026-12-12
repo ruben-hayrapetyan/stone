@@ -19,7 +19,8 @@ const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const MD_LINK_RE = /\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+\.md)(?:#[^)\s]*)?\)/g
 const INLINE_TAG_RE = /(?:^|\s)#([\p{L}\p{N}_\-/]+)/gu
-const HEADING_RE = /^(#{1,6})\s+(.*)$/
+/** A heading has words; a `# ` alone is listed nowhere and names nothing (decision 246). */
+const HEADING_RE = /^(#{1,6})\s+(.*\S)\s*$/
 /** A trailing `^id` marks the line as a linkable block. */
 const BLOCK_ID_RE = /\s\^([A-Za-z0-9-]+)\s*$/
 const DAILY_NAME_RE = /(\d{4}-\d{2}-\d{2})/
@@ -77,12 +78,12 @@ function resolveDate(frontmatter: Record<string, unknown>, relPath: string): str
   return inName ? inName[1] : null
 }
 
-function firstHeadingOrName(body: string, relPath: string): string {
-  for (const line of body.split('\n')) {
-    const h = HEADING_RE.exec(line)
-    if (h && h[1].length === 1) return h[2].trim()
-  }
-  return path.basename(relPath, '.md')
+/**
+ * The first top heading the index lists, so one inside a code block or a comment never names the note. Reading
+ * every line had made a shell comment in a code block at the top the note's title (decision 246).
+ */
+function firstHeadingOrName(headings: readonly Heading[], relPath: string): string {
+  return headings.find((heading) => heading.level === 1)?.text ?? path.basename(relPath, '.md')
 }
 
 /**
@@ -196,7 +197,7 @@ export function parseNote(
 
   const title =
     (typeof frontmatter.title === 'string' && frontmatter.title.trim()) ||
-    firstHeadingOrName(body, relPath)
+    firstHeadingOrName(headings, relPath)
 
   const meta: NoteMeta = {
     path: absPath,

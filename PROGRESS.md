@@ -151,6 +151,7 @@
 | Clear formatting leaves code and a name's own marks (243) | Done 2026-12-12 |
 | A code span closes on a run of its own length (244) | Done 2026-12-12 |
 | The Links panel shows only lines whose links count (245) | Done 2026-12-12 |
+| A note's title comes from a heading outside code (246) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3140,6 +3141,15 @@
     Tests: `tests/unit/link-lines.test.ts` (an example, and a property that it finds a line exactly when the
     index counts the link, both failing first) and `tests/ui/link-lines-asides.test.ts`, the panel's rows.
     Gates: GATES245
+
+246. **A note's title comes from a heading outside code** (2026-12-12). The index took a note's title from the
+    first `# ` line anywhere in it, reading past code blocks and comments, so a note that opened with a shell
+    comment in a code block (`# install deps`) was listed by queries under that title, and a link by that name
+    found it. A `# ` with no words was listed as a heading and, as the first, made the title empty. The title
+    now comes from the first top heading the index lists, which skips code and comments, and a heading needs
+    words. Tests: `tests/unit/parse-headings.test.ts` (failing first) and `tests/ui/note-titles.test.ts`, a
+    query listing the note.
+    Gates: GATES246
 
 ## Friction log
 
