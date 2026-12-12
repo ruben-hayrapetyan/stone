@@ -113,6 +113,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/link-open.ts',
   'src/renderer/src/lib/status-line.ts',
   'src/shared/word-count.ts',
+  'src/shared/markdown-link.ts',
   'src/renderer/src/lib/line-ops.ts',
   'src/renderer/src/lib/md-structure.ts',
   'src/renderer/src/lib/snippets.ts',

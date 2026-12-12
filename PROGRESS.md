@@ -99,6 +99,7 @@
 | A value set from a view is quoted where YAML needs it (191) | Done 2026-12-11 |
 | A list edited in a view's cell stays a list (192) | Done 2026-12-11 |
 | Days named by the local clock: the export folder, a view's edited day (193) | Done 2026-12-11 |
+| Clicking a markdown link follows it; a note made from a path lands in its folder (194) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2390,6 +2391,19 @@
     the Linux box.
     Gates: GATES193
 
+194. **Clicking a markdown link follows it** (2026-12-11, found exploring with stone-ctl). A click follows a
+    wikilink and a bare web address (decision 67), but a markdown link `[text](href)` was drawn with no
+    target, so clicking one did nothing, to a note or to a web page. Live preview now gives it its `href`, and
+    the editor reads that against the note it is in (`shared/markdown-link.ts`, as decision 62 reads such links
+    on a rename): an address with a scheme goes to the browser; a note beside the linking one comes first, then
+    a path from the vault root or a name, as a wikilink. A path that starts with a dot means beside the note
+    even before that note exists. A link to anything else still does nothing; see the open question. Found on
+    the way: following a link to a missing note by its path, `[[Archive/Later]]` as much as
+    `[x](./Fresh.md)`, made the note with the slashes dropped from its name (`Plans/ArchiveLater.md`); it is
+    now made in its folder. Tests: `tests/unit/markdown-link.test.ts` (new, with a property);
+    `tests/ui/markdown-links.test.ts` (new), all four failing first, run on the Linux box.
+    Gates: GATES194
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2664,6 +2678,10 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **What should clicking a link to a file that is not a note do?** (2026-12-11, decision 194) `[report](files/
+  report.pdf)` does nothing when clicked. An embedded file opens with the system's own app, but doing that
+  from a link would also launch a script or an app a note links to, so it is left until decided.
 
 - **Should renaming from the title also change a first heading that repeated the old name?** (2026-12-11,
   decision 190) A first line `# Name` that repeats the file name is hidden, since the title says it (decision

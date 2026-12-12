@@ -1005,7 +1005,11 @@ export const useStone = create<StoneState>((set, get) => ({
     }
 
     get().toast(`Creating "${name}".`, 'info')
-    await get().createNote(name)
+    // A path names the folder too: given whole, its slashes were dropped from the name, so `[[Plans/Fresh]]`
+    // made `PlansFresh` wherever new notes go (decision 194).
+    const slash = name.lastIndexOf('/')
+    if (slash === -1) await get().createNote(name)
+    else await get().createNote(name.slice(slash + 1), name.slice(0, slash))
   },
 
   // ------------------------------------------------------------- documents

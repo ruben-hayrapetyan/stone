@@ -1,0 +1,53 @@
+/**
+ * Where following a markdown link `[text](href)` goes (decision 194). It is read
+ * as renames rewrite it (`link-rewrite.ts`): a note beside the one linking
+ * first, then a path from the vault root or a name, as a wikilink is read. A
+ * path that starts with a dot means beside the note, even before that note
+ * exists, so following it makes the note there.
+ */
+
+export type LinkGoal = { kind: 'web'; url: string } | { kind: 'note'; target: string }
+
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i
+const DOT_START = /^\.\.?\//
+
+const folderOf = (relPath: string): string => (relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : '')
+const stem = (relPath: string): string => relPath.replace(/\.md$/i, '')
+
+/** `rel` read from `folder`, or null when it climbs out of the vault. */
+function joinPath(folder: string, rel: string): string | null {
+  const parts = folder ? folder.split('/') : []
+  for (const segment of rel.split('/')) {
+    if (segment === '' || segment === '.') continue
+    if (segment !== '..') parts.push(segment)
+    else if (parts.pop() === undefined) return null
+  }
+  return parts.join('/')
+}
+
+function decodePath(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+}
+
+/** `isNote` says whether a vault path, with its `.md`, is a note. Null for a link to anything but a note or a web page. */
+export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (relPath: string) => boolean): LinkGoal | null {
+  const written = href.trim().replace(/^<(.*)>$/, '$1')
+  if (SCHEME.test(written)) return { kind: 'web', url: written }
+
+  const anchorAt = written.indexOf('#')
+  const rawPath = anchorAt === -1 ? written : written.slice(0, anchorAt)
+  const fragment = anchorAt === -1 ? '' : written.slice(anchorAt)
+  if (rawPath === '') return fragment ? { kind: 'note', target: stem(fromRelPath) + fragment } : null
+  if (!/\.md$/i.test(rawPath)) return null
+
+  const path = decodePath(rawPath)
+  if (path === null) return null
+  const beside = path.startsWith('/') ? null : joinPath(folderOf(fromRelPath), path)
+  if (beside !== null && (isNote(beside) || DOT_START.test(path))) return { kind: 'note', target: stem(beside) + fragment }
+  if (DOT_START.test(path)) return null
+  return { kind: 'note', target: stem(path.replace(/^\/+/, '')) + fragment }
+}

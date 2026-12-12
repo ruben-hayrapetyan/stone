@@ -407,6 +407,8 @@ export interface LivePreviewHandlers {
   /** `how` says where a modified click asked for it to open; a plain click follows it in place. */
   onOpenWikilink: (target: string, how?: LinkOpen) => void
   onOpenUrl: (url: string) => void
+  /** A markdown link's `href`, as written, to read against the note it is in (decision 194). */
+  onOpenHref: (href: string, how?: LinkOpen) => void
   onSelectTag: (tag: string) => void
   loadEmbed: (
     target: string
@@ -1207,7 +1209,10 @@ function buildDecorations(
 
         if (name === 'URL' || name === 'Link') {
           if (name === 'Link') {
-            pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-link' }))
+            // Its address, for a click to follow, as a wikilink's is; with none, clicking did nothing (decision 194).
+            const address = node.node.getChild('URL')
+            const attributes = address ? { 'data-href': doc.sliceString(address.from, address.to) } : undefined
+            pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-link', attributes }))
           }
           return
         }
@@ -1782,6 +1787,13 @@ export function livePreview(handlers: LivePreviewHandlers) {
       if (url) {
         event.preventDefault()
         handlers.onOpenUrl(url.dataset.url!)
+        return true
+      }
+
+      const href = target.closest('[data-href]') as HTMLElement | null
+      if (href) {
+        event.preventDefault()
+        handlers.onOpenHref(href.dataset.href!, linkOpenFor(event, IS_MAC))
         return true
       }
 

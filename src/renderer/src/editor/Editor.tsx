@@ -94,6 +94,7 @@ import {
   unregisterEditor
 } from './insert'
 import { useStone } from '../store'
+import { markdownLinkGoal } from '@shared/markdown-link'
 import { describeError } from '../lib/errors'
 import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
@@ -333,6 +334,19 @@ function toggleFoldAtCursor(view: EditorView): boolean {
 const MAX_REMEMBERED = 24
 const docStates = new Map<string, EditorState>()
 const scrollTops = new Map<string, number>()
+
+/**
+ * A web address, in the browser. A link to a library document is a local path, which `openExternal`
+ * refuses by design. Those go to the library's own opener, which is checked against the watched folders in
+ * main.
+ */
+function openUrl(url: string): void {
+  if (url.startsWith('file://')) {
+    void window.stone.library.openExternally(decodeURIComponent(url.slice('file://'.length)))
+    return
+  }
+  void window.stone.shell.openExternal(url)
+}
 
 function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
   docStates.delete(key)
@@ -725,15 +739,13 @@ export function Editor({
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),
       livePreview({
         onOpenWikilink: (target, how) => handlers.current.onOpenWikilink(target, how),
-        onOpenUrl: (url) => {
-          // A link to a library document is a local path, which `openExternal`
-          // refuses by design. Those go to the library's own opener, which is
-          // checked against the watched folders in main.
-          if (url.startsWith('file://')) {
-            void window.stone.library.openExternally(decodeURIComponent(url.slice('file://'.length)))
-            return
-          }
-          void window.stone.shell.openExternal(url)
+        onOpenUrl: openUrl,
+        onOpenHref: (href, how) => {
+          const notes = useStone.getState().notes
+          const isNote = (relPath: string): boolean => notes.some((n) => n.relPath.toLowerCase() === relPath.toLowerCase())
+          const goal = markdownLinkGoal(href, docKeyRef.current, isNote)
+          if (goal?.kind === 'web') openUrl(goal.url)
+          else if (goal) handlers.current.onOpenWikilink(goal.target, how)
         },
         onSelectTag: (tag) => handlers.current.onSelectTag(tag),
         loadEmbed: (target) => handlers.current.loadEmbed?.(target) ?? Promise.resolve(null),
