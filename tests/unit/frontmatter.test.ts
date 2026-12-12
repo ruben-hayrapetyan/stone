@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
 import {
+  flowList,
   isListValue,
   listFrontmatterKeys,
   propertyScalar,
@@ -183,6 +184,38 @@ describe('setFrontmatterList (decision 177)', () => {
 
   it('quotes an item YAML would misread inside a list', () => {
     expect(setFrontmatterList('---\na: []\n---\n', 'a', ['#x', 'b]', '7'])).toBe("---\na: ['#x', 'b]', '7']\n---\n")
+  })
+})
+
+describe('a list written into new frontmatter (decision 344)', () => {
+  it('quotes each item YAML would misread, and leaves the rest bare', () => {
+    expect(flowList(['R&D', '#urgent', 'null', '007', '[draft]', 'work'])).toBe(
+      "[R&D, '#urgent', 'null', '007', '[draft]', work]"
+    )
+  })
+
+  it('quotes a date, and the numbers YAML spells with a dot or a sign, as it reads them as a date and numbers', () => {
+    expect(flowList(['2026-01-05', '2026-1-5 10:00:00', '.inf', '-.Inf', '.NaN', '-0x1f', '.5_0'])).toBe(
+      "['2026-01-05', '2026-1-5 10:00:00', '.inf', '-.Inf', '.NaN', '-0x1f', '.5_0']"
+    )
+    expect(yamlScalar('.inf')).toBe("'.inf'")
+  })
+
+  it('leaves out empty items', () => {
+    expect(flowList([' a ', '', '  '])).toBe('[a]')
+  })
+})
+
+describe('a list written into new frontmatter, for any items (decision 344)', () => {
+  it('reads back as written', () => {
+    const item = fc
+      .string({ minLength: 1, maxLength: 12 })
+      .filter((text) => text === text.trim() && !text.includes(','))
+    fc.assert(
+      fc.property(fc.array(item, { maxLength: 5 }), (items) => {
+        expect(matter(`---\ntags: ${flowList(items)}\n---\n`, {}).data.tags).toEqual(items)
+      })
+    )
   })
 })
 

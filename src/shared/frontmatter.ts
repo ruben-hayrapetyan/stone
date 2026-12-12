@@ -26,7 +26,8 @@ function keyLineRe(key: string): RegExp {
  * comes back from the indexer as 7, as null, or as a parse error.
  */
 const YAML_INDICATOR_RE = /^[-?:,[\]{}#&*!|>'"%@`]/
-const YAML_NUMBER_RE = /^[+-]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$|^0[xob]/i
+// A dot spells infinity and not-a-number, and a sign may stand before a hex or binary number (decision 344).
+const YAML_NUMBER_RE = /^[+-]?(?:\d[\d_]*(?:\.[\d_]*)?|\.[\d_]+)(?:e[+-]?\d+)?$|^[+-]?0[xob]|^[+-]?\.(?:inf|nan)$/i
 const YAML_KEYWORD_RE = /^(?:true|false|yes|no|on|off|null|~)$/i
 /** A time: YAML reads digits in `:` pairs as one number in base 60, so `12:30` was indexed as 750 (decision 266). */
 const YAML_BASE_60_RE = /^[+-]?\d[\d_]*(?::[0-5]?\d)+(?:\.[\d_]*)?$/
@@ -147,8 +148,16 @@ export function readFrontmatterList(raw: string, key: string): string[] {
  * the field (decision 177).
  */
 export function setFrontmatterList(raw: string, key: string, values: string[]): string {
-  const items = values.map((v) => v.trim()).filter(Boolean).map(flowScalar)
-  return setFrontmatterKey(raw, key, `[${items.join(', ')}]`)
+  return setFrontmatterKey(raw, key, flowList(values))
+}
+
+/**
+ * A list for frontmatter, `[a, b]`, that reads back as it was given; an empty item is left out. An import and a
+ * clip wrote their tags bare, so a tag `#urgent` made the rest of the line a comment and broke the frontmatter
+ * (decision 344).
+ */
+export function flowList(values: string[]): string {
+  return `[${values.map((v) => v.trim()).filter(Boolean).map(flowScalar).join(', ')}]`
 }
 
 /** The items of a list typed as text, between its commas. */
@@ -170,9 +179,15 @@ export function setProperty(raw: string, key: string, value: string | null, type
   return setFrontmatterKey(raw, key, propertyScalar(type, value))
 }
 
-/** A list item as `yamlScalar` writes it, quoted too when it holds what ends or opens a list. */
+/**
+ * A date, as YAML reads it. A date property is written bare on purpose, but an item of a list is text: the tag
+ * `2026-01-05` came back as a date, named "Mon Jan 05 2026 ..." (decision 344).
+ */
+const YAML_DATE_RE = /^\d{4}-\d\d?-\d\d?(?:$|[Tt\s])/
+
+/** A list item as `yamlScalar` writes it, quoted too when it holds what ends or opens a list, or reads as a date. */
 function flowScalar(value: string): string {
-  return /[[\]{}]/.test(value) ? `'${value.replace(/'/g, "''")}'` : yamlScalar(value)
+  return /[[\]{}]/.test(value) || YAML_DATE_RE.test(value) ? `'${value.replace(/'/g, "''")}'` : yamlScalar(value)
 }
 
 /**

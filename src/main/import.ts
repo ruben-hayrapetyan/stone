@@ -8,6 +8,7 @@ import { relinkAssets } from './import-assets'
 import { importedFolders, stripNotionHash } from './import-paths'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { decodePath } from '@shared/markdown-link'
+import { flowList } from '@shared/frontmatter'
 
 /**
  * Importers.
@@ -140,7 +141,7 @@ function parseEnex(xml: string): EnexNote[] {
       content: inner,
       resources: enexResources(block),
       created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
-      tags: tags.map((t) => t.replace(/\s+/g, '-'))
+      tags: tags.map((t) => decodeEntities(t).replace(/\s+/g, '-'))
     })
   }
   return notes
@@ -222,7 +223,7 @@ export async function runImport(
       }
       const front: string[] = []
       if (note.created) front.push(`date: ${note.created}`)
-      if (note.tags.length > 0) front.push(`tags: [${note.tags.join(', ')}]`)
+      if (note.tags.length > 0) front.push(`tags: ${flowList(note.tags)}`)
       const body = front.length > 0 ? `---\n${front.join('\n')}\n---\n\n${markdown}\n` : `${markdown}\n`
       await write(note.title, body)
     }

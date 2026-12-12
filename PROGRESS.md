@@ -249,6 +249,7 @@
 | An Evernote note's pictures and files come in with it (341) | Done 2026-12-12 |
 | An imported folder keeps its folders, and leaves its hidden ones out (342) | Done 2026-12-12 |
 | Evernote's encrypted text comes in as a callout that says so (343) | Done 2026-12-12 |
+| The tags an import or a clip writes read back as they were given (344) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4540,6 +4541,19 @@
     `tests/ui/evernote-crypt.test.ts`: a note holding encrypted text imports as the callout, and the import
     names the note, failing first.
     Gates: GATES343
+
+344. **The tags an import or a clip writes read back as they were given** (2026-12-12). The Evernote importer and
+    the clipper wrote their tags bare into `tags: [...]`. Evernote's `R&amp;D` came in undecoded, and a tag that
+    starts with `#`, which either may send, made the rest of the line a YAML comment: the frontmatter no longer
+    parsed, and the note lost every tag and its date. Both now write the list as the properties panel does
+    (`flowList` in `src/shared/frontmatter.ts`), each item quoted when YAML would misread it, and the importer
+    decodes the tags. The random suite found two more misreadings, fixed for every list the panel writes too: an
+    item that looks like a date came back as a date, so the tag `2026-01-05` was named "Mon Jan 05 2026 ...", and
+    `.inf`, `.nan` and `.5_0` came back as numbers. A date property is still written bare, as it is meant to be.
+    Tests: four in `tests/unit/frontmatter.test.ts` (failing first, one a random suite that reads each list back
+    through gray-matter) and `tests/ui/written-tags.test.ts`: an Evernote note tagged `R&amp;D`, `#urgent` and
+    `2026-01-05`, and a clip tagged `#web` and `null`, each read back by the tag list as given, failing first.
+    Gates: GATES344
 
 ## Friction log
 

@@ -3,6 +3,7 @@ import type { MatchSpan } from '@shared/replace-one'
 import type { Move } from '@shared/path-move'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, webContents } from 'electron'
 import { errorText } from '@shared/error-text'
+import { flowList } from '@shared/frontmatter'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -255,7 +256,7 @@ const clipperHooks: ClipperHooks = {
       '---',
       `date: ${toISODate(new Date())}`,
       ...(clip.url ? [`source: ${clip.url}`] : []),
-      ...(clip.tags.length > 0 ? [`tags: [${clip.tags.join(', ')}]`] : []),
+      ...(clip.tags.length > 0 ? [`tags: ${flowList(clip.tags)}`] : []),
       '---',
       '',
       clip.markdown,
