@@ -1,6 +1,6 @@
 import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
-import { visibleText } from './visible-text'
+import { proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
 import { splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
@@ -150,23 +150,24 @@ export function noteProblems(
 
 type Add = (line: number, from: number, to: number, severity: ProblemSeverity, code: ProblemCode, message: string) => void
 
-/** The note's own headings and block ids, for `[[#Heading]]` and `[[^block]]`. */
+/**
+ * The note's own headings and block ids, for `[[#Heading]]` and `[[^block]]`, read as the index reads them for a
+ * link from another note: not in a code block or a `%%` comment, asides cut. Code alone was skipped, so
+ * `[[#Goals]]` was marked for "## Goals %%v2%%" and a heading parked in a comment still answered (decision 252).
+ */
 function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; blocks: string[] } {
+  const body = lines.slice(fmEnd + 1)
+  const prose = proseLines(body)
   const headings: string[] = []
   const blocks: string[] = []
-  let fence: FenceOpening | null = null
-  for (let i = fmEnd + 1; i < lines.length; i++) {
-    if (fence) {
-      if (closesFence(lines[i], fence)) fence = null
-      continue
-    }
-    fence = fenceOpening(lines[i])
-    if (fence) continue
-    const heading = HEADING.exec(lines[i])
+  body.forEach((line, i) => {
+    if (!prose[i]) return
+    const text = withoutAsides(line)
+    const heading = HEADING.exec(text)
     if (heading) headings.push(heading[2])
-    const block = BLOCK_ID.exec(lines[i])
+    const block = BLOCK_ID.exec(text)
     if (block) blocks.push(block[1])
-  }
+  })
   return { headings, blocks }
 }
 

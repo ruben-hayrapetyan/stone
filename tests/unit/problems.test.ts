@@ -122,6 +122,14 @@ describe('noteProblems: links', () => {
     expect(noteProblems('# Top\n[[#Bottom]]', lookup)[0].message).toBe('This note has no heading "Bottom".')
   })
 
+  it('reads the note’s own headings and block ids as the index does, asides cut and comments left out (decision 252)', () => {
+    expect(brief('## Goals %%v2%%\n[[#Goals]]')).toEqual([])
+    expect(brief('%%\n# Parked\nA line ^old\n%%\n[[#Parked]] [[#^old]]')).toEqual([
+      '4:2-9 warning missing-heading',
+      '4:14-19 warning missing-block'
+    ])
+  })
+
   it('matches a subheading by its last part, and a heading by its words without marks', () => {
     expect(brief('[[Plan#Top#Risks]] [[Plan#the plan]]')).toEqual([])
   })

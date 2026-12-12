@@ -157,6 +157,7 @@
 | Export reads asides a line at a time (249) | Done 2026-12-12 |
 | A title heading is known by its words, asides cut (250) | Done 2026-12-12 |
 | A link finds a heading as the index lists it (251) | Done 2026-12-12 |
+| A link within a note is checked as the index reads it (252) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3205,6 +3206,15 @@
     `frontmatterLines`, which the Outline's reader uses too. Tests: `tests/unit/sections.test.ts` (examples
     failing first) and `tests/ui/section-asides.test.ts`, the link card.
     Gates: GATES251
+
+252. **A link within a note is checked as the index reads it** (2026-12-12, follows 251). Problems checks
+    `[[Other#Heading]]` against the headings the index lists, but `[[#Heading]]` and `[[#^block]]` against the
+    note's own lines, read with code skipped and nothing else. "## Next %%v2%%" was taken as the heading "Next
+    %%v2%%", so `[[#Next]]` was marked as broken where a link from another note was not, and a heading or block
+    id parked in a `%%` comment still answered. `ownAnchors` now reads the note through `proseLines` and
+    `withoutAsides`, as the index does. Tests: `tests/unit/problems.test.ts` (an example failing first) and
+    `tests/ui/own-anchors.test.ts`, the marks in the editor.
+    Gates: GATES252
 
 ## Friction log
 
