@@ -209,6 +209,7 @@
 | A backslash escape reads as its mark in the editor, the export, the excerpt and a title (301) | Done 2026-12-12 |
 | An HTML comment is hidden in the exported page (302) | Done 2026-12-12 |
 | A line that ends in two spaces or a backslash breaks in the exported page (303) | Done 2026-12-12 |
+| A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]` (304) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3945,6 +3946,19 @@
     `tests/ui/hard-breaks.test.ts`: an address exported with both kinds of break, failing first.
     Gates: GATES303
 
+304. **A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]`**
+    (2026-12-12). The Outline and the palette name a heading by its words: `## Meeting with [[John]]` reads "Meeting
+    with John" (decision 258). Links compared a heading with its links and escapes still written out. So a link
+    written as the Outline reads was reported missing, opened the note at its top, and embedded nothing. Headings
+    that mention a person or a note are common in an Obsidian vault. A heading is now compared by the same words
+    (`headingKey` in `src/shared/sections.ts` reads them through `headingWords`). A link to it by its marks still
+    works, as a link inside it cannot be written within `[[ ]]` anyway. A heading with a `#` in it, `## C# notes`,
+    still cannot be linked, since `#` divides a link's headings. That is an open question below.
+    Tests: `tests/unit/heading-link-words.test.ts` (failing first, with a random suite) and
+    `tests/ui/heading-link-words.test.ts`: following `[[Meetings#Meeting with John]]` puts the caret on the
+    heading, failing first.
+    Gates: GATES304
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -4250,6 +4264,11 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+
+- **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
+  `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
+  "C". Obsidian drops such characters from a heading link and compares what is left. Stone could do the same,
+  or let an escaped `\#` stand for one. It is left until decided.
 
 - **Should a link or tag inside an HTML comment count?** (2026-12-12, decision 302) Stone's index, Problems and
   rename read `[[Plan]]` and `#tag` inside `<!-- -->` as they read them anywhere, but leave them out inside

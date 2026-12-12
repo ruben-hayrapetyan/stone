@@ -14,6 +14,7 @@
  */
 
 import { frontmatterLines, proseLines, withoutAsides } from './visible-text'
+import { headingWords } from './without-formatting'
 
 export interface Target {
   /** The note, without any fragment. */
@@ -88,11 +89,12 @@ export function isSectionTarget(target: string): boolean {
  * `## The **plan** ^plan` and `[[Note#The plan]]` have to meet somewhere, and
  * the only fair place is the words themselves. Problems, embeds and following a
  * link all compare with this, so a link one of them accepts the others find
- * (decision 253).
+ * (decision 253). The words are the Outline's: a link in the heading reads as
+ * its words and an escape as its mark, so `[[Note#Meeting with John]]` finds
+ * `## Meeting with [[John]]` (decision 304).
  */
 export function headingKey(raw: string): string {
-  return raw
-    .replace(BLOCK_ID_RE, '')
+  return headingWords(raw.replace(BLOCK_ID_RE, ''))
     .replace(/[*_`~]/g, '')
     .trim()
     .toLowerCase()
