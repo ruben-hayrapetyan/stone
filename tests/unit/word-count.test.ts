@@ -30,6 +30,20 @@ describe('countWords', () => {
     expect(countWords('# \n---\n> ')).toBe(0)
   })
 
+  it('counts a list item or a task by its text, not its number or tick (decision 202)', () => {
+    expect(countWords('- [x] Done thing\n- [ ] Open one\n1. [/] Half way\n* [-] Dropped')).toBe(7)
+    expect(countWords('1. Apples\n  2) Pears\n\nIn 2026 we ate 3.')).toBe(7)
+  })
+
+  it('counts a link by its text, not its address (decision 202)', () => {
+    expect(countWords('See [the plan](Plans/My%20Plan.md "a title") and ![a chart](/A/c%20(1).png).')).toBe(6)
+    expect(countWords('Ask [[Plans/Plan|the plan]] or [[Site]].')).toBe(5)
+  })
+
+  it('counts a bare web address as one word (decision 202)', () => {
+    expect(countWords('Go to https://example.org/a-b?x=1 now, or <mailto:ann@example.org>.')).toBe(6)
+  })
+
   it('counts words in any script', () => {
     expect(countWords('Привет мир γειά')).toBe(3)
   })
@@ -40,6 +54,15 @@ describe('countWords, for any words', () => {
     fc.assert(
       fc.property(fc.array(fc.stringMatching(/^[a-zA-Z]{1,8}$/), { maxLength: 30 }), fc.constantFrom(' ', ', ', '. ', '\n'), (words, gap) => {
         expect(countWords(words.join(gap))).toBe(words.length)
+      })
+    )
+  })
+
+  it('counts the same when a word is made a link to any address', () => {
+    fc.assert(
+      fc.property(fc.array(fc.stringMatching(/^[a-zA-Z]{1,8}$/), { minLength: 1, maxLength: 12 }), fc.nat(), fc.webUrl().filter((url) => !/[()]/.test(url)), (words, at, address) => {
+        const linked = words.map((word, i) => (i === at % words.length ? `[${word}](${address})` : word))
+        expect(countWords(linked.join(' '))).toBe(words.length)
       })
     )
   })

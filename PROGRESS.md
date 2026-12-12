@@ -107,6 +107,7 @@
 | A link with brackets in its path is read whole (199) | Done 2026-12-11 |
 | A card added to a canvas leaves the others in sight (200) | Done 2026-12-11 |
 | Frontmatter that does not parse is not read as the note's text (201) | Done 2026-12-11 |
+| A note's word count counts the words a reader sees (202) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2507,6 +2508,14 @@
     with the comment as the title, and "reads the whole file when a block is opened and never closed".
     Gates: GATES201
 
+202. **A note's word count counts the words a reader sees** (2026-12-11, found exploring with stone-ctl). The
+    count of decision 189 counted the markdown, so markup counted as words: the `x` in a done task, the `1` of
+    a numbered list, each part of a link's address (`[the plan](Plans/My%20Plan.md)` was 5 words, not 2), the
+    note an alias stands for, and a bare web address once per dot and slash. Those are now left out, and a
+    bare address is one word. Tests: `tests/unit/word-count.test.ts`, three new examples and a property that
+    making a word a link leaves the count alone, all failing first.
+    Gates: GATES202
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2781,6 +2790,11 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Does a tag take in the tags nested under it?** (2026-12-11) Renaming `#proj` renames `#proj/alpha` with it,
+  as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing
+  `#proj` leaves out a note tagged only `#proj/alpha`, and `#proj · 1 note` counts it out; Obsidian's tag search
+  takes the nested tags in. Either way is defensible, but the three should agree.
 
 - **Should a preview repeat a note's heading under it?** (2026-12-11, after decision 184) A canvas card and the
   link hover card take a note's first heading as their title, as 184 chose for previews. When the heading differs
