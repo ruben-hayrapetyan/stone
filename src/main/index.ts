@@ -8,6 +8,7 @@ import { createWindowVault, handle, languageServers, registerIpc, stopDebugging,
 import { rememberOpenProblem, vaultProblem } from './vault/check'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
+import { settingsFor } from './vault-settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
 import { STONE_PROTOCOL, registerProtocolHandler, registerProtocolScheme } from './protocol'
 import { freeWindowSlot } from './window-slots'
@@ -195,7 +196,12 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   if (controlMode) attachControl(win)
 
   const winVault = createWindowVault(win)
-  registerProtocolHandler(windowSession, winVault, () => peekSettings().libraryFolders.map((f) => f.path))
+  registerProtocolHandler(
+    windowSession,
+    winVault,
+    () => peekSettings().libraryFolders.map((f) => f.path),
+    async () => (await settingsFor(winVault.vaultPath)).attachmentsFolder
+  )
   win.on('closed', () => {
     // A session outlives its window, and the next window given this slot registers its own vault's handler.
     windowSession.protocol.unhandle(STONE_PROTOCOL)

@@ -129,27 +129,29 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
   // Two passes, because reading a file is asynchronous and `resolveUrl` is not.
   // The first learns which assets the note refers to; the second renders with
   // them already read. Rendering twice costs nothing next to the file reads.
-  const wanted = new Set<string>()
+  // A file named alone is looked for anywhere in the vault, so the same path asked for both ways may be two files.
+  const key = (relPath: string, byName: boolean): string => `${byName}:${relPath}`
+  const wanted = new Map<string, { relPath: string; byName: boolean }>()
   markdownToHtml(markdown, {
     attachmentsFolder,
     embeds,
-    resolveUrl: (relPath) => {
-      wanted.add(relPath)
+    resolveUrl: (relPath, byName) => {
+      wanted.set(key(relPath, byName), { relPath, byName })
       return relPath
     }
   })
 
   const resolved = new Map<string, string>()
   if (vaultPath) {
-    for (const relPath of wanted) {
-      resolved.set(relPath, await inlineAsset(vaultPath, relPath))
+    for (const [asked, { relPath, byName }] of wanted) {
+      resolved.set(asked, await inlineAsset(vaultPath, await fileFinder(relPath, byName, attachmentsFolder)))
     }
   }
 
   const { html } = markdownToHtml(markdown, {
     attachmentsFolder,
     embeds,
-    resolveUrl: (relPath) => resolved.get(relPath) ?? relPath
+    resolveUrl: (relPath, byName) => resolved.get(key(relPath, byName)) ?? relPath
   })
   return `<!doctype html>
 <html lang="en">
@@ -360,11 +362,15 @@ async function buildPayload(note: Note, options: PdfExportOptions): Promise<Prin
 /** Set by `registerIpc`, which owns the vault this module must not import. */
 let embedSource: ((target: string) => Promise<string | null>) | null = null
 let vaultLabel: () => string = () => 'Stone'
+type FileFinder = (relPath: string, byName: boolean, attachmentsFolder: string) => Promise<string>
+let fileFinder: FileFinder = async (relPath) => relPath
 
 export function configureExport(deps: {
+  findFile: FileFinder
   readEmbed: (target: string) => Promise<string | null>
   vaultName: () => string
 }): void {
+  fileFinder = deps.findFile
   embedSource = deps.readEmbed
   vaultLabel = deps.vaultName
 }

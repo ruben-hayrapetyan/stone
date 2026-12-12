@@ -94,6 +94,13 @@ describe('embedded files', () => {
     expect(markdownToHtml('![a](https://x.com/a.png)', { resolveUrl: url }).html).toContain('src="https://x.com/a.png"')
   })
 
+  it('says which picture is named alone, for print to look for anywhere in the vault (decision 370)', () => {
+    const asked: [string, boolean][] = []
+    const note = '![[shot.png]]\n\n![[img/a.png]]\n\n![b](b.png)\n'
+    markdownToHtml(note, { resolveUrl: (relPath, byName) => (asked.push([relPath, byName]), relPath) })
+    expect(asked).toEqual([['Attachments/shot.png', true], ['img/a.png', false], ['Attachments/b.png', true]])
+  })
+
   it('plays a video or a sound, shows a document’s page, and links anything else', () => {
     expect(body('![[clip.mp4]] ![[song.mp3]]')).toBe('<p><video class="md-media" controls src="clip.mp4"></video> <audio class="md-media" controls src="song.mp3"></audio></p>')
     expect(body('![[Report.pdf#page=3]]')).toBe('<figure class="md-pdf" data-pdf="Report.pdf" data-page="3"><figcaption><a href="Report.pdf">Report.pdf</a></figcaption></figure>')

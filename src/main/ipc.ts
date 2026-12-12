@@ -310,6 +310,7 @@ export function registerIpc(): void {
   })
 
   configureExport({
+    findFile: (relPath, byName, attachmentsFolder) => vault.embeddedFile(relPath, byName, attachmentsFolder),
     readEmbed: async (target) => {
       const relPath = vault.resolveLink(target)
       return relPath ? ((await vault.getNote(relPath))?.content ?? null) : null
@@ -669,8 +670,9 @@ export function registerIpc(): void {
    * vault the same way every other write is, so a crafted `../` in a note
    * cannot make Stone launch something outside it.
    */
-  handle('attachments:open', async (relPath: string) => {
+  handle('attachments:open', async (written: string, byName = false) => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
+    const relPath = await vault.embeddedFile(written, byName, (await settingsFor(vault.vaultPath)).attachmentsFolder)
     const absolute = toAbsPath(vault.vaultPath, relPath)
     const root = path.resolve(vault.vaultPath)
     if (absolute !== root && !absolute.startsWith(root + path.sep)) {

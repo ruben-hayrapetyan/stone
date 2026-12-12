@@ -20,7 +20,7 @@
 
 import { alignmentsOf, splitRow, TABLE_RULE_RE, type CellAlign } from './table-model'
 
-import { assetPathOf, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
+import { assetPathOf, isBareName, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
 import { headingText, sectionLabel, sliceSection, splitTarget } from './sections'
 import { LINK_INSIDE, linkAddress } from './markdown-link'
 import { safeColour } from './text-colour'
@@ -51,7 +51,8 @@ export interface MarkdownOptions {
    * Turns a vault-relative asset path into something the consumer can load.
    * Left alone when absent, which is what the HTML export wants.
    */
-  resolveUrl?: (relPath: string) => string
+  /** `byName` is true for a file named alone, which may be anywhere in the vault (decision 370). */
+  resolveUrl?: (relPath: string, byName: boolean) => string
   /**
    * Where a bare filename lives. `![[shot.png]]` is not a path — paste and drop
    * put the file in this folder, and without it the export looks for the image
@@ -162,7 +163,7 @@ function slugify(text: string, taken: Set<string>): string {
 function assetUrl(target: string, options: MarkdownOptions): string {
   if (isExternalUrl(target)) return target
   if (!options.resolveUrl) return target
-  return options.resolveUrl(assetPathOf(target, options.attachmentsFolder ?? 'Attachments'))
+  return options.resolveUrl(assetPathOf(target, options.attachmentsFolder ?? 'Attachments'), isBareName(target))
 }
 
 /**

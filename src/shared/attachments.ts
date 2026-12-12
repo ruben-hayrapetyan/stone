@@ -116,11 +116,29 @@ export function assetPathOf(target: string, attachmentsFolder: string): string {
   }
 }
 
+/**
+ * Whether an embed names its file by name alone, `![[pic.png]]`. Such a name is looked for in the attachments folder
+ * and then anywhere in the vault, as Obsidian finds it (decision 370); a path, `Pics/pic.png`, means that path.
+ */
+export function isBareName(target: string): boolean {
+  const clean = target.trim()
+  return !isExternalUrl(clean) && !clean.includes('/')
+}
+
+/** The query that tells main a file was named alone, so it looks further than the attachments folder. */
+export const BY_NAME = 'by-name'
+
+/** The `stone-file://` URL for an embed's vault path, marked when the embed named its file alone. */
+export function vaultFileUrl(relPath: string, byName: boolean): string {
+  const url = toProtocolUrl(relPath)
+  return byName ? `${url}?${BY_NAME}` : url
+}
+
 /** Resolve an embed target to a URL the renderer is allowed to load. */
 export function resolveAssetUrl(target: string, attachmentsFolder: string): string {
   const clean = target.trim()
   if (isExternalUrl(clean)) return clean
-  return toProtocolUrl(assetPathOf(clean, attachmentsFolder))
+  return vaultFileUrl(assetPathOf(clean, attachmentsFolder), isBareName(clean))
 }
 
 /** `300` or `300x200` in the alias slot is a size, not a caption. */

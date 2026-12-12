@@ -16,7 +16,7 @@
 
 import katex from 'katex'
 import { markdownToHtml, escapeHtml, type Heading } from '@shared/markdown-html'
-import { toProtocolUrl } from '@shared/attachments'
+import { vaultFileUrl } from '@shared/attachments'
 import { markerFor } from '@shared/print-markers'
 import type { PrintPayload } from '@shared/types'
 import { highlight } from './highlight'
@@ -255,7 +255,7 @@ async function render(payload: PrintPayload): Promise<void> {
   if (!page) throw new Error('The print page has no root.')
 
   const { html, headings } = markdownToHtml(payload.markdown, {
-    resolveUrl: toProtocolUrl,
+    resolveUrl: vaultFileUrl,
     attachmentsFolder: payload.attachmentsFolder,
     embeds: payload.embeds
   })

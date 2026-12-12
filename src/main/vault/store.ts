@@ -64,6 +64,7 @@ import {
   writeNoteAtomic,
   writeSnapshot
 } from './fs'
+import { FilesByName } from './files-by-name'
 import { skippedInVault } from './skip-list'
 import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
@@ -109,6 +110,8 @@ export class Vault extends EventEmitter {
   private linkIndex = new Map<string, string>()
   /** Every folder in the vault, including empty ones the note walk misses. */
   private folderCache: string[] = []
+  /** Every file by its name, for an embed that gives a name alone. */
+  private files = new FilesByName()
   /** Counts reindexes, so one that has been overtaken can tell and hand over to the newest. */
   private reindexRuns = 0
   private latestReindex: Promise<void> = Promise.resolve()
@@ -123,6 +126,7 @@ export class Vault extends EventEmitter {
 
   async open(vaultPath: string): Promise<void> {
     await this.close()
+    this.files.forget()
     this.vaultPath = vaultPath
     await ensureDir(vaultPath)
     await this.reindex()
@@ -286,6 +290,16 @@ export class Vault extends EventEmitter {
   }
 
   /** The line a `[[Note#Heading]]` or `[[Note^block]]` should scroll to. */
+  /**
+   * Where an embed's file is: at its path, or, for a name given alone, wherever the vault has a file of that name,
+   * the attachments folder looked at first (decision 370). The path as given when nothing answers.
+   */
+  async embeddedFile(relPath: string, byName: boolean, attachmentsFolder: string): Promise<string> {
+    if (!byName || !this.vaultPath || (await exists(toAbsPath(this.vaultPath, relPath)))) return relPath
+    const name = path.posix.basename(relPath)
+    return (await this.files.find(this.vaultPath, name, attachmentsFolder).catch(() => null)) ?? relPath
+  }
+
   anchorLine(relPath: string, heading: string | null, block: string | null): number | null {
     const meta = this.notes.get(relPath)
     if (!meta) return null
@@ -388,7 +402,10 @@ export class Vault extends EventEmitter {
     })
 
     const schedule = (absPath: string, remove = false): void => {
-      if (!absPath.toLowerCase().endsWith('.md')) return
+      if (!absPath.toLowerCase().endsWith('.md')) {
+        this.files.forget()
+        return
+      }
       const existing = this.pending.get(absPath)
       if (existing) clearTimeout(existing)
       this.pending.set(
@@ -414,9 +431,13 @@ export class Vault extends EventEmitter {
       .on('unlink', (p) => schedule(p, true))
       .on('addDir', (dir) => {
         setTimeout(() => void this.lookAgain(watcher, dir, schedule), SECOND_LOOK_MS)
+        this.files.forget()
         this.foldersMoved(watcher)
       })
-      .on('unlinkDir', () => this.foldersMoved(watcher))
+      .on('unlinkDir', () => {
+        this.files.forget()
+        this.foldersMoved(watcher)
+      })
   }
 
   private foldersTimer: ReturnType<typeof setTimeout> | null = null

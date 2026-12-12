@@ -47,7 +47,7 @@ import { tags } from '@lezer/highlight'
 import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
-import { assetPathOf, isExternalUrl } from '@shared/attachments'
+import { assetPathOf, isBareName, isExternalUrl } from '@shared/attachments'
 import { linkNameFor } from '@shared/link-name'
 import { TAG_CHARS } from '@shared/note-tags'
 import { fenceInfo } from '@shared/code-langs'
@@ -764,7 +764,7 @@ export function Editor({
           }
           const folder = handlers.current.attachmentsFolder ?? 'Attachments'
           void window.stone.attachments
-            .open(assetPathOf(target, folder))
+            .open(assetPathOf(target, folder), isBareName(target))
             .catch((err: Error) => useStone.getState().toast(err.message, 'error'))
         },
         attachmentsFolder: () => handlers.current.attachmentsFolder ?? 'Attachments',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   assetPathOf,
   embedKind,
+  isBareName,
   isExternalUrl,
   openRefusal,
   parseEmbed,
@@ -35,7 +36,16 @@ describe('attachment URLs', () => {
     expect(['https://x.com/a.png', 'mailto:a@b.c', 'data:image/png;base64,AA'].map(isExternalUrl)).toEqual([true, true, true])
     expect(['a.png', '/a.png', 'folder/a:b.png'].map(isExternalUrl)).toEqual([false, false, false])
     expect(resolveAssetUrl(' https://x.com/a.png ', 'Attachments')).toBe('https://x.com/a.png')
-    expect(resolveAssetUrl('my%20pic.png', 'Attachments')).toBe('stone-file://vault/Attachments/my%20pic.png')
+    expect(resolveAssetUrl('my%20pic.png', 'Attachments')).toBe('stone-file://vault/Attachments/my%20pic.png?by-name')
+  })
+
+  it('marks a bare name, which main looks for in the attachments folder and then anywhere (decision 370)', () => {
+    expect(resolveAssetUrl('pic.png', 'Attachments')).toBe('stone-file://vault/Attachments/pic.png?by-name')
+    expect(resolveAssetUrl('Pics/pic.png', 'Attachments')).toBe('stone-file://vault/Pics/pic.png')
+    expect(resolveAssetUrl('/pic.png', 'Attachments')).toBe('stone-file://vault/pic.png')
+    expect(['pic.png', ' my%20pic.png ', 'Pics/pic.png', '/pic.png', 'https://x.com/pic.png'].map(isBareName)).toEqual([
+      true, true, false, false, false
+    ])
   })
 })
 

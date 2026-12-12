@@ -275,6 +275,7 @@
 | A link finds a heading by its slug (367) | Done 2026-12-12 |
 | A preview leaves out the heading it takes as its title (368) | Done 2026-12-12 |
 | A card opens only pictures, films, sounds and PDFs (369) | Done 2026-12-12 |
+| A file named alone is found anywhere in the vault (370) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4935,6 +4936,24 @@
     `tests/ui/open-kinds.test.ts`: a canvas card and an embed's card for `run.sh` open nothing and say why, and a
     PDF's card still opens it, failing first.
     Gates: GATES369
+
+370. **A file named alone is found anywhere in the vault** (2026-12-12, answering the open question "Should
+    `![[pic.png]]` find a picture anywhere in the vault, as Obsidian does?"). Stone looked for a bare name in its
+    attachments folder only, so in a vault made in Obsidian, which keeps pictures at the root or beside their
+    notes, most read "Missing". The user chose to find it anywhere, the attachments folder looked at first. A
+    bare name is marked on its way to main: `?by-name` on its `stone-file` address, a flag to
+    `attachments:open`, and one to print's `resolveUrl`. Main tries the attachments folder's path and, when no
+    file is there, asks `src/main/vault/files-by-name.ts` (FULLY_COVERED): the vault's files by name, read when
+    first wanted and again after the watcher sees files or folders come or go. Of several with the name, the one
+    nearest the root wins, then the first by path. A path, `Pics/pic.png` or `/pic.png`, still means that path.
+    A markdown picture with a relative path, `![](../Images/pic.png)`, is still read from the vault's root,
+    which the question also raised; that is left as it was.
+    Tests: `tests/unit/files-by-name.test.ts` against a temporary folder, with a random suite over paths, and
+    examples in `attachments.test.ts` and `markdown-html.test.ts`, failing first; an address in
+    `attachments.test.ts` now carries the mark. `tests/ui/bare-names.test.ts`: `![[pic.png]]` and `![](pic.png)`
+    drawn from `Pics/`, the attachments folder's `both.png` drawn before another, and `![[paper.pdf]]` opened from
+    `Docs/`, failing first.
+    Gates: GATES370
 
 ## Friction log
 
