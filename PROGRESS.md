@@ -238,6 +238,7 @@
 | Every list of notes and folders orders names as the tree does (330) | Done 2026-12-12 |
 | The library and the templates list order names as the tree does (331) | Done 2026-12-12 |
 | An address in angle brackets exports as the editor draws it (332) | Done 2026-12-12 |
+| Code taken from HTML keeps its text and its language (333) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4371,6 +4372,20 @@
     Tests: `tests/unit/angle-autolinks.test.ts` (failing first, with a random suite over paths) and
     `tests/ui/angle-autolinks.test.ts`: an exported note with an autolink and an email in brackets, failing first.
     Gates: GATES332
+
+333. **Code taken from HTML keeps its text and its language** (2026-12-12). The Evernote importer and the web
+    clipper turn HTML into markdown in `src/main/html-markdown.ts`, which had no tests. It decoded a code
+    sample's entities first, so `&lt;div&gt;hello&lt;/div&gt;` became a tag that the rules after it removed,
+    and the note kept "hello"; `<code>&lt;br&gt;</code>` broke the line, a link shown in code became a markdown
+    link, and `&amp;lt;` was decoded twice. Code now keeps its entities encoded until the one decoding at the end.
+    The fence carries the language a highlighter names in a class, `language-python` or `lang-js`, and is longer
+    than any run of backticks in the code. Blank lines in code are still made one, as everywhere in the page.
+    The module is now FULLY_COVERED, with its behaviour so far written down as examples first.
+    Tests: `tests/unit/html-markdown.test.ts` (the converter's behaviour so far, then this decision's, failing
+    first, with a random suite over code built of tags, entities and backticks) and
+    `tests/ui/evernote-code.test.ts`: an Evernote export with an HTML sample imports with its tags and language,
+    failing first.
+    Gates: GATES333
 
 ## Friction log
 

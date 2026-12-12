@@ -49,6 +49,15 @@ function convertLists(html: string): string {
   )
 }
 
+// The language a highlighter names in a class, `language-python` or `lang-js`, for the fence to carry.
+const CODE_LANGUAGE_RE = /\b(?:language|lang)-([\w#+-]+)/i
+
+/** A fence longer than any run of backticks in the code, so the code cannot close it early. */
+function fenceFor(code: string): string {
+  const longest = Math.max(0, ...[...code.matchAll(/`+/g)].map((run) => run[0].length))
+  return '`'.repeat(Math.max(3, longest + 1))
+}
+
 export interface HtmlToMarkdownOptions {
   /** Rewrite a resolved image or link URL, e.g. to a vault-relative path. */
   rewriteUrl?: (url: string, kind: 'image' | 'link') => string
@@ -71,15 +80,19 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   }
 
   // Fenced code first: everything below would otherwise chew up the markup
-  // that happens to be *inside* a code sample.
-  out = out.replace(
-    /<pre[^>]*>([\s\S]*?)<\/pre>/gi,
-    (_m, inner: string) =>
-      `\n\n\`\`\`\n${decodeEntities(inner.replace(/<[^>]+>/g, '')).trim()}\n\`\`\`\n\n`
-  )
+  // that happens to be *inside* a code sample. Its entities stay encoded until
+  // the end: decoded here, a sample's `&lt;div&gt;` became a tag that the rules
+  // below removed (decision 333).
+  out = out.replace(/<pre([^>]*)>([\s\S]*?)<\/pre>/gi, (_m, attributes: string, inner: string) => {
+    const code = inner.replace(/<[^>]+>/g, '').trim()
+    const codeAttributes = /^\s*<code([^>]*)>/i.exec(inner)?.[1] ?? ''
+    const named = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)
+    const fence = fenceFor(decodeEntities(code))
+    return `\n\n${fence}${named?.[1] ?? ''}\n${code}\n${fence}\n\n`
+  })
   out = out.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner: string) => {
-    const text = decodeEntities(inner.replace(/<[^>]+>/g, ''))
-    return text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``
+    const code = inner.replace(/<[^>]+>/g, '')
+    return decodeEntities(code).includes('`') ? `\`\` ${code} \`\`` : `\`${code}\``
   })
 
   // Attribute-reading rules, before anything strips tags.
