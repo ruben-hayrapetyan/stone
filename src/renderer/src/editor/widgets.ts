@@ -942,7 +942,8 @@ export class VizWidget extends WidgetType {
       const help = document.createElement('button')
       help.type = 'button'
       help.className = 'viz__help'
-      help.textContent = `How a ${type.fence} block is written`
+      // Plural, so no article has to agree with the fence: "How a algo block" read wrong (decision 237).
+      help.textContent = `How ${type.fence} blocks are written`
       help.addEventListener('mousedown', (event) => {
         // On mousedown, and swallowed: a click that first moved the caret into
         // the fence would replace this box with the source it is explaining.

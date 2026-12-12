@@ -142,6 +142,7 @@
 | Figures read `constructor` as any other word (234) | Done 2026-12-12 |
 | A `%%` inside inline code is code (235) | Done 2026-12-12 |
 | The editor dims an aside after code holding `%%` (236) | Done 2026-12-12 |
+| A broken figure's help reads right for every fence (237) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2996,6 +2997,12 @@
     `tests/unit/line-facts.test.ts` (failing first), and `tests/ui/inline-asides.test.ts`, which found no dimmed
     aside before the fix.
     Gates: GATES236
+
+237. **A broken figure's help reads right for every fence** (2026-12-12, noticed in 234). Under a figure that will
+    not draw, the button to its grammar read "How a ${fence} block is written", which gave "How a algo block is
+    written". It now reads "How algo blocks are written": plural, so no article has to agree with the fence name.
+    Tests: `tests/ui/figure-help.test.ts`, which read the old label before the fix.
+    Gates: GATES237
 
 ## Friction log
 
