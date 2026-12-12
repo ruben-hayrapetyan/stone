@@ -77,4 +77,31 @@ describe('parseNote and broken frontmatter', () => {
     expect(again.tags).toEqual(first.tags)
   })
 
+  it('reads only the text after a block that does not parse, not the block (decision 201)', () => {
+    const raw = [
+      '---',
+      'source: Talk: part 2 #3',
+      '# a comment in the block',
+      '- [ ] not a task',
+      'see: [[Other]]',
+      'when: - dash first',
+      '---',
+      '# Real',
+      '',
+      '- [ ] a real task #real'
+    ].join('\n')
+    const parsed = parseNote('Plans/x.md', '/v/Plans/x.md', raw, stat)
+    expect(parsed.meta.frontmatterError).not.toBeNull()
+    expect(parsed.meta.title).toBe('Real')
+    expect(parsed.meta.tags).toEqual(['real'])
+    expect(parsed.meta.links).toEqual([])
+    expect(parsed.meta.headings.map((h) => h.text)).toEqual(['Real'])
+    expect(parsed.tasks.map((t) => [t.line, t.text])).toEqual([[9, 'a real task']])
+  })
+
+  it('reads the whole file when a block is opened and never closed', () => {
+    const parsed = parseNote('x.md', '/v/x.md', '---\nkey: [open\n# Heading\n', stat)
+    expect(parsed.meta.headings.map((h) => h.text)).toEqual(['Heading'])
+  })
+
 })

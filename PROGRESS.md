@@ -106,6 +106,7 @@
 | A file inserted with brackets in its name shows (198) | Done 2026-12-11 |
 | A link with brackets in its path is read whole (199) | Done 2026-12-11 |
 | A card added to a canvas leaves the others in sight (200) | Done 2026-12-11 |
+| Frontmatter that does not parse is not read as the note's text (201) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2495,6 +2496,16 @@
     Tests: `tests/unit/canvas-place.test.ts` (new, with a property); `tests/ui/canvas-place.test.ts` (new),
     failing first with the note card covered, run on the Linux box.
     Gates: GATES200
+
+201. **Frontmatter that does not parse is not read as the note's text** (2026-12-11, found exploring with
+    stone-ctl). A note whose YAML is broken keeps its body and lists the fault in Problems (decision 95), but
+    the whole file was read as body, block and all: `source: Talk: part 2 #3` gave the vault a tag `#3`, which
+    the tag dialogs offered; a `# comment` line in the block became the note's title; a `- [ ]` line in it
+    became a task and a `[[link]]` a backlink. The block's text is now left out when it is opened and closed,
+    whether or not it parses; one opened and never closed is still read whole. Tests:
+    `tests/unit/vault-problems.test.ts` "reads only the text after a block that does not parse", failing first
+    with the comment as the title, and "reads the whole file when a block is opened and never closed".
+    Gates: GATES201
 
 ## Friction log
 

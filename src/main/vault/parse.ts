@@ -10,6 +10,8 @@ import { countWords } from '@shared/word-count'
  * captured by the same expression so the two can never drift apart.
  */
 const WIKILINK_RE = /(!)?\[\[([^\]|#^]+)(?:[#^][^\]|]+)?(?:\|[^\]]+)?\]\]/g
+/** A frontmatter block, opened and closed, whether or not its YAML parses. */
+const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 // A `#heading` after the path still links to the note.
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const MD_LINK_RE = /\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+\.md)(?:#[^)\s]*)?\)/g
@@ -104,9 +106,10 @@ export function parseNote(
     frontmatter = (parsed.data ?? {}) as Record<string, unknown>
     body = parsed.content
   } catch (error) {
-    // Malformed YAML: treat the whole file as body rather than losing the note,
-    // and keep where it broke for the Problems panel.
+    // Malformed YAML: keep the note, and where it broke for the Problems panel. The block's lines are still
+    // not the note's text: read as body, a `# comment` in it became the title and `#3` a tag (decision 201).
     frontmatterError = yamlFault(error)
+    body = raw.replace(UNPARSED_BLOCK, '')
   }
 
   // gray-matter strips the frontmatter block, which shifts line numbers.
