@@ -2,7 +2,7 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
-import { headingKey, linkTarget, splitTarget } from './sections'
+import { headingKey, headingText, linkTarget, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -155,7 +155,7 @@ function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; block
     if (!prose[i]) return
     const text = withoutAsides(line)
     const heading = HEADING.exec(text)
-    if (heading) headings.push(heading[2])
+    if (heading) headings.push(headingText(heading[2]))
     const block = BLOCK_ID.exec(text)
     if (block) blocks.push(block[1])
   })

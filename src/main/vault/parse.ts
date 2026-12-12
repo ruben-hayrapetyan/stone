@@ -8,7 +8,7 @@ import { headingWords } from '@shared/without-formatting'
 import { frontmatterTags, TAG_CHARS } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
-import { LINK_NAME } from '@shared/sections'
+import { headingText, LINK_NAME } from '@shared/sections'
 import { decodePath } from '@shared/markdown-link'
 
 /**
@@ -195,7 +195,8 @@ export function parseNote(
       tasks.push(task)
     } else {
       const h = HEADING_RE.exec(line)
-      if (h) headings.push({ level: h[1].length, text: h[2].trim(), line: absLine })
+      const text = h ? headingText(h[2]) : ''
+      if (h && text) headings.push({ level: h[1].length, text, line: absLine })
     }
 
     INLINE_TAG_RE.lastIndex = 0

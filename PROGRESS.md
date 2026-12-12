@@ -194,6 +194,7 @@
 | A theme or a CSS snippet that starts with a byte-order mark applies in full (286) | Done 2026-12-12 |
 | Quick open highlights the letters typed, whatever they are (287) | Done 2026-12-12 |
 | Keys an input method is composing with are left to it (288) | Done 2026-12-12 |
+| A heading that ends in hashes is named by its words (289) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3718,6 +3719,18 @@
     `tests/ui/ime-keys.test.ts`: quick open, the palette, a prompt, the tree's name box, the find bar, Settings
     and zen mode, each failing first.
     Gates: GATES288
+
+289. **A heading that ends in hashes is named by its words** (2026-12-12). CommonMark lets a heading line end in
+    hashes, `## Steps ###`, as marks closing it, and the editor hides them as it hides the opening ones. Every
+    other reader of headings kept them as words: the note `# Plan ##` was titled "Plan ##", the Outline, the pinned
+    headings and a contents block listed "Steps ###", Problems called `[[Closed#Steps]]` a missing heading,
+    following it opened the note at its top, an embed of the section found nothing, and the export, the excerpt
+    and a language server's hover printed the hashes. One rule now reads a heading's words for all of them
+    (`headingText` in `src/shared/sections.ts`): hashes that end the line after a space come off, so "C#" and
+    "Issue #12" keep theirs, and a heading of nothing but hashes is left out of the index as one with no words is.
+    Tests: `tests/unit/closing-hashes.test.ts` (failing first, with a random suite) and
+    `tests/ui/closing-hashes.test.ts`: following the link, the Outline and a contents block, failing first.
+    Gates: GATES289
 
 ## Friction log
 

@@ -32,6 +32,18 @@ const BLOCK_ID_RE = /(?:^|\s+)\^([A-Za-z0-9-]+)\s*$/
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 
 /**
+ * A heading line's words, after its opening hashes. CommonMark lets the line end in hashes too, `## Steps ##`, as
+ * marks closing it rather than words, and the editor hides them; every other reader kept them, so the note was
+ * titled "Plan ##" and a link to its "Steps" found nothing (decision 289). Only hashes after a space close the line,
+ * so "C#" keeps its own.
+ */
+export function headingText(rest: string): string {
+  const words = rest.trim()
+  const closing = /(?:^|[ \t])#+$/.exec(words)
+  return closing ? words.slice(0, closing.index).trim() : words
+}
+
+/**
  * The note a wikilink names, as a pattern's source: everything up to `#`, `^`, `|` or `]`. A backslash before the
  * pipe escapes it, as a link in a table is written so the pipe does not end the cell: `[[Plan\|the plan]]` names
  * Plan, as the table shows it. Read with the backslash, it named "Plan\", which no note is (decision 262).
@@ -102,7 +114,7 @@ function headingsOf(lines: string[]): HeadingLine[] {
   const firstBodyLine = frontmatterLines(lines.join('\n'))
   return lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
-    return heading ? [{ index, level: heading[1].length, key: headingKey(heading[2]) }] : []
+    return heading ? [{ index, level: heading[1].length, key: headingKey(headingText(heading[2])) }] : []
   })
 }
 

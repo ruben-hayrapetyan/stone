@@ -6,6 +6,7 @@
  */
 
 import { closesFence, fenceOpening } from './fences'
+import { headingText } from './sections'
 
 export interface HoverPart {
   text: string
@@ -60,7 +61,7 @@ export function hoverBlocks(markdown: string): HoverBlock[] {
       blocks.push({ kind: 'rule' })
     } else if (HEADING.test(line)) {
       endParagraph()
-      blocks.push({ kind: 'heading', parts: inline(HEADING.exec(line)![1]) })
+      blocks.push({ kind: 'heading', parts: inline(headingText(HEADING.exec(line)![1])) })
     } else paragraph.push(line)
   }
   endParagraph()

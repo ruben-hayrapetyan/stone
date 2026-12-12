@@ -21,7 +21,7 @@
 import { alignmentsOf, splitRow, TABLE_RULE_RE, type CellAlign } from './table-model'
 
 import { assetPathOf, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
-import { sectionLabel, sliceSection, splitTarget } from './sections'
+import { headingText, sectionLabel, sliceSection, splitTarget } from './sections'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
@@ -635,7 +635,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     if (heading) {
       closeBlocks()
       const level = heading[1].length
-      const html = inline(heading[2].trim(), options)
+      const html = inline(headingText(heading[2]), options)
       const text = shownText(html)
       const id = slugify(text, slugs)
       if (depth === 0) headings.push({ level, text, id })

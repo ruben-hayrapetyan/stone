@@ -8,6 +8,7 @@
 import { fuzzyWords } from './fuzzy'
 import { frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
 import { headingWords } from '@shared/without-formatting'
+import { headingText } from '@shared/sections'
 
 export type QuickQuery =
   /** `line` from 1, when a line followed the name. */
@@ -51,7 +52,8 @@ export function headingsOf(content: string): Heading[] {
   const prose = proseLines(lines)
   return lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING.exec(withoutAsides(line)) : null
-    return heading ? [{ level: heading[1].length, text: heading[2], line: index }] : []
+    const text = heading ? headingText(heading[2]) : ''
+    return heading && text ? [{ level: heading[1].length, text, line: index }] : []
   })
 }
 

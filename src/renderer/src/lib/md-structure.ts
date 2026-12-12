@@ -4,6 +4,7 @@
  */
 
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+import { headingText } from '@shared/sections'
 
 export interface FenceSpan {
   start: number
@@ -61,7 +62,7 @@ export function stickyLines(lines: string[], top: number): StickyLine[] {
     if (!heading) continue
     const level = heading[1].length
     while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()
-    chain.push({ line, text: heading[2], level })
+    chain.push({ line, text: headingText(heading[2]), level })
   }
   const block = blockAt(top)
   if (block && block.start < top) chain.push({ line: block.start, text: lines[block.start].trim(), level: 0 })

@@ -86,6 +86,7 @@ import {
   markedFences
 } from './line-facts'
 import { inlineMathPattern } from '@shared/inline-math'
+import { headingText } from '@shared/sections'
 
 /**
  * Live preview.
@@ -483,7 +484,7 @@ function tocEntries(
     if (!heading) continue
     const level = heading[1].length
     if (level < min || level > max) continue
-    const text = heading[2].replace(/\s*\^[A-Za-z0-9-]+\s*$/, '').replace(/[*_`~]/g, '').trim()
+    const text = headingText(heading[2]).replace(/\s*\^[A-Za-z0-9-]+\s*$/, '').replace(/[*_`~]/g, '').trim()
     if (text) entries.push({ level, text, line: n })
   }
   return entries
