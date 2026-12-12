@@ -9,6 +9,7 @@ import { defineConfig } from 'vitest/config'
 export const FULLY_COVERED = [
   'src/main/control/keys.ts',
   'src/main/html-markdown.ts',
+  'src/main/import-assets.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
   'src/renderer/src/control/format.ts',

@@ -4,6 +4,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
+import { relinkAssets } from './import-assets'
 import { decodePath } from '@shared/markdown-link'
 
 /**
@@ -225,6 +226,9 @@ export async function runImport(
     }
   }
 
+  // The files that came with the notes are placed first, so that each note's links to them can follow.
+  const placed = await placeAssets(source, vaultPath, attachmentsFolder, warnings)
+
   for (const file of files) {
     const ext = path.extname(file).toLowerCase()
     // Notion ships a CSV beside every database; the pages themselves carry the
@@ -249,22 +253,40 @@ export async function runImport(
     else if (kind === 'notion') body = convertNotionNote(raw, title)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
-    await write(title, body)
+    await write(title, relinkAssets(body, toPosix(path.relative(source, path.dirname(file))), placed))
   }
 
   // Copy any images the export carried, so the links keep working.
+  return { imported, skipped, folder: destination, warnings }
+}
+
+const toPosix = (relPath: string): string => relPath.split(path.sep).join('/')
+
+/**
+ * Copies the export's pictures and files into the attachments folder, each under a name no file there has yet, and
+ * gives where each went by its path within the export. Copied under their bare names, a Notion export's
+ * `Untitled.png`s went each over the last and over the vault's own (decision 340).
+ */
+async function placeAssets(
+  source: string,
+  vaultPath: string,
+  attachmentsFolder: string,
+  warnings: string[]
+): Promise<Map<string, string>> {
+  const placed = new Map<string, string>()
   const assets = await walk(source, (name) => /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(name))
-  if (assets.length > 0) {
-    const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
-    await ensureDir(assetDir)
-    for (const asset of assets) {
-      try {
-        await fs.copyFile(asset, path.join(assetDir, stripNotionHash(path.basename(asset))))
-      } catch {
-        warnings.push(`Could not copy ${path.basename(asset)}.`)
-      }
+  if (assets.length === 0) return placed
+  const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
+  await ensureDir(assetDir)
+  for (const asset of assets) {
+    const extension = path.extname(asset)
+    try {
+      const target = await uniquePath(assetDir, stripNotionHash(path.basename(asset, extension)), undefined, extension)
+      await fs.copyFile(asset, target, fsSync.constants.COPYFILE_EXCL)
+      placed.set(toPosix(path.relative(source, asset)), toPosix(path.relative(vaultPath, target)))
+    } catch {
+      warnings.push(`Could not copy ${path.basename(asset)}.`)
     }
   }
-
-  return { imported, skipped, folder: destination, warnings }
+  return placed
 }

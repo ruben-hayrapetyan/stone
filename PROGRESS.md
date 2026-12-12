@@ -245,6 +245,7 @@
 | A quote taken from HTML keeps its paragraphs and lists (337) | Done 2026-12-12 |
 | HTML's spaces read as a browser shows them (338) | Done 2026-12-12 |
 | A clipped page's links and pictures point where they did on the page (339) | Done 2026-12-12 |
+| An imported folder's pictures come in with the notes that show them (340) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4483,6 +4484,20 @@
     `tests/ui/clip-addresses.test.ts`: a clip posted to Stone's own clipper on this machine, as the bookmarklet
     posts it, keeps its link and picture pointing at the page's site, failing first.
     Gates: GATES339
+
+340. **An imported folder's pictures come in with the notes that show them** (2026-12-12). A Notion export keeps
+    a page's pictures in a folder named like the page, often as `Untitled.png`, and the page shows one as
+    `![](Trip%20<hash>/Untitled.png)`. The import copied every picture and PDF into the attachments folder under
+    its bare name, each over the last and over any file of the vault's own by that name, and left the pages'
+    links as they were, so they showed nothing. Each file is now copied first, under a name no file there has
+    yet (`Untitled 2.png`), and a note's links to the files that came with it, read from the note's folder in the
+    export, are pointed at where each went, from the vault's root as Stone writes its own pastes
+    (`src/main/import-assets.ts`, FULLY_COVERED). This holds for a folder of markdown or HTML files as for Notion.
+    A link to a web page, to a file that did not come, or with an address that does not decode stays as written.
+    Tests: `tests/unit/import-assets.test.ts` (failing first against a stub that left every link, with a random
+    suite over names) and `tests/ui/notion-pictures.test.ts`: two Notion pages, each with its own `Untitled.png`,
+    imported into a vault that has one, each page showing its own picture and the vault's kept, failing first.
+    Gates: GATES340
 
 ## Friction log
 
