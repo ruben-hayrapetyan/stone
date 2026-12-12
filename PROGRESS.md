@@ -168,6 +168,7 @@
 | The word count reads code blocks by the fence rule (260) | Done 2026-12-12 |
 | Every reader finds the frontmatter as the index does (261) | Done 2026-12-12 |
 | A link in a table reaches its note through the escaped pipe (262) | Done 2026-12-12 |
+| A caret in the text is not a block id (263) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3359,6 +3360,15 @@
     `tests/unit/link-rewrite.test.ts` and `tests/unit/problems.test.ts` (examples failing first) and
     `tests/ui/table-links.test.ts`: Problems, backlinks and a rename in the real app.
     Gates: GATES262
+
+263. **A caret in the text is not a block id** (2026-12-12, follows 251). The index, Problems, the editor and the
+    exporter read a block id as `^id` after a space at the end of a line. Embeds, the link card and links to
+    headings read it with no space needed, so "E = mc^2" was a line marked "2": an embedded block took the
+    caret and number off every line ending in one, and printed "E = mc", and a heading "Powers of 2^10" was
+    compared as "Powers of 2". They now need a space, or the line's start for an id on its own line, which
+    `sections.ts` reads as labelling the paragraph above. Tests: `tests/unit/sections.test.ts` (an example
+    failing first) and `tests/ui/block-carets.test.ts`, an embed in the editor.
+    Gates: GATES263
 
 ## Friction log
 

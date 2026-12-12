@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { isSectionTarget, sectionLabel, sliceSection, splitTarget, targetFrom } from '../../src/shared/sections'
+import { headingKey, isSectionTarget, sectionLabel, sliceSection, splitTarget, targetFrom } from '../../src/shared/sections'
 
 /** Naming part of a note and cutting it out, for embeds, previews and the exporter (PROGRESS.md decision 230). */
 
@@ -114,6 +114,13 @@ describe('cutting out a block', () => {
 
   it('finds nothing for a missing id, or an id with nothing above it', () => {
     expect([sliceSection('Text ^b1', null, 'b2'), sliceSection('^b1\nText', null, 'b1')]).toEqual([null, null])
+  })
+
+  it('reads an id only after a space or alone on its line, as the index does, so "mc^2" stays text (decision 263)', () => {
+    expect(sliceSection('E = mc^2\nArea is r^2\n^einstein', null, 'einstein')).toBe('E = mc^2\nArea is r^2')
+    expect(sliceSection('Grows as 2^10 ^b1', null, 'b1')).toBe('Grows as 2^10')
+    expect(sliceSection('Grows as 2^10', null, '10')).toBeNull()
+    expect(headingKey('Powers of 2^10')).toBe('powers of 2^10')
   })
 })
 

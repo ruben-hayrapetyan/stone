@@ -24,8 +24,11 @@ export interface Target {
   block: string | null
 }
 
-/** `^block-id` at the end of a line — the anchor, not prose. */
-const BLOCK_ID_RE = /\s*\^([A-Za-z0-9-]+)\s*$/
+/**
+ * `^block-id` at the end of a line — the anchor, not prose. A space or the line's start comes before it, as the index
+ * reads it, so "E = mc^2" is text; any caret had counted, and an embedded block printed "E = mc" (decision 263).
+ */
+const BLOCK_ID_RE = /(?:^|\s+)\^([A-Za-z0-9-]+)\s*$/
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 
 /**
