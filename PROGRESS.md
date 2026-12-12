@@ -123,6 +123,7 @@
 | Renaming a tag rewrites the tags and nothing else (215) | Done 2026-12-11 |
 | Links and tags inside inline code count for nothing (216) | Done 2026-12-12 |
 | An unlinked mention is a name in plain prose (217) | Done 2026-12-12 |
+| Inline code shows what was typed (218) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2700,6 +2701,18 @@
     before the fix, and then on an address run up against a link, now blanked after links);
     `tests/unit/vault-mentions.test.ts` against a temporary vault; `tests/ui/mentions.test.ts` on the Linux box.
     Gates: GATES217
+
+218. **Inline code shows what was typed** (2026-12-12, found with stone-ctl after 216). The editor drew links,
+    embeds, highlights, `<u>`, `<sup>`, `<sub>`, coloured text, inline images, inline footnotes and tags inside
+    a code span, hiding the syntax the span was written to show: `` `[[Tgt]]` `` read "Tgt" and was a working
+    link, `` `![[pic.png]]` `` read "Missing: pic.png", `` `a==b && c==d` `` lost its `==` to a highlight, and
+    `` `div #main` `` showed a tag. Comments, arrows and maths already skipped code spans, each with its own
+    copy of the check; one check per line now skips anything that starts inside a code span, for every inline
+    pass and the token scan (tags, footnote references, task dates), in `live-preview.ts`. Web addresses in
+    code stay clickable, as they hide nothing. Tests: `tests/ui/code-spans.test.ts` (new), which reads each code
+    span's text as typed and finds no tag drawn from code, while a link and a highlight outside code still draw;
+    all three failed first. `editor-steady`, `editor-features` and `comments` pass with it, on the Linux box.
+    Gates: GATES218
 
 ## Friction log
 

@@ -778,6 +778,10 @@ function buildDecorations(
       const text = line.text
       const base = line.from
       const live = liveLines.has(line.number)
+      // Inline code shows what was typed, so nothing that starts inside a code span is drawn (decision 218).
+      let codeSpans: Array<[number, number]> | null = null
+      const inCode = (at: number): boolean =>
+        (codeSpans ??= inlineCodeSpans(text)).some(([from, until]) => at >= from && at < until)
 
       /*
        * The opening line of a plain code fence, drawn as the block's header.
@@ -882,6 +886,7 @@ function buildDecorations(
 
       const scan = (re: RegExp, make: (value: string) => Decoration | null, group = 1): void => {
         for (const token of scanTokens(text, re, group)) {
+          if (inCode(token.from)) continue
           const deco = make(token.value)
           if (deco) pushMark(state, base + token.from, base + token.to, deco)
         }
@@ -932,6 +937,7 @@ function buildDecorations(
       INLINE_FOOTNOTE_RE.lastIndex = 0
       let inlineNote: RegExpExecArray | null
       while ((inlineNote = INLINE_FOOTNOTE_RE.exec(text)) !== null) {
+        if (inCode(inlineNote.index)) continue
         const start = base + inlineNote.index
         const end = start + inlineNote[0].length
         const number = noteNumbers.get(start) ?? 1
@@ -961,6 +967,7 @@ function buildDecorations(
       HIGHLIGHT_RE.lastIndex = 0
       let highlight: RegExpExecArray | null
       while ((highlight = HIGHLIGHT_RE.exec(text)) !== null) {
+        if (inCode(highlight.index)) continue
         const start = base + highlight.index
         const end = start + highlight[0].length
         pushMark(state, start + 2, end - 2, Decoration.mark({ class: 'tok-highlight' }))
@@ -992,7 +999,7 @@ function buildDecorations(
         let hit: RegExpExecArray | null
         while ((hit = colour.re.exec(text)) !== null) {
           const value = safeColour(hit[1])
-          if (!value) continue
+          if (!value || inCode(hit.index)) continue
           const start = base + hit.index
           const end = start + hit[0].length
           const openLen = hit[0].indexOf('>') + 1
@@ -1020,6 +1027,7 @@ function buildDecorations(
         tag.re.lastIndex = 0
         let hit: RegExpExecArray | null
         while ((hit = tag.re.exec(text)) !== null) {
+          if (inCode(hit.index)) continue
           const start = base + hit.index
           const end = start + hit[0].length
           const open = tag.name.length + 2
@@ -1041,13 +1049,11 @@ function buildDecorations(
        * as punctuation. A `%%` inside a code span is not a comment.
        */
       if (!commentLines.has(line.number)) {
-        let commentCode: Array<[number, number]> | null = null
         COMMENT_RE.lastIndex = 0
         let comment: RegExpExecArray | null
         while ((comment = COMMENT_RE.exec(text)) !== null) {
-          commentCode ??= inlineCodeSpans(text)
           const at = comment.index
-          if (commentCode.some(([from, until]) => at >= from && at < until)) continue
+          if (inCode(at)) continue
           const start = base + at
           const end = start + comment[0].length
           pushMark(state, start + 2, end - 2, Decoration.mark({ class: 'tok-comment' }))
@@ -1067,15 +1073,13 @@ function buildDecorations(
        * it never leaves — an arrow in a snippet is usually an operator.
        */
       if (!live) {
-        let codeSpans: Array<[number, number]> | null = null
         ARROW_RE.lastIndex = 0
         let arrow: RegExpExecArray | null
         while ((arrow = ARROW_RE.exec(text)) !== null) {
           const glyph = ARROW_GLYPH[arrow[0]]
           if (!glyph) continue
-          codeSpans ??= inlineCodeSpans(text)
           const at = arrow.index
-          if (codeSpans.some(([from, until]) => at >= from && at < until)) continue
+          if (inCode(at)) continue
           pushReplace(
             state,
             base + at,
@@ -1086,14 +1090,12 @@ function buildDecorations(
       }
 
       if (!live) {
-        let mathCodeSpans: Array<[number, number]> | null = null
         INLINE_MATH_RE.lastIndex = 0
         let math: RegExpExecArray | null
         while ((math = INLINE_MATH_RE.exec(text)) !== null) {
           // `$` inside a code span is a shell prompt or a variable, not maths.
-          mathCodeSpans ??= inlineCodeSpans(text)
           const at = math.index
-          if (mathCodeSpans.some(([from, until]) => at >= from && at < until)) continue
+          if (inCode(at)) continue
           pushReplace(
             state,
             base + at,
@@ -1109,6 +1111,7 @@ function buildDecorations(
       let image: RegExpExecArray | null
       while ((image = MD_IMAGE_RE.exec(text)) !== null) {
         if (live) break
+        if (inCode(image.index)) continue
         const whole = image[0]
         pushReplace(
           state,
@@ -1124,6 +1127,7 @@ function buildDecorations(
       WIKILINK_RE.lastIndex = 0
       let wl: RegExpExecArray | null
       while ((wl = WIKILINK_RE.exec(text)) !== null) {
+        if (inCode(wl.index)) continue
         const start = base + wl.index
         const end = start + wl[0].length
         const isEmbed = Boolean(wl[1])
