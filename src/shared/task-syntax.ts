@@ -39,8 +39,9 @@ export const RECUR_RE =
 const EMOJI_DUE_RE = /📅\s*(\d{4}-\d{2}-\d{2})/
 const EMOJI_SCHED_RE = /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/
 const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
-// `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221).
-const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?[\w ]+?(?=\s|$))/i
+// `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221). A rule starts
+// with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
+const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?\w[\w ]*?(?=\s|$))/i
 const EMOJI_PRIORITY: Record<string, Priority> = {
   '🔺': 'urgent',
   '⏫': 'high',
@@ -389,6 +390,7 @@ export function buildTaskLine(input: {
 export interface QuickAddResult {
   text: string
   due: string | null
+  scheduled: string | null
   priority: Priority
   tags: string[]
   estimate: number | null
@@ -416,6 +418,7 @@ export function parseQuickAdd(
   const base = parsed ?? {
     text: nl.text.trim(),
     due: null,
+    scheduled: null,
     priority: 'none' as Priority,
     tags: [] as string[],
     estimate: null,
@@ -429,6 +432,7 @@ export function parseQuickAdd(
   return {
     text: base.text,
     due,
+    scheduled: base.scheduled,
     priority: base.priority,
     tags: base.tags,
     estimate: base.estimate,

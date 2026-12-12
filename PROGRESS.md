@@ -127,6 +127,7 @@
 | An inline footnote may follow a word directly (219) | Done 2026-12-12 |
 | A task's inline code stays code (220) | Done 2026-12-12 |
 | A repeating task rolls as its rule says; the task syntax fully tested (221) | Done 2026-12-12 |
+| Quick-add saves a scheduled day and an Obsidian repeat (222) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2775,6 +2776,16 @@
     for every function (the four for these bugs failing first), and properties that a line built from any
     parts reads back as those parts and that a month step lands in the month asked for.
     Gates: GATES221
+
+222. **Quick-add saves a scheduled day and an Obsidian repeat** (2026-12-12, found writing tests for 221). Quick
+    add read a task line but saved only some of it: its result had no scheduled day, so `call ~2026-08-12` saved
+    as `- [ ] call`, and `call ~2026-08-12 14:30` saved as due today at 14:30, the date phrase reader having taken
+    the token's time for a bare one. `pay rent 🔁 every month 📅 2026-02-01` lost its repeat: the phrase reader
+    took `every month`, and the `🔁` left behind read as a blank rule that won over it. The result now carries
+    the scheduled day, the phrase reader leaves a day token's time and an Obsidian repeat rule to the task
+    reader, and an emoji rule starts with a word. A time spelt out beside a `~` day (`~2026-08-12 at 4pm`) still
+    reads as due today; rare, and left. Tests: two in `tests/unit/task-syntax.test.ts`, both failing first.
+    Gates: GATES222
 
 ## Friction log
 

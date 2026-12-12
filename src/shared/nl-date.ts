@@ -548,6 +548,9 @@ const PROTECTED: RegExp[] = [
   /\]\([^)]*\)/g,
   /https?:\/\/\S+/g,
   /(?:^|\s)#[\p{L}\p{N}_\-/]+/gu,
+  // A day token's time and an Obsidian repeat rule belong to the token, not to a phrase (decision 222).
+  /(?:^|\s)[@~]\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/g,
+  /🔁\s*(?:every\s+\d+\s+\w+|(?:every\s+)?\w+)/giu,
   /(?:^|\s)[@~&]\S+/g,
   /(?:^|\s)![a-z]+\b/gi,
   /(?:^|\s)\+\d+(?:\.\d+)?[a-z]+\b/gi,

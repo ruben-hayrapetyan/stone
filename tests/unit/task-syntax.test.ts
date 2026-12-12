@@ -2,6 +2,7 @@
  * Stone's task syntax: reading a task line, changing one, repeating one, quick-add and the task order
  * (PROGRESS.md decisions 220 and 221). A task line's inline code is code (220). A repeating task rolls as its
  * rule says: a month's last day stays at the end of the next month, and `🔁 every 2 weeks` is read whole (221).
+ * Quick-add saves everything the task line it reads holds: a scheduled day and an Obsidian repeat rule (222).
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
@@ -188,6 +189,20 @@ describe('building a task line, and quick-add', () => {
     expect(parseQuickAdd('call @2026-08-12 at 4pm', TODAY).due).toBe('2026-08-12T16:00')
     expect(parseQuickAdd('call tomorrow at 4pm', TODAY).due).toBe('2026-01-16T16:00')
     expect(parseQuickAdd('plain words', TODAY)).toMatchObject({ text: 'plain words', due: null, recurrence: null })
+  })
+
+  it('keeps a scheduled day, with its time, and saves it (decision 222)', () => {
+    expect(parseQuickAdd('call ~2026-08-12', TODAY)).toMatchObject({ text: 'call', due: null, scheduled: '2026-08-12' })
+    expect(parseQuickAdd('call ~2026-08-12 14:30', TODAY)).toMatchObject({ due: null, scheduled: '2026-08-12T14:30' })
+    expect(parseQuickAdd('call ⏳ 2026-08-12', TODAY).scheduled).toBe('2026-08-12')
+    expect(buildTaskLine(parseQuickAdd('call @2026-08-12 ~2026-08-01', TODAY))).toBe('- [ ] call @2026-08-12 ~2026-08-01')
+    expect(parseQuickAdd('call @2026-08-12 14:30', TODAY).due).toBe('2026-08-12T14:30')
+  })
+
+  it('keeps an Obsidian repeat rule whole, and reads no blank rule (decision 222)', () => {
+    expect(buildTaskLine(parseQuickAdd('pay rent 🔁 every month 📅 2026-02-01', TODAY))).toBe('- [ ] pay rent @2026-02-01 &every month')
+    expect(task('- [ ] pay rent 🔁  📅 2026-02-01').recurrence).toBeNull()
+    expect(task('- [ ] pay rent 🔁').recurrence).toBeNull()
   })
 
   it('keeps text that runs over two lines whole', () => {
