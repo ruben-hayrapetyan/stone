@@ -73,6 +73,52 @@ describe('highlight', () => {
   })
 })
 
+const hits = (text: string, ranges: [number, number][]): string[] =>
+  highlight(text, ranges)
+    .filter((chunk) => chunk.hit)
+    .map((chunk) => chunk.text)
+
+describe('a name in either Unicode form (decision 283)', () => {
+  it('is found by a query typed in the other, its accents highlighted with their letters', () => {
+    const found = fuzzyMatch('caf\u00e9', 'cafe\u0301 notes')
+    expect(found?.ranges).toEqual([[0, 5]])
+    expect(fuzzyMatch('cafe\u0301', 'caf\u00e9')?.ranges).toEqual([[0, 4]])
+    expect(fuzzyMatch('caf\u00e9', 'cafe\u0301 notes')?.score).toBe(fuzzyMatch('caf\u00e9', 'caf\u00e9 notes')?.score)
+  })
+
+  it('finds a Korean name whose syllables are written as their letters', () => {
+    const name = '\ud55c\uae00 \uba54\ubaa8'.normalize('NFD')
+    const found = fuzzyMatch('\uba54\ubaa8', name)
+    expect(hits(name, found!.ranges)).toEqual(['\uba54\ubaa8'.normalize('NFD')])
+  })
+
+  it('highlights a whole letter when one of its parts matched apart', () => {
+    const name = 'cafe\u0301 q\u0301\u0302'
+    expect(fuzzyMatch('q\u0302', name)?.ranges).toEqual([[6, 9]])
+  })
+})
+
+describe('a name in either Unicode form, for any name and query', () => {
+  it('matches as the composed name does, and a highlight never cuts a letter of the name as written', () => {
+    const accented = fc.constantFrom('\u00e9', '\u00d1', '\u1ebf', '\ud55c', '\uae00', 'q\u0301', '\u00c5', 'a', ' ')
+    const letter = fc.oneof(accented, fc.string({ unit: 'grapheme', minLength: 1, maxLength: 1 }))
+    const nameAndQuery = fc.array(letter, { maxLength: 10 }).chain((letters) => fc.tuple(fc.constant(letters.join('')), fc.subarray(letters).map((some) => some.join(''))))
+    fc.assert(
+      fc.property(nameAndQuery, ([name, query]) => {
+        const written = name.normalize('NFD')
+        const plain = fuzzyMatch(query, name.normalize('NFC'))
+        const found = fuzzyMatch(query, written)
+        expect(found?.score).toEqual(plain?.score)
+        if (!found || !plain) return
+        expect(highlight(written, found.ranges).map((chunk) => chunk.text).join('')).toBe(written)
+        const cutsNoLetter = (at: number): boolean =>
+          written.slice(0, at).normalize('NFC') + written.slice(at).normalize('NFC') === written.normalize('NFC')
+        if (written !== written.normalize('NFC')) expect(found.ranges.flat().every(cutsNoLetter)).toBe(true)
+      })
+    )
+  })
+})
+
 describe('fuzzyWords, for any words and text', () => {
   it('matches a text that contains every word, whatever the order, and marks spans inside it in order', () => {
     const word = fc.stringMatching(/^[a-z]{1,5}$/)

@@ -70,6 +70,18 @@ describe('noteMatchScore', () => {
   })
 })
 
+describe('a name in either Unicode form (decision 283)', () => {
+  it('is found by a query typed in the other', () => {
+    expect(noteMatchScore('Recipes/cafe\u0301.md', 'caf\u00e9')).toBe(4)
+    expect(matchScore('caf\u00e9 menu', 'cafe\u0301')).toBe(3)
+  })
+
+  it('is one word to the starts of words, its accent and all', () => {
+    expect(commandMatchScore('Re\u0301sume\u0301 notes', 'rn')).toBe(-1)
+    expect(commandMatchScore('Re\u0301sume\u0301 notes', 'rsn')).toBeNull()
+  })
+})
+
 describe('rankPalette, with nothing typed', () => {
   it('lists recent notes, then every command in its order', () => {
     const rows = rankPalette({ query: ' ', commands: commandsFor(''), documents: [{ id: 'd', name: 'Doc' }], notes: NOTES, hits: [] })

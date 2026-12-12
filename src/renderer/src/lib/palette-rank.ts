@@ -45,13 +45,22 @@ interface Note { relPath: string }
 const LIMITS = { commands: 12, documents: 5, notes: 30, recentCommands: 5, recentNotes: 8 }
 
 /**
+ * Text as a label and a query are compared: in one case and one Unicode form. An accent may be written apart from
+ * its letter, as older Mac disks and some sync tools write file names, and a Mac types it joined, so "café" found
+ * no file named the other way (decision 283).
+ */
+function comparable(text: string): string {
+  return text.normalize('NFC').toLowerCase()
+}
+
+/**
  * How well a label matches a query, higher is better, or null when some word
  * of the query is missing: 4 exact, 3 prefix, 2 at a word start, 1 anywhere,
  * 0 for the words found apart.
  */
 export function matchScore(text: string, query: string): number | null {
-  const label = text.toLowerCase()
-  const q = query.trim().toLowerCase()
+  const label = comparable(text)
+  const q = comparable(query.trim())
   if (!q.split(/\s+/).every((word) => label.includes(word))) return null
   if (label === q) return 4
   if (label.startsWith(q)) return 3
@@ -65,8 +74,9 @@ export function matchScore(text: string, query: string): number | null {
  * when a shorter one lets the rest match.
  */
 function matchesWordStarts(label: string, query: string): boolean {
-  const words = label.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-  const wanted = query.toLowerCase().replace(/\s+/g, '')
+  // An accent is part of its word: one written apart from its letter split "résumé" into two words' starts.
+  const words = comparable(label).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+  const wanted = comparable(query).replace(/\s+/g, '')
   const from = (at: number, word: number): boolean => {
     if (at === wanted.length) return true
     for (let w = word; w < words.length; w++) {

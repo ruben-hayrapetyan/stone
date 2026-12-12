@@ -188,6 +188,7 @@
 | An underscore inside a word in any alphabet is not emphasis (280) | Done 2026-12-12 |
 | A long name in any alphabet fits on disk (281) | Done 2026-12-12 |
 | A link finds its note in either Unicode form (282) | Done 2026-12-12 |
+| Quick open finds a name in either Unicode form (283) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3619,6 +3620,18 @@
     random suite over names in any script) and `tests/unit/vault-unicode-names.test.ts` (resolving,
     backlinks, Problems, and a rename) and `tests/ui/unicode-names.test.ts`: Problems, and following the link.
     Gates: GATES282
+
+283. **Quick open finds a name in either Unicode form** (2026-12-12, follows 282). What 282 did for links, quick
+    open, the command palette and the name suggestions still lacked: typing "café" on a Mac listed nothing for a
+    file whose name held the accent apart from its letter, and a Korean name whose syllables were written as
+    their letters could not be found by typing them. And a word's starts, which find "Toggle sidebar" from
+    `ts`, took an accent written apart to end a word, so "résumé" had two starts. Names and queries are now
+    compared in one Unicode form, and an accent is part of its word. Quick open highlights on the name as
+    written, so a match on the composed name is mapped back to whole letters of it; a name already composed,
+    which most are, is matched as before. Tests: `tests/unit/fuzzy.test.ts` (failing first, with a random suite:
+    the same score either way, and no highlight cuts a letter), `tests/unit/palette-rank.test.ts` (failing
+    first) and `tests/ui/unicode-quick-open.test.ts`: the note listed for "café".
+    Gates: GATES283
 
 ## Friction log
 
