@@ -4031,7 +4031,9 @@
     Tests: `tests/unit/task-emoji-dates.test.ts` (failing first, with a random suite) and
     `tests/ui/task-emoji-dates.test.ts`: ticking a repeating task off the start page leaves the next one with `📅`,
     failing first.
-    Gates: GATES305
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 306. **A repeating task's scheduled day moves with its due day** (2026-12-12). Completing
     `- [ ] Pay rent @2026-01-01 ~2025-12-28 &monthly` left a next one due 1 February but still scheduled for 28
@@ -4043,7 +4045,9 @@
     Tests: `tests/unit/task-repeat-dates.test.ts` (failing first, with a random suite) and
     `tests/ui/task-repeat-dates.test.ts`: ticking off a weekly task due today and scheduled yesterday leaves the
     next one due and scheduled a week on, failing first.
-    Gates: GATES306
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 307. **A callout's title with bold in it is exported as it reads in the note** (2026-12-12). The exported page
     wrapped a callout's title in `**` and read it with the body, so `> [!info] The **main** point` closed that bold
@@ -4053,7 +4057,9 @@
     the page prints as a list item. That is rarely written and is left as it is.
     Tests: `tests/unit/callout-titles.test.ts` (failing first, with a random suite) and
     `tests/ui/callout-titles.test.ts`: a note with such a callout exported, failing first.
-    Gates: GATES307
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 308. **A task with an Obsidian Tasks start day, `🛫`, reads without a broken character** (2026-12-12, found
     probing the task fields). `🛫` is two halves in a JavaScript string, and the pattern that reads a start day,
@@ -4066,7 +4072,9 @@
     Tests: `tests/unit/task-start-mark.test.ts` (failing first, with a random suite) and
     `tests/ui/task-start-mark.test.ts`: a task starting today listed on the start page by its words alone,
     failing first with the `�`.
-    Gates: GATES308
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 309. **A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low** (2026-12-12, follows 308).
     Setting a priority on `- [ ] Pay ⏫` added Stone's `!low` beside the `⏫`. Obsidian Tasks still read high, and
@@ -4078,7 +4086,9 @@
     Tests: `tests/unit/task-priority-marks.test.ts` (failing first, with a random suite) and
     `tests/ui/task-priority-marks.test.ts`: low set on a `⏫` line through `window.stone.tasks.setPriority` writes
     `🔽`, failing first.
-    Gates: GATES309
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 310. **A task's words leave out the Obsidian Tasks fields Stone does not use** (2026-12-12, follows 308). Obsidian
     Tasks writes a created day `➕ 2026-12-01`, a cancelled day `❌`, an id `🆔 rent`, the ids a task waits on
@@ -4088,7 +4098,9 @@
     line, so nothing is lost. A mark with no value after it, `Finish 🏁 line`, stays a word.
     Tests: `tests/unit/task-other-fields.test.ts` (failing first, with a random suite) and
     `tests/ui/task-other-fields.test.ts`: such a task listed on the start page by its words alone, failing first.
-    Gates: GATES310
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 311. **A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it** (2026-12-12).
     With wikilinks turned off, Obsidian writes a link to a heading as `[Meeting with John](Meetings.md#Meeting%20with%20John)`.
@@ -4099,7 +4111,9 @@
     question below.
     Tests: `tests/unit/markdown-link-heading.test.ts` (failing first, with a random suite) and
     `tests/ui/markdown-link-heading.test.ts`: following such a link puts the caret on the heading, failing first.
-    Gates: GATES311
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 312. **A property is read and written at the frontmatter's top level only** (2026-12-12). The Properties panel
     lists the keys at the margin, but read and wrote a key found at any indent. With `project:` holding
@@ -4112,7 +4126,9 @@
     Tests: `tests/unit/frontmatter-top-keys.test.ts` (failing first, with a random suite read back through
     js-yaml) and `tests/ui/frontmatter-top-keys.test.ts`: the panel shows and changes the top-level status alone,
     failing first.
-    Gates: GATES312
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 313. **The Properties panel lists a property named with a space or an accent, `due date`, `Café`** (2026-12-12,
     follows 312). The panel listed only names of A to Z, digits, `_` and `-`. Obsidian lets a property be named
@@ -4122,7 +4138,9 @@
     now. Naming a new property in the panel still turns its spaces into dashes, as before.
     Tests: `tests/unit/property-names.test.ts` (failing first, with a random suite checked against js-yaml) and
     `tests/ui/property-names.test.ts`: `due date` and `Café` listed and `due date` changed, failing first.
-    Gates: GATES313
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 314. **A view's "is before" and "is after" compare numbers as numbers** (2026-12-12). A view and a `stone` query
     offer every condition for every property, and "is before" and "is after" compared the text. So a price of 10
@@ -4131,7 +4149,9 @@
     else compares as text, as before, which puts days in order; the sort already compared by the property's type.
     Tests: `tests/unit/view-number-filters.test.ts` (failing first, with a random suite over integers and
     decimals) and `tests/ui/view-number-filters.test.ts`: a query of the things under a price, failing first.
-    Gates: GATES314
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 315. **A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once** (2026-12-12). Chinese and
     Japanese put no spaces between words, so a whole paragraph counted as one word: a note of "我爱编辑器。"
@@ -4142,7 +4162,9 @@
     Tests: `tests/unit/word-count-scripts.test.ts` (failing first, with random suites over Chinese text and
     formatted numbers) and `tests/ui/word-count-scripts.test.ts`: a Chinese note's count under its name and in
     the status bar, failing first.
-    Gates: GATES315
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 316. **A canvas card for a picture shows it, and one for another file names it and opens it** (2026-12-12, found
     probing a canvas made in Obsidian). Obsidian's canvases hold pictures and PDFs as file cards, and Stone keeps
@@ -4155,7 +4177,9 @@
     Tests: `tests/unit/canvas-card.test.ts` (failing first against a stub that took every card for a note, with a
     random suite) and `tests/ui/canvas-file-cards.test.ts`: the picture drawn, the PDF named and opened, failing
     first.
-    Gates: GATES316
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 317. **A canvas card for part of a note shows that part and opens at it** (2026-12-12, follows 316). An Obsidian
     canvas card can name a heading or a block of its note, `"subpath": "#Part two"`. Stone ignored it: the card
@@ -4166,7 +4190,9 @@
     Tests: `tests/unit/canvas-section-cards.test.ts` (failing first against a stub that ignored the part, with a
     random suite) and `tests/ui/canvas-section-cards.test.ts`: the card shows the part and opens at it, both
     failing first.
-    Gates: GATES317
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 318. **A canvas arrow shows its label halfway along it** (2026-12-12, follows 316). An arrow in an Obsidian canvas
     may carry a label, `"label": "yes"`, which a flowchart leans on. Stone read the label with the arrow and kept
@@ -4178,7 +4204,9 @@
     Tests: `tests/unit/canvas-edges.test.ts` (the halfway point failing first against a stub, the moved geometry
     as examples, and random suites that the point lies within the curve and is the same from either end) and
     `tests/ui/canvas-edge-labels.test.ts`: a labelled arrow's label drawn between its cards, failing first.
-    Gates: GATES318
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 319. **A canvas arrow has a head at each end its file asks for** (2026-12-12, follows 318). JSON Canvas writes an
     arrow's ends as `"fromEnd"` and `"toEnd"`, each `none` or `arrow`; left out, the start is bare and the end
@@ -4189,7 +4217,9 @@
     Tests: `tests/unit/canvas-arrow-ends.test.ts` (failing first against a stub that pointed every arrow at its
     end, with a random suite) and `tests/ui/canvas-arrow-ends.test.ts`: a plain line without heads and a two-way
     arrow with two, failing first.
-    Gates: GATES319
+    Gates: its check passed, at 100% coverage; gated together with 305 to 319 on 6093b24, which holds them all: three
+    full debian UI runs, each clean (815 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 320. **Saving a canvas keeps every key its file holds beside its cards and arrows** (2026-12-12, follows 319). A
     canvas file may hold keys beside `nodes` and `edges`, such as the `metadata` the Advanced Canvas plugin writes.
