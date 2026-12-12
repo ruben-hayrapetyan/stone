@@ -25,7 +25,6 @@ import {
   setAlignment,
   nextAlignment,
   revealTableSource,
-  setPendingFocus,
   takePendingFocus,
   writeTable,
   type CellAlign,
@@ -1275,15 +1274,19 @@ export class TableWidget extends WidgetType {
       return writeTable(view, current, edit)
     }
 
+    /**
+     * The edit as typed, with where the caret goes next: a cell, or null to leave the table. The table is drawn
+     * again as the edit is written and takes its focus from it; left to say the cell just written, it pulled
+     * the caret back there however the cell was left (decision 203).
+     */
+    const goingTo =
+      (focus: { row: number; col: number } | null) =>
+      (staged: TableModel): TableEdit => ({ rows: staged.rows, align: staged.align, focus })
+
     /** Move to another cell, saving the one being left. */
     const moveTo = (cell: HTMLElement, r: number, c: number): void => {
       if (r < 0 || r >= rowCount || c < 0 || c >= width) return
-      if (apply(cell)) {
-        // The widget is being rebuilt, so the target travels with the write.
-        setPendingFocus(this.fromLine, r, c)
-        return
-      }
-      focusCell(cellAt(r, c))
+      if (!apply(cell, goingTo({ row: r, col: c }))) focusCell(cellAt(r, c))
     }
 
     /** Swap a cell back to its rendered form, for when nothing was written. */
@@ -1304,7 +1307,9 @@ export class TableWidget extends WidgetType {
       // Leaving the table, or moving to another cell: either way what was typed
       // belongs in the document now. If it wrote, this widget is replaced; if
       // not, the cell goes back to showing rendered markup.
-      if (!apply(cell)) rerender(cell)
+      const to = event.relatedTarget as HTMLElement | null
+      const next = to?.dataset?.row && wrap.contains(to) ? { row: Number(to.dataset.row), col: Number(to.dataset.col) } : null
+      if (!apply(cell, goingTo(next))) rerender(cell)
     })
 
     wrap.addEventListener('keydown', (event) => {
@@ -1337,7 +1342,7 @@ export class TableWidget extends WidgetType {
 
       if (event.key === 'Escape') {
         event.preventDefault()
-        apply(cell)
+        apply(cell, goingTo(null))
         view.focus()
         return
       }
@@ -1362,7 +1367,7 @@ export class TableWidget extends WidgetType {
         const current = model()
         if (!current) return
         const beyond = dir > 0 ? current.toLine + 1 : current.fromLine - 1
-        apply(cell)
+        apply(cell, goingTo(null))
         const doc = view.state.doc
         const line = Math.min(Math.max(beyond, 1), doc.lines)
         view.dispatch({

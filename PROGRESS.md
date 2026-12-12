@@ -108,6 +108,7 @@
 | A card added to a canvas leaves the others in sight (200) | Done 2026-12-11 |
 | Frontmatter that does not parse is not read as the note's text (201) | Done 2026-12-11 |
 | A note's word count counts the words a reader sees (202) | Done 2026-12-11 |
+| Leaving a table cell after typing goes where it was asked to (203) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2515,6 +2516,17 @@
     bare address is one word. Tests: `tests/unit/word-count.test.ts`, three new examples and a property that
     making a word a link leaves the count alone, all failing first.
     Gates: GATES202
+
+203. **Leaving a table cell after typing goes where it was asked to** (2026-12-11, found exploring with
+    stone-ctl). What is typed in a cell is written as the cell is left, and the table is drawn again during
+    that write, putting the caret where the edit says. Every edit said the cell just written, and the place
+    actually wanted was set only after the table had been drawn, so any way out of an edited cell led back
+    into it: Tab and a click on another cell returned to it, and the next words went there (filling a new row
+    gave `| Pears7 | |`); Escape and the arrow off the last row kept the caret in the table. An edit now says
+    where the caret goes, the cell moved to or none, before it is written. Tests: `tests/ui/table-cells.test.ts`
+    (new), Tab, a click, Escape and the arrow off the end, all four failing first with the caret left in the
+    cell, run on the Linux box.
+    Gates: GATES203
 
 ## Friction log
 

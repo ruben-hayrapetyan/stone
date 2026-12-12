@@ -139,8 +139,8 @@ function rectangular(rows: string[][], align: CellAlign[]): string[][] {
 export interface TableEdit {
   rows: string[][]
   align: CellAlign[]
-  /** Where the caret should land afterwards, as a cell. */
-  focus: { row: number; col: number }
+  /** Where the caret should land afterwards, as a cell, or null when the edit leaves the table. */
+  focus: { row: number; col: number } | null
 }
 
 /** Treat an edit as a model again, so operations compose into one write. */
@@ -233,10 +233,6 @@ export interface PendingFocus {
 
 let pending: PendingFocus | null = null
 
-export function setPendingFocus(fromLine: number, row: number, col: number): void {
-  pending = { fromLine, row, col }
-}
-
 export function takePendingFocus(fromLine: number): { row: number; col: number } | null {
   if (!pending || pending.fromLine !== fromLine) return null
   const { row, col } = pending
@@ -261,7 +257,8 @@ export function writeTable(view: EditorView, model: TableModel, edit: TableEdit)
   const insert = serialize(edit.rows, edit.align)
   if (view.state.sliceDoc(from, to) === insert) return false
 
-  pending = { fromLine: model.fromLine, row: edit.focus.row, col: edit.focus.col }
+  // Set before the write, since the table is drawn again during it and takes its focus from here at once.
+  pending = edit.focus && { fromLine: model.fromLine, row: edit.focus.row, col: edit.focus.col }
 
   // The caret must not land inside the table's own lines: live-preview shows
   // source for whatever section the selection is in, so a caret left in the
