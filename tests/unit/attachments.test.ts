@@ -1,0 +1,124 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import {
+  assetPathOf,
+  embedKind,
+  isExternalUrl,
+  parseEmbed,
+  resolveAssetPath,
+  resolveAssetUrl,
+  toDocumentUrl,
+  toProtocolUrl,
+  withEmbedWidth
+} from '../../src/shared/attachments'
+
+/**
+ * Attachments and embeds: their URLs, their kind, their size and page (PROGRESS.md decision 229). A note whose
+ * name ends in a dot and digits, `Release 1.2` or `Meeting 2026.01.15`, was taken for a file with the extension
+ * `.2`: its embed showed a file chip instead of the note, and a link to such a note that did not exist was never
+ * flagged.
+ */
+
+describe('attachment URLs', () => {
+  it('encodes each part of a vault path, and drops a leading slash', () => {
+    expect(toProtocolUrl('Attachments/my pic #1.png')).toBe('stone-file://vault/Attachments/my%20pic%20%231.png')
+    expect(toProtocolUrl('//a.png')).toBe('stone-file://vault/a.png')
+  })
+
+  it('encodes a library document’s absolute path, on either kind of system', () => {
+    expect(toDocumentUrl('/Users/a/My Docs/x.pdf')).toBe('stone-file://doc/Users/a/My%20Docs/x.pdf')
+    expect(toDocumentUrl('C:\\Docs\\x.pdf')).toBe('stone-file://doc/C%3A/Docs/x.pdf')
+  })
+
+  it('leaves a URL alone and resolves anything else in the vault', () => {
+    expect(['https://x.com/a.png', 'mailto:a@b.c', 'data:image/png;base64,AA'].map(isExternalUrl)).toEqual([true, true, true])
+    expect(['a.png', '/a.png', 'folder/a:b.png'].map(isExternalUrl)).toEqual([false, false, false])
+    expect(resolveAssetUrl(' https://x.com/a.png ', 'Attachments')).toBe('https://x.com/a.png')
+    expect(resolveAssetUrl('my%20pic.png', 'Attachments')).toBe('stone-file://vault/Attachments/my%20pic.png')
+  })
+})
+
+describe('where an embed’s file is', () => {
+  it('looks for a bare name in the attachments folder, and for a path from the vault root', () => {
+    expect([resolveAssetPath(' a.png ', 'Attachments'), resolveAssetPath('img/a.png', 'Attachments'), resolveAssetPath('/a.png', 'Attachments')]).toEqual([
+      'Attachments/a.png', 'img/a.png', 'a.png'
+    ])
+  })
+
+  it('decodes an encoded path once, and takes a stray percent sign as written', () => {
+    expect([assetPathOf('my%20pic.png', 'A'), assetPathOf('100%.png', 'A')]).toEqual(['A/my pic.png', 'A/100%.png'])
+  })
+})
+
+describe('the kind of an embed', () => {
+  it('knows pictures, videos, sounds and documents by their extension, past a query or a fragment', () => {
+    expect(['a.PNG', 'a.jpeg?x=1', 'a.svg#v', 'b.mp4', 'b.mov', 'c.mp3', 'c.flac', 'd.pdf#page=2'].map(embedKind)).toEqual([
+      'image', 'image', 'image', 'video', 'video', 'audio', 'audio', 'pdf'
+    ])
+  })
+
+  it('takes a name without an extension, or with .md, for a note, and any other extension for a file', () => {
+    expect(['Plan', 'Plan.md', 'Plan#Risks', 'Mr. Smith'].map(embedKind)).toEqual(['note', 'note', 'note', 'note'])
+    expect(['data.csv', 'archive.7z', 'Book.docx'].map(embedKind)).toEqual(['file', 'file', 'file'])
+  })
+
+  it('takes a name ending in a dot and digits for a note, not a file', () => {
+    expect(['Release 1.2', 'Meeting 2026.01.15', 'v2.0.1#Changes'].map(embedKind)).toEqual(['note', 'note', 'note'])
+  })
+})
+
+describe('reading an embed', () => {
+  it('reads a width, or a width and a height, from the last piece of the alias', () => {
+    expect(parseEmbed('a.png', '300')).toMatchObject({ target: 'a.png', kind: 'image', width: 300, height: null, label: 'a.png' })
+    expect(parseEmbed('a.png', 'A caption|300x200')).toMatchObject({ width: 300, height: 200, label: 'A caption' })
+    expect(parseEmbed('a.png', '300 × 200')).toMatchObject({ width: 300, height: 200 })
+    expect(parseEmbed(' a.png ', 'A|B')).toMatchObject({ target: 'a.png', width: null, label: 'A|B' })
+  })
+
+  it('reads a document’s page, the first by default, and drops any other fragment', () => {
+    expect([parseEmbed('d.pdf#page=4').page, parseEmbed('d.pdf#PAGE=0').page, parseEmbed('d.pdf').page]).toEqual([4, 1, 1])
+    expect(parseEmbed('d.pdf#other')).toMatchObject({ target: 'd.pdf', page: 1 })
+  })
+
+  it('keeps a note embed’s heading, which names the part embedded', () => {
+    expect(parseEmbed('Plan#Risks')).toMatchObject({ target: 'Plan#Risks', kind: 'note', label: 'Plan#Risks' })
+  })
+})
+
+describe('resizing an embed', () => {
+  it('writes the width into a wiki embed, keeping its caption, or takes it out', () => {
+    expect(withEmbedWidth('![[a.png]]', 300)).toBe('![[a.png|300]]')
+    expect(withEmbedWidth('  ![[a.png|Cap|100]] ', 300)).toBe('  ![[a.png|Cap|300]] ')
+    expect(withEmbedWidth('![[a.png|100]]', null)).toBe('![[a.png]]')
+  })
+
+  it('does the same in a markdown embed, title and all', () => {
+    expect(withEmbedWidth('![Cap](a.png)', 300)).toBe('![Cap|300](a.png)')
+    expect(withEmbedWidth('![100](a.png "t")', null)).toBe('![](a.png "t")')
+  })
+
+  it('leaves a line that is not a lone embed', () => {
+    expect([withEmbedWidth('see ![[a.png]]', 300), withEmbedWidth('text', 300)]).toEqual([null, null])
+  })
+})
+
+describe('embeds, for any name', () => {
+  const word = fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,8}$/)
+
+  it('takes a name with a version or a date in it for a note', () => {
+    fc.assert(
+      fc.property(word, fc.array(fc.integer({ min: 0, max: 2099 }), { minLength: 1, maxLength: 3 }), (name, numbers) => {
+        expect(embedKind(`${name} ${numbers.join('.')}`)).toBe('note')
+      })
+    )
+  })
+
+  it('resizes to any width and back to the same line', () => {
+    fc.assert(
+      fc.property(word, fc.integer({ min: 1, max: 4000 }), (caption, width) => {
+        const line = `![[a.png|${caption.trim() || 'x'}]]`
+        expect(withEmbedWidth(withEmbedWidth(line, width)!, null)).toBe(line)
+      })
+    )
+  })
+})

@@ -104,6 +104,10 @@ describe('noteProblems: links', () => {
     expect(noteProblems('[[Someday|later]]', lookup)[0].message).toBe('No note named "Someday" yet. Following the link creates it.')
   })
 
+  it('finds a missing note whose name ends in a dot and digits (decision 229)', () => {
+    expect(brief('See [[Release 9.9]] and [[Meeting 2026.01.15]].')).toEqual(['0:4-19 info missing-note', '0:24-46 info missing-note'])
+  })
+
   it('warns about a heading or block the note does not have, underlining only the fragment', () => {
     expect(brief('[[Plan#Gone]]')).toEqual(['0:6-11 warning missing-heading'])
     expect(brief('x ![[Plan^nope]]')).toEqual(['0:9-14 warning missing-block'])

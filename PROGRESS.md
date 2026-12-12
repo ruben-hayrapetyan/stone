@@ -134,6 +134,7 @@
 | A query block reads a condition at its first operator, as a whole word (226) | Done 2026-12-12 |
 | A rollup counts a related note once, and lists days and list items (227) | Done 2026-12-12 |
 | Five small shared modules fully tested (228) | Done 2026-12-12 |
+| A note named with a version or a date is a note, not a file (229) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2863,6 +2864,18 @@
     splits back into its cells, that a folder note's path and its folder stay in step, and that a normalised
     icon normalises to itself.
     Gates: GATES228
+
+229. **A note named with a version or a date is a note, not a file** (2026-12-12, found writing tests for
+    `attachments.ts`). An embed target counted as a file whenever its name ended in a dot and up to five letters
+    or digits, so a note named `Release 1.2` or `Meeting 2026.01.15` was taken for a file with the extension `.2`
+    or `.15`: `![[Release 1.2]]` drew a file chip instead of the note (seen with stone-ctl), the exporter did the
+    same, and a link to such a note that did not exist yet was never flagged as missing, since the check looks
+    only at links to notes. Digits alone after the last dot are now part of a name. `attachments.ts` is now
+    FULLY_COVERED. Tests: `tests/unit/attachments.test.ts`, examples for every function (one failing first) and
+    properties that a name with a version or a date is a note (failing first) and that resizing and resetting an
+    embed gives the line back; an example in `tests/unit/problems.test.ts` (failing first); and
+    `tests/ui/dotted-names.test.ts`, which embeds `Release 1.2` in the real app.
+    Gates: GATES229
 
 ## Friction log
 

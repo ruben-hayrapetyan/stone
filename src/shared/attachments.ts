@@ -52,7 +52,9 @@ export function embedKind(target: string): EmbedKind {
   if (VIDEO_RE.test(clean)) return 'video'
   if (AUDIO_RE.test(clean)) return 'audio'
   if (PDF_RE.test(clean)) return 'pdf'
-  if (/\.md$/i.test(clean) || !/\.[a-z0-9]{1,5}$/i.test(clean)) return 'note'
+  // Digits alone after the last dot are part of a name, `Release 1.2` or `Meeting 2026.01.15`, not an extension:
+  // such a note was embedded as a file, and a link to one that did not exist was never flagged (decision 229).
+  if (/\.md$/i.test(clean) || !/\.[a-z0-9]{0,4}[a-z][a-z0-9]{0,4}$/i.test(clean)) return 'note'
   return 'file'
 }
 
