@@ -5,6 +5,7 @@ import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
 import { frontmatterTags } from '@shared/note-tags'
+import { visibleText } from '@shared/visible-text'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -151,13 +152,15 @@ export function parseNote(
     if (inComment) continue
 
     const line = source.replace(INLINE_COMMENT_RE, '')
+    // Links and tags inside inline code are code, as the note shows them (decision 216).
+    const visible = visibleText(source)
     const absLine = i + frontmatterLines
 
     // Links and tags are collected from task lines too — a task that links to a
     // project note should still show up in that note's backlinks.
     WIKILINK_RE.lastIndex = 0
     let wl: RegExpExecArray | null
-    while ((wl = WIKILINK_RE.exec(line)) !== null) {
+    while ((wl = WIKILINK_RE.exec(visible)) !== null) {
       const target = wl[2].trim()
       if (wl[1]) embeds.add(target)
       else links.add(target)
@@ -165,7 +168,7 @@ export function parseNote(
 
     MD_LINK_RE.lastIndex = 0
     let ml: RegExpExecArray | null
-    while ((ml = MD_LINK_RE.exec(line)) !== null) {
+    while ((ml = MD_LINK_RE.exec(visible)) !== null) {
       links.add(decodeURIComponent(ml[1]).replace(/\.md$/, ''))
     }
 
@@ -181,16 +184,14 @@ export function parseNote(
     const task = parseTaskLine(line, relPath, absLine, today)
     if (task) {
       tasks.push(task)
-      for (const t of task.tags) tags.add(t)
-      continue
+    } else {
+      const h = HEADING_RE.exec(line)
+      if (h) headings.push({ level: h[1].length, text: h[2].trim(), line: absLine })
     }
-
-    const h = HEADING_RE.exec(line)
-    if (h) headings.push({ level: h[1].length, text: h[2].trim(), line: absLine })
 
     INLINE_TAG_RE.lastIndex = 0
     let tm: RegExpExecArray | null
-    while ((tm = INLINE_TAG_RE.exec(line)) !== null) tags.add(tm[1])
+    while ((tm = INLINE_TAG_RE.exec(visible)) !== null) tags.add(tm[1])
   }
 
   const title =

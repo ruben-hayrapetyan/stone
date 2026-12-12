@@ -121,6 +121,7 @@
 | Export the whole vault copies the files the notes show (213) | Done 2026-12-11 |
 | A name two notes share reaches the same note however they came to be (214) | Done 2026-12-11 |
 | Renaming a tag rewrites the tags and nothing else (215) | Done 2026-12-11 |
+| Links and tags inside inline code count for nothing (216) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2672,6 +2673,18 @@
     temporary vault, failing first; `tests/ui/sidebar-files.test.ts`, which renames a tag from the tree, on the
     Linux box.
     Gates: GATES215
+
+216. **Links and tags inside inline code count for nothing** (2026-12-12, found in the Links panel with
+    stone-ctl). A note that wrote `` `[[Tgt]]` `` to show the syntax was listed as a linked mention of Tgt, and
+    `` `div #main` `` gave the vault a tag `main`: the vault's index read links and tags inside inline code,
+    though the note shows them as code, the problem marks already passed over them, and a rename never
+    rewrote them. The index now reads links, embeds and tags in the line with asides and inline code blanked
+    to spaces (`@shared/visible-text`, FULLY_COVERED), which the problem marks and the tag rename (215) read
+    too, so all three agree. A task's own tags, which the Tasks view filters by, are read as before. Tests:
+    `tests/unit/visible-text.test.ts`, with a property, and `parseNote` cases for a plain line and a task line,
+    failing first; `tests/unit/note-tags.test.ts` "leaves inline code alone", failing first, and its property
+    pieces now hold inline code.
+    Gates: GATES216
 
 ## Friction log
 

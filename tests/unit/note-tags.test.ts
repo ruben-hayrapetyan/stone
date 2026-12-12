@@ -46,6 +46,10 @@ describe('renameTagIn: the text (decision 215)', () => {
     )
   })
 
+  it('leaves inline code alone (decision 216)', () => {
+    expect(rename('Style `div #garden` and #garden.')).toBe('Style `div #garden` and #yard.')
+  })
+
   it('takes the new name as written, $ and all', () => {
     expect(renameTagIn('Spent #garden.', 'garden', 'cost$1')).toBe('Spent #cost$1.')
   })
@@ -77,7 +81,7 @@ describe('renameTagIn: the frontmatter (decision 215)', () => {
 describe('renameTagIn, for any note made of these pieces (decision 215)', () => {
   const pieces = fc.constantFrom(
     '#garden', '#garden/tools', '#gardening', 'garden', 'a#garden', 'Text.', '- [ ] water #garden',
-    '\n```\n#garden\n```\n', '%%#garden%%', '\n%%\n#garden\n%%\n', '\n', '#other'
+    '\n```\n#garden\n```\n', '%%#garden%%', '\n%%\n#garden\n%%\n', '\n', '#other', '`x #garden`'
   )
   const entries = fc.array(fc.constantFrom('garden', '"#garden"', 'garden/beds', 'garden party', 'other'), {
     maxLength: 3

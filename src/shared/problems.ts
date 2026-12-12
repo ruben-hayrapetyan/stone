@@ -1,5 +1,6 @@
 import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
+import { visibleText } from './visible-text'
 import { parseQuery } from './query'
 import { splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
@@ -46,16 +47,11 @@ export interface ProblemLookup {
 
 const FENCE = /^\s*(```|~~~)\s*([^\s`]*)/
 const COMMENT_FENCE = /^\s*%%\s*$/
-const INLINE_COMMENT = /%%.*?%%/g
-const INLINE_CODE = /(`+)[^`]*?\1/g
 const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
 const HEADING = /^(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
 const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\]/
 const QUERY_FENCES = new Set(['query', 'stone'])
-
-/** Hidden text keeps its width, so columns after it still count from the line's start. */
-const blank = (match: string): string => ' '.repeat(match.length)
 
 /** Heading text as a link compares it: no marks, no trailing block id, any case. */
 export function headingKey(text: string): string {
@@ -144,7 +140,7 @@ export function noteProblems(
       continue
     }
     if (inComment) continue
-    const visible = text.replace(INLINE_COMMENT, blank).replace(INLINE_CODE, blank)
+    const visible = visibleText(text)
     linkProblems(visible, i, own, lookup, add)
     if (TASK.test(visible)) dateProblems(visible, i, add)
   }

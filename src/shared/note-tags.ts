@@ -1,3 +1,5 @@
+import { visibleText } from './visible-text'
+
 /**
  * The tags a note's frontmatter gives, and renaming a tag in a note (decision 215). A rename touches only what
  * the vault counts as the tag: `#tag` in the text outside code blocks and `%%` comments, and the entries of the
@@ -8,7 +10,6 @@
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const FENCE = /^\s*(```|~~~)/
 const COMMENT_FENCE = /^\s*%%\s*$/
-const INLINE_COMMENT = /(%%[\s\S]*?%%)/
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 
@@ -53,22 +54,19 @@ function renameInText(text: string, tag: RegExp, to: string): string {
     .map((line) => {
       if (FENCE.test(line)) inFence = !inFence
       else if (!inFence && COMMENT_FENCE.test(line)) inComment = !inComment
-      else if (!inFence && !inComment) return renameOutsideComments(line, tag, to)
+      else if (!inFence && !inComment) return renameVisible(line, tag, to)
       return line
     })
     .join('\n')
 }
 
-/** The parser drops `%%asides%%` before it looks for tags, so the character before each part is the last one kept. */
-function renameOutsideComments(line: string, tag: RegExp, to: string): string {
-  let kept = ''
-  return line
-    .split(INLINE_COMMENT)
-    .map((part, index) => {
-      if (index % 2) return part
-      const before = kept.slice(-1)
-      kept += part
-      return (before + part).replace(tag, (_: string, lead: string) => `${lead}#${to}`).slice(before.length)
-    })
-    .join('')
+/** Found in the line as the parser sees it, asides and inline code blanked, and renamed at the same columns. */
+function renameVisible(line: string, tag: RegExp, to: string): string {
+  let out = ''
+  let done = 0
+  for (const match of visibleText(line).matchAll(tag)) {
+    out += `${line.slice(done, match.index)}${match[1]}#${to}`
+    done = match.index + match[0].length
+  }
+  return out + line.slice(done)
 }
