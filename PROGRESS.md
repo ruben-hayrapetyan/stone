@@ -260,6 +260,7 @@
 | The words beside bold, italics, strikes and links taken from HTML keep their spaces (352) | Done 2026-12-12 |
 | A picture or link with a space in its address, taken from HTML, stays one (353) | Done 2026-12-12 |
 | A clipped page's citations stay links to the page (354) | Done 2026-12-12 |
+| A Notion callout comes in as a callout (355) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4726,6 +4727,16 @@
     `tests/ui/clip-citations.test.ts`: a page with a citation clipped, linking the page and no note, failing
     first.
     Gates: GATES354
+
+355. **A Notion callout comes in as a callout** (2026-12-12). Notion's markdown export writes a callout as an
+    `<aside>` block around its text, and the importer kept it; Stone does not draw HTML in a note, so each callout
+    showed the tags themselves, `<aside> 💡 Pack light.` and a stray `</aside>`. It now comes in as a note
+    callout, `> [!note]`, holding every line it held, its icon among them, at the indent its `<aside>` had, as
+    under a list item. An `<aside>` inside a code block is code and stays, and one that never closes is left as
+    written (`src/main/notion-blocks.ts`, FULLY_COVERED).
+    Tests: `tests/unit/notion-blocks.test.ts` (failing first against a stub, with a random suite over lines)
+    and `tests/ui/notion-callouts.test.ts`: a page with a callout imported as one, failing first.
+    Gates: GATES355
 
 ## Friction log
 

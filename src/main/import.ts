@@ -8,6 +8,7 @@ import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from './import-paths'
 import { notionProperty } from './notion-properties'
+import { notionCallouts } from './notion-blocks'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { flowList } from '@shared/frontmatter'
 import { nameKey } from '@shared/link-index'
@@ -89,7 +90,7 @@ function convertNotionNote(raw: string, title: string, noteDir: string, notesAt:
   let body = lines.slice(cursor).join('\n').trimStart()
 
   // A path that does not decode names no exported page; decoding it threw and stopped the import (decision 265).
-  body = notionLinks(body, noteDir, notesAt)
+  body = notionCallouts(notionLinks(body, noteDir, notesAt))
 
   // Notion's todo blocks are already `- [ ]`, but its checked form uses `[x]`
   // with a leading bullet character on some exports.

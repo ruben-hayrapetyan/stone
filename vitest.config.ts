@@ -14,6 +14,7 @@ export const FULLY_COVERED = [
   'src/main/import-paths.ts',
   'src/main/notion-properties.ts',
   'src/main/enex-links.ts',
+  'src/main/notion-blocks.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
   'src/renderer/src/control/format.ts',
