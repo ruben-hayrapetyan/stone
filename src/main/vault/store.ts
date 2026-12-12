@@ -30,6 +30,7 @@ import { markdownPath } from '@shared/markdown-link'
 import { splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
+import { renameTagIn } from '@shared/note-tags'
 import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
 import { movedPath, retargetCards } from '@shared/canvas-retarget'
@@ -1461,8 +1462,6 @@ export class Vault extends EventEmitter {
     const clean = to.replace(/^#/, '').trim()
     if (!clean || !from) return { notes: 0 }
 
-    const inline = new RegExp(`(^|\\s)#${escapeRegex(from)}(?=$|[\\s,;.!?)\\]]|/)`, 'g')
-    const nested = new RegExp(`(^|\\s)#${escapeRegex(from)}/`, 'g')
     let touched = 0
 
     for (const meta of [...this.notes.values()]) {
@@ -1474,16 +1473,7 @@ export class Vault extends EventEmitter {
         continue
       }
 
-      let next = raw.replace(nested, `$1#${clean}/`).replace(inline, `$1#${clean}`)
-
-      // Frontmatter `tags:` entries carry no `#`, so they need their own pass.
-      next = next.replace(/^(---[\s\S]*?^---)/m, (block) =>
-        block.replace(
-          new RegExp(`(^|[\\s,\\[])${escapeRegex(from)}(?=$|[\\s,\\]]|/)`, 'gm'),
-          `$1${clean}`
-        )
-      )
-
+      const next = renameTagIn(raw, from, clean)
       if (next === raw) continue
       await writeNoteAtomic(meta.path, next)
       await this.reloadFile(meta.path)

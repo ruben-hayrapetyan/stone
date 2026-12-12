@@ -1,0 +1,108 @@
+/**
+ * The tags a note's frontmatter gives, and renaming a tag in a note's text (PROGRESS.md decision 215). Renaming
+ * `garden` rewrote the word anywhere in the frontmatter, `summary: plan the garden` included, and `#garden` inside
+ * code; a frontmatter entry written `"#three"` counted as a tag `#three`, apart from the text's `#three`.
+ */
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { parseNote } from '../../src/main/vault/parse'
+import { frontmatterTags, renameTagIn } from '../../src/shared/note-tags'
+
+const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
+const tagsOf = (raw: string): string[] => [...parseNote('x.md', '/v/x.md', raw, stat).meta.tags].sort()
+const rename = (raw: string): string => renameTagIn(raw, 'garden', 'yard')
+
+describe('frontmatterTags (decision 215)', () => {
+  it('reads a list and a comma string alike, without a leading #', () => {
+    expect(frontmatterTags(['#three', 'four/five', ' six '])).toEqual(['three', 'four/five', 'six'])
+    expect(frontmatterTags('one, #two')).toEqual(['one', 'two'])
+  })
+
+  it('passes over empty entries, and anything that is neither a list nor a string', () => {
+    expect(frontmatterTags([null, '', '#', 7])).toEqual(['7'])
+    expect(frontmatterTags(undefined)).toEqual([])
+    expect(frontmatterTags({ garden: true })).toEqual([])
+  })
+
+  it('makes a frontmatter tag written with # the same tag as in the text', () => {
+    expect(tagsOf('---\ntags:\n  - "#three"\n---\n\nAlso #three.\n')).toEqual(['three'])
+  })
+})
+
+describe('renameTagIn: the text (decision 215)', () => {
+  it('renames the tag and the tags nested under it', () => {
+    expect(rename('About #garden and #garden/tools.\n#garden\n')).toBe('About #yard and #yard/tools.\n#yard\n')
+  })
+
+  it('leaves longer tags, plain words and a # inside a word alone', () => {
+    const text = 'The garden, #gardening, #garden-tools, #garden_x and a#garden.\n'
+    expect(rename(text)).toBe(text)
+  })
+
+  it('leaves code blocks and comments alone, as their tags do not count', () => {
+    const text = '```css\n#garden { color: green }\n```\n%%\n#garden parked\n%%\nKeep %%#garden%% and #garden.\n'
+    expect(rename(text)).toBe(
+      '```css\n#garden { color: green }\n```\n%%\n#garden parked\n%%\nKeep %%#garden%% and #yard.\n'
+    )
+  })
+
+  it('takes the new name as written, $ and all', () => {
+    expect(renameTagIn('Spent #garden.', 'garden', 'cost$1')).toBe('Spent #cost$1.')
+  })
+})
+
+describe('renameTagIn: the frontmatter (decision 215)', () => {
+  it('renames the entries of the tags list and nothing else there', () => {
+    const raw =
+      '---\ntitle: garden\nsummary: plan the garden, then dig\ntags: [garden, "#garden/tools", garden party]\n---\n\nText.\n'
+    expect(rename(raw)).toBe(
+      '---\ntitle: garden\nsummary: plan the garden, then dig\ntags: [yard, "#yard/tools", garden party]\n---\n\nText.\n'
+    )
+  })
+
+  it('renames a list written one entry a line, and stops where the list does', () => {
+    const raw = "---\ntags:\n  - 'garden'\n- garden/beds\n  - other\nnotes:\n  - garden\n---\n"
+    expect(rename(raw)).toBe("---\ntags:\n  - 'yard'\n- yard/beds\n  - other\nnotes:\n  - garden\n---\n")
+  })
+
+  it('renames a comma string', () => {
+    expect(rename('---\ntags: other, garden\n---\n')).toBe('---\ntags: other, yard\n---\n')
+  })
+
+  it('reads a note with no frontmatter as all text', () => {
+    expect(rename('---\n#garden\n')).toBe('---\n#yard\n')
+  })
+})
+
+describe('renameTagIn, for any note made of these pieces (decision 215)', () => {
+  const pieces = fc.constantFrom(
+    '#garden', '#garden/tools', '#gardening', 'garden', 'a#garden', 'Text.', '- [ ] water #garden',
+    '\n```\n#garden\n```\n', '%%#garden%%', '\n%%\n#garden\n%%\n', '\n', '#other'
+  )
+  const entries = fc.array(fc.constantFrom('garden', '"#garden"', 'garden/beds', 'garden party', 'other'), {
+    maxLength: 3
+  })
+  const notes = fc
+    .tuple(fc.option(entries), fc.array(pieces, { maxLength: 12 }))
+    .map(([tags, body]) => {
+      const front = tags ? `---\nsummary: the garden\ntags: [${tags.join(', ')}]\n---\n` : ''
+      return front + body.join(' ')
+    })
+  const renamed = (tag: string): string => (tag === 'garden' || tag.startsWith('garden/') ? `yard${tag.slice(6)}` : tag)
+
+  it('renames exactly the tags the note counts', () => {
+    fc.assert(
+      fc.property(notes, (raw) => {
+        expect(tagsOf(rename(raw))).toEqual([...new Set(tagsOf(raw).map(renamed))].sort())
+      })
+    )
+  })
+
+  it('changes nothing else: renaming it back gives the note as it was', () => {
+    fc.assert(
+      fc.property(notes, (raw) => {
+        expect(renameTagIn(rename(raw), 'yard', 'garden')).toBe(raw)
+      })
+    )
+  })
+})

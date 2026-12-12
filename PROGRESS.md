@@ -120,6 +120,7 @@
 | A canvas card follows its file when the file is renamed or moved (212) | Done 2026-12-11 |
 | Export the whole vault copies the files the notes show (213) | Done 2026-12-11 |
 | A name two notes share reaches the same note however they came to be (214) | Done 2026-12-11 |
+| Renaming a tag rewrites the tags and nothing else (215) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2656,6 +2657,22 @@
     vault, where a note made after the vault was read failed to take a name its path comes first for.
     Gates: GATES214
 
+215. **Renaming a tag rewrites the tags and nothing else** (2026-12-11, found reading the vault's tags with
+    stone-ctl). Renaming `garden` to `yard` rewrote the word anywhere in the frontmatter, so `summary: plan the
+    garden, then dig` became `plan the yard`, and it rewrote `#garden` inside a code block, where a CSS id is not
+    a tag; a new name holding `$1` was mangled by the replacement pattern. A rename now touches only what the
+    vault counts as the tag: `#tag` in the text outside code blocks and `%%` comments, read line by line as the
+    parser reads them, and the entries of the frontmatter's `tags`, as a list on one line, one entry a line, or
+    a comma string, keeping an entry's quotes and `#` (`@shared/note-tags`, FULLY_COVERED). A frontmatter entry
+    written `"#three"`, the only way YAML takes a `#`, counted as a tag `#three` apart from the text's `#three`;
+    it now drops the `#` as the comma string already did, and an empty list entry no longer counts as a tag
+    `null`. Tags that differ only in case are an open question. Tests: `tests/unit/note-tags.test.ts`, run first
+    against the old logic (nine failing), with properties that a rename changes exactly the tags `parseNote`
+    counts and that renaming back gives the note as it was; `tests/unit/vault-tag-rename.test.ts` against a
+    temporary vault, failing first; `tests/ui/sidebar-files.test.ts`, which renames a tag from the tree, on the
+    Linux box.
+    Gates: GATES215
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2930,6 +2947,11 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Are `#Home` and `#home` one tag?** (2026-12-11, decision 215) Search's `tag:home` finds both, as Obsidian
+  does, but the tag list counts them apart (`home · 1`, `Home · 1`) and renaming `home` leaves `Home` as it is.
+  Taking case as Obsidian does means choosing which spelling the list shows and the rename writes, so it is left
+  until decided, with the nested tags question below.
 
 - **Should lists and tasks inside a quote or a callout draw as lists and count as tasks?** (2026-12-11) `> - [ ]
   in a quote` and a task inside `> [!note]` show as raw `- [ ]` text: no bullet, no checkbox to tick, and the

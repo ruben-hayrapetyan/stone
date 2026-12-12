@@ -4,6 +4,7 @@ import type { BlockAnchor, Heading, NoteMeta, Task } from '@shared/types'
 import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
+import { frontmatterTags } from '@shared/note-tags'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -123,7 +124,7 @@ export function parseNote(
   const blocks: BlockAnchor[] = []
   const links = new Set<string>()
   const embeds = new Set<string>()
-  const tags = new Set<string>(asStringArray(frontmatter.tags))
+  const tags = new Set<string>(frontmatterTags(frontmatter.tags))
   const today = new Date()
   let inFence = false
   let inComment = false
