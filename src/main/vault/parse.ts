@@ -4,6 +4,7 @@ import type { BlockAnchor, Heading, NoteMeta, Task } from '@shared/types'
 import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
+import { headingWords } from '@shared/without-formatting'
 import { frontmatterTags } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
@@ -82,8 +83,10 @@ function resolveDate(frontmatter: Record<string, unknown>, relPath: string): str
  * The first top heading the index lists, so one inside a code block or a comment never names the note. Reading
  * every line had made a shell comment in a code block at the top the note's title (decision 246).
  */
+/** The first top heading's words as the note shows them (decision 259), or the file's name. */
 function firstHeadingOrName(headings: readonly Heading[], relPath: string): string {
-  return headings.find((heading) => heading.level === 1)?.text ?? path.basename(relPath, '.md')
+  const first = headings.find((heading) => heading.level === 1)
+  return (first && headingWords(first.text)) || path.basename(relPath, '.md')
 }
 
 /**

@@ -1,4 +1,4 @@
-import { codeSpanText, inlineCodePattern } from '@shared/visible-text'
+import { codeSpanText, inlineCodePattern } from './visible-text'
 
 const HELD_CODE = /\u0000(\d+)\u0000/g
 
@@ -25,4 +25,13 @@ export function withoutFormatting(text: string): string {
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => (alias ?? target).trim())
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(HELD_CODE, (_, n: string) => code[Number(n)])
+}
+
+/**
+ * A heading's words as the note shows them: marks and link markup off, and the block id it may end with. The
+ * Outline and the palette list headings by these (decision 258), and the index names a note by its first heading's
+ * (decision 259), so "# **Launch** plan" is "Launch plan" wherever the note is named.
+ */
+export function headingWords(text: string): string {
+  return withoutFormatting(text.replace(/\s+\^[A-Za-z0-9-]+$/, '')).trim()
 }

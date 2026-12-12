@@ -5,7 +5,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { withoutFormatting } from '../../src/renderer/src/editor/without-formatting'
+import { withoutFormatting } from '../../src/shared/without-formatting'
 
 describe('withoutFormatting', () => {
   it('takes off emphasis, strikes, highlights, tags, colours and asides, leaving the words', () => {

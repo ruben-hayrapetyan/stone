@@ -102,6 +102,16 @@ describe('headingNamesNote', () => {
     expect(withoutTitleHeading('# Plan %%draft%%\nBody\n', 'Plan')).toBe('Body\n')
     expect(excerpt('# Launch plan %%v2%%\n\nThe goals.')).toBe('The goals.')
   })
+
+  it('leaves out of an export the heading a title was taken from, marks and links off (decision 259)', () => {
+    expect(withoutTitleHeading('# **Launch** plan\nBody\n', 'Launch plan')).toBe('Body\n')
+    expect(withoutTitleHeading('# [[Plan|Launch plan]] ^top\nBody\n', 'Launch plan')).toBe('Body\n')
+    expect(withoutTitleHeading('# %%draft%%\nBody\n', '')).toBe('# %%draft%%\nBody\n')
+  })
+
+  it('still counts a heading in other marks as saying something else, for the editor (decision 32)', () => {
+    expect(headingNamesNote('**Launch plan**', 'Launch plan')).toBe(false)
+  })
 })
 
 describe('withoutTitleHeading, for a page that prints the title above the note (decision 208)', () => {

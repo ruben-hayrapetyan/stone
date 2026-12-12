@@ -7,7 +7,7 @@
  */
 import { fuzzyWords } from './fuzzy'
 import { frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
-import { withoutFormatting } from '../editor/without-formatting'
+import { headingWords } from '@shared/without-formatting'
 
 export type QuickQuery =
   /** `line` from 1, when a line followed the name. */
@@ -38,7 +38,6 @@ export interface Heading {
 }
 
 const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
-const BLOCK_ID = /\s+\^[A-Za-z0-9-]+$/
 
 /**
  * A note's headings as the index lists them, for the Outline and "go to heading": not in the frontmatter, a code
@@ -69,7 +68,7 @@ export function matchHeadings(headings: Heading[], text: string): (Heading & { r
  * (decision 258). Links still compare with the raw text, which the index keeps.
  */
 export function shownHeadings<T extends Heading>(headings: T[]): T[] {
-  return headings.map((heading) => ({ ...heading, text: withoutFormatting(heading.text.replace(BLOCK_ID, '')).trim() }))
+  return headings.map((heading) => ({ ...heading, text: headingWords(heading.text) }))
 }
 
 function matchHeadingsScored(headings: Heading[], text: string): (Heading & { ranges: [number, number][]; score: number })[] {

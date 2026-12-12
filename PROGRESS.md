@@ -164,6 +164,7 @@
 | An embed of the same note shows its part (256) | Done 2026-12-12 |
 | A link to no note brings up no card (257) | Done 2026-12-12 |
 | The Outline names a heading as the note shows it (258) | Done 2026-12-12 |
+| A note titled by its heading is named by the words it shows (259) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3276,6 +3277,20 @@
     id. The index keeps the raw text, which links compare with (253). Tests: `tests/unit/quick-query.test.ts`
     (examples failing first) and `tests/ui/outline-words.test.ts`, the Outline and the palette.
     Gates: GATES258
+
+259. **A note titled by its heading is named by the words it shows** (2026-12-12, follows 246 and 258). The
+    index took a note's title from its first top heading as written, so "# **Launch** plan" put its stars on
+    the link card, in views and canvas cards and at the top of an export, and a trailing `^id` came along. The
+    title is now the heading's words as the note shows them (`headingWords`, beside `withoutFormatting`, which
+    moves to `src/shared` so the index can use it), or the file's name when they are empty. So a link by those
+    words, `[[Launch plan]]`, now reaches the note, as it does for a heading without marks. The export, which
+    leaves out the heading its title was taken from, now spots that heading by the same words, or it would have
+    printed "Launch plan" twice. The editor's title line is left as decision 32 has it: it hides a first heading
+    that says the file's name, and "# **Launch plan**" in Launch plan.md says something else and shows (the
+    check caught that this fix had first hidden it). A title from the frontmatter is taken as written. Tests: `tests/unit/parse-headings.test.ts` and
+    `tests/unit/note-excerpt.test.ts` (examples failing first) and `tests/ui/heading-titles.test.ts`, the link
+    card and a real HTML export.
+    Gates: GATES259
 
 ## Friction log
 

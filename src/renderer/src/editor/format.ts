@@ -1,6 +1,6 @@
 import { EditorSelection, type ChangeSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
-import { withoutFormatting } from './without-formatting'
+import { withoutFormatting } from '@shared/without-formatting'
 
 /**
  * The formatting commands, shared by the keymap and the selection toolbar.

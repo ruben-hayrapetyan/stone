@@ -7,6 +7,7 @@
  */
 
 import { codeSpanText, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
+import { headingWords } from './without-formatting'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
@@ -15,23 +16,33 @@ const plainWords = (text: string): string => text.trim().replace(/\s+/g, ' ').to
 /**
  * Whether a heading's words are the note's name, whatever the case and spacing. Its asides are cut first, as the
  * note shows it: "# Plan %%draft%%" reads "Plan", and it was printed under the title "Plan" a second time
- * (decision 250).
+ * (decision 250). A heading in other marks, "# **Plan**", says something else, and the editor shows it (decision 32).
  */
 export function headingNamesNote(heading: string, name: string): boolean {
   const words = plainWords(withoutAsides(heading))
   return words !== '' && words === plainWords(name)
 }
 
+/**
+ * Whether a heading is the one a note's title was taken from, whose words as the note shows them are the title.
+ * The index names a note "Launch plan" for "# **Launch** plan" (decision 259), and an export that prints the title
+ * would print that heading under it again.
+ */
+function headingGivesTitle(heading: string, title: string): boolean {
+  const words = plainWords(headingWords(withoutAsides(heading)))
+  return words !== '' && words === plainWords(title)
+}
+
 function fileName(relPath: string): string {
   return relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
 }
 
-function withoutHeadingNaming(text: string, name: string): string {
+function withoutHeadingNaming(text: string, name: string, says = headingNamesNote): string {
   const lines = text.split('\n')
   let first = 0
   while (first < lines.length && lines[first].trim() === '') first++
   const heading = HEADING.exec(lines[first] ?? '')
-  if (!heading || !headingNamesNote(heading[1], name)) return text
+  if (!heading || !says(heading[1], name)) return text
   return lines.slice(first + 1).join('\n')
 }
 
@@ -43,7 +54,7 @@ const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
  */
 export function withoutTitleHeading(markdown: string, title: string): string {
   const frontmatter = FRONTMATTER.exec(markdown)?.[0] ?? ''
-  return frontmatter + withoutHeadingNaming(markdown.slice(frontmatter.length), title)
+  return frontmatter + withoutHeadingNaming(markdown.slice(frontmatter.length), title, headingGivesTitle)
 }
 
 const HELD_CODE = /\u0000(\d+)\u0000/g
