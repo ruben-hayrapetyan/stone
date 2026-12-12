@@ -192,6 +192,7 @@
 | A note that starts with a byte-order mark reads as any other (284) | Done 2026-12-12 |
 | A settings file or a canvas that starts with a byte-order mark is read (285) | Done 2026-12-12 |
 | A theme or a CSS snippet that starts with a byte-order mark applies in full (286) | Done 2026-12-12 |
+| Quick open highlights the letters typed, whatever they are (287) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3666,6 +3667,16 @@
     `tests/unit/vault-themes.test.ts` (failing first; the theme's header was already read) and
     `tests/ui/css-byte-order-mark.test.ts`: a theme and a snippet with the mark apply, as one without it does.
     Gates: GATES286
+
+287. **Quick open highlights the letters typed, whatever they are** (2026-12-12, follows 283). A dotted capital I,
+    as in "İzmir", is two characters in lower case, and quick open matched on the lower case but highlighted the
+    name as written: every highlight after it was one letter late, so `izm` lit "İ" and "mi". And it matched
+    by halves of characters, so an emoji's second half could be found in another emoji, and a name could match
+    a character it did not hold. The name is now folded letter by letter where its lower case is longer, each
+    character keeps where it came from, and the query is matched a whole character at a time. Tests:
+    `tests/unit/fuzzy.test.ts` (failing first, with a random suite: what is highlighted holds the query) and
+    `tests/ui/unicode-quick-open.test.ts`: `izm` lights "İzm".
+    Gates: GATES287
 
 ## Friction log
 

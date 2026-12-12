@@ -119,6 +119,44 @@ describe('a name in either Unicode form, for any name and query', () => {
   })
 })
 
+describe('a name with a dotted capital I (decision 287)', () => {
+  it('highlights the letters typed, though the I lowercases to two characters', () => {
+    expect(hits('\u0130zmir', fuzzyMatch('izm', '\u0130zmir')!.ranges)).toEqual(['\u0130zm'])
+    expect(hits('\u0130zmir', fuzzyMatch('\u0130z', '\u0130zmir')!.ranges)).toEqual(['\u0130z'])
+    expect(hits('\u0130stanbul notlar\u0131', fuzzyMatch('notl', '\u0130stanbul notlar\u0131')!.ranges)).toEqual(['n', 'otl'])
+  })
+
+  it('matches a character beyond the basic plane whole, not by its halves', () => {
+    expect(fuzzyMatch('\u{1F400}', '\u{1F600}x\u{1F400}')?.ranges).toEqual([[3, 5]])
+  })
+
+  it('scores as the same name with a plain I', () => {
+    expect(fuzzyMatch('zmir', '\u0130zmir')?.score).toBe(fuzzyMatch('zmir', 'Izmir')?.score)
+  })
+})
+
+describe('a name with a dotted capital I, for any name and query', () => {
+  it('highlights letters that, read in order, hold the query', () => {
+    const letter = fc.oneof(fc.constantFrom('\u0130', 'I', 'i', 'z', ' ', '\u00e9', 'e\u0301'), fc.string({ unit: 'grapheme', minLength: 1, maxLength: 1 }))
+    const nameAndQuery = fc.array(letter, { maxLength: 10 }).chain((letters) => fc.tuple(fc.constant(letters.join('')), fc.subarray(letters).map((some) => some.join(''))))
+    const folded = (text: string): string => text.normalize('NFC').toLowerCase()
+    fc.assert(
+      fc.property(nameAndQuery, ([name, query]) => {
+        const found = fuzzyMatch(query, name)
+        if (!found) return
+        const shown = folded(hits(name, found.ranges).join(''))
+        let at = 0
+        const held = [...folded(query)].every((char) => {
+          const next = shown.indexOf(char, at)
+          at = next + char.length
+          return next !== -1
+        })
+        expect(held).toBe(true)
+      })
+    )
+  })
+})
+
 describe('fuzzyWords, for any words and text', () => {
   it('matches a text that contains every word, whatever the order, and marks spans inside it in order', () => {
     const word = fc.stringMatching(/^[a-z]{1,5}$/)
