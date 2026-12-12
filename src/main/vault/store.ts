@@ -26,6 +26,7 @@ import type {
   VaultStats
 } from '@shared/types'
 import { embedKind } from '@shared/attachments'
+import { markdownPath } from '@shared/markdown-link'
 import { splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
@@ -1417,7 +1418,6 @@ export class Vault extends EventEmitter {
     if (!this.vaultPath) return { error: 'No vault is open.' }
     try {
       const relPath = await saveAttachment(this.vaultPath, folder, data, name)
-      const encoded = relPath.split('/').map(encodeURIComponent).join('/')
       // Anything the editor can draw is embedded; anything it cannot is linked.
       // A dropped PDF used to come in as a bare link, which looked like a
       // decision and was really just the image check being the only one there.
@@ -1425,7 +1425,7 @@ export class Vault extends EventEmitter {
       const label = path.basename(name)
       return {
         relPath,
-        markdown: embeddable ? `![${label}](/${encoded})` : `[${label}](/${encoded})`
+        markdown: embeddable ? `![${label}](${markdownPath(relPath)})` : `[${label}](${markdownPath(relPath)})`
       }
     } catch (err) {
       return { error: (err as Error).message }

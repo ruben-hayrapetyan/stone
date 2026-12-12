@@ -51,3 +51,13 @@ export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (rel
   if (DOT_START.test(path)) return null
   return { kind: 'note', target: stem(path.replace(/^\/+/, '')) + fragment }
 }
+
+/**
+ * A vault file as a markdown link's destination, from the vault root. Each part is encoded as in an address, and
+ * the brackets too, which an address may hold but which end a link early: `Screenshot (2).png` showed as missing
+ * (decision 198).
+ */
+export function markdownPath(relPath: string): string {
+  const encodePart = (part: string): string => encodeURIComponent(part).replace(/\(/g, '%28').replace(/\)/g, '%29')
+  return `/${relPath.split('/').map(encodePart).join('/')}`
+}

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { markdownLinkGoal } from '../../src/shared/markdown-link'
+import { markdownLinkGoal, markdownPath } from '../../src/shared/markdown-link'
 
 const vault = (...relPaths: string[]) => (relPath: string): boolean => relPaths.some((p) => p.toLowerCase() === relPath.toLowerCase())
 
@@ -49,6 +49,30 @@ describe('markdownLinkGoal, for any note beside the one linking', () => {
       fc.property(name, name, (folder, note) => {
         const target = `${folder}/${note}`
         expect(markdownLinkGoal(`${encodeURIComponent(note)}.md`, `${folder}/From.md`, vault(`${target}.md`))).toEqual({ kind: 'note', target })
+      })
+    )
+  })
+})
+
+describe('markdownPath, a vault file as a link’s destination (decision 198)', () => {
+  it('escapes the brackets that would end the link early, as well as spaces', () => {
+    expect(markdownPath('Attachments/Screenshot (2).png')).toBe('/Attachments/Screenshot%20%282%29.png')
+  })
+
+  it('escapes what would start a heading or a query, and leaves plain names alone', () => {
+    expect(markdownPath('Files/Q&A #3?.pdf')).toBe('/Files/Q%26A%20%233%3F.pdf')
+    expect(markdownPath('Files/plain.png')).toBe('/Files/plain.png')
+  })
+})
+
+describe('markdownPath, for any file name', () => {
+  it('holds nothing that ends a link, and decodes back to the path', () => {
+    const part = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => !s.includes('/'))
+    fc.assert(
+      fc.property(fc.array(part, { minLength: 1, maxLength: 3 }), (parts) => {
+        const written = markdownPath(parts.join('/'))
+        expect(written).not.toMatch(/[\s()<>]/)
+        expect(written.slice(1).split('/').map(decodeURIComponent)).toEqual(parts)
       })
     )
   })

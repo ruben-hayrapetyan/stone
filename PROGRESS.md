@@ -103,6 +103,7 @@
 | Switching notes no longer flashes a name problem under the title (195) | Done 2026-12-11 |
 | The tag dialogs show their suggestions (196) | Done 2026-12-11 |
 | An inserted file and a conflict copy are named by the local clock (197) | Done 2026-12-11 |
+| A file inserted with brackets in its name shows (198) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2435,6 +2436,17 @@
     against a temporary vault), both with the clock in New York, since the Linux box keeps UTC; the second
     failed first with the UTC names.
     Gates: GATES197
+
+198. **A file inserted with brackets in its name shows** (2026-12-11, found exploring with stone-ctl). Browsers
+    and screenshot tools name copies `Screenshot (2).png`. The link to an inserted, pasted or dropped file was
+    written with each part encoded as in an address, which leaves brackets alone, and Stone reads a link's
+    path up to the first `)`: the picture showed as missing, "/Attachments/Screenshot%20(2" not in the vault,
+    and the rest of its name as a stray link. The brackets are now escaped too (`markdownPath` in
+    `shared/markdown-link.ts`), as a rename already writes them (decision 62). A link written before this, or
+    by another app, still stops at the first `)`; CommonMark reads balanced brackets in a path, and Stone's
+    readers do not yet. Tests: `tests/unit/markdown-link.test.ts` (examples and a property);
+    `tests/ui/inserted-files.test.ts` (new), failing first with no picture drawn, run on the Linux box.
+    Gates: GATES198
 
 ## Friction log
 
