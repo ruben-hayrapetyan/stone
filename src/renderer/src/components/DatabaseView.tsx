@@ -10,6 +10,7 @@ import type {
   ViewRollup
 } from '@shared/types'
 import { formatProperty } from '@shared/properties'
+import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
 import { BUILT_IN, builtInValue, runView } from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
@@ -619,7 +620,7 @@ function TableShape({
                     id: 'copy-link',
                     label: 'Copy as a link',
                     icon: <IconCopy size={14} />,
-                    run: () => void navigator.clipboard.writeText(`[[${note.title}]]`)
+                    run: () => void navigator.clipboard.writeText(`[[${linkNameFor(note, useStone.getState().notes)}]]`)
                   }
                 ])
               }

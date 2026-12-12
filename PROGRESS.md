@@ -110,6 +110,7 @@
 | A note's word count counts the words a reader sees (202) | Done 2026-12-11 |
 | Leaving a table cell after typing goes where it was asked to (203) | Done 2026-12-11 |
 | Fold everything leaves the headings under a hidden title in sight (204) | Done 2026-12-11 |
+| A link written for a picked note reaches that note (205) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2536,6 +2537,18 @@
     would if the note began with them. Tests: a scenario in `tests/ui/editor-features.test.ts`, which found
     nothing of the note in sight before the fix, run on the Linux box.
     Gates: GATES204
+
+205. **A link written for a picked note reaches that note** (2026-12-11, found exploring with stone-ctl). The
+    `[[` suggestions and a view row's "Copy as a link" wrote the note's heading, and a tab's wrote its label.
+    Of two notes headed "Meeting notes", picking either wrote `[[Meeting notes]]`, which reached one of them,
+    and a daily note's tab copied `[[11 Dec 2026]]`, which reached nothing. The link index gives a shared
+    name to whichever note the vault read first, and main and the renderer may read in different orders, so
+    the name written is now the heading only when no other note can claim it in any order, then the file
+    name on the same terms, and otherwise the path, which always wins (`@shared/link-name`, FULLY_COVERED).
+    The suggestions still show and match the heading. Tests: `tests/unit/link-name.test.ts`, with a property
+    that the name reaches the note for any vault read in any order; `tests/ui/link-pick.test.ts` (new), the
+    suggestions, a tab's menu and a view row's menu, all three failing first, run on the Linux box.
+    Gates: GATES205
 
 ## Friction log
 

@@ -48,6 +48,7 @@ import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { assetPathOf, isExternalUrl } from '@shared/attachments'
+import { linkNameFor } from '@shared/link-name'
 import { fenceInfo } from '@shared/code-langs'
 import { isFoldable, livePreview, toggleFold } from './live-preview'
 import { closeComments } from './close-comments'
@@ -277,8 +278,8 @@ export const codeHighlight = HighlightStyle.define([
 ])
 
 /** Accept a note suggestion with the link closed and the caret past it; see `lib/link-complete`. */
-function applyLink(view: EditorView, completion: Completion, from: number, to: number): void {
-  const { insert, caret } = linkInsertion(completion.label, view.state.sliceDoc(to, to + 2))
+function applyLink(view: EditorView, name: string, from: number, to: number): void {
+  const { insert, caret } = linkInsertion(name, view.state.sliceDoc(to, to + 2))
   view.dispatch({
     ...insertCompletionText(view.state, insert, from, to),
     selection: EditorSelection.cursor(from + caret)
@@ -491,7 +492,9 @@ export function Editor({
           label: note.title,
           detail: note.relPath.replace(/\.md$/, ''),
           type: 'text',
-          apply: applyLink
+          // The heading is what is shown and searched; the link names the note picked (decision 205).
+          apply: (view: EditorView, _picked: Completion, from: number, to: number) =>
+            applyLink(view, linkNameFor(note, notesRef.current), from, to)
         })),
         validFor: /^[^\]]*$/
       }

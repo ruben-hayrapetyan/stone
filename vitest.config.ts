@@ -141,6 +141,7 @@ export const FULLY_COVERED = [
   'src/shared/pairs.ts',
   'src/shared/problems.ts',
   'src/shared/link-index.ts',
+  'src/shared/link-name.ts',
   'src/shared/display-protocol.ts',
   'src/shared/line-changes.ts',
   'src/shared/frontmatter.ts',

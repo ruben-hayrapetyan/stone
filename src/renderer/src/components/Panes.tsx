@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react'
 import { isTextFile } from '@shared/text-files'
+import { linkNameFor } from '@shared/link-name'
 import { TextFilePane } from './TextFilePane'
 import { docPathOf, isDocTarget, useStone } from '../store'
 import { canSplit as gridCanSplit, columnsOf } from '../lib/pane-grid'
@@ -225,7 +226,12 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
       {
         id: 'copy-link',
         label: 'Copy as a link',
-        run: () => void navigator.clipboard.writeText(`[[${tabLabel(relPath)}]]`)
+        run: () => {
+          // A tab shows a daily note as its date, which no link answers to (decision 205).
+          const notes = useStone.getState().notes
+          const note = notes.find((one) => one.relPath === relPath)
+          void navigator.clipboard.writeText(`[[${note ? linkNameFor(note, notes) : tabLabel(relPath)}]]`)
+        }
       },
       {
         id: 'reveal',
