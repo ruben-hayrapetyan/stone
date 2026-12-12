@@ -51,9 +51,22 @@ function convertLists(html: string): string {
     const marker = list?.ordered ? `${list.next++}. ` : '- '
     const indent = open.slice(0, -1).reduce((sum, outer) => sum + outer.width, 0)
     if (list) list.width = marker.length
-    return `${' '.repeat(indent)}${marker}`
+    return `${' '.repeat(indent)}${marker}${taskBox(attributes)}`
   })
 }
+
+/**
+ * The box of an item in an Evernote checklist, which Evernote 10 marks in the item's style; it came in as a plain
+ * bullet, and which items were done was lost (decision 357).
+ */
+function taskBox(attributes: string): string {
+  const checked = /--en-checked\s*:\s*(true|false)/i.exec(attributes)?.[1]
+  if (checked === undefined) return ''
+  return checked.toLowerCase() === 'true' ? '[x] ' : '[ ] '
+}
+
+// An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
+const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([^>]*?)\/?>(?:<\/en-todo>)?/gi
 
 // The language a highlighter names in a class, `language-python` or `lang-js`, for the fence to carry.
 const CODE_LANGUAGE_RE = /\b(?:language|lang)-([\w#+-]+)/i
@@ -223,7 +236,11 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   out = markTables(out)
 
   if (options.evernoteTodos) {
+    // A to-do that starts a list item makes the item a task, not a task in a list nested in it (decision 357).
     out = out
+      .replace(ITEM_TODO_RE, (_m, item: string, wrappers: string, todo: string) => {
+        return `${item} style="--en-checked:${/checked="true"/i.test(todo)}">${wrappers}`
+      })
       .replace(/<en-todo[^>]*checked="true"[^>]*\/?>/gi, '- [x] ')
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }

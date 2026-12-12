@@ -422,3 +422,39 @@ describe('square brackets in a link’s text, for any text (decision 354)', () =
     )
   })
 })
+
+describe('an Evernote checklist (decision 357)', () => {
+  const todos = { evernoteTodos: true }
+
+  it('comes in as tasks, each done or open, as Evernote 10 writes it', () => {
+    const done = '<li style="--en-checked:true;"><div>Pack</div></li>'
+    const open = '<li style="--en-checked:false;"><div>Book</div></li>'
+    expect(htmlToMarkdown(`<ul style="--en-todo:true;">${done}${open}</ul>`, todos)).toBe('- [x] Pack\n\n- [ ] Book')
+  })
+
+  it('is a list of tasks when a to-do starts each bullet, as older notes write it', () => {
+    const items = '<li><en-todo checked="false"/>Pack</li><li><en-todo checked="true"></en-todo>Book</li>'
+    expect(htmlToMarkdown(`<ul>${items}</ul>`, todos)).toBe('- [ ] Pack\n- [x] Book')
+    expect(htmlToMarkdown('<ul><li><div><en-todo checked="true"/>Book</div></li></ul>', todos)).toBe('- [x] Book')
+  })
+
+  it('keeps a list nested under a task nested, and a to-do later in a bullet where it was', () => {
+    const trip = '<ul><li style="--en-checked:false;">Trip<ul><li>tent</li></ul></li></ul>'
+    expect(htmlToMarkdown(trip, todos)).toBe('- [ ] Trip\n  - tent')
+    expect(htmlToMarkdown('<ul><li>Pack <en-todo/>soon</li></ul>', todos)).toBe('- Pack - [ ] soon')
+  })
+})
+
+describe('an Evernote checklist, for any items (decision 357)', () => {
+  it('has a task for each item, in order, done where it was checked', () => {
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), (checked) => {
+        const items = checked.map((done, i) => `<li style="--en-checked:${done};"><div>item${i}</div></li>`)
+        const markdown = htmlToMarkdown(`<ul style="--en-todo:true;">${items.join('')}</ul>`, { evernoteTodos: true })
+        const tasks = [...markdown.matchAll(/^- \[([ x])\] item(\d+)$/gm)]
+        expect(tasks.map((task) => task[1] === 'x')).toEqual(checked)
+        expect(tasks.map((task) => Number(task[2]))).toEqual(checked.map((_done, i) => i))
+      })
+    )
+  })
+})

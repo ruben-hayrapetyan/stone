@@ -262,6 +262,7 @@
 | A clipped page's citations stay links to the page (354) | Done 2026-12-12 |
 | A Notion callout comes in as a callout (355) | Done 2026-12-12 |
 | An imported folder brings every file beside its notes (356) | Done 2026-12-12 |
+| An Evernote checklist comes in as tasks (357) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4751,6 +4752,17 @@
     over kinds) and `tests/ui/import-files.test.ts`: a folder with a recording, a document and a database's
     table imported, each link leading to its file, failing first.
     Gates: GATES356
+
+357. **An Evernote checklist comes in as tasks** (2026-12-12). Evernote 10, the app Evernote ships today, writes a
+    checklist as a list styled `--en-todo`, each item styled `--en-checked:true` or `false`. The importer read
+    only the older `<en-todo>` box, so every checklist came in as plain bullets, and which items were done was
+    lost. An older note's box at the start of a bullet came in as `- - [ ] Pack`, a task in a list nested in the
+    bullet. Both now come in as the bullet's own task, `- [x]` or `- [ ]`, with a list under it still nested; a
+    box later in a bullet's text stays where it was.
+    Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over checked items) and
+    `tests/ui/evernote-checklists.test.ts`: an Evernote 10 checklist imported, Stone listing one task done and
+    one open, failing first.
+    Gates: GATES357
 
 ## Friction log
 
