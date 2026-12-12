@@ -4,11 +4,13 @@
  * made in Obsidian, which keeps pictures at the root or beside their notes, most pictures read "Missing".
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-bare-names-'))
 // Pictures one and two pixels wide, so which one is drawn can be told.
 const ONE = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -37,6 +39,7 @@ beforeAll(() => {
 
 afterAll(() => {
   ctl(dir, 'quit')
+  fs.rmSync(out, { recursive: true, force: true })
 })
 
 const evalIn = <T>(js: string): T => ok(dir, 'eval', js).value as T
@@ -55,5 +58,14 @@ describe('a picture or a PDF named alone (decision 370)', () => {
     const opened = ok(dir, 'click', 'css=.cm-embed--pdf .cm-embed__open')
     const paper = { kind: 'openPath', target: expect.stringMatching(/[\\/]Docs[\\/]paper\.pdf$/) }
     expect(opened.events.external).toEqual([paper])
+  })
+
+  it('is found when the note is exported as HTML', () => {
+    const file = path.join(out, 'Pictures.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Pictures.md')").value).toBe(file)
+    const page = fs.readFileSync(file, 'utf8')
+    const inlined = (png: Buffer): number => page.split(`data:image/png;base64,${png.toString('base64')}`).length - 1
+    expect([inlined(ONE), inlined(TWO)]).toEqual([2, 1])
   })
 })

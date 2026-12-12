@@ -4953,7 +4953,8 @@
     examples in `attachments.test.ts` and `markdown-html.test.ts`, failing first; an address in
     `attachments.test.ts` now carries the mark. `tests/ui/bare-names.test.ts`: `![[pic.png]]` and `![](pic.png)`
     drawn from `Pics/`, the attachments folder's `both.png` drawn before another, and `![[paper.pdf]]` opened from
-    `Docs/`, failing first.
+    `Docs/`, failing first. A case added after the commit, the note exported as HTML with both pictures inlined,
+    was run first against the commit before 370 and failed there, inlining neither copy found elsewhere.
     Gates: GATES370
 
 371. **A link to a picture, a film, a sound or a PDF opens it** (2026-12-12, the rest of the user's answer to "What
