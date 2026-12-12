@@ -122,7 +122,8 @@ const MARK_NODES = new Set([
 ])
 
 const WIKILINK_RE = /(!)?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g
-const MD_IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const MD_IMAGE_RE = /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g
 const TAG_RE = /(?:^|\s)(#[\p{L}\p{N}_\-/]+)/gu
 const DUE_RE = /(?:^|\s)(@\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
 const SCHED_RE = /(?:^|\s)(~\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
@@ -517,7 +518,8 @@ function isPlainCode(lang: string): boolean {
 
 /** `$$…$$` on a single line — display maths without the two extra lines. */
 const EMBED_ALONE_RE = /^!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/
-const IMAGE_ALONE_RE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const IMAGE_ALONE_RE = /^!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)$/
 
 interface BlockRegion {
   fromLine: number

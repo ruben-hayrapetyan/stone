@@ -13,7 +13,8 @@ export interface LinkLine {
 
 const FENCE = /^\s*(```|~~~)/
 /** Inline code first, so links inside it are skipped. */
-const TOKEN = /(`+)[^`]*?\1|!?\[\[([^\]|#^]+)[^\]]*\]\]|\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const TOKEN = /(`+)[^`]*?\1|!?\[\[([^\]|#^]+)[^\]]*\]\]|\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+)(?:#[^)\s]*)?\)/g
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 /** Room for a line in the panel; longer ones are cut around the link. */
 const SHOWN = 160

@@ -1024,8 +1024,9 @@ export type { CellAlign }
  * rather than as an HTML string — cell text is note content, and it is never
  * worth handing that to innerHTML.
  */
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const CELL_RE =
-  /(\*\*|__)(?=\S)([\s\S]*?\S)\1|(\*|_)(?=\S)([\s\S]*?\S)\3|`([^`]+)`|~~([\s\S]+?)~~|==([\s\S]+?)==|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]*)\]\(([^)\s]+)\)/
+  /(\*\*|__)(?=\S)([\s\S]*?\S)\1|(\*|_)(?=\S)([\s\S]*?\S)\3|`([^`]+)`|~~([\s\S]+?)~~|==([\s\S]+?)==|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/
 
 function renderCell(text: string, into: HTMLElement): void {
   let rest = text

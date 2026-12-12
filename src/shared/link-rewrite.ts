@@ -21,7 +21,8 @@ export interface RewriteContext {
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 /** Inline code first, so links inside it are skipped; then wikilinks and embeds; then markdown links. */
-const TOKEN = /(`+)[^`]*?\1|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(([^)\s]+)\)/g
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const TOKEN = /(`+)[^`]*?\1|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const DOT_START = /^\.\.?\//
 

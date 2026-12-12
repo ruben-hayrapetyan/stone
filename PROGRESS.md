@@ -104,6 +104,7 @@
 | The tag dialogs show their suggestions (196) | Done 2026-12-11 |
 | An inserted file and a conflict copy are named by the local clock (197) | Done 2026-12-11 |
 | A file inserted with brackets in its name shows (198) | Done 2026-12-11 |
+| A link with brackets in its path is read whole (199) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2475,6 +2476,17 @@
     `tests/ui/inserted-files.test.ts` (new), failing first with no picture drawn, run on the Linux box.
     Gates: GATES198
 
+199. **A link with brackets in its path is read whole** (2026-12-11, following decision 198). Other apps, and Stone
+    before 198, write `![pic](/Attachments/pic%20(1).png)` and `[t](Site%20(2).md)`. CommonMark reads balanced
+    brackets as part of the path; nine of Stone's readers stopped at the first `)`. A picture showed as missing,
+    in the editor and in an export; resizing it did nothing; a link in a table cell went to
+    `https://e.org/Stone_(rock`; the link was missing from backlinks and the Links panel, and a rename left it
+    pointing at the old name. Each now takes brackets one level deep, as written by any tool we know of.
+    Tests: `tests/unit/bracket-paths.test.ts` (new, one test per reader outside the editor, with a property),
+    six failing first; `tests/ui/bracket-paths.test.ts` (new), both scenarios failing first, run on the Linux
+    box.
+    Gates: GATES199
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2749,6 +2761,11 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should Problems check markdown links as it checks wikilinks?** (2026-12-11, after decision 194) `[[Plan#Nope]]`
+  is marked when Plan has no heading "Nope", and `[[Missing]]` is listed as a note not written yet; `[t](Plan.md#nope)`
+  and `[t](Missing.md)` are not checked at all. Doing it means the check reads paths beside the note and matches
+  `#set-up` against a heading "Set up", so it is left until decided.
 
 - **What should clicking a link to a file that is not a note do?** (2026-12-11, decision 194) `[report](files/
   report.pdf)` does nothing when clicked. An embedded file opens with the system's own app, but doing that

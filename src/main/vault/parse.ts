@@ -11,7 +11,8 @@ import { countWords } from '@shared/word-count'
  */
 const WIKILINK_RE = /(!)?\[\[([^\]|#^]+)(?:[#^][^\]|]+)?(?:\|[^\]]+)?\]\]/g
 // A `#heading` after the path still links to the note.
-const MD_LINK_RE = /\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)/g
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const MD_LINK_RE = /\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+\.md)(?:#[^)\s]*)?\)/g
 const INLINE_TAG_RE = /(?:^|\s)#([\p{L}\p{N}_\-/]+)/gu
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 /** A trailing `^id` marks the line as a linkable block. */

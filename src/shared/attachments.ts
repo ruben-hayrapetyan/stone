@@ -167,7 +167,8 @@ export function parseEmbed(rawTarget: string, rawAlias?: string): EmbedSpec {
  * fragment exactly as the user typed them.
  */
 const WIKI_EMBED_LINE = /^(\s*!\[\[)([^\]|]+)(?:\|([^\]]*))?(\]\]\s*)$/
-const MD_EMBED_LINE = /^(\s*!\[)([^\]]*)(\]\([^)\s]+(?:\s+"[^"]*")?\)\s*)$/
+// A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+const MD_EMBED_LINE = /^(\s*!\[)([^\]]*)(\]\((?:[^()\s]|\([^()\s]*\))+(?:\s+"[^"]*")?\)\s*)$/
 
 /** Put `width` into an alias, replacing any size already in it. */
 function aliasWithWidth(alias: string, width: number | null): string {

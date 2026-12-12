@@ -231,11 +231,11 @@ function inline(text: string, options: MarkdownOptions): string {
       return `<span class="wikilink">${escapeHtml(alias ?? (anchor ? `${page} › ${anchor}` : page))}</span>`
     })
     .replace(
-      /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+      /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
       (_, alt: string, src: string) => assetHtml(parseEmbed(src, alt), options, false)
     )
     .replace(
-      /\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+      /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g,
       (_, label: string, href: string) => `<a href="${escapeHtml(href)}">${label}</a>`
     )
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -624,7 +624,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
     // ---- an embed on a line of its own: a note is inlined, a file is a figure
     const embed = /^\s*!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\s*$/.exec(line)
-    const mdEmbed = /^\s*!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$/.exec(line)
+    // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
+    const mdEmbed = /^\s*!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)\s*$/.exec(line)
     const spec = embed
       ? parseEmbed(embed[1], embed[2])
       : mdEmbed
