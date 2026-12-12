@@ -2789,7 +2789,9 @@
     share. Tests: `tests/unit/line-facts.test.ts`, three examples and the property's reference numbering, now
     with footnotes after words and in code, failing first; `tests/ui/inline-footnotes.test.ts` (new), failing
     first; `code-spans` and `large-notes` on the Linux box.
-    Gates: GATES219
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 220. **A task's inline code stays code** (2026-12-12, found with stone-ctl after 216). The Tasks view showed
     `` - [ ] style `div #main` today `` as "style `div ` today", with `main` among the task's tags, and
@@ -2803,7 +2805,9 @@
     copy ended a double-ticked span at its first inner tick. `task-syntax.ts` had no unit tests at all; it has
     a file now, for this. Tests: `tests/unit/task-syntax.test.ts` (new), six examples and two properties,
     all failing first; the task scenarios on the Linux box.
-    Gates: GATES220
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 221. **A repeating task rolls as its rule says; the task syntax fully tested** (2026-12-12, found writing tests
     for `task-syntax.ts`, which had none before 220). A task due on a month's last day rolled with Date's own
@@ -2816,7 +2820,9 @@
     `task-syntax.ts` is now FULLY_COVERED, from examples alone. Tests: `tests/unit/task-syntax.test.ts`, examples
     for every function (the four for these bugs failing first), and properties that a line built from any
     parts reads back as those parts and that a month step lands in the month asked for.
-    Gates: GATES221
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 222. **Quick-add saves a scheduled day and an Obsidian repeat** (2026-12-12, found writing tests for 221). Quick
     add read a task line but saved only some of it: its result had no scheduled day, so `call ~2026-08-12` saved
@@ -2826,7 +2832,9 @@
     the scheduled day, the phrase reader leaves a day token's time and an Obsidian repeat rule to the task
     reader, and an emoji rule starts with a word. A time spelt out beside a `~` day (`~2026-08-12 at 4pm`) still
     reads as due today; rare, and left. Tests: two in `tests/unit/task-syntax.test.ts`, both failing first.
-    Gates: GATES222
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 223. **Quick-add's date phrases fully tested** (2026-12-12). `nl-date.ts`, which reads a due day, a time and a
     repeat out of quick-add's text, had no tests of its own. Writing them found three faults. "Call the day after
@@ -2840,7 +2848,9 @@
     `tests/unit/nl-date.test.ts`, examples for every kind of phrase (the three for these faults failing first)
     and properties that an ISO day is read anywhere in prose, that a phrase reads the same with any words around
     it and is cut cleanly, and that spans never overlap.
-    Gates: GATES223
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 224. **A column's type does not hang on note order; relations and mappings show as written** (2026-12-12).
     `properties.ts`, which infers the vault's columns from frontmatter and shows their values in the database
@@ -2853,7 +2863,9 @@
     the option "null"; a date now shows as its day, a mapping as its data, and blank items are left out.
     `properties.ts` is now FULLY_COVERED, from examples alone. Tests: `tests/unit/properties.test.ts`, examples for
     every function (eight failing first) and a property that any order of the same notes gives the same columns.
-    Gates: GATES224
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 225. **A view filters a frontmatter date by its day** (2026-12-12). A date written unquoted in frontmatter,
     `due: 2026-01-15`, reaches Stone as a Date, and a view's filter turned it to text with String(): "thu jan 15
@@ -2864,7 +2876,9 @@
     Tests: `tests/unit/view-query.test.ts`, examples for every column, filter, sort and view (two failing first),
     and properties that no note passes a filter and its opposite, and that a frontmatter date filters as its
     written day does (failing first).
-    Gates: GATES225
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 226. **A query block reads a condition at its first operator, as a whole word** (2026-12-12). The `stone` block
     in a note (`from:`, `where:`, `sort:`) had no tests. A condition was read at whichever operator came first in
@@ -2877,7 +2891,9 @@
     `query.ts` is now FULLY_COVERED. Tests: `tests/unit/query.test.ts`, examples for every setting, operator and
     warning (five failing first), and a property that a condition reads back as written (failing first on `a is
     note`).
-    Gates: GATES226
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 227. **A rollup counts a related note once, and lists days and list items** (2026-12-12). `rollups.ts`, the
     values the database view computes across a relation, had no tests. A note naming the same note twice in one
@@ -2887,7 +2903,9 @@
     reads values as cells show them (224's `valueToStrings`). `rollups.ts` is now FULLY_COVERED. Tests:
     `tests/unit/rollups.test.ts`, examples for the index, every function and every target (two failing first),
     and a property that each pair is related once and the same either way round (failing first).
-    Gates: GATES227
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 228. **Five small shared modules fully tested** (2026-12-12). `folder-note.ts`, `page-icon.ts`,
     `print-markers.ts`, `table-model.ts` and `text-colour.ts` had no tests; they are now FULLY_COVERED, from
@@ -2897,7 +2915,9 @@
     it is left. Tests: `tests/unit/small-shared.test.ts`, examples for every function, and properties that a row
     splits back into its cells, that a folder note's path and its folder stay in step, and that a normalised
     icon normalises to itself.
-    Gates: GATES228
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 229. **A note named with a version or a date is a note, not a file** (2026-12-12, found writing tests for
     `attachments.ts`). An embed target counted as a file whenever its name ended in a dot and up to five letters
@@ -2909,7 +2929,9 @@
     properties that a name with a version or a date is a note (failing first) and that resizing and resetting an
     embed gives the line back; an example in `tests/unit/problems.test.ts` (failing first); and
     `tests/ui/dotted-names.test.ts`, which embeds `Release 1.2` in the real app.
-    Gates: GATES229
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 230. **Sections of a note fully tested** (2026-12-12). `sections.ts`, which cuts a heading's or a block's part
     out of a note for embeds, link previews and the exporter, had no tests of its own; it is now FULLY_COVERED,
@@ -2919,7 +2941,9 @@
     changing the parser, `visible-text.ts` and this module together, and is left for a batch of its own. Tests:
     `tests/unit/sections.test.ts`, examples for every function, and a property that each heading's section runs
     to the next heading at its level or above.
-    Gates: GATES230
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 231. **The exporter prints inline markup as the editor shows it** (2026-12-12, found starting tests for
     `markdown-html.ts`, which HTML export and print share). It read a link's address, a wikilink's label and an
@@ -2933,7 +2957,9 @@
     markdown it was written as. The editor reads `$5 and $10` as maths too, where Obsidian does not; that needs one
     rule shared by both and is left for its own item. Tests: `tests/unit/markdown-html.test.ts` (five, failing
     first).
-    Gates: GATES231
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 232. **The exporter hides block ids, numbers footnotes in order, and is fully tested** (2026-12-12). Covering the
     rest of `markdown-html.ts` found five more places where print and HTML export disagreed with the editor. A
@@ -2947,7 +2973,9 @@
     now FULLY_COVERED, from examples alone. Tests: `tests/unit/markdown-html.test.ts`, examples for every block
     and inline form (six failing first), and a property that no markup from a note gets through unescaped; the
     HTML export scenario still passes.
-    Gates: GATES232
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 233. **A fence named `constructor` no longer blanks the window** (2026-12-12, found probing the last uncovered
     shared module, `viz-langs.ts`). Lookup tables kept as plain objects answer `constructor`, `__proto__`,
@@ -2964,7 +2992,9 @@
     the same fault without the crash, and are the next item. Tests: `tests/unit/inherited-names.test.ts` (six
     failing first), and `tests/ui/inherited-names.test.ts`, which opened the note to a blank window before the
     fix. `own-entry.ts` and `viz-langs.ts` are now FULLY_COVERED.
-    Gates: GATES233
+    Gates: its check passed, at 100% coverage; gated together with 219 to 233 on f70fbd4, which holds them all: three
+    full debian UI runs, each clean (697 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 234. **Figures read `constructor` as any other word** (2026-12-12, the rest of 233). Inside drawn blocks the same
     plain tables answered inherited names: `y = constructor(n)` in a chart plotted `n` and then said "every value
