@@ -10,6 +10,7 @@
 import type { NoteMeta, PropertyType, SavedView, ViewFilter, ViewSort } from './types'
 import { compareProperty, valueToStrings } from './properties'
 import { toISODate } from './nl-date'
+import { ownEntry } from './own-entry'
 
 /** Columns every note has, alongside whatever frontmatter provides. */
 export const BUILT_IN = ['title', 'folder', 'tag', 'edited', 'tasks']
@@ -28,7 +29,7 @@ export function builtInValue(note: NoteMeta, key: string): unknown {
     case 'tasks':
       return note.taskCount === 0 ? '' : `${note.doneCount}/${note.taskCount}`
     default:
-      return note.frontmatter[key]
+      return ownEntry(note.frontmatter, key)
   }
 }
 

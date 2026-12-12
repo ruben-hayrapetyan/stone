@@ -13,6 +13,7 @@
 
 import { valueToStrings } from './properties'
 import type { NoteMeta, RelationEdge, RollupFn, Task, ViewRollup } from './types'
+import { ownEntry } from './own-entry'
 
 /** Relation lookups, built once per render rather than scanned per row. */
 export interface RelationIndex {
@@ -95,7 +96,7 @@ function valuesFor(
   }
   if (target === 'title') return notes.map((n) => n.title)
   if (target === 'words') return notes.map((n) => n.words)
-  return notes.map((n) => n.frontmatter[target])
+  return notes.map((n) => ownEntry(n.frontmatter, target))
 }
 
 export function applyRollupFn(fn: RollupFn, values: unknown[]): string {

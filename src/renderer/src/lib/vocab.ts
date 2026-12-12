@@ -20,6 +20,8 @@
  * else and exist to save typing `append` rather than to claim it is correct.
  */
 
+import { ownEntry } from '@shared/own-entry'
+
 export interface Vocabulary {
   keywords: string[]
   /** Functions, types and constants available with nothing imported. */
@@ -367,9 +369,10 @@ export function vocabFor(languageId: string): Vocabulary | null {
   const cached = MERGED.get(languageId)
   if (cached !== undefined) return cached
 
-  const id = SHARES[languageId] ?? languageId
-  const own = VOCAB[id] ?? null
-  const base = EXTENDS[id] ? VOCAB[EXTENDS[id]] : null
+  const id = ownEntry(SHARES, languageId) ?? languageId
+  const own = ownEntry(VOCAB, id) ?? null
+  const extended = ownEntry(EXTENDS, id)
+  const base = extended ? VOCAB[extended] : null
 
   const merged: Vocabulary | null = !own
     ? null

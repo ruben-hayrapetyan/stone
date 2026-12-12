@@ -7,6 +7,8 @@
  * its `autoCloseBefore`, and `surround` its `surroundingPairs`.
  */
 
+import { ownEntry } from './own-entry'
+
 export type PairContext = 'prose' | 'text' | 'script' | 'python' | 'shell' | 'go' | 'rust' | 'code'
 
 export interface PairRules {
@@ -86,7 +88,7 @@ name('prose', 'md', 'markdown')
 /** The rules for a fence's info string: its first word, without the `!` that turns suggestions off. */
 export function pairContext(info: string): PairContext {
   const word = info.trim().toLowerCase().split(/[\s,{]/)[0].replace(/^!/, '')
-  return NAMES[word] ?? 'code'
+  return ownEntry(NAMES, word) ?? 'code'
 }
 
 export function pairContextForFile(fileName: string): PairContext {

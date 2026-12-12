@@ -1,5 +1,6 @@
 import { CODE_LANGUAGES } from './code-langs'
 import { blockAt, codeBlocks } from './code-format'
+import { ownEntry } from './own-entry'
 
 /**
  * What a language server sees of a note, and what Stone makes of its replies.
@@ -64,7 +65,7 @@ export function serverLanguageAt(lines: string[], line: number): string | null {
 }
 
 export function serverCommand(languageId: string, commands: Record<string, string>): string | null {
-  return commands[languageId]?.trim() || USUAL_SERVERS[languageId] || null
+  return ownEntry(commands, languageId)?.trim() || ownEntry(USUAL_SERVERS, languageId) || null
 }
 
 /** LSP's CompletionItemKind, as the editor's completion types. */

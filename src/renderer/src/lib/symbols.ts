@@ -21,6 +21,8 @@
  * only distinction the panel draws.
  */
 
+import { ownEntry } from '@shared/own-entry'
+
 export type SymbolKind =
   | 'function'
   | 'class'
@@ -545,7 +547,7 @@ export function readsSymbols(languageId: string): boolean {
  * block in the session will see.
  */
 export function symbolsIn(languageId: string, code: string): CodeSymbol[] {
-  const family = FAMILY[languageId]
+  const family = ownEntry(FAMILY, languageId)
   if (!family) return []
 
   const rules = compiled(family.rules)

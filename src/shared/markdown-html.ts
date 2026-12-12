@@ -27,6 +27,7 @@ import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
 import { inlineCodePattern } from './visible-text'
+import { ownEntry } from './own-entry'
 
 export interface Heading {
   level: number
@@ -584,7 +585,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
         const callout = /^\[!(\w+)\][+-]?\s*(.*)$/.exec(quoted[1])
         if (callout) {
           const kind = callout[1].toLowerCase()
-          quote = { tone: CALLOUT_TONES[kind] ?? 'info', body: [] }
+          quote = { tone: ownEntry(CALLOUT_TONES, kind) ?? 'info', body: [] }
           const title = callout[2].trim() || kind.charAt(0).toUpperCase() + kind.slice(1)
           quote.body.push(`**${title}**`, '')
           continue

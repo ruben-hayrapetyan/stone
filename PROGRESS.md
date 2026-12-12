@@ -138,6 +138,7 @@
 | Sections of a note fully tested (230) | Done 2026-12-12 |
 | The exporter prints inline markup as the editor shows it (231) | Done 2026-12-12 |
 | The exporter hides block ids, numbers footnotes in order, and is fully tested (232) | Done 2026-12-12 |
+| A fence named `constructor` no longer blanks the window (233) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2917,6 +2918,23 @@
     and inline form (six failing first), and a property that no markup from a note gets through unescaped; the
     HTML export scenario still passes.
     Gates: GATES232
+
+233. **A fence named `constructor` no longer blanks the window** (2026-12-12, found probing the last uncovered
+    shared module, `viz-langs.ts`). Lookup tables kept as plain objects answer `constructor`, `__proto__`,
+    `toString` and the rest from Object's prototype. Opening a note with a ```` ```constructor ```` fence read the
+    settings' run commands, found an inherited function, called `.trim()` on it and threw while the editor built
+    the note's state; nothing caught it, and the whole window went blank. The same lookups made `constructor` a
+    figure kind, gave a `[!constructor]` callout the class `callout--function Object() …`, and read a property
+    named `constructor` or `toString` as a function on every note, so a view found it set everywhere and a rollup
+    listed `function toString() { [native code] }`. A small `ownEntry` (`src/shared/own-entry.ts`) now reads only a
+    table's own entries, and every lookup keyed by text from a note or the settings goes through it: fence names
+    for figures, running, formatting, pairing, language servers, debuggers, suggestions and symbols; callout
+    kinds; and frontmatter properties in views and rollups. A setting that really names a language `constructor`
+    still works. The figure words inside drawn blocks (a chart's functions, a hash table's probe, accents) have
+    the same fault without the crash, and are the next item. Tests: `tests/unit/inherited-names.test.ts` (six
+    failing first), and `tests/ui/inherited-names.test.ts`, which opened the note to a blank window before the
+    fix. `own-entry.ts` and `viz-langs.ts` are now FULLY_COVERED.
+    Gates: GATES233
 
 ## Friction log
 

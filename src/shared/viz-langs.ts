@@ -8,6 +8,8 @@
  * where both sides can see it, and keeps the two from drifting apart.
  */
 
+import { ownEntry } from './own-entry'
+
 export type VizKind =
   | 'memory'
   | 'boxes'
@@ -61,5 +63,5 @@ const LANGS: Record<string, VizKind> = {
 
 /** The figure a fence language draws, or null if it draws none. */
 export function vizKind(lang: string): VizKind | null {
-  return LANGS[lang.toLowerCase()] ?? null
+  return ownEntry(LANGS, lang.toLowerCase()) ?? null
 }

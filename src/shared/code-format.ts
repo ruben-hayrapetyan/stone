@@ -1,4 +1,5 @@
 import { CODE_LANGUAGES } from './code-langs'
+import { ownEntry } from './own-entry'
 
 /** A fenced code block in a note: the fence lines and the code between them. */
 export interface CodeBlock {
@@ -19,7 +20,7 @@ export function formatterFor(lang: string, formatters: Record<string, string>): 
   const language = CODE_LANGUAGES.find((l) => l.aliases.includes(name))
   const names = language ? [language.id, ...language.aliases] : [name]
   for (const key of names) {
-    const command = formatters[key]?.trim()
+    const command = ownEntry(formatters, key)?.trim()
     if (command) return command
   }
   return null

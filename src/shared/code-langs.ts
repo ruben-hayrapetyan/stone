@@ -13,6 +13,9 @@
  *   {dir}   the scratch directory it sits in, for compilers that emit a binary
  *   {name}  the file's base name without its extension
  */
+
+import { ownEntry } from './own-entry'
+
 export interface CodeLanguage {
   id: string
   label: string
@@ -795,7 +798,7 @@ export function languageFor(
   const known = BY_ALIAS.get(name)
   if (known) return known
 
-  const custom = overrides[name]?.trim()
+  const custom = ownEntry(overrides, name)?.trim()
   if (custom) return { id: name, label: name, ext: name, command: custom, aliases: [name] }
   return null
 }
@@ -813,7 +816,7 @@ export function commandFor(
   platform: string,
   plan?: RunPlan
 ): string {
-  const override = overrides[language.id]?.trim()
+  const override = ownEntry(overrides, language.id)?.trim()
   if (override) return override
   if (plan) return plan.command
   return platform === 'win32' && language.windows ? language.windows : language.command

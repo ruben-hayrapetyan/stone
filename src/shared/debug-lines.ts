@@ -1,4 +1,5 @@
 import type { CodeBlock } from './code-format'
+import { ownEntry } from './own-entry'
 
 /**
  * What the debugger needs to know about a block. The block's code is written
@@ -24,7 +25,7 @@ export function toNoteLine(block: CodeBlock, fileLine: number): number | null {
 }
 
 export function adapterCommand(languageId: string, commands: Record<string, string>): string | null {
-  return commands[languageId]?.trim() || USUAL_ADAPTERS[languageId] || null
+  return ownEntry(commands, languageId)?.trim() || ownEntry(USUAL_ADAPTERS, languageId) || null
 }
 
 export function launchArguments(languageId: string, program: string, cwd: string): Record<string, unknown> {
