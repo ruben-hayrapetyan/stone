@@ -6,15 +6,19 @@
  * here and in the editor, by the same rule.
  */
 
-import { codeSpanText, inlineCodePattern, proseLines } from './visible-text'
+import { codeSpanText, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
 const plainWords = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 
-/** Whether a heading's words are the note's name, whatever the case and spacing. */
+/**
+ * Whether a heading's words are the note's name, whatever the case and spacing. Its asides are cut first, as the
+ * note shows it: "# Plan %%draft%%" reads "Plan", and it was printed under the title "Plan" a second time
+ * (decision 250).
+ */
 export function headingNamesNote(heading: string, name: string): boolean {
-  const words = plainWords(heading)
+  const words = plainWords(withoutAsides(heading))
   return words !== '' && words === plainWords(name)
 }
 

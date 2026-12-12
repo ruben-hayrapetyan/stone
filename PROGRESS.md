@@ -155,6 +155,7 @@
 | The Outline lists the headings the index lists (247) | Done 2026-12-12 |
 | The Code panel's other blocks close on their own mark (248) | Done 2026-12-12 |
 | Export reads asides a line at a time (249) | Done 2026-12-12 |
+| A title heading is known by its words, asides cut (250) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3185,6 +3186,15 @@
     HTML export.
     Gates: GATES249
 
+250. **A title heading is known by its words, asides cut** (2026-12-12, follows 208 and 249). A first heading
+    that only repeats the note's name is hidden in the editor, left out of the excerpt and not printed twice
+    (decisions 208 and the title line). "# Plan %%draft%%" reads "Plan" on screen, but the rule compared the
+    raw words, so the export printed the title "Plan" and then the heading again, the editor showed it under
+    the title, and the palette's line began with it. `headingNamesNote` now cuts asides before it compares,
+    which covers all three. Tests: `tests/unit/note-excerpt.test.ts` (an example failing first) and
+    `tests/ui/title-asides.test.ts`, a real HTML export.
+    Gates: GATES250
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -3469,6 +3479,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   in a quote` and a task inside `> [!note]` show as raw `- [ ]` text: no bullet, no checkbox to tick, and the
   note's count, the tree's badge and the task views leave them out. GitHub and Obsidian draw them as checkboxes.
   Drawing lists inside quotes is new rendering rather than a fix, so it is left until decided.
+
+- **Is `#123` a tag?** (2026-12-12) The index, the editor and task lines all read `#` followed by any letters or
+  digits as a tag, so "fixed in #123" or "ranked #1" adds `123` and `1` to the tag list and colours them as tags.
+  Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
+  Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
+  the pattern would become one shared rule either way.
 
 - **Does a tag take in the tags nested under it?** (2026-12-11) Renaming `#proj` renames `#proj/alpha` with it,
   as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing

@@ -95,6 +95,13 @@ describe('headingNamesNote', () => {
     expect(headingNamesNote('Launch plans', 'Launch plan')).toBe(false)
     expect(headingNamesNote('  ', '')).toBe(false)
   })
+
+  it('reads the heading without its asides, as the note shows it (decision 250)', () => {
+    expect(headingNamesNote('Launch plan %%draft%%', 'Launch plan')).toBe(true)
+    expect(headingNamesNote('%%Launch plan%%', 'Launch plan')).toBe(false)
+    expect(withoutTitleHeading('# Plan %%draft%%\nBody\n', 'Plan')).toBe('Body\n')
+    expect(excerpt('# Launch plan %%v2%%\n\nThe goals.')).toBe('The goals.')
+  })
 })
 
 describe('withoutTitleHeading, for a page that prints the title above the note (decision 208)', () => {
