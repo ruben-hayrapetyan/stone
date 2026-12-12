@@ -458,3 +458,47 @@ describe('an Evernote checklist, for any items (decision 357)', () => {
     )
   })
 })
+
+describe('the words of blocks side by side taken from HTML (decision 358)', () => {
+  it('stand apart when a block follows text, as Evernote writes a note’s first line before its others', () => {
+    expect(htmlToMarkdown('<en-note>First line<div>Second line</div></en-note>')).toBe('First line\n\nSecond line')
+    expect(htmlToMarkdown('<span>One</span><p>Two</p>')).toBe('One\n\nTwo')
+    expect(htmlToMarkdown('<p>One</p>Two<br><div>Three</div>')).toBe('One\n\nTwo\nThree')
+  })
+
+  it('stand apart around a caption, a header, an address, a disclosure and a list of terms', () => {
+    const figure = '<figure><img src="a.png"><figcaption>Caption</figcaption></figure><p>Next</p>'
+    expect(htmlToMarkdown(figure)).toBe('![](a.png)\nCaption\n\nNext')
+    expect(htmlToMarkdown('<header>Title</header><main>Body</main>')).toBe('Title\n\nBody')
+    expect(htmlToMarkdown('<address>1 Main St</address><p>Next</p>')).toBe('1 Main St\n\nNext')
+    const details = '<details><summary>More</summary><p>Hidden</p></details><p>After</p>'
+    expect(htmlToMarkdown(details)).toBe('More\n\nHidden\n\nAfter')
+    expect(htmlToMarkdown('<dl><dt>Term</dt><dd>Meaning</dd></dl>')).toBe('Term\n\nMeaning')
+    expect(htmlToMarkdown('<table><caption>Cap</caption><tr><td>a</td></tr></table>')).toBe('Cap\n\na')
+    const rows = '<tr><th>Item</th><th>Cost</th></tr><tr><td>Tea</td><td>2</td></tr>'
+    expect(htmlToMarkdown(`<table><caption>Prices</caption>${rows}</table>`)).toBe(
+      'Prices\n\n| Item | Cost |\n| --- | --- |\n| Tea | 2 |'
+    )
+  })
+
+  it('leave a list item’s text beside its marker, and stand apart in a quote', () => {
+    expect(htmlToMarkdown('<ul><li><div>a</div></li><li><p>b</p></li></ul>')).toBe('- a\n\n- b')
+    expect(htmlToMarkdown('<ol><li><div>Pack</div></li></ol>')).toBe('1. Pack')
+    expect(htmlToMarkdown('<blockquote>One<p>Two</p></blockquote>')).toBe('> One\n>\n> Two')
+  })
+})
+
+describe('the words of blocks side by side, for any blocks (decision 358)', () => {
+  const tags = ['p', 'div', 'section', 'header', 'details', 'summary', 'dt', 'dd', 'figcaption', 'address', null]
+
+  it('are each a word of their own, in order', () => {
+    const blocks = fc.array(fc.constantFrom(...tags), { minLength: 1, maxLength: 8 })
+    fc.assert(
+      fc.property(blocks, (wrapping) => {
+        const words = wrapping.map((_tag, i) => `w${i}`)
+        const html = wrapping.map((tag, i) => (tag ? `<${tag}>${words[i]}</${tag}>` : `${words[i]} `)).join('')
+        expect(htmlToMarkdown(html).split(/\s+/)).toEqual(words)
+      })
+    )
+  })
+})

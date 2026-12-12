@@ -263,6 +263,7 @@
 | A Notion callout comes in as a callout (355) | Done 2026-12-12 |
 | An imported folder brings every file beside its notes (356) | Done 2026-12-12 |
 | An Evernote checklist comes in as tasks (357) | Done 2026-12-12 |
+| The words of blocks side by side, taken from HTML, stay apart (358) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4763,6 +4764,19 @@
     `tests/ui/evernote-checklists.test.ts`: an Evernote 10 checklist imported, Stone listing one task done and
     one open, failing first.
     Gates: GATES357
+
+358. **The words of blocks side by side, taken from HTML, stay apart** (2026-12-12, follows 338). The converter
+    broke a paragraph only where a `<p>`, `<div>`, section, heading or table part closed. Evernote writes the
+    first line of many notes as bare text and each line after it as a `<div>`, so `Buy bread<div>Call Sam</div>`
+    came in as "Buy breadCall Sam"; a clipped page's figure caption, header, address, disclosure (`<details>`),
+    list of terms (`<dl>`) or table caption ran into the words after it the same way, and a quote's did too.
+    These blocks now stand apart, and a block that opens after text on its line starts a paragraph, though not
+    on a list item's marker, where its words are the item's. A list item's second paragraph still comes in
+    outside the item, as it did before.
+    Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over blocks) and
+    `tests/ui/evernote-lines.test.ts`: an Evernote note whose first line is bare text, imported with its lines
+    apart, failing first.
+    Gates: GATES358
 
 ## Friction log
 

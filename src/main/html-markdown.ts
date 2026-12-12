@@ -133,12 +133,44 @@ function evernoteCode(html: string): string {
   })
 }
 
+// The blocks that stand apart from what is beside them once the rules above have written the rest.
+const PARAGRAPH_NAMES = 'p|div|section|article|header|main|figure|figcaption|address|details|summary|dl|dt|dd|caption'
+const PARAGRAPH_OPEN_RE = new RegExp(String.raw`<(?:${PARAGRAPH_NAMES})\b[^>]*>`, 'gi')
+const PARAGRAPH_CLOSE_RE = new RegExp(String.raw`<\/(?:${PARAGRAPH_NAMES}|h[1-6]|tr|td|th|table)>`, 'gi')
+// Where a block opened, kept past its tag so it can stand apart from text before it on its line.
+const BLOCK_START = '\u{E014}'
+// A line that, up to a block's start, holds no text: only a list item's marker or a table's marks, if anything.
+const NO_TEXT_YET_RE = /^[\s\u{E010}-\u{E013}]*(?:(?:[-*+]|\d+\.) (?:\[[ x]\] )?)?$/u
+
+/** Each block's end a paragraph break, and its start marked for `blockStarts`. */
+function blockBreaks(html: string): string {
+  return html.replace(PARAGRAPH_CLOSE_RE, '\n\n').replace(PARAGRAPH_OPEN_RE, BLOCK_START)
+}
+
+/**
+ * Each block's start a paragraph break after text on its line, and nothing where its line has no text yet, as on a
+ * list item's marker. A block opening after text, as Evernote writes a note's first line before its others, ran
+ * into that text (decision 358).
+ */
+function blockStarts(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      const [first, ...blocks] = line.split(BLOCK_START)
+      return blocks.reduce((written, block) => {
+        const lineSoFar = written.slice(written.lastIndexOf('\n') + 1)
+        return NO_TEXT_YET_RE.test(lineSoFar) ? written + block : `${written}\n\n${block}`
+      }, first)
+    })
+    .join('\n')
+}
+
 /**
  * A quote's lines, each behind `>`, its paragraphs and lists read before its tags go: stripped first, "One." and
  * "Two." ran together, and a list lost its bullets (decision 337).
  */
 function quoteBlock(inner: string): string {
-  const text = convertLists(inner).replace(/<\/(p|div|h[1-6])>/gi, '\n\n').replace(/<[^>]+>/g, '')
+  const text = blockStarts(blockBreaks(convertLists(inner)).replace(/<[^>]+>/g, ''))
   const lines = text.split('\n').map((line) => line.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
   return `\n\n${lines.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`
 }
@@ -147,7 +179,8 @@ function quoteBlock(inner: string): string {
 const BLOCK_NAMES = [
   'p|div|ul|ol|li|h[1-6]|blockquote|pre|hr|br',
   'table|thead|tbody|tfoot|tr|td|th|caption',
-  'section|article|header|main|figure|figcaption|en-note'
+  'section|article|header|main|figure|figcaption|en-note',
+  'address|details|summary|dl|dt|dd'
 ].join('|')
 const BLOCK_TAG = String.raw`<\/?(?:${BLOCK_NAMES})\b[^>]*>`
 // HTML's own whitespace; a no-break space is a character, kept as it is.
@@ -308,9 +341,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     })
 
   // The cells of a table that is no grid of words stand apart, as paragraphs.
-  out = writeTables(
-    out.replace(/<\/(p|div|section|article|h[1-6]|tr|td|th|table)>/gi, '\n\n').replace(/<[^>]+>/g, '')
-  )
+  out = writeTables(blockStarts(blockBreaks(out).replace(/<[^>]+>/g, '')))
 
   return decodeEntities(out)
     .split('\n')
