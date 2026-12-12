@@ -242,6 +242,7 @@
 | An ordered list taken from HTML keeps its numbers (334) | Done 2026-12-12 |
 | A table taken from HTML becomes a markdown table (335) | Done 2026-12-12 |
 | An Evernote code block imports as fenced code (336) | Done 2026-12-12 |
+| A quote taken from HTML keeps its paragraphs and lists (337) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4446,6 +4447,14 @@
     and `tests/ui/evernote-codeblocks.test.ts`: an Evernote export with a Python sample imports as fenced code
     with its indentation, failing first.
     Gates: GATES336
+
+337. **A quote taken from HTML keeps its paragraphs and lists** (2026-12-12, follows 333). A quote's tags were
+    stripped before anything read them, so its paragraphs ran together, "One." and "Two." as "> One.Two.", and a
+    list in it lost its bullets. A quote's paragraphs now each get their quoted lines, a quoted blank line
+    between them, and a list in it is read first, counted apart from any list around the quote.
+    Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over paragraphs) and
+    `tests/ui/evernote-quotes.test.ts`: an Evernote quote of two lines imports with them apart, failing first.
+    Gates: GATES337
 
 ## Friction log
 

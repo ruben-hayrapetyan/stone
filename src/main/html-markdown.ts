@@ -120,6 +120,16 @@ function evernoteCode(html: string): string {
   })
 }
 
+/**
+ * A quote's lines, each behind `>`, its paragraphs and lists read before its tags go: stripped first, "One." and
+ * "Two." ran together, and a list lost its bullets (decision 337).
+ */
+function quoteBlock(inner: string): string {
+  const text = convertLists(inner).replace(/<\/(p|div|h[1-6])>/gi, '\n\n').replace(/<[^>]+>/g, '')
+  const lines = text.split('\n').map((line) => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  return `\n\n${lines.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`
+}
+
 export interface HtmlToMarkdownOptions {
   /** Rewrite a resolved image or link URL, e.g. to a vault-relative path. */
   rewriteUrl?: (url: string, kind: 'image' | 'link') => string
@@ -182,14 +192,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   out = out
     .replace(/<hr[^>]*>/gi, '\n\n---\n\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, inner: string) =>
-      `\n\n${inner
-        .replace(/<[^>]+>/g, '')
-        .trim()
-        .split('\n')
-        .map((line) => `> ${line.trim()}`)
-        .join('\n')}\n\n`
-    )
+    .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, inner: string) => quoteBlock(inner))
 
   out = convertLists(out)
 

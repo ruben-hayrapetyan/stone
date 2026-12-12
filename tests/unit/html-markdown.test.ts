@@ -225,3 +225,32 @@ describe('an Evernote code block, for any lines (decision 336)', () => {
     )
   })
 })
+
+describe('a quote taken from HTML (decision 337)', () => {
+  it('keeps its paragraphs apart, a quoted blank line between them', () => {
+    expect(htmlToMarkdown('<blockquote><p>One.</p>\n<p>Two.</p></blockquote>')).toBe('> One.\n>\n> Two.')
+  })
+
+  it('keeps a list in it', () => {
+    expect(htmlToMarkdown('<blockquote><p>Steps:</p><ol><li>a</li><li>b</li></ol></blockquote>')).toBe(
+      '> Steps:\n>\n> 1. a\n> 2. b'
+    )
+  })
+
+  it('keeps a list’s own count apart from one around it', () => {
+    const html = '<ol><li>x</li><li><blockquote><ol><li>q</li></ol></blockquote></li><li>y</li></ol>'
+    expect(htmlToMarkdown(html)).toBe('1. x\n2.\n\n> 1. q\n\n3. y')
+  })
+})
+
+describe('a quote taken from HTML, for any paragraphs (decision 337)', () => {
+  it('quotes each of them on its own line', () => {
+    const paragraph = fc.stringMatching(/^[A-Za-z][a-z ]{0,20}[a-z.]$/)
+    fc.assert(
+      fc.property(fc.array(paragraph, { minLength: 1, maxLength: 5 }), (paragraphs) => {
+        const html = `<blockquote>${paragraphs.map((text) => `<p>${text}</p>`).join('')}</blockquote>`
+        expect(htmlToMarkdown(html)).toBe(paragraphs.map((text) => `> ${text}`).join('\n>\n'))
+      })
+    )
+  })
+})
