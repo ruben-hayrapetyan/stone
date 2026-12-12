@@ -165,6 +165,7 @@
 | A link to no note brings up no card (257) | Done 2026-12-12 |
 | The Outline names a heading as the note shows it (258) | Done 2026-12-12 |
 | A note titled by its heading is named by the words it shows (259) | Done 2026-12-12 |
+| The word count reads code blocks by the fence rule (260) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3292,6 +3293,16 @@
     card and a real HTML export.
     Gates: GATES259
 
+260. **The word count reads code blocks by the fence rule** (2026-12-12, follows 189, 239 and 248). The count
+    under a note's name and in the status bar left code out with a pattern of its own: a block closed by a
+    longer fence, "```" then "````", was not closed, so every word after it went uncounted, and a fence indented
+    by a space or two was not seen, so its code was counted. It now finds code blocks with `fenceOpening` and
+    `closesFence`, as the editor and the index do, splitting on either line ending as the index's raw text
+    needs. `%%` comments are still counted, as before; whether a reader sees them is a separate question.
+    Tests: `tests/unit/word-count.test.ts` (examples failing first) and `tests/ui/word-count-fences.test.ts`,
+    both places the count shows.
+    Gates: GATES260
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -3576,6 +3587,11 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   in a quote` and a task inside `> [!note]` show as raw `- [ ]` text: no bullet, no checkbox to tick, and the
   note's count, the tree's badge and the task views leave them out. GitHub and Obsidian draw them as checkboxes.
   Drawing lists inside quotes is new rendering rather than a fix, so it is left until decided.
+
+- **Do a comment's words count?** (2026-12-12, decision 260) The word count under a note and in the status bar
+  counts the words of `%%` comments and `<!-- -->`, while the excerpt leaves comments out (decision 180) and
+  decision 202 counts only "the words a reader sees". Leaving them out would lower the count of every note with
+  comments, so it is left until decided.
 
 - **Is `#123` a tag?** (2026-12-12) The index, the editor and task lines all read `#` followed by any letters or
   digits as a tag, so "fixed in #123" or "ranked #1" adds `123` and `1` to the tag list and colours them as tags.

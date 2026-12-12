@@ -21,6 +21,14 @@ describe('countWords', () => {
     expect(countWords('Before\n```\nnever closed code')).toBe(1)
   })
 
+  it('reads code blocks as the note does, by the fence rule (decision 260)', () => {
+    expect(countWords('```\ncode here\n````\nafter words')).toBe(2)
+    expect(countWords('~~~\ncode\n~~~~\nafter words')).toBe(2)
+    expect(countWords('   ```\ncode here\n   ```\nafter words')).toBe(2)
+    expect(countWords('````\n```\nstill code\n````\nafter words')).toBe(2)
+    expect(countWords('```\r\ncode here\r\n```\r\nafter words\r\n')).toBe(2)
+  })
+
   it('counts a rule or a dash between words as no word', () => {
     expect(countWords('one -- two\n\n---\n\nthree - four')).toBe(4)
   })

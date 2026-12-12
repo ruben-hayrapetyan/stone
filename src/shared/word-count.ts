@@ -6,8 +6,9 @@
  * address is one word, not one per dot and slash (decision 202).
  */
 
+import { closesFence, fenceOpening, type FenceOpening } from './fences'
+
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/
-const CODE_BLOCK = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^\1[ \t]*\r?$|(?![\s\S]))/gm
 const LIST_MARK = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[^\]\n]\](?=[ \t]|$))?/gm
 const LINK_ADDRESS = /\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g
 const ALIASED_LINK = /\[\[[^\]|]*\|([^\]]*)\]\]/g
@@ -15,12 +16,30 @@ const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^\s<>]+/gi
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
 
 export function countWords(markdown: string): number {
-  const seen = markdown
-    .replace(FRONTMATTER, '')
-    .replace(CODE_BLOCK, '')
+  const seen = withoutCode(markdown.replace(FRONTMATTER, ''))
     .replace(LIST_MARK, '$1')
     .replace(LINK_ADDRESS, ']')
     .replace(ALIASED_LINK, '$1')
     .replace(WEB_ADDRESS, 'address')
   return seen.match(WORD)?.length ?? 0
+}
+
+/**
+ * The text without its code blocks, found by the fence rule the editor and the index use (decision 260). A pattern
+ * of its own did not close a block on a longer fence, so the words after it went uncounted, and did not see a fence
+ * indented by a space or two, so its code was counted.
+ */
+function withoutCode(text: string): string {
+  let fence: FenceOpening | null = null
+  return text
+    .split(/\r?\n/)
+    .filter((line) => {
+      if (fence) {
+        if (closesFence(line, fence)) fence = null
+        return false
+      }
+      fence = fenceOpening(line)
+      return !fence
+    })
+    .join('\n')
 }
