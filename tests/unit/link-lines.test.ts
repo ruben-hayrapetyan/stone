@@ -1,5 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { parseNote } from '../../src/main/vault/parse'
 import { linkLines } from '../../src/shared/link-lines'
 
 const toSite = (name: string): boolean => ['site', 'work/site'].includes(name.toLowerCase())
@@ -30,6 +31,12 @@ describe('linkLines', () => {
     expect(linkLines(text, toSite)).toEqual([])
   })
 
+  it('reads code and asides as the index does, so it never shows a line whose link does not count (decision 245)', () => {
+    expect(linkLines('~~~\n```\n[[Site]]\n~~~\nSee [[Site]]', toSite)).toEqual([{ line: 4, text: 'See [[Site]]' }])
+    expect(linkLines('%%\n[[Site]]\n%%\na %%[[Site]]%% b\nSee [[Site]]', toSite)).toEqual([{ line: 4, text: 'See [[Site]]' }])
+    expect(linkLines('`` [[Site]] ` `` and\n` [[Site]] ``` `\nSee [[Site]]', toSite)).toEqual([{ line: 2, text: 'See [[Site]]' }])
+  })
+
   it('shortens a long line around the link', () => {
     const long = `${'a'.repeat(150)} [[Site]] ${'b'.repeat(150)}`
     const [found] = linkLines(long, toSite)
@@ -56,6 +63,21 @@ describe('linkLines, for any text around a link', () => {
         const where = at % lines.length
         const text = lines.map((line, i) => (i === where ? `${line} [[Site]]` : line)).join('\n')
         expect(linkLines(text, toSite).map((l) => l.line)).toEqual([where])
+      })
+    )
+  })
+})
+
+describe('linkLines, for any note of code, asides and links (decision 245)', () => {
+  const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
+  const line = fc.constantFrom('See [[Site]]', '`[[Site]]`', '%%[[Site]]%%', '```', '~~~', '````', '%%', 'text', '`` [[Site]] ` ``', '` x ``` [[Site]] `')
+
+  it('finds a line exactly when the index counts the link', () => {
+    fc.assert(
+      fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+        const text = lines.join('\n')
+        const counted = parseNote('n.md', '/v/n.md', text, stat).meta.links.includes('Site')
+        expect(linkLines(text, toSite).length > 0).toBe(counted)
       })
     )
   })

@@ -5,16 +5,17 @@
  * opens the note there.
  */
 
+import { proseLines, visibleText } from './visible-text'
+
 export interface LinkLine {
   /** From 0. */
   line: number
   text: string
 }
 
-const FENCE = /^\s*(```|~~~)/
-/** Inline code first, so links inside it are skipped. */
+/** Wikilinks and embeds, then markdown links. */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const TOKEN = /(`+)[^`]*?\1|!?\[\[([^\]|#^]+)[^\]]*\]\]|\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+)(?:#[^)\s]*)?\)/g
+const TOKEN = /!?\[\[([^\]|#^]+)[^\]]*\]\]|\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+)(?:#[^)\s]*)?\)/g
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 /** Room for a line in the panel; longer ones are cut around the link. */
 const SHOWN = 160
@@ -36,18 +37,19 @@ function excerpt(line: string, at: number): string {
   return `${start > 0 ? '…' : ''}${line.slice(start, start + SHOWN).trim()}${start + SHOWN < line.length ? '…' : ''}`
 }
 
-/** Each line that links to the note `pointsHere` recognises by name, once. */
+/**
+ * Each line that links to the note `pointsHere` recognises by name, once. Lines are read as the index reads them,
+ * code blocks by the fence rule and code spans and asides blanked, so a link that does not count is never shown
+ * as the reason for one that does (decision 245).
+ */
 export function linkLines(content: string, pointsHere: (name: string) => boolean): LinkLine[] {
   const found: LinkLine[] = []
-  let inCode = false
-  content.split('\n').forEach((line, index) => {
-    if (FENCE.test(line)) {
-      inCode = !inCode
-      return
-    }
-    if (inCode) return
-    for (const match of line.matchAll(TOKEN)) {
-      const name = match[1] === undefined ? linkName(match[2], match[3]) : null
+  const lines = content.split('\n')
+  const prose = proseLines(lines)
+  lines.forEach((line, index) => {
+    if (!prose[index]) return
+    for (const match of visibleText(line).matchAll(TOKEN)) {
+      const name = linkName(match[1], match[2])
       if (name !== null && pointsHere(name)) {
         found.push({ line: index, text: excerpt(line, match.index) })
         return

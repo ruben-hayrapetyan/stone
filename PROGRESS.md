@@ -150,6 +150,7 @@
 | A note's excerpt reads its code first (242) | Done 2026-12-12 |
 | Clear formatting leaves code and a name's own marks (243) | Done 2026-12-12 |
 | A code span closes on a run of its own length (244) | Done 2026-12-12 |
+| The Links panel shows only lines whose links count (245) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3130,6 +3131,15 @@
     (examples failing first), `tests/unit/link-rewrite.test.ts` (an example and a property over spans of mixed
     runs, failing first), and `tests/ui/code-span-runs.test.ts`, a rename on a real vault.
     Gates: GATES244
+
+245. **The Links panel shows only lines whose links count** (2026-12-12, follows 216, 235 and 238). The lines
+    the Links panel shows under a note that links here were found with rules of their own: any ```` ``` ```` or
+    `~~~` line toggled code, `%%` comments were read as text, and code spans had the pattern 244 fixed in
+    rename. A link in a comment, or in a `~~~` block holding a ```` ``` ```` line, was listed beside the line
+    that really links. `linkLines` now reads lines as the index does, through `proseLines` and `visibleText`.
+    Tests: `tests/unit/link-lines.test.ts` (an example, and a property that it finds a line exactly when the
+    index counts the link, both failing first) and `tests/ui/link-lines-asides.test.ts`, the panel's rows.
+    Gates: GATES245
 
 ## Friction log
 
