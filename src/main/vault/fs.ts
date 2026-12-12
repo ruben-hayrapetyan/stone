@@ -3,6 +3,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { sanitizeFilename } from '../../shared/file-names'
+import { fileStamp } from '../../shared/file-stamp'
 import { isIgnored } from './skip-list'
 
 export function toRelPath(vaultPath: string, absPath: string): string {
@@ -141,7 +142,7 @@ export async function writeNoteAtomic(
     try {
       const current = await fs.readFile(absPath, 'utf8')
       if (hashContent(current) !== expectedHash) {
-        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+        const stamp = fileStamp(new Date())
         const base = path.basename(absPath, '.md')
         conflictBackup = path.join(dir, `${base} (conflict ${stamp}).md`)
         await fs.writeFile(conflictBackup, current, 'utf8')
@@ -201,7 +202,7 @@ export async function saveAttachment(
 
   const ext = path.extname(suggestedName) || '.png'
   const base = sanitizeFilename(path.basename(suggestedName, ext)) || 'attachment'
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+  const stamp = fileStamp(new Date())
 
   let target = path.join(dir, `${base} ${stamp}${ext}`)
   let n = 2

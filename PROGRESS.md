@@ -102,6 +102,7 @@
 | Clicking a markdown link follows it; a note made from a path lands in its folder (194) | Done 2026-12-11 |
 | Switching notes no longer flashes a name problem under the title (195) | Done 2026-12-11 |
 | The tag dialogs show their suggestions (196) | Done 2026-12-11 |
+| An inserted file and a conflict copy are named by the local clock (197) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2423,6 +2424,17 @@
     Tests: `tests/ui/tag-prompt.test.ts` (new), which checks each suggestion is what is drawn at its middle,
     failing first with all five covered, run on the Linux box.
     Gates: GATES196
+
+197. **An inserted file and a conflict copy are named by the local clock** (2026-12-11, found exploring with
+    stone-ctl). A pasted, dropped or inserted file is named with the time it came in, and so is the copy kept
+    when a note changed on disk while it was being edited. Both stamps were in UTC, so a picture inserted at
+    21:42 on 11 December in New York was named `2026-12-12T02-42-58`, and so was the conflict copy that shows
+    in the tree. They now take the local clock (`shared/file-stamp.ts`), as decision 193 did for days. The
+    trash keeps its UTC stamp: it is read back to tell when an entry was deleted and never shown. Tests:
+    `tests/unit/file-stamp.test.ts` (new, with a property) and `tests/unit/stamped-names.test.ts` (new,
+    against a temporary vault), both with the clock in New York, since the Linux box keeps UTC; the second
+    failed first with the UTC names.
+    Gates: GATES197
 
 ## Friction log
 
