@@ -126,6 +126,7 @@
 | Inline code shows what was typed (218) | Done 2026-12-12 |
 | An inline footnote may follow a word directly (219) | Done 2026-12-12 |
 | A task's inline code stays code (220) | Done 2026-12-12 |
+| A repeating task rolls as its rule says; the task syntax fully tested (221) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2761,6 +2762,19 @@
     a file now, for this. Tests: `tests/unit/task-syntax.test.ts` (new), six examples and two properties,
     all failing first; the task scenarios on the Linux box.
     Gates: GATES220
+
+221. **A repeating task rolls as its rule says; the task syntax fully tested** (2026-12-12, found writing tests
+    for `task-syntax.ts`, which had none before 220). A task due on a month's last day rolled with Date's own
+    arithmetic, so `&monthly` from 31 January went to 3 March, skipping February, `every 2 months` from 31
+    December went to 3 March, and `&yearly` from 29 February 2028 went to 1 March 2029. A month or year step
+    now lands on the same day, or on the target month's last day when it is shorter: 28 February, 30 April. The
+    Obsidian form `🔁 every 2 weeks` was read as the rule `every 2`, which nothing could step, so the task's
+    text read "water weeks" and completing it left no next one; the emoji rule is now read whole, and
+    `every weekday` steps as `&weekdays` does. A status fallback the line pattern could never reach is gone.
+    `task-syntax.ts` is now FULLY_COVERED, from examples alone. Tests: `tests/unit/task-syntax.test.ts`, examples
+    for every function (the four for these bugs failing first), and properties that a line built from any
+    parts reads back as those parts and that a month step lands in the month asked for.
+    Gates: GATES221
 
 ## Friction log
 

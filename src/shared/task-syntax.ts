@@ -39,7 +39,8 @@ export const RECUR_RE =
 const EMOJI_DUE_RE = /📅\s*(\d{4}-\d{2}-\d{2})/
 const EMOJI_SCHED_RE = /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/
 const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
-const EMOJI_RECUR_RE = /🔁\s*((?:every\s+)?[\w ]+?)(?=\s|$)/
+// `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221).
+const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?[\w ]+?(?=\s|$))/i
 const EMOJI_PRIORITY: Record<string, Priority> = {
   '🔺': 'urgent',
   '⏫': 'high',
@@ -205,7 +206,8 @@ export function parseTaskLine(
       .trim()
       .replace(CODE_PLACE, (_, index: string) => code[Number(index)]),
     raw,
-    status: STATUS_BY_CHAR[statusChar] ?? 'todo',
+    // The line pattern takes only the five characters this table holds.
+    status: STATUS_BY_CHAR[statusChar],
     priority,
     due,
     scheduled,
@@ -231,7 +233,7 @@ export function nextOccurrence(from: string, rule: string): string | null {
   const unit = every ? every[2] : null
   const count = every ? Number(every[1] ?? 1) : 1
 
-  if (normalized === 'weekdays') {
+  if (normalized === 'weekdays' || normalized === 'every weekday') {
     // Friday and Saturday both land on the following Monday.
     do {
       date.setDate(date.getDate() + 1)
@@ -243,9 +245,9 @@ export function nextOccurrence(from: string, rule: string): string | null {
   } else if (normalized === 'fortnightly') {
     date.setDate(date.getDate() + 14)
   } else if (normalized === 'monthly' || unit === 'month') {
-    date.setMonth(date.getMonth() + count)
+    addMonths(date, count)
   } else if (normalized === 'yearly' || normalized === 'annually' || unit === 'year') {
-    date.setFullYear(date.getFullYear() + count)
+    addMonths(date, 12 * count)
   } else {
     return null
   }
@@ -253,6 +255,18 @@ export function nextOccurrence(from: string, rule: string): string | null {
   const next = toISODate(date)
   // Preserve a time component so a 09:00 standup stays at 09:00.
   return from.includes('T') ? `${next}T${from.slice(11, 16)}` : next
+}
+
+/**
+ * Months later, on the same day or the month's last when it is shorter: 31 January goes to 28 February. Date's
+ * own arithmetic ran on into March, so a task due at each month's end skipped February (decision 221).
+ */
+function addMonths(date: Date, months: number): void {
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + months)
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, last))
 }
 
 /**
