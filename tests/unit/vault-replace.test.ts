@@ -28,6 +28,40 @@ afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
+describe('a regular expression with ^ or $ (decision 272)', () => {
+  const TASKS = '# Tasks\n\n- [ ] Ship it\nNot a task: - [ ] here\n- [ ] Write the date\n'
+
+  it('finds them at the start or end of each line, as the rows show and the find bar reads them', async () => {
+    await openWith({ 'Tasks.md': TASKS, 'Windows.md': TASKS.replace(/\n/g, '\r\n') })
+    for (const [query, lines] of [['^- \\[ \\]', [2, 4]], ['date$', [4]]] as const) {
+      const hits = await vault.search(query, { regex: true })
+      expect(hits.map((hit) => hit.relPath).sort()).toEqual(['Tasks.md', 'Windows.md'])
+      for (const hit of hits) {
+        expect(hit.matches.map((match) => match.line)).toEqual(lines)
+        expect(hit.count).toBe(lines.length)
+      }
+    }
+  })
+
+  it('replaces each line it matches, and only those, keeping a note’s line endings', async () => {
+    await openWith({ 'Tasks.md': TASKS, 'Windows.md': TASKS.replace(/\n/g, '\r\n') })
+    const done = await vault.replaceAll('^- \\[ \\]', '- [x]', { regex: true })
+    expect(done.replacements).toBe(4)
+    const after = '# Tasks\n\n- [x] Ship it\nNot a task: - [ ] here\n- [x] Write the date\n'
+    expect(read('Tasks.md')).toBe(after)
+    expect(read('Windows.md')).toBe(after.replace(/\n/g, '\r\n'))
+  })
+
+  it('quotes each line of a note with Windows line endings once, as it would the same note with plain ones', async () => {
+    await openWith({ 'Plain.md': 'one\ntwo\n', 'Windows.md': 'one\r\ntwo\r\n' })
+    const plan = await vault.replacePlan('^', '> ', { regex: true })
+    await vault.replaceAll('^', '> ', { regex: true })
+    expect(read('Plain.md')).toBe('> one\n> two\n> ')
+    expect(read('Windows.md')).toBe('> one\r\n> two\r\n> ')
+    expect(plan).toEqual({ notes: 2, replacements: 6 })
+  })
+})
+
 describe('search counts', () => {
   it('gives each note its full count, and lists every match in it', async () => {
     await openWith({ 'Long.md': LONG })

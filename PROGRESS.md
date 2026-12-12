@@ -177,6 +177,7 @@
 | Stone does not write over a canvas or comments it could not read (269) | Done 2026-12-12 |
 | A key binding written as a string binds its key (270) | Done 2026-12-12 |
 | A note with Windows line endings is read as any other (271) | Done 2026-12-12 |
+| A search's `^` and `$` mean a line's start and end (272) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3460,6 +3461,18 @@
     `tests/unit/vault-crlf-reading.test.ts` (failing first: the same note with each ending, read everywhere)
     and `tests/ui/crlf-notes.test.ts`: the task among the tasks, no problem from the code block, the outline.
     Gates: GATES271
+
+272. **A search's `^` and `$` mean a line's start and end** (2026-12-12, follows 112). The vault search lists
+    a note's matching lines one at a time, but counted its matches, and Replace all rewrote them, over the whole
+    note, where a regular expression's `^` and `$` meant the note's start and end. A search for `^- \[ \]`
+    found only a note that began with an open task, and listed nothing for the rest, since a note with no
+    counted match is left out; Replace all changed only that first line. They now mean a line's start and end,
+    as in the find bar and VS Code. Since a line's `^` also falls between a `\r` and its `\n`, a replace now
+    works on the note with plain line breaks and writes its own endings back, so quoting each line of a
+    Windows note quotes it once. Tests: `tests/unit/vault-replace.test.ts` (failing first: `^` and `$` in the
+    rows, the count and Replace all, for each line ending) and `tests/ui/search-anchors.test.ts`: the rows the
+    search view lists for `^- \[ \]`, and Replace all on them.
+    Gates: GATES272
 
 ## Friction log
 

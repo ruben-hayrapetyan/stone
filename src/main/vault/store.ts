@@ -798,7 +798,10 @@ export class Vault extends EventEmitter {
       } catch {
         continue
       }
-      const { after, count } = replaceIn(before, matcher, replacement, Boolean(options.regex))
+      // Replaced with plain line breaks, since a line's `^` also falls between a `\r` and its `\n` (decision 272).
+      const replaced = replaceIn(withLf(before), matcher, replacement, Boolean(options.regex))
+      const after = withEnding(replaced.after, lineEndingOf(before))
+      const count = replaced.count
       if (count === 0 || after === before) continue
       out.push({ meta, before, after, count })
     }
@@ -1550,7 +1553,9 @@ function buildMatcher(
   let source = options.regex ? text : escapeRegex(text)
   if (options.wholeWord) source = `\\b${source}\\b`
   try {
-    return new RegExp(source, `${global ? 'g' : ''}${options.caseSensitive ? '' : 'i'}`)
+    // `^` and `$` are a line's start and end, as in the find bar and VS Code; the rows are read a line at a time,
+    // and the count and the replace read the whole note (decision 272).
+    return new RegExp(source, `m${global ? 'g' : ''}${options.caseSensitive ? '' : 'i'}`)
   } catch {
     // An unfinished regex is normal while typing; treat it as no match.
     return null
