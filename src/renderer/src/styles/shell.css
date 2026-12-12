@@ -738,10 +738,14 @@
    settings screen. */
 .modal--prompt {
   width: min(420px, 92vw);
+  /* A tag's suggestions drop down past the dialog's edge, as a list does anywhere else; hidden, all but the
+     top of the first were cut off (decision 196). Its body holds one field, so it has nothing to scroll. */
+  overflow: visible;
 }
 
 .modal--prompt .modal__body {
   padding: var(--sp-4);
+  overflow: visible;
 }
 
 .modal__error {

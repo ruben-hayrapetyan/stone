@@ -101,6 +101,7 @@
 | Days named by the local clock: the export folder, a view's edited day (193) | Done 2026-12-11 |
 | Clicking a markdown link follows it; a note made from a path lands in its folder (194) | Done 2026-12-11 |
 | Switching notes no longer flashes a name problem under the title (195) | Done 2026-12-11 |
+| The tag dialogs show their suggestions (196) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2414,6 +2415,14 @@
     where it was left", which failed in that gate's first run (1537 for 1500, 1237 for 1200), passing with
     `tests/ui/title-name.test.ts`, run on the Linux box.
     Gates: GATES195
+
+196. **The tag dialogs show their suggestions** (2026-12-11, found exploring with stone-ctl). Show tag and Rename
+    tag list the vault's tags under their field, dropping down as a list does anywhere else, but the dialog
+    and its body hide what reaches past their edges, so all but the top of the first suggestion were cut off.
+    A prompt's dialog and body now let the list show; the body holds one field, so it has nothing to scroll.
+    Tests: `tests/ui/tag-prompt.test.ts` (new), which checks each suggestion is what is drawn at its middle,
+    failing first with all five covered, run on the Linux box.
+    Gates: GATES196
 
 ## Friction log
 
