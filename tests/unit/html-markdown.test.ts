@@ -5,6 +5,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { htmlToMarkdown } from '../../src/main/html-markdown'
+import { markdownToHtml } from '../../src/shared/markdown-html'
 
 describe('html to markdown', () => {
   it('turns headings and paragraphs into blocks, and drops an empty heading', () => {
@@ -498,6 +499,33 @@ describe('the words of blocks side by side, for any blocks (decision 358)', () =
         const words = wrapping.map((_tag, i) => `w${i}`)
         const html = wrapping.map((tag, i) => (tag ? `<${tag}>${words[i]}</${tag}>` : `${words[i]} `)).join('')
         expect(htmlToMarkdown(html).split(/\s+/)).toEqual(words)
+      })
+    )
+  })
+})
+
+describe('a link holding a picture or code, taken from HTML (decision 359)', () => {
+  it('holds the picture, as a thumbnail links to its full size', () => {
+    const thumbnail = '<p><a href="https://x.org/big.png"><img src="small.png" alt="Beach"></a></p>'
+    expect(htmlToMarkdown(thumbnail)).toBe('[![Beach](small.png)](https://x.org/big.png)')
+    const figure = '<p><a href="/f"><img src="f.png" alt="Figure [2]"> and [more]</a></p>'
+    expect(htmlToMarkdown(figure)).toBe('[![Figure \\[2\\]](f.png)\n and \\[more\\]](/f)')
+  })
+
+  it('shows its code as written, brackets and all', () => {
+    expect(htmlToMarkdown('<p><a href="/docs"><code>arr[0]</code></a></p>')).toBe('[`arr[0]`](/docs)')
+    expect(htmlToMarkdown('<p><a href="/d"><code>a`[b]</code> [c]</a></p>')).toBe('[`` a`[b] `` \\[c\\]](/d)')
+  })
+})
+
+describe('a linked picture, for any description (decision 359)', () => {
+  it('is a picture inside the link once Stone shows the note', () => {
+    const description = fc.array(fc.constantFrom('a', ' ', '[', ']', '[1]', 'b c'), { maxLength: 6 })
+    fc.assert(
+      fc.property(description, (pieces) => {
+        const html = `<p><a href="/big"><img src="s.png" alt="${pieces.join('')}"></a></p>`
+        const shown = markdownToHtml(htmlToMarkdown(html)).html
+        expect(shown).toMatch(/<a href="\/big"><img [^>]*src="s\.png"[^>]*><\/a>/)
       })
     )
   })

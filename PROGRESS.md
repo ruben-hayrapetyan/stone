@@ -264,6 +264,7 @@
 | An imported folder brings every file beside its notes (356) | Done 2026-12-12 |
 | An Evernote checklist comes in as tasks (357) | Done 2026-12-12 |
 | The words of blocks side by side, taken from HTML, stay apart (358) | Done 2026-12-12 |
+| A linked picture taken from HTML stays a picture in its link (359) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4777,6 +4778,17 @@
     `tests/ui/evernote-lines.test.ts`: an Evernote note whose first line is bare text, imported with its lines
     apart, failing first.
     Gates: GATES358
+
+359. **A linked picture taken from HTML stays a picture in its link** (2026-12-12, follows 354). 354 escaped the
+    square brackets in a link's text, and the picture rule runs first, so a link holding a picture, as a page
+    links a thumbnail to its full size, held `!\[Beach\](small.png)`: the note showed the picture's markdown as
+    text. Code in a link's text showed its escapes too, `arr\[0\]`, as a code span shows a backslash as written.
+    A picture and a code span in a link's text now keep their brackets; any other bracket is escaped as 354
+    has it. Found by reading 354's rule against the rules before it; no scenario had a linked picture.
+    Tests: three in `tests/unit/html-markdown.test.ts` (failing first, one a random suite rendering a linked
+    picture through Stone's own markdown) and `tests/ui/clip-linked-pictures.test.ts`: a clipped page's
+    thumbnail, a picture in its link, failing first.
+    Gates: GATES359
 
 ## Friction log
 

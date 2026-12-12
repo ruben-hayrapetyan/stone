@@ -252,11 +252,16 @@ function encryptedBlock(_match: string, attributes: string, cipher: string): str
  */
 const markdownAddress = (url: string): string => url.replace(/\s/g, encodeURIComponent)
 
+// A picture written in a link's text and a code span, each passed over whole, or a lone square bracket.
+const LINK_TEXT_PART_RE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(`+)[\s\S]*?\1|[[\]]/g
+
 /**
  * A link's text or a picture's description with its square brackets escaped. Wikipedia writes a citation as a link
- * whose text is `[1]`, and `[[1]](...)` read as a link to a note called "1" (decision 354).
+ * whose text is `[1]`, and `[[1]](...)` read as a link to a note called "1" (decision 354). A picture the link holds
+ * keeps its brackets, and so does code, which shows a backslash as written (decision 359).
  */
-const escapeBrackets = (text: string): string => text.replace(/[[\]]/g, '\\$&')
+const escapeBrackets = (text: string): string =>
+  text.replace(LINK_TEXT_PART_RE, (part) => (part.length === 1 ? `\\${part}` : part))
 
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
