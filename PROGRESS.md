@@ -175,6 +175,7 @@
 | A link copied from the library opens its document (267) | Done 2026-12-12 |
 | A note's comments go with it through a rename (268) | Done 2026-12-12 |
 | Stone does not write over a canvas or comments it could not read (269) | Done 2026-12-12 |
+| A key binding written as a string binds its key (270) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3436,6 +3437,16 @@
     `tests/unit/unreadable-files.test.ts` (failing first) and `tests/ui/unreadable-files.test.ts`: a card
     added to a broken canvas and a comment added beside broken comments, the files kept.
     Gates: GATES269
+
+270. **A key binding written as a string binds its key** (2026-12-12). A binding in settings.json is a list of
+    keys, `"go-to-file": ["Mod+Alt+E"]`; VS Code's keybindings.json writes one key as a string, and so may
+    anyone editing the file by hand. Stone read every binding as a list, so a string threw while the window
+    was drawn, and Stone opened to an empty window, with no way to reach the setting that caused it; the
+    settings reader checks only that `keybindings` is an object. A string is now read as that one key, a
+    list keeps only its strings, and anything else is no binding, so the command keeps its own keys
+    (`boundKeys` in `chords.ts`). Tests: `tests/unit/chords.test.ts` and `tests/ui/keybinding-strings.test.ts`
+    (on debian, Stone never became ready before the fix): the window drawn, and the key opening its command.
+    Gates: GATES270
 
 ## Friction log
 

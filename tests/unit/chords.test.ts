@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { chordOnPlatform, eachKey, leftToFields, unshiftedKey } from '../../src/shared/chords'
+import { boundKeys, chordOnPlatform, eachKey, leftToFields, unshiftedKey } from '../../src/shared/chords'
 
 describe('leftToFields', () => {
   it('leaves a bare key to the field being typed in, since it may be text or the field’s own key', () => {
@@ -98,5 +98,18 @@ describe('unshiftedKey', () => {
   it('leaves other keys to be named as before', () => {
     expect(unshiftedKey('KeyA')).toBeNull()
     expect(unshiftedKey('Enter')).toBeNull()
+  })
+})
+
+describe('boundKeys, the keys a binding in settings.json names (decision 270)', () => {
+  it('reads a list of keys, and a single key written as a string, as VS Code writes one', () => {
+    expect(boundKeys(['Mod+P', 'Mod+Alt+E'])).toEqual(['Mod+P', 'Mod+Alt+E'])
+    expect(boundKeys('Mod+Alt+E')).toEqual(['Mod+Alt+E'])
+    expect(boundKeys([])).toEqual([])
+  })
+
+  it('leaves out what is not a key, and reads anything else as no binding, so the command keeps its own', () => {
+    expect(boundKeys(['Mod+P', 7, null])).toEqual(['Mod+P'])
+    expect([boundKeys(7), boundKeys(null), boundKeys({ key: 'Mod+P' }), boundKeys(undefined)]).toEqual([null, null, null, null])
   })
 })

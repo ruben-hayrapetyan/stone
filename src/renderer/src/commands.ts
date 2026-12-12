@@ -24,7 +24,7 @@ import { makeLink } from './editor/format'
 import { blockDocsAt } from './editor/block-complete'
 import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
-import { chordOnPlatform } from '@shared/chords'
+import { boundKeys, chordOnPlatform } from '@shared/chords'
 import { IS_MAC, normaliseChord } from './lib/keys'
 import { bindingsOf, type Bindings } from './lib/key-sequence'
 import { focusPaneEditor } from './lib/pane-focus'
@@ -773,7 +773,7 @@ export function commandLabel(command: CommandDef, ctx: CommandContext): string {
 
 /** The chords currently bound to a command, honouring the user's override. */
 export function keysFor(command: CommandDef, overrides: Settings['keybindings']): string[] {
-  const custom = overrides[command.id]
+  const custom = boundKeys(overrides[command.id])
   return (custom ?? command.defaultKeys).map((chord) => normaliseChord(chordOnPlatform(chord, IS_MAC))).filter(Boolean)
 }
 

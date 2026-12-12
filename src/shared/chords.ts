@@ -59,3 +59,14 @@ const UNSHIFTED: Record<string, string> = {
 export function unshiftedKey(code: string): string | null {
   return UNSHIFTED[code] ?? null
 }
+
+/**
+ * The keys a binding in settings.json names. VS Code's keybindings.json writes one key as a string, and Stone read
+ * every binding as a list, so a string threw while the window was drawn and Stone opened to nothing (decision 270).
+ * Anything else is no binding, and the command keeps its own keys.
+ */
+export function boundKeys(value: unknown): string[] | null {
+  if (typeof value === 'string') return [value]
+  if (Array.isArray(value)) return value.filter((key): key is string => typeof key === 'string')
+  return null
+}
