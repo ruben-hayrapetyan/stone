@@ -18,7 +18,8 @@ export const COMMENT_FENCE_RE = /^\s*%%\s*$/
  * writes, and any number of `>` in front of it so a callout can sit inside a
  * quote or inside another callout.
  */
-export const CALLOUT_OPEN_RE = /^(\s*(?:>[ \t]*)+)\[!(\w+)\]([-+])?[ \t]?/
+// A type may hold a hyphen, as Obsidian's custom callouts do; `\w` alone left `[!my-tip]` a plain quote (decision 324).
+export const CALLOUT_OPEN_RE = /^(\s*(?:>[ \t]*)+)\[!([\w-]+)\]([-+])?[ \t]?/
 /** The `>` prefix of a quoted line, however deep. */
 const QUOTE_PREFIX_RE = /^(\s*(?:>[ \t]*)+)/
 /**

@@ -626,7 +626,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       flushTable()
       closeLists()
       if (!quote) {
-        const callout = /^\[!(\w+)\][+-]?\s*(.*)$/.exec(quoted[1])
+        // A type may hold a hyphen, as Obsidian's custom callouts do (decision 324).
+        const callout = /^\[!([\w-]+)\][+-]?\s*(.*)$/.exec(quoted[1])
         if (callout) {
           const kind = callout[1].toLowerCase()
           const title = callout[2].trim() || kind.charAt(0).toUpperCase() + kind.slice(1)

@@ -1,0 +1,40 @@
+/**
+ * A callout's type may hold a hyphen, as Obsidian's custom callouts do: `> [!custom-question-type]` (PROGRESS.md
+ * decision 324). Only letters, digits and `_` were read, so such a callout was a plain quote that printed its marker,
+ * in the editor and in the export.
+ */
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { CALLOUT_OPEN_RE } from '../../src/renderer/src/editor/line-facts'
+import { markdownToHtml } from '../../src/shared/markdown-html'
+
+const html = (markdown: string): string => markdownToHtml(markdown).html
+
+describe('a callout whose type holds a hyphen (decision 324)', () => {
+  it('opens a callout in the editor, with its fold mark read apart', () => {
+    expect(CALLOUT_OPEN_RE.exec('> [!custom-question-type] Why?')?.[2]).toBe('custom-question-type')
+    expect(CALLOUT_OPEN_RE.exec('> [!my-tip]- Folded')?.slice(2, 4)).toEqual(['my-tip', '-'])
+  })
+
+  it('is a callout in the export, titled by its words or its type', () => {
+    expect(html('> [!my-tip] Remember\n> body')).toBe(
+      '<div class="callout callout--info"><p><strong>Remember</strong></p>\n<p>body</p></div>'
+    )
+    expect(html('> [!custom-question-type]\n> x')).toBe(
+      '<div class="callout callout--info"><p><strong>Custom-question-type</strong></p>\n<p>x</p></div>'
+    )
+  })
+})
+
+describe('a callout whose type holds a hyphen, for any type (decision 324)', () => {
+  const type = fc.stringMatching(/^[a-z][a-z0-9]{0,6}(?:-[a-z0-9]{1,6}){1,3}$/)
+
+  it('is read whole and never printed', () => {
+    fc.assert(
+      fc.property(type, (kind) => {
+        expect(CALLOUT_OPEN_RE.exec(`> [!${kind}] Title`)?.[2]).toBe(kind)
+        expect(html(`> [!${kind}] Title\n> body`)).not.toContain('[!')
+      })
+    )
+  })
+})

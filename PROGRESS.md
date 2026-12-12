@@ -229,6 +229,7 @@
 | A canvas card for another canvas opens it in the canvas view (321) | Done 2026-12-12 |
 | A canvas card for a web page opens it in the browser on a double-click (322) | Done 2026-12-12 |
 | Following a link to a PDF, a picture or a canvas makes no note named after it (323) | Done 2026-12-12 |
+| A callout's type may hold a hyphen, as Obsidian's custom callouts do (324) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4227,6 +4228,18 @@
     random suite) and `tests/ui/link-to-file.test.ts`: `[[paper.pdf]]` and `[[Board.canvas]]` followed say what
     they are and make no note, failing first, and `[[Node.js]]` still makes one.
     Gates: GATES323
+
+324. **A callout's type may hold a hyphen, as Obsidian's custom callouts do** (2026-12-12). Obsidian lets a vault
+    style callouts of its own, and their types are often written with hyphens, `> [!custom-question-type]`. The
+    editor and the exporter read a type as letters, digits and `_` only, so such a callout was a plain quote that
+    printed its marker, `[!my-tip] Remember`, in the note and in the exported page. Both now read a hyphen in the
+    type. An unknown type is drawn in the note's plain callout colours and exported as an info callout, as one
+    without a hyphen already was; with no title, it is titled by its type.
+    Tests: `tests/unit/callout-types.test.ts` (the editor's opener and the export, failing first, with a random
+    suite over hyphenated types) and `tests/ui/callout-types.test.ts`: the editor draws `> [!my-tip] Remember` as
+    a callout with its marker hidden, failing first. Its words are looked for rather than matched whole, since
+    the line also holds the block handle.
+    Gates: GATES324
 
 ## Friction log
 
