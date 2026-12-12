@@ -1,8 +1,10 @@
 /**
- * The pattern a vault search looks for, which its rows, its count and its replace all read.
+ * The pattern a vault search looks for, which its rows, its count and its replace all read, and the notes it
+ * looks in.
  */
 
-import type { SearchOptions } from '@shared/types'
+import path from 'node:path'
+import type { NoteMeta, SearchOptions } from '@shared/types'
 
 /**
  * A word's edges in any alphabet, as a letter, a mark, a digit or an underscore does not stand on the other side.
@@ -35,4 +37,42 @@ function compiled(source: string, flags: string): RegExp | null {
 
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** What a query searches for, and the `path:`, `file:` and `tag:` that narrow where. */
+export interface SearchScope {
+  text: string
+  path: string | null
+  file: string | null
+  tag: string | null
+}
+
+/**
+ * The query with its `path:`, `file:` and `tag:` taken out, with the spaces around each; the rest is searched as
+ * typed. It made every run of spaces one and trimmed the ends, so `^    - ` looked for `^ -` (decision 275). A word
+ * with a colon inside it stays part of the text, so a stray colon never swallows half the search.
+ */
+export function extractOperators(query: string): SearchScope {
+  let text = query
+  const take = (name: string): string | null => {
+    const match = new RegExp(String.raw`(^|\s+)${name}:("[^"]+"|\S+)(\s+|$)`, 'i').exec(text)
+    if (!match) return null
+    const before = text.slice(0, match.index)
+    const after = text.slice(match.index + match[0].length)
+    // One space keeps apart the parts the operator stood between.
+    text = before && after ? `${before} ${after}` : before + after
+    return match[2].replace(/^"|"$/g, '').toLowerCase()
+  }
+  const pathScope = take('path')
+  const fileScope = take('file')
+  const tagScope = take('tag')
+  return { text, path: pathScope, file: fileScope, tag: tagScope ? tagScope.replace(/^#/, '') : null }
+}
+
+/** Whether a note is inside a query's `path:`, `file:` and `tag:` filters. Search and replace share it. */
+export function inSearchScope(meta: NoteMeta, scope: SearchScope): boolean {
+  if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
+  if (scope.file && !path.basename(meta.relPath, '.md').toLowerCase().includes(scope.file)) return false
+  if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
+  return true
 }

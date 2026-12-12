@@ -180,6 +180,7 @@
 | A search's `^` and `$` mean a line's start and end (272) | Done 2026-12-12 |
 | A change Stone makes to a Windows note is the change it makes to any other (273) | Done 2026-12-12 |
 | Whole-word search finds a word in any alphabet (274) | Done 2026-12-12 |
+| The vault search looks for its query as typed, spaces and all (275) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3528,6 +3529,18 @@
     `tests/ui/search-whole-word.test.ts`: an Armenian word typed with whole words on.
     Gates: GATES274
 
+275. **The vault search looks for its query as typed, spaces and all** (2026-12-12). The search trimmed its
+    query and made every run of spaces in it one, to tidy what taking out a `path:`, `file:` or `tag:` left.
+    A regular expression for a nested list item, `^    - `, looked for `^ -`: it listed the lines that start
+    ` -`, and Replace all rewrote those, or with a pattern's last space trimmed left two spaces where one was
+    meant. A plain search for "Ship  it", two spaces, listed "ship it". An operator is now taken out with the
+    spaces around it, one space staying between the parts it stood between, and the rest is searched as typed,
+    as in VS Code; a query of nothing but spaces still searches nothing (an open question). The operators and
+    the scope check moved into `src/main/vault/search-pattern.ts`. Tests:
+    `tests/unit/vault-search-spaces.test.ts` (failing first: rows and Replace all), examples in
+    `tests/unit/search-pattern.test.ts`, and `tests/ui/search-spaces.test.ts`: `^    - ` typed with regex on.
+    Gates: GATES275
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -3823,6 +3836,9 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   (decision 194); an embedded attachment, `![](50%off.png)`, takes the path as written and shows the file.
   Taking it as written would make the link reach a note named `50%off`, as a browser reads such an address;
   it is left until decided, since it changes four readers.
+- **Does a search of nothing but spaces search?** (2026-12-12, decision 275) In VS Code a query of two spaces
+  finds every double space, so Replace all can make them one. Stone's search view and vault both take such a
+  query as no search; the rest of a query is now searched as typed.
 
 - **Is `#123` a tag?** (2026-12-12) The index, the editor and task lines all read `#` followed by any letters or
   digits as a tag, so "fixed in #123" or "ranked #1" adds `123` and `1` to the tag list and colours them as tags.

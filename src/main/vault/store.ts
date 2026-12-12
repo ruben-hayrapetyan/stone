@@ -71,7 +71,7 @@ import { lineMatches } from '@shared/search-lines'
 import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { carryComments } from '../comments'
-import { searchPattern } from './search-pattern'
+import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -634,10 +634,9 @@ export class Vault extends EventEmitter {
    */
   async search(query: string, options: SearchOptions = {}): Promise<SearchHit[]> {
     const limit = options.limit ?? 40
-    const trimmed = query.trim()
-    if (!trimmed) return []
+    if (!query.trim()) return []
 
-    const scope = extractOperators(trimmed)
+    const scope = extractOperators(query)
     const inScope = (meta: NoteMeta): boolean => inSearchScope(meta, scope)
 
     if (options.regex || !scope.text) {
@@ -755,7 +754,7 @@ export class Vault extends EventEmitter {
 
   /** What each matched text becomes, for the search view to show before anything is written. */
   previewReplace(query: string, replacement: string, options: SearchOptions, matched: string[]): string[] {
-    const matcher = searchPattern(extractOperators(query.trim()).text, options, true)
+    const matcher = searchPattern(extractOperators(query).text, options, true)
     return matched.map((text) => (matcher ? replacementFor(text, matcher, replacement, Boolean(options.regex)) : text))
   }
 
@@ -787,7 +786,7 @@ export class Vault extends EventEmitter {
     replacement: string,
     options: SearchOptions
   ): Promise<{ meta: NoteMeta; before: string; after: string; count: number }[]> {
-    const scope = extractOperators(query.trim())
+    const scope = extractOperators(query)
     const matcher = searchPattern(scope.text, options, true)
     if (!matcher) return []
     const out: { meta: NoteMeta; before: string; after: string; count: number }[] = []
@@ -1504,42 +1503,4 @@ function shiftDay(date: string, days: number): string {
 
 function toISODateLocal(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/**
- * Pull `path:`, `file:` and `tag:` operators out of a query, leaving the free
- * text behind. Anything the parser does not recognise stays part of the text,
- * so a stray colon never silently swallows half the search.
- */
-/** Whether a note is inside a query's path:, file: and tag: filters. Search and replace share it. */
-function inSearchScope(meta: NoteMeta, scope: ReturnType<typeof extractOperators>): boolean {
-  if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
-  if (scope.file && !path.basename(meta.relPath, '.md').toLowerCase().includes(scope.file)) return false
-  if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
-  return true
-}
-
-function extractOperators(query: string): {
-  text: string
-  path: string | null
-  file: string | null
-  tag: string | null
-} {
-  let text = query
-  const take = (name: string): string | null => {
-    const re = new RegExp(`(?:^|\\s)${name}:("[^"]+"|\\S+)`, 'i')
-    const m = re.exec(text)
-    if (!m) return null
-    text = text.replace(m[0], ' ')
-    return m[1].replace(/^"|"$/g, '').toLowerCase()
-  }
-  const pathScope = take('path')
-  const fileScope = take('file')
-  const tagScope = take('tag')
-  return {
-    text: text.replace(/\s{2,}/g, ' ').trim(),
-    path: pathScope,
-    file: fileScope,
-    tag: tagScope ? tagScope.replace(/^#/, '') : null
-  }
 }

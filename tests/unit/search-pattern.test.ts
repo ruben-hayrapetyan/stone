@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { searchPattern } from '../../src/main/vault/search-pattern'
+import type { NoteMeta } from '../../src/shared/types'
+import { extractOperators, inSearchScope, searchPattern } from '../../src/main/vault/search-pattern'
 
 /** Every text the pattern finds in `text`. */
 function found(text: string, query: string, options: Parameters<typeof searchPattern>[1] = {}): string[] {
@@ -52,6 +53,43 @@ describe('a whole-word searchPattern (decision 274)', () => {
 
   it('reads a regular expression written for the old reading, such as one with \\-, as it did', () => {
     expect(found('a well-known fact', 'well\\-known', { wholeWord: true, regex: true })).toEqual(['well-known'])
+  })
+})
+
+describe('extractOperators (decision 275)', () => {
+  it('leaves a query with none as typed, spaces and all', () => {
+    expect(extractOperators('^    - ')).toEqual({ text: '^    - ', path: null, file: null, tag: null })
+  })
+
+  it('takes out a path, a file and a tag, in lower case, a quoted one with its spaces', () => {
+    expect(extractOperators('path:"My Projects" plan file:Road tag:#Work')).toEqual({ text: 'plan', path: 'my projects', file: 'road', tag: 'work' })
+  })
+
+  it('takes the spaces around an operator with it, keeping one between the parts it stood between', () => {
+    expect(extractOperators('path:list ^    - ').text).toBe('^    - ')
+    expect(extractOperators('  path:list  plan').text).toBe('plan')
+    expect(extractOperators('ship path:x  it').text).toBe('ship it')
+    expect(extractOperators('ship  it path:x').text).toBe('ship  it')
+  })
+
+  it('leaves a word with a colon inside it to the text', () => {
+    expect(extractOperators('xpath:a')).toEqual({ text: 'xpath:a', path: null, file: null, tag: null })
+  })
+})
+
+describe('inSearchScope', () => {
+  const note = { relPath: 'Projects/Road Map.md', tags: ['Work'] } as NoteMeta
+  const scope = (query: string): ReturnType<typeof extractOperators> => extractOperators(query)
+
+  it('holds a note inside every filter the query gives', () => {
+    expect(inSearchScope(note, scope('plan'))).toBe(true)
+    expect(inSearchScope(note, scope('path:projects file:road tag:work'))).toBe(true)
+  })
+
+  it('leaves out a note outside its path, its file name or its tag', () => {
+    expect(inSearchScope(note, scope('path:archive'))).toBe(false)
+    expect(inSearchScope(note, scope('file:projects'))).toBe(false)
+    expect(inSearchScope(note, scope('tag:home'))).toBe(false)
   })
 })
 
