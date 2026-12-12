@@ -330,3 +330,41 @@ describe('Evernote’s encrypted text, for any cipher (decision 343)', () => {
     )
   })
 })
+
+describe('the words beside bold, italics, strikes and links taken from HTML (decision 352)', () => {
+  it('keep the spaces that stood at their edges, outside the marks', () => {
+    expect(htmlToMarkdown('<p><b>Note: </b>text</p>')).toBe('**Note:** text')
+    expect(htmlToMarkdown('<p>was<s> old </s>now</p>')).toBe('was ~~old~~ now')
+    expect(htmlToMarkdown('<p>see<a href="/x"> this </a>now</p>')).toBe('see [this](/x) now')
+  })
+
+  it('keep one space where a space stood both inside and beside them', () => {
+    expect(htmlToMarkdown('<p>and <em> this</em>one</p>')).toBe('and *this*one')
+    expect(htmlToMarkdown('<p><strong> First</strong> word</p>')).toBe('**First** word')
+  })
+
+  it('keep the space of one that holds nothing else', () => {
+    expect(htmlToMarkdown('<p>word<b> </b>word</p>')).toBe('word word')
+  })
+
+  it('go when they hold only an element with nothing in it', () => {
+    const empty = '<b><span></span></b><em><span></span></em><s><span></span></s><a href="/x"><span></span></a>'
+    expect(htmlToMarkdown(`<p>a${empty}b</p>`)).toBe('ab')
+  })
+})
+
+describe('the words beside bold, italics and strikes, for any words and spaces (decision 352)', () => {
+  it('read as a browser shows them, once the marks are taken away', () => {
+    const piece = fc.record({
+      text: fc.constantFrom('a', 'bc', ' ', ' d ', 'e ', ' f'),
+      tag: fc.constantFrom('', 'b', 'em', 's')
+    })
+    fc.assert(
+      fc.property(fc.array(piece, { minLength: 1, maxLength: 8 }), (pieces) => {
+        const html = pieces.map(({ text, tag }) => (tag ? `<${tag}>${text}</${tag}>` : text)).join('')
+        const shown = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+        expect(htmlToMarkdown(`<p>${html}</p>`).replace(/[*~]/g, '')).toBe(shown)
+      })
+    )
+  })
+})

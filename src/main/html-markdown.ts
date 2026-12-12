@@ -164,6 +164,26 @@ export interface HtmlToMarkdownOptions {
   evernoteTodos?: boolean
 }
 
+// The inline marks markdown writes around their text, trimmed: bold, italics, strikes and links.
+const MARK_OPEN_SPACE_RE = /(<(?:b|strong|i|em|s|del|strike|a)\b[^>]*>)(\s+)/gi
+const MARK_CLOSE_SPACE_RE = /(\s+)(<\/(?:b|strong|i|em|s|del|strike|a)>)/gi
+const EMPTY_MARK_RE = /<(b|strong|i|em|s|del|strike|a)\b[^>]*><\/\1>/gi
+
+/**
+ * The spaces at a mark's edges, stood outside it, where the space step merges them with any beside them. A mark is
+ * written around its text trimmed, so `<b>Note: </b>text` came in as `**Note:**text` (decision 352). A mark left
+ * empty goes, or it would hold apart the spaces on either side of it.
+ */
+function edgeSpacesOutside(html: string): string {
+  let out = html
+  // Marks inside marks hand a space out one at a time.
+  for (let last = ''; out !== last; ) {
+    last = out
+    out = out.replace(MARK_OPEN_SPACE_RE, '$2$1').replace(MARK_CLOSE_SPACE_RE, '$2$1').replace(EMPTY_MARK_RE, '')
+  }
+  return out
+}
+
 const EN_CRYPT_RE = /<en-crypt\b([^>]*)>([\s\S]*?)<\/en-crypt>/gi
 
 /**
@@ -192,7 +212,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }
 
-  out = collapseSpaces(evernoteCode(out)).replace(EN_CRYPT_RE, encryptedBlock)
+  out = collapseSpaces(edgeSpacesOutside(evernoteCode(out))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
   // that happens to be *inside* a code sample. Its entities stay encoded until

@@ -257,6 +257,7 @@
 | A Notion page's links lead to the pages they did, when pages share a name (349) | Done 2026-12-12 |
 | An Evernote note's links to other notes lead to them (350) | Done 2026-12-12 |
 | A clipped task with line breaks is one task (351) | Done 2026-12-12 |
+| The words beside bold, italics, strikes and links taken from HTML keep their spaces (352) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4689,6 +4690,18 @@
     kind of line break, as random characters almost never give one) and `tests/ui/clip-task-lines.test.ts`: a
     task of three lines posted to the clipper, written as one task with its priority and tag, failing first.
     Gates: GATES351
+
+352. **The words beside bold, italics, strikes and links taken from HTML keep their spaces** (2026-12-12, follows
+    338). Pages often write the space inside a mark, `<b>Note: </b>text` or `read<a href="..."> the guide </a>`.
+    Each mark was written around its text trimmed, so the space went with the trim: `**Note:**text`, which reads
+    "Note:text", and `read[the guide](...)first`. Before the space step, a space at a mark's edge now stands
+    outside it, where that step merges it with any space beside it, as a browser shows one; a mark left empty
+    goes, or it would hold apart the spaces on either side of it.
+    Tests: five in `tests/unit/html-markdown.test.ts` (three failing first; the others pin a space already
+    standing beside a mark, and a mark holding only an empty element; one is a random suite over words, spaces
+    and marks, read against the text a browser shows) and `tests/ui/html-mark-spaces.test.ts`: a page with a
+    bold label and a link, imported with their spaces, failing first.
+    Gates: GATES352
 
 ## Friction log
 
