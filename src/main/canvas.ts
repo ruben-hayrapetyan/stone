@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
 import { withoutByteOrderMark } from '@shared/line-endings'
+import { canvasText } from '@shared/canvas-text'
 import { assertInsideVault, ensureDir, exists, toAbsPath } from './vault/fs'
 
 /**
@@ -103,7 +104,7 @@ export async function writeCanvas(
   const tmp = path.join(path.dirname(abs), `.stone-${process.pid}-${Date.now()}.tmp`)
   const handle = await fs.open(tmp, 'w')
   try {
-    await handle.writeFile(JSON.stringify(data, null, 2), 'utf8')
+    await handle.writeFile(canvasText(current, data), 'utf8')
     await handle.sync()
   } finally {
     await handle.close()

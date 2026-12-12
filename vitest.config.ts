@@ -171,6 +171,7 @@ export const FULLY_COVERED = [
   'src/shared/fences.ts',
   'src/shared/inline-math.ts',
   'src/shared/canvas-retarget.ts',
+  'src/shared/canvas-text.ts',
   'src/shared/link-preview.ts',
   'src/shared/display-protocol.ts',
   'src/shared/line-changes.ts',

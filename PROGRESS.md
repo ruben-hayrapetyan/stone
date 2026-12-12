@@ -225,6 +225,7 @@
 | A canvas card for part of a note shows that part and opens at it (317) | Done 2026-12-12 |
 | A canvas arrow shows its label halfway along it (318) | Done 2026-12-12 |
 | A canvas arrow has a head at each end its file asks for (319) | Done 2026-12-12 |
+| Saving a canvas keeps every key its file holds beside its cards and arrows (320) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4178,6 +4179,17 @@
     end, with a random suite) and `tests/ui/canvas-arrow-ends.test.ts`: a plain line without heads and a two-way
     arrow with two, failing first.
     Gates: GATES319
+
+320. **Saving a canvas keeps every key its file holds beside its cards and arrows** (2026-12-12, follows 319). A
+    canvas file may hold keys beside `nodes` and `edges`, such as the `metadata` the Advanced Canvas plugin writes.
+    Stone kept every field of a card or an arrow, but wrote the file as the cards and arrows alone, so the first
+    card moved or removed threw the rest away, and so did the rewrite after a rename (decision 212). The saved
+    text now holds the file's other keys where they were (`canvasText` in `src/shared/canvas-text.ts`,
+    FULLY_COVERED), and `writeCanvas` writes it.
+    Tests: `tests/unit/canvas-other-keys.test.ts` (failing first against a stub that wrote the cards and arrows
+    alone; a file in a temporary folder kept by `writeCanvas`; a random suite over any other keys) and
+    `tests/ui/canvas-other-keys.test.ts`: a plugin's metadata kept when a card is removed, failing first.
+    Gates: GATES320
 
 ## Friction log
 
