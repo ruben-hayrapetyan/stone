@@ -176,6 +176,7 @@
 | A note's comments go with it through a rename (268) | Done 2026-12-12 |
 | Stone does not write over a canvas or comments it could not read (269) | Done 2026-12-12 |
 | A key binding written as a string binds its key (270) | Done 2026-12-12 |
+| A note with Windows line endings is read as any other (271) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3447,6 +3448,18 @@
     (`boundKeys` in `chords.ts`). Tests: `tests/unit/chords.test.ts` and `tests/ui/keybinding-strings.test.ts`
     (on debian, Stone never became ready before the fix): the window drawn, and the key opening its command.
     Gates: GATES270
+
+271. **A note with Windows line endings is read as any other** (2026-12-12, follows 147). A note keeps the line
+    endings it was written with, and reaches the editor with plain ones (decision 147), but the index read the
+    file as it was. The shared readers end a line at `\n`, so each line of a Windows note ended in `\r`, which
+    matched no task and opened no code block: the note's tasks were missing from every task view, and a
+    heading, a task or a link inside its code blocks counted as the note's own, in its outline, its links,
+    its excerpt and Problems, with a link in a code block listed among another note's backlinks. The vault
+    now reads every note with plain line breaks, for the index, Problems, backlinks, mentions and search; the
+    hash a save is checked against is still of the file as it is, and writers keep its endings. Tests:
+    `tests/unit/vault-crlf-reading.test.ts` (failing first: the same note with each ending, read everywhere)
+    and `tests/ui/crlf-notes.test.ts`: the task among the tasks, no problem from the code block, the outline.
+    Gates: GATES271
 
 ## Friction log
 

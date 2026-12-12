@@ -167,7 +167,7 @@ export class Vault extends EventEmitter {
     for (const file of files) {
       try {
         const raw = await readNote(file.absPath)
-        const parsed = parseNote(file.relPath, file.absPath, raw, {
+        const parsed = parseNote(file.relPath, file.absPath, withLf(raw), {
           mtimeMs: file.mtimeMs,
           birthtimeMs: file.birthtimeMs,
           size: file.size
@@ -199,17 +199,28 @@ export class Vault extends EventEmitter {
     return {
       id: parsed.meta.relPath,
       title: parsed.meta.title,
-      body: raw,
+      body: withLf(raw),
       tags: parsed.meta.tags.join(' ')
     }
   }
 
+  /**
+   * The hash is of the file as it is, which is what a save is checked against; everything else reads the note
+   * with plain line breaks, as the editor holds it. A line ending in `\r` matched no task and opened no code
+   * block, so a note written on Windows lost its tasks from the index (decision 271).
+   */
   private absorb(parsed: ParsedNote, raw: string): void {
+    const text = withLf(raw)
     this.notes.set(parsed.meta.relPath, parsed.meta)
     this.tasks.set(parsed.meta.relPath, parsed.tasks)
-    this.words.set(parsed.meta.relPath, countWords(raw))
+    this.words.set(parsed.meta.relPath, countWords(text))
     this.hashes.set(parsed.meta.relPath, hashContent(raw))
-    this.contents.set(parsed.meta.relPath, raw)
+    this.contents.set(parsed.meta.relPath, text)
+  }
+
+  /** A note's text to read, with plain line breaks whatever the file holds (decision 271). */
+  private async readText(absPath: string): Promise<string> {
+    return withLf(await readNote(absPath))
   }
 
   private forget(relPath: string): void {
@@ -338,7 +349,7 @@ export class Vault extends EventEmitter {
     try {
       const st = await fs.stat(absPath)
       const raw = await readNote(absPath)
-      const parsed = parseNote(relPath, absPath, raw, {
+      const parsed = parseNote(relPath, absPath, withLf(raw), {
         mtimeMs: st.mtimeMs,
         birthtimeMs: st.birthtimeMs,
         size: st.size
@@ -483,7 +494,7 @@ export class Vault extends EventEmitter {
     const found: Mention[] = []
     for (const source of this.backlinks(relPath)) {
       try {
-        const raw = await readNote(source.path)
+        const raw = await this.readText(source.path)
         const lines = linkLines(raw, (name) => this.resolveLink(name) === relPath)
         found.push(...lines.map((hit) => ({ relPath: source.relPath, title: source.title, ...hit })))
       } catch {
@@ -594,7 +605,7 @@ export class Vault extends EventEmitter {
       if (out.length >= limit) break
       let raw: string
       try {
-        raw = await readNote(candidateMeta.path)
+        raw = await this.readText(candidateMeta.path)
       } catch {
         continue
       }
@@ -674,7 +685,7 @@ export class Vault extends EventEmitter {
   private async matchesIn(meta: NoteMeta, matcher: RegExp): Promise<{ shown: SearchMatch[]; count: number }> {
     let raw: string
     try {
-      raw = await readNote(meta.path)
+      raw = await this.readText(meta.path)
     } catch {
       return { shown: [], count: 0 }
     }
