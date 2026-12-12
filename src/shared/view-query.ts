@@ -8,7 +8,7 @@
  */
 
 import type { NoteMeta, PropertyType, SavedView, ViewFilter, ViewSort } from './types'
-import { compareProperty } from './properties'
+import { compareProperty, valueToStrings } from './properties'
 import { toISODate } from './nl-date'
 
 /** Columns every note has, alongside whatever frontmatter provides. */
@@ -33,16 +33,17 @@ export function builtInValue(note: NoteMeta, key: string): unknown {
 }
 
 export function matches(note: NoteMeta, filter: ViewFilter): boolean {
-  const raw = builtInValue(note, filter.property)
-  const values = Array.isArray(raw) ? raw.map(String) : raw == null ? [] : [String(raw)]
+  // Read as the cells show them: an unquoted frontmatter date is a Date, and String() made it "thu jan 15 2026 …",
+  // which no typed day was ever equal to or after (decision 225). Blank items are left out.
+  const values = valueToStrings(builtInValue(note, filter.property))
   const haystack = values.join(' ').toLowerCase()
   const needle = filter.value.trim().toLowerCase()
 
   switch (filter.op) {
     case 'empty':
-      return values.length === 0 || haystack === ''
+      return values.length === 0
     case 'not-empty':
-      return values.length > 0 && haystack !== ''
+      return values.length > 0
     case 'is':
       return values.some((v) => v.toLowerCase() === needle)
     case 'is-not':

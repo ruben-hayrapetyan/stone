@@ -130,6 +130,7 @@
 | Quick-add saves a scheduled day and an Obsidian repeat (222) | Done 2026-12-12 |
 | Quick-add's date phrases fully tested (223) | Done 2026-12-12 |
 | A column's type does not hang on note order; relations and mappings show as written (224) | Done 2026-12-12 |
+| A view filters a frontmatter date by its day (225) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2815,6 +2816,17 @@
     `properties.ts` is now FULLY_COVERED, from examples alone. Tests: `tests/unit/properties.test.ts`, examples for
     every function (eight failing first) and a property that any order of the same notes gives the same columns.
     Gates: GATES224
+
+225. **A view filters a frontmatter date by its day** (2026-12-12). A date written unquoted in frontmatter,
+    `due: 2026-01-15`, reaches Stone as a Date, and a view's filter turned it to text with String(): "thu jan 15
+    2026 …". So in the database view and in embedded queries, `due is before 2026-02-01` and `due is 2026-01-15`
+    let no such note through, and `due is after` let every one through, for the way most people write a date. A
+    list holding only a blank item also counted as not empty. The filter now reads values as the cells show them
+    (224's `valueToStrings`): a date as its day, blank items left out. `view-query.ts` is now FULLY_COVERED.
+    Tests: `tests/unit/view-query.test.ts`, examples for every column, filter, sort and view (two failing first),
+    and properties that no note passes a filter and its opposite, and that a frontmatter date filters as its
+    written day does (failing first).
+    Gates: GATES225
 
 ## Friction log
 
