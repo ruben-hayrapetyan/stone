@@ -4553,6 +4553,15 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   written elsewhere and opened in Stone may hold slug links, and they open the note at its top. Matching a slug
   too is easy, but two headings can share one. It is left until decided.
 
+- **Should `![[pic.png]]` find a picture anywhere in the vault, as Obsidian does?** (2026-12-12, found after
+  decision 324) Stone reads a bare name in an embed as a file in its attachments folder, where paste and drop put
+  files (`resolveAssetPath`). Obsidian finds a bare name anywhere in the vault, and by default keeps attachments
+  at the vault's root, or beside their notes when told to. So in a vault made in Obsidian most pictures read
+  "Missing: pic.png" unless Stone's attachments folder is set to the one folder they all sit in. Following
+  Obsidian takes a lookup Stone does not have: the vault's other files by name, kept current as they change, in
+  the main process, with the attachments folder looked at first so Stone's own pastes keep their meaning. The
+  recommendation is to build it. Left until decided, since it changes how every embed is found.
+
 - **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
   "C". Obsidian drops such characters from a heading link and compares what is left. Stone could do the same,
