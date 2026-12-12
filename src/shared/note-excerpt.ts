@@ -6,6 +6,8 @@
  * here and in the editor, by the same rule.
  */
 
+import { inlineCodePattern, proseLines } from './visible-text'
+
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
 const plainWords = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
@@ -40,25 +42,39 @@ export function withoutTitleHeading(markdown: string, title: string): string {
   return frontmatter + withoutHeadingNaming(markdown.slice(frontmatter.length), title)
 }
 
+const HELD_CODE = /\u0000(\d+)\u0000/g
+
 /**
- * Up to 220 characters of a note's text, without its markdown, frontmatter, code, comments or repeated title.
- * Markup is taken off only where it is markup: every `*`, `_`, backtick and `>` went, so "x > 3" and
+ * Up to 220 characters of a note's text, without its markdown, frontmatter, code blocks, comments or repeated
+ * title. Markup is taken off only where it is markup: every `*`, `_`, backtick and `>` went, so "x > 3" and
  * "my_var" came out changed, and a comment's words showed as text (decision 180).
+ *
+ * Code is read first, as the note reads it (decision 242): code blocks by the fence rule, and code spans held
+ * aside until the comments and markup are gone. A `%%` inside a code span had opened a comment that hid the rest
+ * of the note, and a `~~~` block printed its code.
  */
 export function noteExcerpt(body: string, relPath: string): string {
-  const cleaned = withoutHeadingNaming(body.replace(/^---[\s\S]*?---/, ''), fileName(relPath))
-    .replace(/```[\s\S]*?```/g, '')
+  const text = withoutHeadingNaming(body.replace(/^---[\s\S]*?---/, ''), fileName(relPath))
+  const lines = text.replaceAll('\u0000', '').split('\n')
+  const prose = proseLines(lines)
+  const code: string[] = []
+  const hold = (span: string, ticks: string): string =>
+    `\u0000${code.push(span.slice(ticks.length, -ticks.length).trim()) - 1}\u0000`
+  const cleaned = lines
+    .filter((_, n) => prose[n])
+    .join('\n')
+    .replace(inlineCodePattern(), hold)
     .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-    .replace(/%%[\s\S]*?(?:%%|$)/g, '')
+    .replace(/%%.*?%%/g, '')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
-    .replace(/`([^`\n]*)`/g, '$1')
     .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
     .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
     .replace(/(?<!\w)(__?)(?=\S)(.*?\S)\1(?!\w)/g, '$2')
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*[-*+]\s+\[[ xX/-]\]\s*/gm, '')
+    .replace(HELD_CODE, (_, n: string) => code[Number(n)])
     .replace(/\s+/g, ' ')
     .trim()
   return cleaned.slice(0, 220)

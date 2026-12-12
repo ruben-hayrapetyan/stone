@@ -147,6 +147,7 @@
 | A fence closes on its own mark in the editor too (239) | Done 2026-12-12 |
 | Two prices on a line are not an equation (240) | Done 2026-12-12 |
 | A task's code keeps its %% in the index (241) | Done 2026-12-12 |
+| A note's excerpt reads its code first (242) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3065,6 +3066,16 @@
     `tests/unit/visible-text.test.ts` (examples failing first, and a property that it cuts exactly what the
     editor dims) and `tests/ui/task-asides.test.ts`, the task as the start page lists it.
     Gates: GATES241
+
+242. **A note's excerpt reads its code first** (2026-12-12, follows 235 and 238). The line of text the palette,
+    the link panels and canvas cards show under a note's name took comments out before it read code, and knew
+    only ```` ``` ```` blocks. "Use `%%` to hide a line." opened a comment there that hid the rest of the note,
+    so the excerpt was "Use `"; a `<!--` in code did the same; a `~~~` block printed its code; and markup
+    inside code was taken off, so `__init__` read "init". `noteExcerpt` now drops code blocks and `%%` blocks
+    by `proseLines`, holds code spans aside until the comments and markup are gone, and reads `%%` asides a
+    line at a time, as the parser and the editor do. Tests: `tests/unit/note-excerpt.test.ts` (examples and a
+    property over code spans, failing first) and `tests/ui/excerpt-code.test.ts`, the palette's line.
+    Gates: GATES242
 
 ## Friction log
 

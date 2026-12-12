@@ -56,6 +56,36 @@ describe('noteExcerpt', () => {
   })
 })
 
+describe('code in an excerpt (decision 242)', () => {
+  it('leaves out every code block the note shows, ~~~ and longer fences too', () => {
+    expect(excerpt('Intro\n~~~py\nsecret()\n~~~\nafter', 'Other.md')).toBe('Intro after')
+    expect(excerpt('Intro\n````md\n```js\nx()\n```\n````\nafter', 'Other.md')).toBe('Intro after')
+  })
+
+  it('keeps a code span whole, whatever comment mark or markup it holds', () => {
+    expect(excerpt('Use `%%` to hide a line. Then more.', 'Other.md')).toBe('Use %% to hide a line. Then more.')
+    expect(excerpt('Use `<!--` to open one. Then more.', 'Other.md')).toBe('Use <!-- to open one. Then more.')
+    expect(excerpt('Call `__init__` or `a*b*c`, and ``x `y` z``.', 'Other.md')).toBe('Call __init__ or a*b*c, and x `y` z.')
+  })
+
+  it('still leaves out an aside that holds code, and keeps an aside left open as text, as the note shows it', () => {
+    expect(excerpt('a %%`b`%% c', 'Other.md')).toBe('a c')
+    expect(excerpt('a %% b\nc %% d', 'Other.md')).toBe('a %% b c %% d')
+  })
+})
+
+describe('code in an excerpt, for any line (decision 242)', () => {
+  it('keeps the text of every code span', () => {
+    const word = fc.constantFrom('alpha', 'beta', 'Gamma')
+    const code = fc.constantFrom('%%', '<!--', '-->', '__x__', '*y*', '%%z%%', '[[n]]').map((text) => `\`${text}\``)
+    fc.assert(
+      fc.property(fc.array(fc.oneof(word, code), { minLength: 1, maxLength: 8 }), (parts) => {
+        expect(noteExcerpt(parts.join(' '), 'Other.md')).toBe(parts.map((part) => part.replaceAll('`', '')).join(' '))
+      })
+    )
+  })
+})
+
 describe('headingNamesNote', () => {
   it('matches the name whatever the case and spacing', () => {
     expect(headingNamesNote('  launch   PLAN ', 'Launch plan')).toBe(true)
