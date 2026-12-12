@@ -11,7 +11,7 @@ const { dir, vault } = newSession()
 const TABLE = 'Above.\n\n| Name | Qty |\n| --- | --- |\n| Apples | 3 |\n\nBelow.\n'
 
 beforeAll(() => {
-  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE, 'All.md': TABLE })
+  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE, 'All.md': TABLE, 'Untouched.md': TABLE })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -66,6 +66,22 @@ describe('leaving a table cell after typing in it (decision 203)', () => {
     await until(() => content(), (text) => text.includes('ApplesX'))
     expect(await until(caretIn, (at) => at === 'text', 1000).catch(() => caretIn())).toBe('text')
     expect(ok(dir, 'doc').selection).toMatchObject({ line: 6 })
+  })
+})
+
+describe('a table only passed through (decision 210)', () => {
+  it('stays as written when its cells are visited and left without typing', async () => {
+    ok(dir, 'call', 'openNote', JSON.stringify('Untouched.md'))
+    await until(() => evalIn<boolean>(`Boolean(document.querySelector('.note[data-focused="true"] [data-row="1"][data-col="0"]'))`), Boolean)
+    ok(dir, 'click', cell(1, 0))
+    await until(caretIn, (at) => at === '1,0')
+    ok(dir, 'press', 'Tab')
+    await until(caretIn, (at) => at === '1,1')
+    ok(dir, 'click', cell(0, 0))
+    await until(caretIn, (at) => at === '0,0')
+    ok(dir, 'press', 'Escape')
+    await until(caretIn, (at) => at === 'text')
+    expect(content()).toBe(TABLE)
   })
 })
 

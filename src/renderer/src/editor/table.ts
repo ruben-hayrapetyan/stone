@@ -247,7 +247,7 @@ export function clearPendingFocus(): void {
 /**
  * Replace a table's source with a new grid.
  *
- * Returns false when the text is unchanged, which is the common case for a
+ * Returns false when the grid is unchanged, which is the common case for a
  * cell that was focused but not edited — dispatching then would push a no-op
  * onto the undo stack and rebuild the DOM under the caret for nothing.
  */
@@ -255,7 +255,9 @@ export function writeTable(view: EditorView, model: TableModel, edit: TableEdit)
   const from = view.state.doc.line(model.fromLine).from
   const to = view.state.doc.line(model.toLine).to
   const insert = serialize(edit.rows, edit.align)
-  if (view.state.sliceDoc(from, to) === insert) return false
+  // Compared as grids, not as text: a table written without padding was padded by a visit that typed
+  // nothing, and since the drawn table stayed the same, the cell asked for next was never focused (decision 210).
+  if (insert === serialize(model.rows, model.align)) return false
 
   // Set before the write, since the table is drawn again during it and takes its focus from here at once.
   pending = edit.focus && { fromLine: model.fromLine, row: edit.focus.row, col: edit.focus.col }

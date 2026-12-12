@@ -115,6 +115,7 @@
 | A note exported as HTML shows the notes it embeds (207) | Done 2026-12-11 |
 | An exported note prints its title once (208) | Done 2026-12-11 |
 | Select all in a table cell selects the cell's text (209) | Done 2026-12-11 |
+| A table only passed through stays as written, and Tab moves on (210) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2594,6 +2595,16 @@
     Mod+A now selects the cell's text. Tests: a scenario in `tests/ui/table-cells.test.ts`, which found the
     caret in the note's text before the fix, run on the Linux box, and the same steps by hand on the Mac.
     Gates: GATES209
+
+210. **A table only passed through stays as written, and Tab moves on** (2026-12-11, found exploring with
+    stone-ctl). Leaving a cell writes the table back padded into columns, and the write was skipped only when
+    that text matched the file, so a table written without padding was rewritten by a click into a cell and
+    Escape: a change to the file and a step in undo for nothing. Worse, the drawn table compares its grid, which
+    had not changed, so it was not drawn again and never took the focus asked for: Tab from a cell nobody typed
+    in stayed in that cell. The write is now skipped when the grid is unchanged, whatever the spacing. Tests:
+    a scenario in `tests/ui/table-cells.test.ts`, which visits cells with a click, Tab and Escape and expects
+    the note unchanged; it failed first with Tab stuck in the first cell. Run on the Linux box.
+    Gates: GATES210
 
 ## Friction log
 
