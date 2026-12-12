@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '../../src/shared/line-endings'
+import { editKeepingEndings, lineEndingOf, withEnding, withLf, writtenLike } from '../../src/shared/line-endings'
 
 describe('lineEndingOf', () => {
   it('says CRLF for a text written with CRLF', () => {
@@ -50,6 +50,22 @@ describe('editKeepingEndings (decision 273)', () => {
 
   it('gives back the text as it was when the edit changes nothing, whatever its endings', () => {
     expect(editKeepingEndings('a\r\nb\nc\r\n', (text) => text)).toBe('a\r\nb\nc\r\n')
+  })
+})
+
+describe('a byte-order mark, as Windows Notepad writes before a file’s text (decision 284)', () => {
+  it('is not in the text as the editor holds it', () => {
+    expect(withLf('\uFEFF---\r\ntags: [a]\r\n')).toBe('---\ntags: [a]\n')
+  })
+
+  it('goes back into a file that had one, with its line endings, and into no other', () => {
+    expect(writtenLike('one\ntwo\n', '\uFEFFold\r\n')).toBe('\uFEFFone\r\ntwo\r\n')
+    expect(writtenLike('one\n', 'old\n')).toBe('one\n')
+    expect(writtenLike('one\n', null)).toBe('one\n')
+  })
+
+  it('is kept by an edit', () => {
+    expect(editKeepingEndings('\uFEFFa\r\n', (text) => `${text}b\n`)).toBe('\uFEFFa\r\nb\r\n')
   })
 })
 

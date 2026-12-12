@@ -12,9 +12,22 @@ export function lineEndingOf(text: string | null): LineEnding {
   return crlf > lf ? '\r\n' : '\n'
 }
 
-/** The text as the editor holds it: a CR on its own breaks a line there too. */
+/**
+ * Older Windows Notepad, and some exporters, start a UTF-8 file with this. It is no part of the text: before a
+ * heading it made the line a paragraph, and before `---` it hid the frontmatter from the readers (decision 284).
+ */
+const BYTE_ORDER_MARK = '\uFEFF'
+
+/** The text as the editor holds it: a CR on its own breaks a line there too, and a byte-order mark is dropped. */
 export function withLf(text: string): string {
-  return text.replace(/\r\n?/g, '\n')
+  const plain = text.replace(/\r\n?/g, '\n')
+  return plain.startsWith(BYTE_ORDER_MARK) ? plain.slice(1) : plain
+}
+
+/** Text as the editor holds it, written as the file that held `previous` was: its line endings, and its mark if it had one. */
+export function writtenLike(text: string, previous: string | null): string {
+  const mark = previous?.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK : ''
+  return mark + withEnding(text, lineEndingOf(previous))
 }
 
 export function withEnding(text: string, ending: LineEnding): string {
@@ -30,5 +43,5 @@ export function withEnding(text: string, ending: LineEnding): string {
 export function editKeepingEndings(text: string, edit: (plain: string) => string): string {
   const plain = withLf(text)
   const edited = edit(plain)
-  return edited === plain ? text : withEnding(edited, lineEndingOf(text))
+  return edited === plain ? text : writtenLike(edited, text)
 }

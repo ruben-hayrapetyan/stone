@@ -62,6 +62,14 @@ describe('readTextFile and writeTextFile', () => {
     expect(await fs.readFile(file, 'utf8')).toBe('a = 1\r\nb = 3\r\n')
   })
 
+  it('read a file that starts with a byte-order mark without it, and write the mark back (decision 284)', async () => {
+    await put('code/notepad.py', '\uFEFFa = 1\r\n')
+    const file = path.join(vault, 'code/notepad.py')
+    expect(await readTextFile(file, vault, [])).toBe('a = 1\n')
+    await writeTextFile(file, 'a = 2\n', vault, [])
+    expect(await fs.readFile(file, 'utf8')).toBe('\uFEFFa = 2\r\n')
+  })
+
   it('write a file written with LF with LF', async () => {
     await put('code/unix.py', 'a = 1\n')
     const file = path.join(vault, 'code/unix.py')

@@ -69,7 +69,7 @@ import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, t
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
-import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '@shared/line-endings'
+import { editKeepingEndings, withLf, writtenLike } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
@@ -801,7 +801,7 @@ export class Vault extends EventEmitter {
       }
       // Replaced with plain line breaks, since a line's `^` also falls between a `\r` and its `\n` (decision 272).
       const replaced = replaceIn(withLf(before), matcher, replacement, Boolean(options.regex))
-      const after = withEnding(replaced.after, lineEndingOf(before))
+      const after = writtenLike(replaced.after, before)
       const count = replaced.count
       if (count === 0 || after === before) continue
       out.push({ meta, before, after, count })
@@ -932,7 +932,7 @@ export class Vault extends EventEmitter {
     try {
       const previous = await readNote(absPath).catch(() => null)
       // The editor holds plain line breaks; the file keeps the ending it was written with (decision 147).
-      const written = withEnding(content, lineEndingOf(previous))
+      const written = writtenLike(content, previous)
 
       const clobbered = await this.detectClobber(relPath, previous, written)
       if (clobbered) {
@@ -1063,7 +1063,7 @@ export class Vault extends EventEmitter {
       const lines = withLf(raw).split('\n')
       if (line < 0 || line >= lines.length) return { ok: false, error: 'Line is out of range.' }
       lines[line] = nextText
-      await writeNoteAtomic(absPath, withEnding(lines.join('\n'), lineEndingOf(raw)))
+      await writeNoteAtomic(absPath, writtenLike(lines.join('\n'), raw))
       await this.reloadFile(absPath)
       return { ok: true }
     } catch (err) {

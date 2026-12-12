@@ -3,7 +3,7 @@ import path from 'node:path'
 import { isTextFile, skipFolder } from '@shared/text-files'
 import { toRelPath } from './vault/fs'
 import { isIgnored } from './vault/skip-list'
-import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
+import { withLf, writtenLike } from '@shared/line-endings'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain
@@ -59,5 +59,5 @@ export async function readTextFile(file: string, vaultPath: string | null, allow
 export async function writeTextFile(file: string, text: string, vaultPath: string | null, allowed: string[]): Promise<void> {
   const target = await checked(file, vaultPath, allowed)
   const before = await fs.readFile(target, 'utf8').catch(() => null)
-  await fs.writeFile(target, withEnding(text, lineEndingOf(before)), 'utf8')
+  await fs.writeFile(target, writtenLike(text, before), 'utf8')
 }

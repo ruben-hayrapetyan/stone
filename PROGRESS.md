@@ -189,6 +189,7 @@
 | A long name in any alphabet fits on disk (281) | Done 2026-12-12 |
 | A link finds its note in either Unicode form (282) | Done 2026-12-12 |
 | Quick open finds a name in either Unicode form (283) | Done 2026-12-12 |
+| A note that starts with a byte-order mark reads as any other (284) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3632,6 +3633,18 @@
     the same score either way, and no highlight cuts a letter), `tests/unit/palette-rank.test.ts` (failing
     first) and `tests/ui/unicode-quick-open.test.ts`: the note listed for "café".
     Gates: GATES283
+
+284. **A note that starts with a byte-order mark reads as any other** (2026-12-12, follows 271). Older Windows
+    Notepad, and some exporters, start a UTF-8 file with an invisible byte-order mark. It reached every reader as
+    the first character of the text: a heading on the first line was drawn as a paragraph with its `#` showing,
+    a search for `^# Old` missed it, and a tag rename did not see the frontmatter after it. The readers now
+    drop the mark with the line endings, and every writer puts it back if the file had one, as they keep its
+    endings, so a file Stone saves still opens in the tool that wrote it as it did. The same holds for code
+    and data files opened in Stone. Tests: `tests/unit/line-endings.test.ts`,
+    `tests/unit/vault-byte-order-mark.test.ts` and `tests/unit/text-files-io.test.ts` (each failing first: the
+    editor's text, an anchored search, a save, a tag rename, a text file) and `tests/ui/byte-order-mark.test.ts`:
+    the first line is drawn as a heading, and typing keeps the mark and the endings.
+    Gates: GATES284
 
 ## Friction log
 
