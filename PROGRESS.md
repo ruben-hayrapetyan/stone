@@ -255,6 +255,7 @@
 | A stray comma after the settings file's last brace keeps every setting (347) | Done 2026-12-12 |
 | An imported vault's embeds show the files that came with it (348) | Done 2026-12-12 |
 | A Notion page's links lead to the pages they did, when pages share a name (349) | Done 2026-12-12 |
+| An Evernote note's links to other notes lead to them (350) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4625,6 +4626,18 @@
     suite over names) and `tests/ui/notion-page-links.test.ts`: two pages that each link their own "Meeting
     notes", imported into a vault with a note of that name, each leading to its own, failing first.
     Gates: GATES349
+
+350. **An Evernote note's links to other notes lead to them** (2026-12-12, follows 349). Evernote writes a link
+    to another note as `evernote:///view/...`, or from its web app as `https://www.evernote.com/shard/s1/nl/...`,
+    and the import kept the address, which leads nowhere outside Evernote. An export does not carry a note's own
+    address, so the link's text, the linked note's title, is what finds it, as Obsidian's importer finds it: a
+    link whose text is the title of a note in the export now leads by path to where that note went, as 349's do,
+    and keeps its text. Of two notes with one title the first, which keeps the plain name, is taken; a link whose
+    text names no note in the export is left as it was (`src/main/enex-links.ts`, FULLY_COVERED).
+    Tests: `tests/unit/enex-links.test.ts` (failing first against stubs, with a random suite over titles) and
+    `tests/ui/evernote-note-links.test.ts`: a note linking "Packing list", imported into a vault with its own
+    note so named, leading to the imported one, failing first.
+    Gates: GATES350
 
 ## Friction log
 

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
+import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
@@ -205,9 +206,11 @@ export async function runImport(
     } catch {
       return { imported: 0, skipped: 0, folder: destination, warnings: ['That export could not be read.'] }
     }
-    for (const note of parseEnex(xml)) {
+    const notes = parseEnex(xml)
+    const notesAt = notePlacesByTitle(notes.map((note) => note.title), destination)
+    for (const note of notes) {
       const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
-      const markdown = htmlToMarkdown(withMedia(note.content, placed))
+      const markdown = evernoteNoteLinks(htmlToMarkdown(withMedia(note.content, placed)), notesAt)
       if (/<en-crypt\b/i.test(note.content)) {
         warnings.push(`"${note.title}" holds encrypted text, which came in still encrypted.`)
       }
