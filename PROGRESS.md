@@ -204,6 +204,7 @@
 | A heading indented by up to three spaces is a heading, as the editor draws it (296) | Done 2026-12-12 |
 | A note that begins with a table, math or a contents block is drawn whole with focus elsewhere (297) | Done 2026-12-12 |
 | A task's box is followed by a space or the line's end; `- [x]done` is a list item (298) | Done 2026-12-12 |
+| A markdown link reads as its words in the editor, not its words and address (299) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3871,10 +3872,22 @@
     excerpt's copies. So `- [x]done` was a done task named "done" in the index and the Tasks panel. A bad date on
     it was reported as a task's. In the editor it was a ticked box followed by "xdone". All three now end the box
     as the rest do. A bare `- [ ]` is still a task with no words, as GitHub has it. Showing the `[x]` of such a
-    line, and any bracketed word with no address, as typed is decision 299.
+    line, and any bracketed word with no address, as typed is decision 300.
     Tests: `tests/unit/task-box-space.test.ts` (failing first, with a random suite) and
     `tests/ui/task-box-space.test.ts`: one box drawn for `- [x]done` beside `- [ ] real`, failing first.
     Gates: GATES298
+
+299. **A markdown link reads as its words in the editor, not its words and address** (2026-12-12). Found while
+    probing bare brackets for 300. Wherever the caret was not, the editor showed `[site](https://example.com)` as
+    "sitehttps://example.com" and `[plan](Other.md)` as "planOther.md". It hid the brackets and parentheses but
+    not what stood between them. This dates from the first upstream commit. The link's `(address "title")` is now
+    hidden with its brackets, and it shows again with the caret on the line, as every mark does. A title that runs
+    onto the next line keeps its address in view, since the editor may not hide a line break there
+    (`addressPart` in `src/renderer/src/editor/link-marks.ts`).
+    Tests: `tests/unit/link-words.test.ts`, read from the editor's own markdown parse (failing first against a
+    stub, with a random suite), and `tests/ui/link-words.test.ts`: a web link, a titled one and one in angle
+    brackets read as their words with focus elsewhere, failing first, and as typed with the caret on the line.
+    Gates: GATES299
 
 ## Friction log
 

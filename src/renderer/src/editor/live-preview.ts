@@ -87,6 +87,7 @@ import {
   markedFences
 } from './line-facts'
 import { onlyClaimed } from './claimed-lines'
+import { addressPart } from './link-marks'
 import { inlineMathPattern } from '@shared/inline-math'
 import { headingText } from '@shared/sections'
 
@@ -1204,6 +1205,8 @@ function buildDecorations(
             const address = node.node.getChild('URL')
             const attributes = address ? { 'data-href': doc.sliceString(address.from, address.to) } : undefined
             pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-link', attributes }))
+            const part = addressPart(node.node, doc)
+            if (part && !isLive(node.from)) pushReplace(state, part.from, part.to)
           }
           return
         }
