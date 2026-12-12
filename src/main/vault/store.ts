@@ -70,6 +70,7 @@ import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-
 import { lineMatches } from '@shared/search-lines'
 import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
+import { carryComments } from '../comments'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -1021,6 +1022,7 @@ export class Vault extends EventEmitter {
 
     const nextRel = toRelPath(this.vaultPath, nextPath)
     await carryHistory(this.vaultPath, new Map([[relPath, nextRel]])).catch(() => {})
+    await carryComments(this.vaultPath, new Map([[relPath, nextRel]])).catch(() => {})
     for (const rewritten of await this.rewriteLinksTo(plan, new Map([[relPath, nextRel]]))) {
       if (rewritten !== nextPath) await this.reloadFile(rewritten)
     }
@@ -1241,6 +1243,7 @@ export class Vault extends EventEmitter {
       const folderNote = folderNotePath(fromRel)
       if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
       await carryHistory(this.vaultPath, moves).catch(() => {})
+      await carryComments(this.vaultPath, moves).catch(() => {})
       await this.rewriteLinksTo(plan, moves)
       await this.retargetCanvases((file) => movedPath(file, moves, { from: fromRel, to: moved }))
       await this.reindex()

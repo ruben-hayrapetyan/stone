@@ -173,6 +173,7 @@
 | A Notion import goes on past a link that does not decode (265) | Done 2026-12-12 |
 | A time typed into the Properties panel stays a time (266) | Done 2026-12-12 |
 | A link copied from the library opens its document (267) | Done 2026-12-12 |
+| A note's comments go with it through a rename (268) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3414,6 +3415,15 @@
     `tests/unit/markdown-link.test.ts` and `tests/ui/library-links.test.ts` (failing first on debian): the
     copy, a click on the pasted link, and a click on an old one.
     Gates: GATES267
+
+268. **A note's comments go with it through a rename** (2026-12-12, follows 160). Comments are kept in
+    `.stone/comments.json` by the note's path, and a rename or a move left them under the old one: the
+    Comments panel of the renamed note said "0 open comments", and they came back only if the note took its
+    old name again. Its versions already go with it (decision 160); its comments now do too
+    (`carryComments`), whether the note is renamed, moved, or its folder is. Tests:
+    `tests/unit/vault-comments-rename.test.ts` (a rename, a move and a folder rename, failing first) and
+    `tests/ui/comments-rename.test.ts`: a comment made in the panel, still there after the rename.
+    Gates: GATES268
 
 ## Friction log
 

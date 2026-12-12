@@ -85,6 +85,16 @@ export async function removeComment(vaultPath: string, id: string): Promise<bool
   return true
 }
 
+/**
+ * Move the comments of each note in `moves` to its new path. They are kept by path, so a renamed note's panel
+ * showed none of them; they now go with the note, as its versions do (decision 268).
+ */
+export async function carryComments(vaultPath: string, moves: Map<string, string>): Promise<void> {
+  const all = await readAll(vaultPath)
+  const next = all.map((comment) => ({ ...comment, relPath: moves.get(comment.relPath) ?? comment.relPath }))
+  if (next.some((comment, index) => comment.relPath !== all[index].relPath)) await writeAll(vaultPath, next)
+}
+
 /** Drop every comment attached to a note that no longer exists. */
 export async function pruneComments(vaultPath: string, livePaths: Set<string>): Promise<number> {
   const all = await readAll(vaultPath)
