@@ -154,6 +154,7 @@
 | A note's title comes from a heading outside code (246) | Done 2026-12-12 |
 | The Outline lists the headings the index lists (247) | Done 2026-12-12 |
 | The Code panel's other blocks close on their own mark (248) | Done 2026-12-12 |
+| Export reads asides a line at a time (249) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3173,6 +3174,16 @@
     Tests: `tests/unit/other-fences.test.ts` (examples, and a property that it lists the blocks the editor's
     fence index closes, failing first) and `tests/ui/other-blocks.test.ts`, the panel's list.
     Gates: GATES248
+
+249. **Export reads asides a line at a time** (2026-12-12, follows 241 and 242). The exporter cut `%%` asides
+    from a paragraph after joining its lines, so "Costs 50%% now" and "and 20%% later." on two lines made one
+    aside and printed "Costs 50 later."; the editor and the index read asides a line at a time, and show both
+    lines whole. A heading's aside was cut from the heading but not from its line in the contents list, which
+    printed "Plan %%draft%%". The exporter now cuts asides from each line with `withoutAsides` before anything
+    else reads it, as the parser does; a line that was only an aside leaves its paragraph whole. Tests:
+    `tests/unit/markdown-html.test.ts` (examples failing first) and `tests/ui/export-asides.test.ts`, a real
+    HTML export.
+    Gates: GATES249
 
 ## Friction log
 

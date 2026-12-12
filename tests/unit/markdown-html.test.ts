@@ -163,6 +163,14 @@ describe('blocks', () => {
     expect(body('one\ntwo\n\n---\n***\n%%\nsecret\n%%\nthree')).toBe('<p>one two</p><hr /><hr /><p>three</p>')
   })
 
+  it('reads an aside a line at a time, as the editor and the index do (decision 249)', () => {
+    expect(body('a %%x\ny%% b')).toBe('<p>a %%x y%% b</p>')
+    expect(body('a\n%%a whole line%%\nb')).toBe('<p>a b</p>')
+    const html = body('```toc\nlevels: 1-2\n```\n# A %%draft%%\n## B')
+    expect(html).toContain('<h1 id="a">A</h1>')
+    expect(html).toContain('<a href="#a">A</a>')
+  })
+
   it('prints quotes and callouts, each kind in its tone, with a title', () => {
     expect(body('> said\n> twice')).toBe('<blockquote><p>said twice</p></blockquote>')
     expect(body('> [!warning]- Mind\n> the gap')).toBe('<div class="callout callout--warn"><p><strong>Mind</strong></p><p>the gap</p></div>')

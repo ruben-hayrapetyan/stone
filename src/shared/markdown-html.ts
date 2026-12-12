@@ -26,7 +26,7 @@ import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
-import { codeSpanText, inlineCodePattern } from './visible-text'
+import { codeSpanText, inlineCodePattern, withoutAsides } from './visible-text'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
@@ -211,10 +211,6 @@ function inline(text: string, options: MarkdownOptions): string {
   work = work.replace(inlineMathPattern(), (span: string, tex: string) =>
     hold(`<span class="md-math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`, span)
   )
-
-  // Comments are removed before anything else is read: `%%…%%` is the one
-  // piece of markdown that means "in the file, not in the output".
-  work = work.replace(/%%[\s\S]*?%%/g, '')
 
   work = escapeHtml(work)
 
@@ -549,6 +545,13 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       continue
     }
 
+    // Asides go before anything else reads the line, and a line at a time, code spans kept, as the editor and the
+    // index read them; cut from a paragraph joined into one line, "a %%x" and "y%% b" made one aside (decision 249).
+    // A line that was only an aside is not a blank line, so it leaves the paragraph whole.
+    const visible = withoutAsides(line)
+    if (!visible.trim() && line.trim()) continue
+    line = visible
+
     // A block id is an anchor, not prose: the editor hides it, and print had shown it (decision 232).
     line = line.replace(/\s\^[A-Za-z0-9-]+\s*$/, '')
 
@@ -623,7 +626,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     if (heading) {
       closeBlocks()
       const level = heading[1].length
-      const html = inline(heading[2], options)
+      const html = inline(heading[2].trim(), options)
       const text = heading[2].replace(/[`*_~]/g, '').trim()
       const id = slugify(text, slugs)
       if (depth === 0) headings.push({ level, text, id })
