@@ -175,13 +175,20 @@ function flowScalar(value: string): string {
   return /[[\]{}]/.test(value) ? `'${value.replace(/'/g, "''")}'` : yamlScalar(value)
 }
 
+/**
+ * A key at the margin, named as YAML reads a plain key: anything up to a colon and a space, so `due date`, `Café` and
+ * `v1.2` too. Only A to Z, digits, `_` and `-` were listed, and a property Obsidian lets anyone name `due date`
+ * never showed in the panel (decision 313). A list item, a comment or a quoted key is not one.
+ */
+const TOP_KEY_RE = /^([^\s#'"\-[\]{}?:,&*!|>%@`][^:]*?)[ \t]*:(?:\s|$)/
+
 /** Every key present in the block, in file order. */
 export function listFrontmatterKeys(raw: string): string[] {
   const m = BLOCK_RE.exec(raw)
   if (!m) return []
   const keys: string[] = []
   for (const line of m[2].split(/\r?\n/)) {
-    const k = /^([A-Za-z0-9_-]+)\s*:/.exec(line)
+    const k = TOP_KEY_RE.exec(line)
     if (k) keys.push(k[1])
   }
   return keys

@@ -218,6 +218,7 @@
 | A task's words leave out the Obsidian Tasks fields Stone does not use (310) | Done 2026-12-12 |
 | A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it (311) | Done 2026-12-12 |
 | A property is read and written at the frontmatter's top level only (312) | Done 2026-12-12 |
+| The Properties panel lists a property named with a space or an accent, `due date`, `Café` (313) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4076,6 +4077,16 @@
     js-yaml) and `tests/ui/frontmatter-top-keys.test.ts`: the panel shows and changes the top-level status alone,
     failing first.
     Gates: GATES312
+
+313. **The Properties panel lists a property named with a space or an accent, `due date`, `Café`** (2026-12-12,
+    follows 312). The panel listed only names of A to Z, digits, `_` and `-`. Obsidian lets a property be named
+    anything, and `due date: 2026-01-01` never showed in the panel, so it could be neither seen nor changed there.
+    A key at the margin is now named as YAML reads a plain key: anything up to a colon and a space, in any
+    alphabet. A list item, a comment and a quoted key are still not listed; a quoted key is rare and left for
+    now. Naming a new property in the panel still turns its spaces into dashes, as before.
+    Tests: `tests/unit/property-names.test.ts` (failing first, with a random suite checked against js-yaml) and
+    `tests/ui/property-names.test.ts`: `due date` and `Café` listed and `due date` changed, failing first.
+    Gates: GATES313
 
 ## Friction log
 
