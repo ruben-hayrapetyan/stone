@@ -63,6 +63,12 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const toast = useStone((s) => s.toast)
 
   const [title, setTitle] = useState('')
+  /**
+   * The note whose name is being typed in the title. On the first render after switching notes the title
+   * still holds the last note's name, which another note in the folder has, and checking it there showed the
+   * alert for a moment, moving the page just as its scroll was put back (decision 195).
+   */
+  const [typedFor, setTypedFor] = useState<string | null>(null)
   const [picker, setPicker] = useState<'icon' | 'cover' | null>(null)
   const [hover, setHover] = useState<{ target: string; rect: DOMRect } | null>(null)
   /** True in a split too narrow for the folder trail to be worth its width. */
@@ -113,7 +119,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   // The title is a name box with the tree's rules: a name no file can hold, or one another note here has,
   // is refused with the reason, rather than changed by main to one no one typed (decision 190).
   const titleProblem =
-    title.trim() === '' || title.trim() === name
+    typedFor !== relPath || title.trim() === '' || title.trim() === name
       ? null
       : noteNameProblem(title, takenBesides(namesInFolder(notes.map((n) => n.relPath), folderOf(relPath)), name))
 
@@ -359,7 +365,10 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             aria-label="Note title"
             aria-invalid={titleProblem ? true : undefined}
             spellCheck={settings?.spellcheck ?? true}
-            onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
+            onChange={(e) => {
+              setTitle(e.target.value.replace(/[\r\n]+/g, ' '))
+              setTypedFor(relPath)
+            }}
             onFocus={() => {
               titleSettled.current = false
             }}

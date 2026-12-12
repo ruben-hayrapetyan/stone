@@ -100,6 +100,7 @@
 | A list edited in a view's cell stays a list (192) | Done 2026-12-11 |
 | Days named by the local clock: the export folder, a view's edited day (193) | Done 2026-12-11 |
 | Clicking a markdown link follows it; a note made from a path lands in its folder (194) | Done 2026-12-11 |
+| Switching notes no longer flashes a name problem under the title (195) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2403,6 +2404,16 @@
     now made in its folder. Tests: `tests/unit/markdown-link.test.ts` (new, with a property);
     `tests/ui/markdown-links.test.ts` (new), all four failing first, run on the Linux box.
     Gates: GATES194
+
+195. **Switching notes no longer flashes a name problem under the title** (2026-12-11, caught by the gate for
+    187 to 193, which was stopped). Decision 190 checked the title as it was typed. On the first render after
+    switching notes the title still held the last note's name, which another note in that folder has, so the
+    alert showed for that render, 37 pixels tall, just as the note's scroll position was put back: going back
+    to a note, or to its tab, left it 37 pixels off. The title is now checked only for the note it was typed
+    for. Tests: `tests/ui/batch-three.test.ts` "goes back to a note where it was left" and "shows each tab
+    where it was left", which failed in that gate's first run (1537 for 1500, 1237 for 1200), passing with
+    `tests/ui/title-name.test.ts`, run on the Linux box.
+    Gates: GATES195
 
 ## Friction log
 
