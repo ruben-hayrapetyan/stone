@@ -47,6 +47,14 @@ describe('readSettingsText, on a file with a typo', () => {
     expect(problem?.writable).toBe(true)
   })
 
+  it('reads around a stray comma before or after the settings, and keeps every one (decision 347)', () => {
+    for (const raw of ['{\n  "editorFontSize": 18\n},\n', ',{"editorFontSize": 18}']) {
+      const { settings, problem } = readSettingsText(raw, DEFAULTS)
+      expect(settings).toEqual({ ...DEFAULTS, editorFontSize: 18 })
+      expect(problem === null || problem.writable).toBe(true)
+    }
+  })
+
   it('uses the defaults and will not overwrite a file it cannot read at all', () => {
     const { settings, problem } = readSettingsText('{\n  "editorFontSize": 20\n', DEFAULTS)
     expect(settings).toEqual(DEFAULTS)
@@ -95,6 +103,10 @@ describe('errorPosition', () => {
 describe('repairJson', () => {
   it('removes stray, leading and trailing commas', () => {
     expect(repairJson('{"a": 1,, "b": [,1, 2,],}')).toBe('{"a": 1, "b": [1, 2]}')
+  })
+
+  it('removes a comma before or after everything else (decision 347)', () => {
+    expect(repairJson(',{"a": 1},\n')).toBe('{"a": 1}\n')
   })
 
   it('removes a line comment that ends the file', () => {

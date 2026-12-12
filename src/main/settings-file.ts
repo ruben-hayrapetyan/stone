@@ -20,6 +20,12 @@ export interface SettingsProblem {
   writable: boolean
 }
 
+/**
+ * Whether a comma parts nothing: what stands beside it is a bracket, another comma, or the start or end of the file.
+ * A comma after the file's last brace was kept, and every setting went back to its default (decision 347).
+ */
+const partsNothing = (beside: string, brackets: string): boolean => beside === '' || brackets.includes(beside)
+
 /** Remove comments and stray commas outside strings: the hand-editing mistakes JSON refuses. */
 export function repairJson(text: string): string {
   let out = ''
@@ -39,7 +45,10 @@ export function repairJson(text: string): string {
     } else if (text.startsWith('/*', i)) {
       const end = text.indexOf('*/', i + 2)
       i = end < 0 ? text.length : end + 2
-    } else if (char === ',' && (/[,}\]]/.test(nextSignificant(i + 1)) || /[[{,]/.test(lastSignificant()))) {
+    } else if (
+      char === ',' &&
+      (partsNothing(nextSignificant(i + 1), ',}]') || partsNothing(lastSignificant(), '[{,'))
+    ) {
       i++
     } else {
       out += char

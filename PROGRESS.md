@@ -252,6 +252,7 @@
 | The tags an import or a clip writes read back as they were given (344) | Done 2026-12-12 |
 | A Notion page's properties come in as Notion had them (345) | Done 2026-12-12 |
 | An imported vault's links by path lead to the notes they did (346) | Done 2026-12-12 |
+| A stray comma after the settings file's last brace keeps every setting (347) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4583,6 +4584,16 @@
     paths) and `tests/ui/import-path-links.test.ts`: a vault whose home note links two `Website` notes by path,
     imported into one with its own `Projects/Website.md`, its links leading to the imported notes, failing first.
     Gates: GATES346
+
+347. **A stray comma after the settings file's last brace keeps every setting** (2026-12-12, found by the check
+    of 346). Stone reads a hand-edited `settings.json` around stray commas and comments, but took a comma for
+    stray only when a bracket or another comma stood beside it. One after the file's last brace, as a block
+    copied from elsewhere may end, was left in, so the file did not parse: every setting went back to its default,
+    and Stone would not save over the file. The random suite found it when it put a comma after an empty `{}`.
+    A comma with the start or the end of the file beside it now parts nothing, and is dropped as the others are.
+    Tests: two examples in `tests/unit/settings-file.test.ts`, failing first; the random suite that found it
+    passes as it was written.
+    Gates: GATES347
 
 ## Friction log
 
