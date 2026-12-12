@@ -5155,12 +5155,14 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+  Answered 2026-12-12: no, `#123` is not a tag; a tag needs a character that is not a digit, as in Obsidian.
 
 - **Should a markdown link find a heading by its slug, `#meeting-with-john`?** (2026-12-12, decision 311)
   GitHub, VS Code's preview and most static site tools link a heading by a slug: lower case, spaces as dashes,
   most punctuation dropped. Obsidian writes the heading itself, escaped, which Stone now follows. A note
   written elsewhere and opened in Stone may hold slug links, and they open the note at its top. Matching a slug
   too is easy, but two headings can share one. It is left until decided.
+  Answered 2026-12-12: yes, a markdown link finds a heading by its slug too.
 
 - **Should `![[pic.png]]` find a picture anywhere in the vault, as Obsidian does?** (2026-12-12, found after
   decision 324) Stone reads a bare name in an embed as a file in its attachments folder, where paste and drop put
@@ -5175,6 +5177,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   markdown link to a note is read from the note's own folder, as CommonMark and Obsidian read both. Stone writes
   its own pastes from the root, `![](/Attachments/pic.png)`, so reading a path without the slash from the note's
   folder would leave them alone, but not any written by hand from the root without it.
+  Answered 2026-12-12: yes, a bare name is found anywhere in the vault, the attachments folder looked at first.
 
 - **Should a template's `{{date:YYYY-MM-DD}}` be filled in, as Obsidian's templates do?** (2026-12-12) Stone fills
   `{{date}}`, `{{time}}`, `{{year}}`, `{{month}}`, `{{day}}`, `{{weekday}}`, `{{yesterday}}` and `{{tomorrow}}`.
@@ -5182,6 +5185,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   `{{time:HH:mm}}`, and a template brought over keeps those as typed. Filling them means reading Moment's format
   tokens, which is new work rather than a fix, so it waits for a decision. Left as typed meanwhile, which at least
   shows what was not filled.
+  Answered 2026-12-12: no; `{{date:FORMAT}}` stays as typed.
 - **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
   "C". Obsidian drops such characters from a heading link and compares what is left. Stone could do the same,
@@ -5211,6 +5215,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing
   `#proj` leaves out a note tagged only `#proj/alpha`, and `#proj · 1 note` counts it out; Obsidian's tag search
   takes the nested tags in. Either way is defensible, but the three should agree.
+  Answered 2026-12-12: yes; search, Show notes tagged and the counts take in the nested tags, as a rename does.
 
 - **Should a preview repeat a note's heading under it?** (2026-12-11, after decision 184) A canvas card and the
   link hover card take a note's first heading as their title, as 184 chose for previews. When the heading differs
@@ -5218,6 +5223,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   shows "Site two" over "Site two". The excerpt leaves a first heading out only when it repeats the file's name,
   which suits the palette, where the row shows the name. Either the previews drop the heading from the text under
   their title, or they are named by file as everywhere else.
+  Answered 2026-12-12: no; a preview drops the heading it takes as its title from the text under it.
 
 - **Should Problems check markdown links as it checks wikilinks?** (2026-12-11, after decision 194) `[[Plan#Nope]]`
   is marked when Plan has no heading "Nope", and `[[Missing]]` is listed as a note not written yet; `[t](Plan.md#nope)`
@@ -5230,6 +5236,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   a picture, a PDF or a canvas says what it is and makes nothing (decision 323). Note that an embed's card, and
   since decision 316 a canvas card for a file, hand any file of the vault to the system's app on a click, a
   script included; whether those should refuse programs is part of the same question.
+  Answered 2026-12-12: no to any file; a link or a card opens only the kinds of file Stone supports, and no other.
 
 - **Should renaming from the title also change a first heading that repeated the old name?** (2026-12-11,
   decision 190) A first line `# Name` that repeats the file name is hidden, since the title says it (decision
