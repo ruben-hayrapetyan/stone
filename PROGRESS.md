@@ -135,6 +135,7 @@
 | A rollup counts a related note once, and lists days and list items (227) | Done 2026-12-12 |
 | Five small shared modules fully tested (228) | Done 2026-12-12 |
 | A note named with a version or a date is a note, not a file (229) | Done 2026-12-12 |
+| Sections of a note fully tested (230) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2876,6 +2877,16 @@
     embed gives the line back; an example in `tests/unit/problems.test.ts` (failing first); and
     `tests/ui/dotted-names.test.ts`, which embeds `Release 1.2` in the real app.
     Gates: GATES229
+
+230. **Sections of a note fully tested** (2026-12-12). `sections.ts`, which cuts a heading's or a block's part
+    out of a note for embeds, link previews and the exporter, had no tests of its own; it is now FULLY_COVERED,
+    from examples alone, and no fault turned up. One limit is shared with every fence tracker in Stone, the
+    note's parser included: any fence line closes an open fence, so a four-backtick block holding a three-backtick
+    line ends early. CommonMark closes a fence only on the same character at least as long; changing it means
+    changing the parser, `visible-text.ts` and this module together, and is left for a batch of its own. Tests:
+    `tests/unit/sections.test.ts`, examples for every function, and a property that each heading's section runs
+    to the next heading at its level or above.
+    Gates: GATES230
 
 ## Friction log
 
