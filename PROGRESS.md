@@ -212,6 +212,7 @@
 | A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]` (304) | Done 2026-12-12 |
 | A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28` (305) | Done 2026-12-12 |
 | A repeating task's scheduled day moves with its due day (306) | Done 2026-12-12 |
+| A callout's title with bold in it is exported as it reads in the note (307) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4001,6 +4002,16 @@
     `tests/ui/task-repeat-dates.test.ts`: ticking off a weekly task due today and scheduled yesterday leaves the
     next one due and scheduled a week on, failing first.
     Gates: GATES306
+
+307. **A callout's title with bold in it is exported as it reads in the note** (2026-12-12). The exported page
+    wrapped a callout's title in `**` and read it with the body, so `> [!info] The **main** point` closed that bold
+    at "The " and printed `**The main point**` with its stars. A title ending in a backslash, `Saved under C:\`,
+    escaped the closing stars the same way. The title is now read as one line on its own and set in bold, as the
+    editor draws it. Found in the same pass over the export as 303, along with `- - -`, a rule in CommonMark, which
+    the page prints as a list item. That is rarely written and is left as it is.
+    Tests: `tests/unit/callout-titles.test.ts` (failing first, with a random suite) and
+    `tests/ui/callout-titles.test.ts`: a note with such a callout exported, failing first.
+    Gates: GATES307
 
 ## Friction log
 

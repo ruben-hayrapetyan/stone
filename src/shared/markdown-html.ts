@@ -456,7 +456,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   let fenceBody: string[] = []
   let mathBody: string[] | null = null
   const lists: ListFrame[] = []
-  let quote: { tone: string; body: string[] } | null = null
+  let quote: { tone: string; title: string | null; body: string[] } | null = null
   let table: { rows: string[][]; align: CellAlign[] } | null = null
   let paragraph: string[] = []
 
@@ -496,11 +496,13 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
   const flushQuote = (): void => {
     if (!quote) return
-    const inner = markdownToHtml(quote.body.join('\n'), { ...options, depth: depth + 1 })
+    // A callout's title is read as one line on its own. Wrapped in `**` and read with the body, a bold word in it
+    // closed that bold early and the page printed the stars (decision 307).
+    const title = quote.title === null ? null : `<p><strong>${inline(quote.title, options)}</strong></p>`
+    const inner = markdownToHtml(quote.body.join('\n'), { ...options, depth: depth + 1 }).html
+    const html = [title, inner].filter(Boolean).join('\n')
     out.push(
-      quote.tone === 'plain'
-        ? `<blockquote>${inner.html}</blockquote>`
-        : `<div class="callout callout--${quote.tone}">${inner.html}</div>`
+      quote.tone === 'plain' ? `<blockquote>${html}</blockquote>` : `<div class="callout callout--${quote.tone}">${html}</div>`
     )
     quote = null
   }
@@ -627,12 +629,11 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
         const callout = /^\[!(\w+)\][+-]?\s*(.*)$/.exec(quoted[1])
         if (callout) {
           const kind = callout[1].toLowerCase()
-          quote = { tone: ownEntry(CALLOUT_TONES, kind) ?? 'info', body: [] }
           const title = callout[2].trim() || kind.charAt(0).toUpperCase() + kind.slice(1)
-          quote.body.push(`**${title}**`, '')
+          quote = { tone: ownEntry(CALLOUT_TONES, kind) ?? 'info', title, body: [] }
           continue
         }
-        quote = { tone: 'plain', body: [] }
+        quote = { tone: 'plain', title: null, body: [] }
       }
       quote.body.push(quoted[1])
       continue
