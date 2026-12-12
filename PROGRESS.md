@@ -215,6 +215,7 @@
 | A callout's title with bold in it is exported as it reads in the note (307) | Done 2026-12-12 |
 | A task with an Obsidian Tasks start day, `🛫`, reads without a broken character (308) | Done 2026-12-12 |
 | A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low (309) | Done 2026-12-12 |
+| A task's words leave out the Obsidian Tasks fields Stone does not use (310) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4039,6 +4040,16 @@
     `tests/ui/task-priority-marks.test.ts`: low set on a `⏫` line through `window.stone.tasks.setPriority` writes
     `🔽`, failing first.
     Gates: GATES309
+
+310. **A task's words leave out the Obsidian Tasks fields Stone does not use** (2026-12-12, follows 308). Obsidian
+    Tasks writes a created day `➕ 2026-12-01`, a cancelled day `❌`, an id `🆔 rent`, the ids a task waits on
+    `⛔ a,b` and what to do on completion `🏁 delete`. Stone read each as words of the task, so the start page,
+    the task lists and a reminder showed "Pay the rent ➕ 2026-12-01 🆔 rent". They are now left out of the words
+    shown, as the plugin shows them, and stay on the line untouched. Nothing writes a task's words back to its
+    line, so nothing is lost. A mark with no value after it, `Finish 🏁 line`, stays a word.
+    Tests: `tests/unit/task-other-fields.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-other-fields.test.ts`: such a task listed on the start page by its words alone, failing first.
+    Gates: GATES310
 
 ## Friction log
 

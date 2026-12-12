@@ -44,6 +44,12 @@ const EMOJI_DUE_RE = /📅\s*(\d{4}-\d{2}-\d{2})/
 // `u`: `🛫` is two halves in a string, and without it the class held each half alone (decision 308).
 const EMOJI_SCHED_RE = /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/u
 const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
+/**
+ * The Obsidian Tasks fields Stone does not use: created and cancelled days, an id, the ids it waits on, and what
+ * to do on completion. They stay on the line; read as words, a task list showed "Pay the rent ➕ 2026-12-01"
+ * (decision 310).
+ */
+const UNUSED_FIELDS_RE = /[➕❌]\s*\d{4}-\d{2}-\d{2}|🆔\s*[\w-]+|⛔\s*[\w-]+(?:\s*,\s*[\w-]+)*|🏁\s*(?:delete|keep)\b/gu
 // `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221). A rule starts
 // with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
 const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?\w[\w ]*?(?=\s|$))/i
@@ -206,6 +212,7 @@ export function parseTaskLine(
 
   const doneStamp = EMOJI_DONE_RE.exec(rest)
   if (doneStamp) rest = rest.replace(doneStamp[0], '')
+  rest = rest.replace(UNUSED_FIELDS_RE, ' ')
 
   TAG_RE.lastIndex = 0
   let tagMatch: RegExpExecArray | null
