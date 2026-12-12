@@ -13,9 +13,14 @@ const COMMENT_FENCE = /^\s*%%\s*$/
 
 const blank = (match: string): string => ' '.repeat(match.length)
 
-/** A `code span`, closed by as many ticks as opened it, so ``` ``a `b` c`` ``` is one span. A new one each time, as it is global. */
+/**
+ * A `code span` as CommonMark and the editor read one: it opens on a whole run of ticks and closes on the next run
+ * exactly as long, so ``` ``a `b` c`` ``` is one span. A longer run had closed it at its first ticks, and the
+ * index, the exporter and rename each read the rest of the line differently from the editor (decision 244). A run
+ * that nothing closes is text, and the line is read on after it. A new one each time, as it is global.
+ */
 export function inlineCodePattern(): RegExp {
-  return /(`+)(?:[^`]|(?!\1)`)+\1/g
+  return /(?<!`)(`+)(?!`)(?:[^`]|(?<!`)(?!\1(?!`))`+(?!`))+?(?<!`)\1(?!`)/g
 }
 
 /** A code span's text: its ticks off, and one space off each end when both ends have one, as CommonMark has it. */

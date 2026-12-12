@@ -31,6 +31,10 @@ describe('code spans', () => {
     expect(body('`` `x` ``')).toBe('<p><code>`x`</code></p>')
     expect(body('`  `')).toBe('<p><code>  </code></p>')
   })
+
+  it('is not closed by a longer run, which is part of the code (decision 244)', () => {
+    expect(body('` a ``` b ` and **c**')).toBe('<p><code>a ``` b</code> and <strong>c</strong></p>')
+  })
 })
 
 describe('emphasis', () => {

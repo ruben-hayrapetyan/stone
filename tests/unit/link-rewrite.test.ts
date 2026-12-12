@@ -133,6 +133,12 @@ describe('rewriteLinks, what it leaves alone', () => {
     expect(rewriteLinks(text, moved)).toBe(text)
   })
 
+  it('leaves a link in a code span that holds a shorter run of ticks, as the index reads it (decision 244)', () => {
+    const text = '`` [[Site]] ` `` and ``` a `` [t](Work/Site.md) ```'
+    expect(rewriteLinks(text, moved)).toBe(text)
+    expect(rewriteLinks('`` a ` `` then [[Site]]', moved)).toBe('`` a ` `` then [[Site 2]]')
+  })
+
   it('rewrites again after a code block ends', () => {
     expect(rewriteLinks('```\n[[Site]]\n```\n[[Site]]', moved)).toBe('```\n[[Site]]\n```\n[[Site 2]]')
   })
@@ -243,6 +249,25 @@ describe('rewriteLinks, for any vault, move and link', () => {
         const text = words.join('[[Site]]')
         const out = rewriteLinks(text, ctx({ 'Work/Site.md': 'Work/Renamed.md' }))
         expect(out.split('[[Renamed]]')).toEqual(words)
+      })
+    )
+  })
+})
+
+describe('rewriteLinks, for any line of code spans and links (decision 244)', () => {
+  const moved = ctx({ 'Work/Site.md': 'Archive/Site 2.md' })
+  const ticks = (n: number): string => '`'.repeat(n)
+  const span = fc
+    .tuple(fc.integer({ min: 1, max: 3 }), fc.integer({ min: 0, max: 3 }))
+    .filter(([fence, inner]) => fence !== inner)
+    .map(([fence, inner]) => `${ticks(fence)} [[Site]]${inner ? ` ${ticks(inner)}` : ''} ${ticks(fence)}`)
+  const part = fc.oneof(span, fc.constant('[[Site]]'))
+
+  it('rewrites every link outside code and none inside', () => {
+    fc.assert(
+      fc.property(fc.array(part, { minLength: 1, maxLength: 6 }), (parts) => {
+        const expected = parts.map((p) => (p === '[[Site]]' ? '[[Site 2]]' : p))
+        expect(rewriteLinks(parts.join(' and '), moved)).toBe(expected.join(' and '))
       })
     )
   })

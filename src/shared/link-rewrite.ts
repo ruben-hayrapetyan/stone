@@ -11,6 +11,7 @@
  */
 
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { inlineCodePattern } from './visible-text'
 
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
@@ -21,9 +22,15 @@ export interface RewriteContext {
   resolve: (name: string) => string | null
 }
 
-/** Inline code first, so links inside it are skipped; then wikilinks and embeds; then markdown links. */
+/**
+ * Inline code first, so links inside it are skipped; then wikilinks and embeds; then markdown links. Code spans
+ * are read by the index's own rule, so a double-tick span holding a lone tick is one span here too (decision 244).
+ */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const TOKEN = /(`+)[^`]*?\1|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g
+const TOKEN = new RegExp(
+  String.raw`${inlineCodePattern().source}|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)`,
+  'g'
+)
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const DOT_START = /^\.\.?\//
 

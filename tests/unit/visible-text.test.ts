@@ -35,6 +35,18 @@ describe('a %% inside inline code (decision 235)', () => {
   })
 })
 
+describe('a code span (decision 244)', () => {
+  it('closes only on a run of ticks as long as the one that opened it, as CommonMark and the editor read it', () => {
+    expect(visibleText('` a ``` b ` c')).toBe('            c')
+    expect(visibleText('`` a ` b `` c')).toBe('            c')
+  })
+
+  it('is not opened by a run that nothing closes, and the line goes on after that run', () => {
+    expect(visibleText('``a` b`')).toBe('``a    ')
+    expect(visibleText('a ``` b')).toBe('a ``` b')
+  })
+})
+
 describe('withoutAsides (decision 241)', () => {
   it('cuts the asides out of a line and keeps a %% inside inline code, which is code', () => {
     expect(withoutAsides('a %%note%% b')).toBe('a  b')

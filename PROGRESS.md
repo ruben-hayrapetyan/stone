@@ -149,6 +149,7 @@
 | A task's code keeps its %% in the index (241) | Done 2026-12-12 |
 | A note's excerpt reads its code first (242) | Done 2026-12-12 |
 | Clear formatting leaves code and a name's own marks (243) | Done 2026-12-12 |
+| A code span closes on a run of its own length (244) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3118,6 +3119,17 @@
     (examples and two properties, failing first) and `tests/ui/clear-formatting.test.ts`, the toolbar button
     on a real selection.
     Gates: GATES243
+
+244. **A code span closes on a run of its own length** (2026-12-12). Rename found code spans with its own
+    pattern, which ended "`` [[Site]] ` ``" at the lone tick, so renaming Site rewrote a link the note shows as
+    code. Building rename's pattern from the shared `inlineCodePattern` brought out a fault in that rule too: a
+    longer run closed a span at its first ticks, so "` a ``` b `" read as two spans in the index, the exporter,
+    the excerpt and Clear formatting, where CommonMark and the editor read one. The shared rule now opens a
+    span on a whole run of ticks and closes it only on the next run exactly as long; a run nothing closes is
+    text, and the line is read on after it. Tests: `tests/unit/visible-text.test.ts` and `markdown-html`
+    (examples failing first), `tests/unit/link-rewrite.test.ts` (an example and a property over spans of mixed
+    runs, failing first), and `tests/ui/code-span-runs.test.ts`, a rename on a real vault.
+    Gates: GATES244
 
 ## Friction log
 
