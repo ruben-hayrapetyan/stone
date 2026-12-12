@@ -119,6 +119,7 @@
 | A table typed by hand keeps every key where it was typed (211) | Done 2026-12-11 |
 | A canvas card follows its file when the file is renamed or moved (212) | Done 2026-12-11 |
 | Export the whole vault copies the files the notes show (213) | Done 2026-12-11 |
+| A name two notes share reaches the same note however they came to be (214) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2641,6 +2642,19 @@
     (new), which exports through the command with the folder dialog answered and failed first with the canvas
     missing, run on the Linux box.
     Gates: GATES213
+
+214. **A name two notes share reaches the same note however they came to be** (2026-12-11, found duplicating a
+    note with stone-ctl). When two notes answer to one title, alias or file name, the first to ask took it, and
+    the asking order was history: the order the folder walk found the notes, then each new note at the end. A
+    duplicated note's links stayed with the original until a reindex or a restart, then moved to "Weekly copy",
+    whose path the walk met first; on Linux the walk's order is the file system's own. The notes now ask in
+    the order of their paths without `.md`, compared by code unit, so the original keeps a name from "Weekly
+    copy" and "Site (3)", and main's index and the renderer's problem marks agree whatever order each was given
+    the notes in. Which of two unrelated notes wins is still a tie broken by path; a note can always be reached
+    by its path. Tests: `tests/unit/problems.test.ts` (examples, and a property that any order of the same
+    notes gives the same index, all failing first); `tests/unit/vault-link-ties.test.ts` against a temporary
+    vault, where a note made after the vault was read failed to take a name its path comes first for.
+    Gates: GATES214
 
 ## Friction log
 

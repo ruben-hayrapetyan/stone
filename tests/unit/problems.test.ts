@@ -47,6 +47,52 @@ describe('buildLinkIndex and resolveName', () => {
   })
 })
 
+describe('buildLinkIndex: a name two notes share (decision 214)', () => {
+  const original = { relPath: 'Dup/Weekly.md', title: 'Weekly plan', aliases: ['Plan W'] }
+  const copy = { relPath: 'Dup/Weekly copy.md', title: 'Weekly plan', aliases: ['Plan W'] }
+
+  it('goes to the note whose path comes first, so a copy does not take the original’s links', () => {
+    for (const notes of [[original, copy], [copy, original]]) {
+      const index = buildLinkIndex(notes)
+      expect(resolveName(index, 'Plan W')).toBe('Dup/Weekly.md')
+      expect(resolveName(index, 'Weekly plan')).toBe('Dup/Weekly.md')
+    }
+  })
+
+  it('takes a file name in two folders the same way', () => {
+    const a = { relPath: 'A/Review.md', title: 'One', aliases: [] }
+    const b = { relPath: 'B/Review.md', title: 'Two', aliases: [] }
+    expect(resolveName(buildLinkIndex([b, a]), 'Review')).toBe('A/Review.md')
+  })
+
+  it('tells apart two files whose names differ only in the case of .md', () => {
+    const lower = { relPath: 'x.md', title: 'Lower', aliases: ['same'] }
+    const upper = { relPath: 'x.MD', title: 'Upper', aliases: ['same'] }
+    expect(resolveName(buildLinkIndex([lower, upper]), 'same')).toBe('x.MD')
+    expect(resolveName(buildLinkIndex([upper, lower]), 'same')).toBe('x.MD')
+  })
+})
+
+describe('buildLinkIndex, for any order of the same notes (decision 214)', () => {
+  const name = fc.constantFrom('Plan', 'plan', 'Review', 'Weekly', 'Weekly copy')
+  const note = fc.record({
+    relPath: fc.tuple(fc.constantFrom('', 'A/', 'b/'), name).map(([folder, file]) => `${folder}${file}.md`),
+    title: name,
+    aliases: fc.array(name, { maxLength: 2 })
+  })
+  const twoOrders = fc
+    .uniqueArray(note, { selector: (n) => n.relPath, maxLength: 8 })
+    .chain((notes) => fc.tuple(fc.constant(notes), fc.shuffledSubarray(notes, { minLength: notes.length })))
+
+  it('gives every name to the same note', () => {
+    fc.assert(
+      fc.property(twoOrders, ([notes, shuffled]) => {
+        expect(buildLinkIndex(shuffled)).toEqual(buildLinkIndex(notes))
+      })
+    )
+  })
+})
+
 describe('noteProblems: links', () => {
   it('finds nothing wrong with links to notes, headings and blocks that exist', () => {
     expect(brief('See [[Plan]], [[plan#The plan]], [[Plan#Later]], [[Plan^b1]] and [[Plan#^b1]].')).toEqual([])
