@@ -112,6 +112,7 @@
 | Fold everything leaves the headings under a hidden title in sight (204) | Done 2026-12-11 |
 | A link written for a picked note reaches that note (205) | Done 2026-12-11 |
 | The card for a link to a heading shows that section (206) | Done 2026-12-11 |
+| A note exported as HTML shows the notes it embeds (207) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2566,6 +2567,13 @@
     `tests/unit/link-preview.test.ts`, with properties for whole notes and heading links;
     `tests/ui/hover-section.test.ts` (new), both scenarios failing first, run on the Linux box.
     Gates: GATES206
+
+207. **A note exported as HTML shows the notes it embeds** (2026-12-11, found exploring with stone-ctl). The PDF
+    export reads each embedded note in and prints the section it names; the HTML export never passed them to
+    the renderer, so `![[Long#Part 2]]` came out as a bare link with its `!` left in front. The HTML export
+    now reads them the same way. Tests: `tests/ui/html-export.test.ts` (new), which exports through the
+    app with the save dialog answered, and failed first with the section missing, run on the Linux box.
+    Gates: GATES207
 
 ## Friction log
 

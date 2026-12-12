@@ -1,0 +1,38 @@
+/**
+ * A note exported as HTML shows the notes it embeds (PROGRESS.md decision 207). The PDF export read them in
+ * and the HTML export did not, so an embed came out as a bare link with its `!` left in front.
+ */
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ctl, newSession, ok, writeVault } from './ctl'
+
+const { dir, vault } = newSession()
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-html-export-'))
+
+beforeAll(() => {
+  writeVault(vault, {
+    'Long.md': '# Long\n\nIntro.\n\n## Part 1\n\nFirst part.\n\n## Part 2\n\nSecond part.\n',
+    'Emb.md': 'Top.\n\n![[Long#Part 2]]\n\n![[Long#Part 9]]\n\nEnd.\n'
+  })
+  ok(dir, 'launch', '--vault', vault)
+}, 120_000)
+
+afterAll(() => {
+  ctl(dir, 'quit')
+  fs.rmSync(out, { recursive: true, force: true })
+})
+
+describe('a note exported as HTML (decision 207)', () => {
+  it('shows the section it embeds, and says when the section is not there', () => {
+    const file = path.join(out, 'Emb.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Emb.md')").value).toBe(file)
+    const body = fs.readFileSync(file, 'utf8').split('<body>')[1]
+    expect(body).toContain('Second part.')
+    expect(body).not.toContain('First part.')
+    expect(body).toContain('No such section.')
+    expect(body).not.toContain('!<span')
+  })
+})

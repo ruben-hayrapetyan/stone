@@ -119,6 +119,9 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
 
   const settings = await loadSettings()
   const attachmentsFolder = settings.attachmentsFolder
+  // Embedded notes are read in as the PDF export reads them; without them an embed printed as a bare link
+  // with its `!` left in front (decision 207).
+  const embeds = await resolveEmbeds(note)
 
   // Two passes, because reading a file is asynchronous and `resolveUrl` is not.
   // The first learns which assets the note refers to; the second renders with
@@ -126,6 +129,7 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
   const wanted = new Set<string>()
   markdownToHtml(note.content, {
     attachmentsFolder,
+    embeds,
     resolveUrl: (relPath) => {
       wanted.add(relPath)
       return relPath
@@ -141,6 +145,7 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
 
   const { html } = markdownToHtml(note.content, {
     attachmentsFolder,
+    embeds,
     resolveUrl: (relPath) => resolved.get(relPath) ?? relPath
   })
   return `<!doctype html>
