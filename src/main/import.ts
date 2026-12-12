@@ -4,6 +4,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
+import { decodePath } from '@shared/markdown-link'
 
 /**
  * Importers.
@@ -87,8 +88,11 @@ function convertNotionNote(raw: string, title: string): string {
   let body = lines.slice(cursor).join('\n').trimStart()
 
   // Rewrite Notion's hashed relative links into wikilinks.
-  body = body.replace(/\[([^\]]+)\]\(([^)]+\.md)\)/g, (_whole, label: string, href: string) => {
-    const target = stripNotionHash(decodeURIComponent(path.basename(href, '.md')))
+  body = body.replace(/\[([^\]]+)\]\(([^)]+\.md)\)/g, (whole, label: string, href: string) => {
+    const name = decodePath(path.basename(href, '.md'))
+    // A path that does not decode names no exported page; decoding it threw and stopped the import (decision 265).
+    if (name === null) return whole
+    const target = stripNotionHash(name)
     return label === target ? `[[${target}]]` : `[[${target}|${label}]]`
   })
 

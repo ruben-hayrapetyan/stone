@@ -170,6 +170,7 @@
 | A link in a table reaches its note through the escaped pipe (262) | Done 2026-12-12 |
 | A caret in the text is not a block id (263) | Done 2026-12-12 |
 | A link that does not decode keeps its note in the index (264) | Done 2026-12-12 |
+| A Notion import goes on past a link that does not decode (265) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3381,6 +3382,16 @@
     attachments take it, is an open question. Tests: `tests/unit/parse-links.test.ts` (an example failing
     first) and `tests/ui/percent-links.test.ts`: the note at launch, and after typing the link and saving.
     Gates: GATES264
+
+265. **A Notion import goes on past a link that does not decode** (2026-12-12, follows 264). A Notion import
+    turns each link to an exported page into a wikilink by decoding its path. A link like
+    `[the deal](50%off.md)` holds a `%` that starts no escape; decoding it threw, and the import stopped there
+    with "URI malformed", having written only the pages before it and indexing none of them. Such a link names
+    no exported page, so it is now left as it was written, read by the same `decodePath`. Tests:
+    `tests/ui/notion-links.test.ts`, a Notion export imported through the folder picker (failing first on
+    debian); the importer is Electron code with no unit tests of its own. Its first check failed in the random
+    frontmatter suite alone, which had found 266; it was committed after 266 made the check pass again.
+    Gates: GATES265
 
 ## Friction log
 
