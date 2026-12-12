@@ -3,6 +3,7 @@ import type { LibraryDoc } from '@shared/types'
 import { docTarget, useStone, type OpenOpts } from '../store'
 import { IconChevronRight, IconCloud } from '../ui/icons'
 import { treeIndent } from '../lib/tree-indent'
+import { buildDocTree, type DocFolderNode } from '../lib/doc-tree'
 
 /**
  * The library: documents from folders outside the vault, listed below the
@@ -15,47 +16,6 @@ import { treeIndent } from '../lib/tree-indent'
  */
 
 const COLLAPSED_DOCS_KEY = 'stone.collapsedDocFolders'
-
-/** A folder within one watched library folder, keyed by `${libraryFolderId}/sub/path`. */
-interface DocFolderNode {
-  name: string
-  path: string
-  folders: DocFolderNode[]
-  docs: LibraryDoc[]
-}
-
-/** Rebuild a watched folder's on-disk subfolders from each document's `folderPath`. */
-function buildDocTree(docs: LibraryDoc[], keyPrefix: string): DocFolderNode {
-  const root: DocFolderNode = { name: '', path: keyPrefix, folders: [], docs: [] }
-
-  const folderAt = (segments: string[]): DocFolderNode => {
-    let cursor = root
-    let walked = keyPrefix
-    for (const part of segments) {
-      walked = `${walked}/${part}`
-      let next = cursor.folders.find((f) => f.name === part)
-      if (!next) {
-        next = { name: part, path: walked, folders: [], docs: [] }
-        cursor.folders.push(next)
-      }
-      cursor = next
-    }
-    return cursor
-  }
-
-  for (const doc of docs) {
-    const target = doc.folderPath ? folderAt(doc.folderPath.split('/')) : root
-    target.docs.push(doc)
-  }
-
-  const sort = (folder: DocFolderNode): void => {
-    folder.folders.sort((a, b) => a.name.localeCompare(b.name))
-    folder.docs.sort((a, b) => a.name.localeCompare(b.name))
-    folder.folders.forEach(sort)
-  }
-  sort(root)
-  return root
-}
 
 function DocRow({
   doc,

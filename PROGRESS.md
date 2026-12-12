@@ -236,6 +236,7 @@
 | Frontmatter tags written as a string with spaces between them are each a tag (328) | Done 2026-12-12 |
 | An empty entry in a note's aliases is no alias (329) | Done 2026-12-12 |
 | Every list of notes and folders orders names as the tree does (330) | Done 2026-12-12 |
+| The library and the templates list order names as the tree does (331) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4316,6 +4317,15 @@
     random suite over numbered names; the tree's own tests now read it from its new place) and
     `tests/ui/name-order.test.ts`: the Start page lists `Standup 2` before `Standup 10`, failing first.
     Gates: GATES330
+
+331. **The library and the templates list order names as the tree does** (2026-12-12, follows 330). Two more lists
+    compared names letter by letter: the library's documents and folders, where a course's lectures read 1, 10,
+    11, then 2, and the templates offered for a new note. Both now use `compareNames`. The library's tree is built
+    in `lib/doc-tree.ts` (FULLY_COVERED), moved out of `LibrarySection.tsx` unchanged but for the order.
+    Tests: `tests/unit/doc-tree.test.ts` (the library's documents and folders, and the templates of a vault in a
+    temporary folder, failing first, with a random suite) and `tests/ui/template-order.test.ts`: the templates
+    come as `Week 1`, `Week 2`, `Week 10`, failing first.
+    Gates: GATES331
 
 ## Friction log
 

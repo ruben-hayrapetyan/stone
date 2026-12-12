@@ -74,6 +74,7 @@ import { mentionLines, mentionNames } from '@shared/mention-link'
 import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
+import { compareNames } from '@shared/name-order'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -1103,7 +1104,7 @@ export class Vault extends EventEmitter {
     const prefix = `${folder.replace(/\/+$/, '')}/`
     return [...this.notes.values()]
       .filter((n) => n.relPath.startsWith(prefix))
-      .sort((a, b) => a.title.localeCompare(b.title))
+      .sort((a, b) => compareNames(a.title, b.title))
   }
 
   /**
