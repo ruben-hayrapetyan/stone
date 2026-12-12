@@ -84,6 +84,7 @@ import {
   lineFactsField,
   markedFences
 } from './line-facts'
+import { inlineMathPattern } from '@shared/inline-math'
 
 /**
  * Live preview.
@@ -137,12 +138,10 @@ const BLOCK_ID_RE = /\s(\^[A-Za-z0-9-]+)\s*$/
 const FOOTNOTE_REF_RE = /\[\^([^\]]+)\]/g
 const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:/
 /**
- * `$…$`. A `\$` is an escaped dollar and a lone `$` is just a dollar, so a
- * price mid-sentence never turns into an equation. Matches the exporter's
- * rule exactly — the two have to agree or a note prints differently to how it
- * was written.
+ * `$…$`, by the rule the exporter uses too, so a note prints as it was
+ * written; two prices on a line are not an equation (decision 240).
  */
-const INLINE_MATH_RE = /(?<![\\$])\$([^$\n]+?)(?<!\\)\$(?!\$)/g
+const INLINE_MATH_RE = inlineMathPattern()
 const HIGHLIGHT_RE = /==(?=\S)([^\n]*?\S)==/g
 
 /**

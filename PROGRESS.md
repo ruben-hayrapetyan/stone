@@ -145,6 +145,7 @@
 | A broken figure's help reads right for every fence (237) | Done 2026-12-12 |
 | A fence closes on its own mark, in every shared reader (238) | Done 2026-12-12 |
 | A fence closes on its own mark in the editor too (239) | Done 2026-12-12 |
+| Two prices on a line are not an equation (240) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3042,6 +3043,18 @@
     `tests/ui/editor-fences.test.ts`, which found the code after the ```` ``` ```` line shown as prose before
     the fix, and again after the first half of the fix, until `markedFences` followed.
     Gates: GATES239
+
+240. **Two prices on a line are not an equation** (2026-12-12, noted in 231). The editor and the exporter each
+    read any two dollars on a line as inline maths, so "Costs $5 and $10" showed and printed the equation "5
+    and". Their rules also differed, though the editor's comment said they matched: inline `$$x$$` printed with
+    stray dollars around an equation and showed as text. Both now use `inlineMathPattern`
+    (`src/shared/inline-math.ts`), Pandoc's rule, which Obsidian follows. The opening `$` stands before a
+    non-space and is neither escaped nor doubled; the closing `$` stands after a non-space and before no digit
+    and no `$`. Suggestions still treat an odd count of dollars before the caret as an open equation, which is
+    what typing one needs. Tests: `tests/unit/inline-math.test.ts` (examples and a property over prose of
+    prices, failing first) and `tests/ui/inline-math.test.ts`, which counted two equations on the line before
+    the fix. `inline-math.ts` is FULLY_COVERED.
+    Gates: GATES240
 
 ## Friction log
 

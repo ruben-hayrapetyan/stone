@@ -28,6 +28,7 @@ import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
 import { inlineCodePattern } from './visible-text'
 import { ownEntry } from './own-entry'
+import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
 export interface Heading {
@@ -209,7 +210,7 @@ function inline(text: string, options: MarkdownOptions): string {
   })
 
   // Inline math. `\$` is an escaped dollar, and a lone `$` is just a dollar.
-  work = work.replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (span: string, tex: string) =>
+  work = work.replace(inlineMathPattern(), (span: string, tex: string) =>
     hold(`<span class="md-math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`, span)
   )
 
