@@ -15,7 +15,8 @@ export interface DiffPart {
  */
 const MAX_EDITS = 1000
 
-const TOKEN = /\n|[^\S\n]+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu
+// A combining mark is part of its word, so a Hindi word is changed whole and not a vowel sign at a time (decision 278).
+const TOKEN = /\n|[^\S\n]+|[\p{L}\p{M}\p{N}_]+|[^\s\p{L}\p{M}\p{N}_]/gu
 
 function tokens(text: string): string[] {
   return text.match(TOKEN) ?? []

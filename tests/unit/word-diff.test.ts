@@ -44,6 +44,12 @@ describe('wordDiff', () => {
   })
 })
 
+describe('a word with combining marks in it (decision 278)', () => {
+  it('is taken out and put in whole', () => {
+    expect(show(wordDiff('हिन्दी भाषा', 'हिंदी भाषा'))).toBe('[-हिन्दी-]{+हिंदी+} भाषा')
+  })
+})
+
 describe('withSameEdges', () => {
   it('gives a rewrite the space and line breaks the selection began and ended with', () => {
     expect(withSameEdges('  the quick fox\n', 'the slow fox')).toBe('  the slow fox\n')

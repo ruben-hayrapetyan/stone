@@ -42,6 +42,12 @@ describe('changeCase', () => {
   })
 })
 
+describe('title case with combining marks (decision 278)', () => {
+  it('starts each word with a capital, and no letter after a mark inside one', () => {
+    expect(changeCase('e\u0301te\u0301 tre\u0300s', 'title')).toBe('E\u0301te\u0301 Tre\u0300s')
+  })
+})
+
 describe('line operations, for any lines', () => {
   const lines = fc.array(fc.stringMatching(/^[a-zA-Z0-9 ]{0,10}$/), { minLength: 1, maxLength: 12 })
 

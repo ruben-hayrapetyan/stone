@@ -13,7 +13,8 @@ const LIST_MARK = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[^\]\n]\](?=[ \t]|$))?/g
 const LINK_ADDRESS = /\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g
 const ALIASED_LINK = /\[\[[^\]|]*\|([^\]]*)\]\]/g
 const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^\s<>]+/gi
-const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
+// A combining mark is part of its word; without marks each piece of a Hindi word between its vowel signs counted (decision 278).
+const WORD = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu
 
 export function countWords(markdown: string): number {
   const seen = withoutCode(markdown.slice(frontmatterBlock(markdown).length))

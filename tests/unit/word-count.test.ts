@@ -58,6 +58,13 @@ describe('countWords', () => {
   })
 })
 
+describe('a word with combining marks in it (decision 278)', () => {
+  it('counts as one word', () => {
+    expect(countWords('हिन्दी भाषा')).toBe(2)
+    expect(countWords('e\u0301te\u0301 à Paris')).toBe(3)
+  })
+})
+
 describe('countWords, for any words', () => {
   it('counts words joined by spaces and punctuation', () => {
     fc.assert(

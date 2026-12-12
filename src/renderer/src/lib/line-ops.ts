@@ -26,8 +26,11 @@ export function joinLines(text: string): string {
 
 export type CaseMode = 'upper' | 'lower' | 'title'
 
-/** A letter that starts a word: one not after a letter, a digit or an apostrophe. */
-const WORD_START = /(?<![\p{L}\p{N}'’])\p{L}/gu
+/**
+ * A letter that starts a word: one not after a letter, a mark, a digit or an apostrophe. With accents typed apart
+ * from their letters, "été" became "ÉTé" (decision 278).
+ */
+const WORD_START = /(?<![\p{L}\p{M}\p{N}'’])\p{L}/gu
 
 export function changeCase(text: string, mode: CaseMode): string {
   if (mode === 'upper') return text.toUpperCase()

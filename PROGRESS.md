@@ -183,6 +183,7 @@
 | The vault search looks for its query as typed, spaces and all (275) | Done 2026-12-12 |
 | A mention of a note named in any alphabet is the name standing as a word (276) | Done 2026-12-12 |
 | A tag in a script with combining marks is one tag (277) | Done 2026-12-12 |
+| A word with combining marks in it is one word (278) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3562,6 +3563,15 @@
     task, and a date inside a tag) and `tests/ui/tag-marks.test.ts`: the tag list, the editor's tag mark, and
     completion after a vowel sign.
     Gates: GATES277
+
+278. **A word with combining marks in it is one word** (2026-12-12, follows 277). What 277 did for tags, three
+    readers of words still lacked. The word count, under a note's name and in the status bar, counted each
+    piece of a Hindi word between its vowel signs, five words for "हिन्दी भाषा"; the word diff of a history or
+    a conflict changed a Hindi word a vowel sign at a time; and title case, with accents typed apart from
+    their letters as a Mac's file names give them, made "été" into "ÉTé". Each takes a mark as part of its
+    word. Tests: `tests/unit/word-count.test.ts`, `tests/unit/word-diff.test.ts` and
+    `tests/unit/line-ops.test.ts` (failing first) and `tests/ui/word-marks.test.ts`: a Hindi note's count.
+    Gates: GATES278
 
 ## Friction log
 
