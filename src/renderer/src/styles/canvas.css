@@ -162,6 +162,14 @@
   color: var(--text-strong);
 }
 
+.cnode__picture {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+}
+
 .cnode__excerpt {
   font-size: var(--t-2xs);
   line-height: 1.5;

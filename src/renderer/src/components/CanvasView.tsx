@@ -8,6 +8,7 @@ import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { PageIcon } from './PageDressing'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
+import { fileCard } from '../lib/canvas-card'
 
 /**
  * The canvas.
@@ -101,6 +102,12 @@ export function CanvasView() {
   const notes = useStone((s) => s.notes)
   const openNote = useStone((s) => s.openNote)
   const toast = useStone((s) => s.toast)
+  // A file that is not a note opens in the system's app, as an embed's own card opens it.
+  const openFile = (file: string): Promise<void> =>
+    window.stone.attachments.open(file).then(
+      () => undefined,
+      (err: Error) => toast(err.message, 'error')
+    )
 
   const [files, setFiles] = useState<CanvasFile[]>([])
   const [relPath, setRelPath] = useState<string | null>(null)
@@ -564,7 +571,8 @@ export function CanvasView() {
 
           {data.nodes.map((node) => {
             const accent = colorOf(node)
-            const note = node.type === 'file' ? notes.find((n) => n.relPath === node.file) : null
+            const card = node.type === 'file' ? fileCard(node.file) : null
+            const note = node.type === 'file' && card?.kind === 'note' ? notes.find((n) => n.relPath === node.file) : null
 
             return (
               <div
@@ -603,7 +611,8 @@ export function CanvasView() {
                 }}
                 onDoubleClick={() => {
                   if (node.type === 'text') setEditing(node.id)
-                  if (node.type === 'file') void openNote(node.file)
+                  if (node.type === 'file' && card?.kind === 'note') void openNote(node.file)
+                  else if (node.type === 'file') void openFile(node.file)
                 }}
               >
                 {node.type === 'text' &&
@@ -626,7 +635,14 @@ export function CanvasView() {
                     </div>
                   ))}
 
-                {node.type === 'file' && (
+                {card && card.kind !== 'note' && (
+                  <>
+                    <div className="cnode__title truncate">{card.name}</div>
+                    {card.kind === 'picture' && <img className="cnode__picture" src={card.src} alt={card.name} draggable={false} />}
+                  </>
+                )}
+
+                {node.type === 'file' && card?.kind === 'note' && (
                   <>
                     <div className="cnode__title truncate">
                       {note?.icon && <PageIcon icon={note.icon} />}

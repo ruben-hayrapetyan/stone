@@ -221,6 +221,7 @@
 | The Properties panel lists a property named with a space or an accent, `due date`, `Café` (313) | Done 2026-12-12 |
 | A view's "is before" and "is after" compare numbers as numbers (314) | Done 2026-12-12 |
 | A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once (315) | Done 2026-12-12 |
+| A canvas card for a picture shows it, and one for another file names it and opens it (316) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4109,6 +4110,19 @@
     formatted numbers) and `tests/ui/word-count-scripts.test.ts`: a Chinese note's count under its name and in
     the status bar, failing first.
     Gates: GATES315
+
+316. **A canvas card for a picture shows it, and one for another file names it and opens it** (2026-12-12, found
+    probing a canvas made in Obsidian). Obsidian's canvases hold pictures and PDFs as file cards, and Stone keeps
+    a picture card's path when its folder is renamed (decision 212). But the canvas took every card for a note:
+    a picture's and a PDF's said "This note is no longer in the vault.", and a double-click said so again in an
+    error toast. A card now tells a note from another file by its extension (`lib/canvas-card.ts`,
+    FULLY_COVERED). A picture is shown on its card under its name; any other file is named, and a double-click
+    opens it in the system's app, as an embed's own card does. A card keeps its heading in a field of its own, so
+    a `#` in a file's name is read as part of it, where a link would cut it.
+    Tests: `tests/unit/canvas-card.test.ts` (failing first against a stub that took every card for a note, with a
+    random suite) and `tests/ui/canvas-file-cards.test.ts`: the picture drawn, the PDF named and opened, failing
+    first.
+    Gates: GATES316
 
 ## Friction log
 
