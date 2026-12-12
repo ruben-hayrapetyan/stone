@@ -9,7 +9,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Vault } from '../../src/main/vault/store'
 
-const DECOMPOSED = 'café'
+const DECOMPOSED = 'cafe\u0301'
 
 let root: string
 let vault: Vault
@@ -17,7 +17,7 @@ let vault: Vault
 beforeEach(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-unicode-names-'))
   fs.writeFileSync(path.join(root, `${DECOMPOSED}.md`), 'Recipes for the day.\n')
-  fs.writeFileSync(path.join(root, 'Menu.md'), '# Menu\n\nSee [[café]].\n')
+  fs.writeFileSync(path.join(root, 'Menu.md'), '# Menu\n\nSee [[caf\u00e9]].\n')
   vault = new Vault()
   await vault.open(root)
 })
@@ -29,7 +29,7 @@ afterEach(async () => {
 
 describe('a link typed composed to a note named decomposed (decision 282)', () => {
   it('resolves, is a backlink, and is no problem', async () => {
-    expect(vault.resolveLink('café')).toBe(`${DECOMPOSED}.md`)
+    expect(vault.resolveLink('caf\u00e9')).toBe(`${DECOMPOSED}.md`)
     expect(vault.backlinks(`${DECOMPOSED}.md`).map((note) => note.relPath)).toEqual(['Menu.md'])
     expect(vault.problems([]).filter((found) => found.relPath === 'Menu.md')).toEqual([])
   })

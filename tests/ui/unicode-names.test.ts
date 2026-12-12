@@ -7,10 +7,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
-const DECOMPOSED = 'café'
+const DECOMPOSED = 'cafe\u0301'
 
 beforeAll(() => {
-  writeVault(vault, { [`${DECOMPOSED}.md`]: 'Recipes for the day.\n', 'Menu.md': '# Menu\n\nSee [[café]].\n' })
+  writeVault(vault, { [`${DECOMPOSED}.md`]: 'Recipes for the day.\n', 'Menu.md': '# Menu\n\nSee [[caf\u00e9]].\n' })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -24,7 +24,7 @@ describe('a link typed composed to a note named decomposed (decision 282)', () =
   it('is no problem, and following it opens the note', async () => {
     await until(() => evalIn<{ relPath: string }[]>('window.stone.notes.list()').length, (count) => count >= 2)
     expect(evalIn<{ relPath: string }[]>('window.stone.notes.problems([])').map((found) => found.relPath)).not.toContain('Menu.md')
-    ok(dir, 'call', 'openTarget', JSON.stringify('café'))
+    ok(dir, 'call', 'openTarget', JSON.stringify('caf\u00e9'))
     expect(await until(() => ok(dir, 'state', 'activeRelPath').activeRelPath as string | null, (open) => open !== null && open !== 'Welcome.md', 5000)).toBe(
       `${DECOMPOSED}.md`
     )

@@ -8,8 +8,8 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildLinkIndex, resolveName, type Nameable } from '../../src/shared/link-index'
 
-const COMPOSED = 'café'
-const DECOMPOSED = 'café'
+const COMPOSED = 'caf\u00e9'
+const DECOMPOSED = 'cafe\u0301'
 
 const note = (relPath: string, title: string, aliases: string[] = []): Nameable => ({ relPath, title, aliases })
 
