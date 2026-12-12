@@ -2,7 +2,7 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
-import { headingKey, headingText, linkTarget, splitTarget } from './sections'
+import { headingIndex, headingText, linkTarget, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -182,7 +182,7 @@ function linkProblems(visible: string, line: number, own: { headings: string[]; 
       if (!note.blocks.includes(target.block)) add(line, fragment.from, fragment.to, 'warning', 'missing-block', `${whose} no block ^${target.block}.`)
     } else if (target.heading !== null) {
       const wanted = target.heading.split('#').pop() as string
-      if (!note.headings.some((h) => headingKey(h) === headingKey(wanted))) {
+      if (headingIndex(note.headings, wanted) === -1) {
         add(line, fragment.from, fragment.to, 'warning', 'missing-heading', `${whose} no heading "${wanted.trim()}".`)
       }
     }

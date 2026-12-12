@@ -272,6 +272,7 @@
 | A number after `#` is no tag (364) | Done 2026-12-12 |
 | Typing a quote in code reads the code, however far down the note (365) | Done 2026-12-12 |
 | A tag takes in the tags nested under it (366) | Done 2026-12-12 |
+| A link finds a heading by its slug (367) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4892,6 +4893,20 @@
     `proj` counted for two notes, and clicking `#proj` showing `#proj/alpha`'s note but not `#project`'s, failing
     first.
     Gates: GATES366
+
+367. **A link finds a heading by its slug** (2026-12-12, answering the open question "Should a markdown link find
+    a heading by its slug, `#meeting-with-john`?"). GitHub, VS Code's preview and most static site tools link a
+    heading by a slug: its words in lower case, each space a dash, other marks dropped, and a repeat numbered
+    `-1`, `-2`. Stone found a heading by its words only, so a note written elsewhere opened such a link at its
+    top. The user chose to find the slug too. `headingIndex` in `src/shared/sections.ts` is now the one finder:
+    the first heading named by its words, or else the one whose slug it is, so a heading named `a-b` still wins
+    over "A b". Following a link, embeds, previews, print and Problems all use it, as they shared the words
+    before (decision 253), so `[[Note#meeting-with-john]]` finds the heading as well; an empty fragment is no
+    slug.
+    Tests: `tests/unit/heading-slugs.test.ts`: slugs, repeats, words before slugs, a section cut by its slug
+    (failing first), and a random suite finding each heading by its slug. `tests/ui/heading-slugs.test.ts`:
+    following `[the meeting](Meetings.md#meeting-with-john)` puts the caret on the heading, failing first.
+    Gates: GATES367
 
 ## Friction log
 

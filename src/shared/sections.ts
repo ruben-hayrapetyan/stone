@@ -107,10 +107,47 @@ export function headingKey(raw: string): string {
     .toLowerCase()
 }
 
-interface HeadingLine {
+/** A heading's slug as GitHub and VS Code write it: its words in lower case, a space a dash, other marks dropped. */
+const slugOf = (words: string): string => words.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-')
+
+/** Each heading's slug; a repeat takes `-1`, `-2`, as GitHub numbers them, so a link can name the second "Notes". */
+export function headingSlugs(texts: string[]): string[] {
+  const taken = new Set<string>()
+  return texts.map((text) => {
+    const base = slugOf(headingWords(text))
+    let slug = base
+    for (let n = 1; taken.has(slug); n++) slug = `${base}-${n}`
+    taken.add(slug)
+    return slug
+  })
+}
+
+interface NamedHeading {
+  key: string
+  slug: string
+}
+
+/**
+ * The heading a link's fragment names: the first it names by its words, or else the one it names by its slug, as
+ * `#meeting-with-john` names "Meeting with John" in a link written for GitHub or VS Code (decision 367).
+ */
+function namedBy<T extends NamedHeading>(headings: T[], wanted: string): T | undefined {
+  const key = headingKey(wanted)
+  const slug = wanted.trim().toLowerCase()
+  return headings.find((h) => h.key === key) ?? (slug ? headings.find((h) => h.slug === slug) : undefined)
+}
+
+/** Which of a note's headings, each its text after the `#`s, a link's fragment names; -1 when none does. */
+export function headingIndex(texts: string[], wanted: string): number {
+  const slugs = headingSlugs(texts)
+  const headings = texts.map((text, i) => ({ key: headingKey(text), slug: slugs[i] }))
+  const hit = namedBy(headings, wanted)
+  return hit ? headings.indexOf(hit) : -1
+}
+
+interface HeadingLine extends NamedHeading {
   index: number
   level: number
-  key: string
 }
 
 /**
@@ -121,10 +158,12 @@ interface HeadingLine {
 function headingsOf(lines: string[]): HeadingLine[] {
   const prose = proseLines(lines)
   const firstBodyLine = frontmatterLines(lines.join('\n'))
-  return lines.flatMap((line, index) => {
+  const found = lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
-    return heading ? [{ index, level: heading[1].length, key: headingKey(headingText(heading[2])) }] : []
+    return heading ? [{ index, level: heading[1].length, text: headingText(heading[2]) }] : []
   })
+  const slugs = headingSlugs(found.map((h) => h.text))
+  return found.map(({ index, level, text }, i) => ({ index, level, key: headingKey(text), slug: slugs[i] }))
 }
 
 /**
@@ -140,10 +179,7 @@ function headingSection(lines: string[], path: string[]): string[] | null {
   let level = 0
 
   for (const step of path) {
-    const needle = headingKey(step)
-    const hit = headings.find(
-      (h) => h.index >= searchFrom && h.index < bound && h.key === needle
-    )
+    const hit = namedBy(headings.filter((h) => h.index >= searchFrom && h.index < bound), step)
     if (!hit) return null
 
     from = hit.index
