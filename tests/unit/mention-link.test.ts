@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { linkFirstMention, mentionLines, mentionNames, mentionPattern } from '../../src/shared/mention-link'
+import { visibleText } from '../../src/shared/visible-text'
 
 describe('mentionNames', () => {
   it('names a note by its file name, its heading and its aliases', () => {
@@ -96,12 +97,22 @@ describe('linkFirstMention, for any line', () => {
   })
 })
 
+describe('linkFirstMention beside inline code (decision 235)', () => {
+  it('links the mention after a code span holding `[[` or `%%`', () => {
+    expect(linkFirstMention('`[[`a Second`]]', ['Second'])).toBe('`[[`a [[Second]]`]]')
+    expect(linkFirstMention('`Second%%`a Second`%%', ['Second'])).toBe('`Second%%`a [[Second]]`%%')
+    expect(linkFirstMention('%%[[%%Second|]]', ['Second'])).toBe('%%[[%%[[Second]]|]]')
+  })
+})
+
 describe('linkFirstMention, for any line with links in it (decision 217)', () => {
   const piece = fc.constantFrom(
     'Second', 'x', ' ', '[[', ']]', '|', '`', '[[x Second|y]]', '[[Second]]', '`a Second`', '[a Second](x.md)',
     'https://e.org/Second', '%%'
   )
-  const links = (text: string): number => text.match(/\[\[[^\]]*\]\]/g)?.length ?? 0
+  // Links as the note shows them: a `[[` inside a code span or an aside opens none. Counted on the raw line,
+  // ``"`[[`a Second`]]"`` seemed to hold a link before and after one was made (decision 235).
+  const links = (text: string): number => visibleText(text).match(/\[\[[^\]]*\]\]/g)?.length ?? 0
 
   it('makes one more link, never one inside another', () => {
     fc.assert(

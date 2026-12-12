@@ -17,8 +17,9 @@ export function inlineCodePattern(): RegExp {
   return /(`+)(?:[^`]|(?!\1)`)+\1/g
 }
 
+/** Code spans before asides: a `%%` inside code is code, as the editor and the exporter read it (decision 235). */
 export function visibleText(line: string): string {
-  return line.replace(INLINE_COMMENT, blank).replace(inlineCodePattern(), blank)
+  return line.replace(inlineCodePattern(), blank).replace(INLINE_COMMENT, blank)
 }
 
 /** The frontmatter block a note starts with, closing line and all, or '' when it has none. */

@@ -140,6 +140,7 @@
 | The exporter hides block ids, numbers footnotes in order, and is fully tested (232) | Done 2026-12-12 |
 | A fence named `constructor` no longer blanks the window (233) | Done 2026-12-12 |
 | Figures read `constructor` as any other word (234) | Done 2026-12-12 |
+| A `%%` inside inline code is code (235) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2970,6 +2971,20 @@
     `tests/unit/inherited-names.test.ts` (two more, failing first) and `tests/ui/inherited-names.test.ts` (three
     more, failing first on debian).
     Gates: GATES234
+
+235. **A `%%` inside inline code is code** (2026-12-12, found when 234's check failed on decision 217's random
+    suite for Link mention). The suite's counterexample, ``"`[[`a Second`]]"``, was the test's fault: it counted
+    links on the raw line, where the `[[` inside code looked like one. Counted as the note shows the line, through
+    `visibleText`, 100,000 runs then found a real one: ``"`Second%%`a Second`%%"``. `visibleText` blanked
+    `%%…%%` asides before code spans, so the `%%` inside `` `Second%%` `` opened an aside that swallowed the prose
+    after the code, and Link mention linked the "Second" inside the code instead. The editor says it outright, "a
+    `%%` inside a code span is not a comment", and the exporter reads code spans first too. `visibleText` now does
+    the same, so a link or tag after such a code span reaches the vault's index, the problem marks and unlinked
+    mentions again. Noticed on the way, for its own item: the editor skips a whole `%%…%%` match whose start is
+    inside code, so in ``"`a%%` b %%c%%"`` the aside `%%c%%` after the code is not dimmed. Tests:
+    `tests/unit/visible-text.test.ts` (two, failing first), `tests/unit/mention-link.test.ts` (the three
+    counterexamples as examples, and the suite's links counted through `visibleText`).
+    Gates: GATES235
 
 ## Friction log
 

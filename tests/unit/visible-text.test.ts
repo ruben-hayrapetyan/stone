@@ -1,6 +1,7 @@
 /**
  * A line as links and tags see it: asides and inline code blanked, columns kept (PROGRESS.md decision 216).
- * The vault's index read `[[links]]` and `#tags` inside inline code, which the note shows as code.
+ * The vault's index read `[[links]]` and `#tags` inside inline code, which the note shows as code. A `%%` inside
+ * inline code opened an aside that hid the prose after the code (decision 235).
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
@@ -17,6 +18,19 @@ describe('visibleText (decision 216)', () => {
 
   it('leaves a lone backtick and an open aside as they are', () => {
     expect(visibleText('a ` b %% c')).toBe('a ` b %% c')
+  })
+})
+
+describe('a %% inside inline code (decision 235)', () => {
+  it('is code, not the start of an aside, as the editor and the exporter read it', () => {
+    expect(visibleText('`Second%%`a Second`%%')).toBe('          a Second`%%')
+    expect(visibleText('`a%%` b %%c%% d')).toBe('      b       d')
+    expect(visibleText('a %%`b`%% c')).toBe('a         c')
+  })
+
+  it('lets the links and tags after the code count', () => {
+    const note = meta('Type `%%` then [[Plan]] and #real, or `%%`.\n')
+    expect([note.links, note.tags]).toEqual([['Plan'], ['real']])
   })
 })
 
