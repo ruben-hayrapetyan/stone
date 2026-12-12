@@ -280,11 +280,11 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
     if (fence) return lineNumber
   }
 
-  const heading = /^(#{1,6})\s/.exec(text)
+  const heading = /^ {0,3}(#{1,6})\s/.exec(text)
   if (heading) {
     const level = heading[1].length
     for (let n = lineNumber + 1; n <= doc.lines; n++) {
-      const next = /^(#{1,6})\s/.exec(doc.line(n).text)
+      const next = /^ {0,3}(#{1,6})\s/.exec(doc.line(n).text)
       if (next && next[1].length <= level) return n - 1
     }
     return doc.lines
@@ -481,7 +481,7 @@ function tocEntries(
 
   for (let n = frontmatter + 1; n <= doc.lines; n++) {
     if (fences.has(n)) continue
-    const heading = /^(#{1,6})\s+(.*)$/.exec(doc.line(n).text)
+    const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(doc.line(n).text)
     if (!heading) continue
     const level = heading[1].length
     if (level < min || level > max) continue
@@ -1450,7 +1450,7 @@ function buildFoldHandles(view: EditorView): DecorationSet {
     let line = doc.lineAt(from)
     while (line.from <= to) {
       const fence = fenceInfo.get(line.number)
-      const heading = /^#{1,6}\s/.test(line.text) && !fence
+      const heading = /^ {0,3}#{1,6}\s/.test(line.text) && !fence
       const callout = CALLOUT_OPEN_RE.test(line.text)
       const block = fence !== undefined && fence.start === line.number
       // Depth is not needed here, only whether the line opens an item at all —

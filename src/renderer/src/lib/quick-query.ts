@@ -38,7 +38,7 @@ export interface Heading {
   line: number
 }
 
-const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
+const HEADING = /^ {0,3}(#{1,6})\s+(.*\S)\s*$/
 
 /**
  * A note's headings as the index lists them, for the Outline and "go to heading": not in the frontmatter, a code

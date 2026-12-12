@@ -29,7 +29,7 @@ export interface Target {
  * reads it, so "E = mc^2" is text; any caret had counted, and an embedded block printed "E = mc" (decision 263).
  */
 const BLOCK_ID_RE = /(?:^|\s+)\^([A-Za-z0-9-]+)\s*$/
-const HEADING_RE = /^(#{1,6})\s+(.*)$/
+const HEADING_RE = /^ {0,3}(#{1,6})\s+(.*)$/
 
 /**
  * A heading line's words, after its opening hashes. CommonMark lets the line end in hashes too, `## Steps ##`, as

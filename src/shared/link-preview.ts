@@ -27,7 +27,7 @@ export function previewOf(content: string, title: string, target: string): Previ
   // The title already names the heading, and a preview shows plain text, so the heading line would only
   // repeat it as `## Part 2`.
   const lines = section.split('\n')
-  const shown = /^#{1,6}\s/.test(lines[0]) ? lines.slice(1) : lines
+  const shown = /^ {0,3}#{1,6}\s/.test(lines[0]) ? lines.slice(1) : lines
   return { title: label, body: shown.join('\n').trim(), missing: false }
 }
 

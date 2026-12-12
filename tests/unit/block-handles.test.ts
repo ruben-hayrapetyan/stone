@@ -17,7 +17,7 @@ const handles = (text: Text): number[] => Array.from({ length: text.lines }, (_,
 /** The check the handles made, kept as the answer they must agree with. */
 function oldStartsBlock(text: Text, lineNumber: number): boolean {
   const isBlockStart = (line: string): boolean =>
-    /^\s*(?:[-*+]|\d+[.)])\s/.test(line) || /^#{1,6}\s/.test(line) || /^\s*(```|~~~)/.test(line)
+    /^\s*(?:[-*+]|\d+[.)])\s/.test(line) || /^ {0,3}#{1,6}\s/.test(line) || /^\s*(```|~~~)/.test(line)
   const line = text.line(lineNumber).text
   if (!line.trim()) return false
   // A fence closes on its own mark, at least as long, with nothing after (decision 239).
@@ -76,7 +76,7 @@ describe('startsBlock', () => {
 })
 
 describe('startsBlock, for any note', () => {
-  const line = fc.constantFrom('```', '~~~', '```js', '$$', '---', '# Head', '- item', '  1. one', '> quote', 'prose', '', '  indented')
+  const line = fc.constantFrom('```', '~~~', '```js', '$$', '---', '# Head', '  ## Head', '- item', '  1. one', '> quote', 'prose', '', '  indented')
 
   it('offers the handles the line-by-line check did', () => {
     fc.assert(

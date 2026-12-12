@@ -201,6 +201,7 @@
 | A note named README.MD is named, linked, renamed and restored as any other (293) | Done 2026-12-12 |
 | Words over === or --- are no heading, as the editor shows them; 290 undone (294) | Done 2026-12-12 |
 | The file-stamp property holds in the hour the clock repeats (295) | Done 2026-12-12 |
+| A heading indented by up to three spaces is a heading, as the editor draws it (296) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3835,6 +3836,18 @@
     failing date is always tried, and an example states the repeated hour.
     Tests: `tests/unit/file-stamp.test.ts`. The old property failed again with the recorded seed before the change.
     Gates: GATES295
+
+296. **A heading indented by up to three spaces is a heading, as the editor draws it** (2026-12-12). CommonMark
+    allows up to three spaces before a heading's `#`, and the editor draws ` ## Steps` at heading size. Four spaces
+    make it code. Every other reader took a heading to start at the left edge. So the note's title, the index, the
+    Outline, a contents block, the pinned headings, a link's section, a hover, the excerpt and the export all left
+    such a heading out. In the editor its line took none of a heading's other dressing: no fold, no block handle, and
+    a first heading repeating the note's name stayed in view. Every heading pattern now allows the three spaces. The
+    format commands already did.
+    Tests: `tests/unit/indented-headings.test.ts` (failing first, with a random suite), the block-handle suite's
+    reference rule and lines in `tests/unit/block-handles.test.ts`, and `tests/ui/indented-headings.test.ts`: the
+    Outline, a contents block and the heading lines, failing first.
+    Gates: GATES296
 
 ## Friction log
 

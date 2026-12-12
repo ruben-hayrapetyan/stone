@@ -21,7 +21,7 @@ export type HoverBlock =
   | { kind: 'rule' }
 
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
-const HEADING = /^#{1,6}\s+(.*)$/
+const HEADING = /^ {0,3}#{1,6}\s+(.*)$/
 
 /** Plain text with Markdown's escapes, bold and links undone. */
 function words(text: string): HoverPart[] {

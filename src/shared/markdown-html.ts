@@ -642,7 +642,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       continue
     }
 
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+    const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(line)
     if (heading) {
       closeBlocks()
       const level = heading[1].length

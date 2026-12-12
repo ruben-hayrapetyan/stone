@@ -48,7 +48,7 @@ export interface ProblemLookup {
 
 const COMMENT_FENCE = /^\s*%%\s*$/
 const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
-const HEADING = /^(#{1,6})\s+(.*)$/
+const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
 const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\]/
 const QUERY_FENCES = new Set(['query', 'stone'])

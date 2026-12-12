@@ -91,7 +91,7 @@ export function blockAt(view: EditorView, lineNumber: number): BlockRange {
 }
 
 function isBlockStart(text: string): boolean {
-  return /^\s*(?:[-*+]|\d+[.)])\s/.test(text) || /^#{1,6}\s/.test(text) || /^\s*(```|~~~)/.test(text)
+  return /^\s*(?:[-*+]|\d+[.)])\s/.test(text) || /^ {0,3}#{1,6}\s/.test(text) || /^\s*(```|~~~)/.test(text)
 }
 
 /** True when the line begins something a handle should be offered for. */

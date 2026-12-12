@@ -93,7 +93,7 @@ function flagsOf(text: string): number {
   if (CONFLICT_MARKER_RE.test(text)) return CONFLICT
   const trimmed = text.trim()
   let flags = 0
-  if (/^#{1,6}\s/.test(text)) flags |= HEADING
+  if (/^ {0,3}#{1,6}\s/.test(text)) flags |= HEADING
   if (/^\s*>/.test(text)) flags |= QUOTE
   if (COMMENT_FENCE_RE.test(text)) flags |= COMMENT_FENCE
   if (CALLOUT_OPEN_RE.test(text)) flags |= CALLOUT

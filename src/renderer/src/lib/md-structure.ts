@@ -12,7 +12,7 @@ export interface FenceSpan {
   end: number
 }
 
-const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
+const HEADING = /^ {0,3}(#{1,6})\s+(.*\S)\s*$/
 
 /** Code blocks close on a fence of the same character, at least as long as the one that opened them. */
 export function fenceSpans(lines: string[]): FenceSpan[] {

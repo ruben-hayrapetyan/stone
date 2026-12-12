@@ -18,7 +18,7 @@ interface Lines {
   readonly length: number
 }
 
-const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
+const HEADING = /^ {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
 /** The last line of the leading YAML block, or 0 when there is none, read as the live preview reads it. */
 function frontmatterEnd(doc: Lines): number {

@@ -24,7 +24,7 @@ const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const MD_LINK_RE = new RegExp(String.raw`\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const INLINE_TAG_RE = new RegExp(String.raw`(?:^|\s)#([${TAG_CHARS}]+)`, 'gu')
 /** A heading has words; a `# ` alone is listed nowhere and names nothing (decision 246). */
-const HEADING_RE = /^(#{1,6})\s+(.*\S)\s*$/
+const HEADING_RE = /^ {0,3}(#{1,6})\s+(.*\S)\s*$/
 /** A trailing `^id` marks the line as a linkable block. */
 const BLOCK_ID_RE = /\s\^([A-Za-z0-9-]+)\s*$/
 const DAILY_NAME_RE = /(\d{4}-\d{2}-\d{2})/
