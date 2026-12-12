@@ -13,7 +13,7 @@
  * another on paper is the drift keeping one copy prevents.
  */
 
-import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { frontmatterLines, proseLines, withoutAsides } from './visible-text'
 
 export interface Target {
   /** The note, without any fragment. */
@@ -65,22 +65,18 @@ interface HeadingLine {
   text: string
 }
 
+/**
+ * The headings the index lists. A `# comment` inside a code block, a `%%` comment or the frontmatter is not a
+ * heading, and treating one as a section boundary would cut an embed off in the middle; a heading's asides are cut,
+ * so `[[Note#Plan]]` finds "# Plan %%draft%%", as the index and Problems do (decision 251).
+ */
 function headingsOf(lines: string[]): HeadingLine[] {
-  const found: HeadingLine[] = []
-  let fence: FenceOpening | null = null
-  lines.forEach((line, index) => {
-    // A `# comment` inside a code block is not a heading, and treating one as
-    // a section boundary would cut an embed off in the middle of a snippet.
-    if (fence) {
-      if (closesFence(line, fence)) fence = null
-      return
-    }
-    fence = fenceOpening(line)
-    if (fence) return
-    const heading = HEADING_RE.exec(line)
-    if (heading) found.push({ index, level: heading[1].length, text: headingText(heading[2]) })
+  const prose = proseLines(lines)
+  const firstBodyLine = frontmatterLines(lines.join('\n'))
+  return lines.flatMap((line, index) => {
+    const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
+    return heading ? [{ index, level: heading[1].length, text: headingText(heading[2]) }] : []
   })
-  return found
 }
 
 /**

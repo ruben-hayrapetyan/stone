@@ -156,6 +156,7 @@
 | The Code panel's other blocks close on their own mark (248) | Done 2026-12-12 |
 | Export reads asides a line at a time (249) | Done 2026-12-12 |
 | A title heading is known by its words, asides cut (250) | Done 2026-12-12 |
+| A link finds a heading as the index lists it (251) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3194,6 +3195,16 @@
     which covers all three. Tests: `tests/unit/note-excerpt.test.ts` (an example failing first) and
     `tests/ui/title-asides.test.ts`, a real HTML export.
     Gates: GATES250
+
+251. **A link finds a heading as the index lists it** (2026-12-12, follows 246 and 247). Embeds, the link card and
+    exported embeds cut a note's section by its headings, read with a rule of their own that skipped code but
+    not `%%` comments, the frontmatter or a heading's asides. `[[Plan#Goals]]` said the note had no "Goals" when
+    the heading read "# Goals %%v2%%", which the index and Problems list as "Goals"; a heading parked in a
+    comment ended the section above it; and a YAML comment such as `# note` could be found as a heading. The
+    sections' headings are now read as the index reads them, and the frontmatter's line count is one shared
+    `frontmatterLines`, which the Outline's reader uses too. Tests: `tests/unit/sections.test.ts` (examples
+    failing first) and `tests/ui/section-asides.test.ts`, the link card.
+    Gates: GATES251
 
 ## Friction log
 

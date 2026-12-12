@@ -66,6 +66,18 @@ describe('cutting out a heading’s section', () => {
   })
 })
 
+describe('the headings a section is found by (decision 251)', () => {
+  it('are read as the index reads them, asides cut', () => {
+    expect(sliceSection('# Plan %%draft%%\nbody\n# Next', 'Plan', null)).toBe('# Plan %%draft%%\nbody')
+  })
+
+  it('leave out a heading in a comment or the frontmatter, which neither names a section nor ends one', () => {
+    expect(sliceSection('# A\ntext\n%%\n# Parked\n%%\nmore\n# B', 'A', null)).toBe('# A\ntext\n%%\n# Parked\n%%\nmore')
+    expect(sliceSection('%%\n# Parked\n%%', 'Parked', null)).toBeNull()
+    expect(sliceSection('---\n# yaml\n---\n# yaml\nx', 'yaml', null)).toBe('# yaml\nx')
+  })
+})
+
 describe('cutting out a block', () => {
   it('takes the paragraph an id ends, without the id', () => {
     expect(sliceSection('# H\nOne\nTwo ^b1\n\nThree', null, 'b1')).toBe('One\nTwo')

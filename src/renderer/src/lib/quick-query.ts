@@ -6,7 +6,7 @@
  * the line (decision 179).
  */
 import { fuzzyWords } from './fuzzy'
-import { frontmatterBlock, proseLines, withoutAsides } from '@shared/visible-text'
+import { frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
 
 export type QuickQuery =
   /** `line` from 1, when a line followed the name. */
@@ -46,8 +46,7 @@ const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
  */
 export function headingsOf(content: string): Heading[] {
   const lines = content.split('\n')
-  const frontmatter = frontmatterBlock(content)
-  const firstBodyLine = frontmatter ? frontmatter.replace(/\r?\n$/, '').split('\n').length : 0
+  const firstBodyLine = frontmatterLines(content)
   const prose = proseLines(lines)
   return lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING.exec(withoutAsides(line)) : null

@@ -55,6 +55,12 @@ export function frontmatterBlock(raw: string): string {
   return FRONTMATTER.exec(raw)?.[0] ?? ''
 }
 
+/** How many lines the frontmatter block takes, so a reader of lines can start below it; 0 when there is none. */
+export function frontmatterLines(raw: string): number {
+  const block = frontmatterBlock(raw)
+  return block ? block.replace(/\r?\n$/, '').split('\n').length : 0
+}
+
 /** Whether each line is prose as the note's parser reads it: not in a code block or a `%%` block, nor their fences. */
 export function proseLines(lines: readonly string[]): boolean[] {
   let fence: FenceOpening | null = null
