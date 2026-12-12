@@ -4014,6 +4014,7 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   (decision 194); an embedded attachment, `![](50%off.png)`, takes the path as written and shows the file.
   Taking it as written would make the link reach a note named `50%off`, as a browser reads such an address;
   it is left until decided, since it changes four readers.
+
 - **Does a search of nothing but spaces search?** (2026-12-12, decision 275) In VS Code a query of two spaces
   finds every double space, so Replace all can make them one. Stone's search view and vault both take such a
   query as no search; the rest of a query is now searched as typed.
@@ -4023,6 +4024,14 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+
+- **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
+  Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next
+  write of it puts the � in for good, Stone's own writes included: renaming a note it links to turned the byte
+  into the three of the replacement character, in a note no one had opened. Stone could refuse to write such a
+  file, as it refuses a settings file it cannot read (decision 269); read it as Windows-1252 and save it as
+  UTF-8; or read and write it as Windows-1252, as VS Code can. Each changes what a save does, so it is left until
+  decided.
 
 - **Does a tag take in the tags nested under it?** (2026-12-11) Renaming `#proj` renames `#proj/alpha` with it,
   as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing
