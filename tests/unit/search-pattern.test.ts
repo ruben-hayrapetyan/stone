@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { NoteMeta } from '../../src/shared/types'
 import { extractOperators, inSearchScope, searchPattern } from '../../src/main/vault/search-pattern'
+import { countTags } from '../../src/shared/note-tags'
 
 /** Every text the pattern finds in `text`. */
 function found(text: string, query: string, options: Parameters<typeof searchPattern>[1] = {}): string[] {
@@ -90,6 +91,32 @@ describe('inSearchScope', () => {
     expect(inSearchScope(note, scope('path:archive'))).toBe(false)
     expect(inSearchScope(note, scope('file:projects'))).toBe(false)
     expect(inSearchScope(note, scope('tag:home'))).toBe(false)
+  })
+})
+
+const tagged = (tags: string[]): NoteMeta => ({ relPath: 'a.md', tags }) as NoteMeta
+
+describe('a tag: search takes in the tags nested under it (decision 366)', () => {
+  it('holds a note tagged under the tag, in any case, and not one whose tag only begins with it', () => {
+    expect(inSearchScope(tagged(['Proj/Alpha']), extractOperators('tag:proj'))).toBe(true)
+    expect(inSearchScope(tagged(['project']), extractOperators('tag:proj'))).toBe(false)
+    expect(inSearchScope(tagged(['proj']), extractOperators('tag:proj/alpha'))).toBe(false)
+  })
+})
+
+describe('a tag: search, for any notes and their nested tags (decision 366)', () => {
+  const tag = fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 3 }).map((parts) => parts.join('/'))
+  const notes = fc.array(fc.array(tag, { maxLength: 3 }), { maxLength: 6 })
+
+  it('holds as many notes as the tag is counted for', () => {
+    fc.assert(
+      fc.property(notes, (tagLists) => {
+        for (const { tag: counted, count } of countTags(tagLists)) {
+          const held = tagLists.filter((tags) => inSearchScope(tagged(tags), extractOperators(`tag:${counted}`)))
+          expect(held.length).toBe(count)
+        }
+      })
+    )
   })
 })
 

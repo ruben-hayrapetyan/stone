@@ -19,6 +19,33 @@ export const TAG_CHARS = `${TAG_LETTERS}/`
  */
 export const TAG_NAME = String.raw`(?![\p{Nd}/]*(?![${TAG_CHARS}]))[${TAG_CHARS}]+`
 
+const WHOLE_TAG_RE = new RegExp(`^${TAG_NAME}$`, 'u')
+
+/** Whether `tag` is `parent` or a tag nested under it, as `proj/alpha` is under `proj` (decision 366). */
+export function isWithinTag(tag: string, parent: string): boolean {
+  return tag === parent || tag.startsWith(`${parent}/`)
+}
+
+/** A tag, after each tag it is nested under that is a tag of its own: `proj`, `proj/alpha`, `proj/alpha/one`. */
+function withGroups(tag: string): string[] {
+  const groups = [...tag.matchAll(/\//g)].map((slash) => tag.slice(0, slash.index))
+  return [...groups.filter((group) => WHOLE_TAG_RE.test(group)), tag]
+}
+
+/**
+ * Every tag with the number of notes it holds, most first. A note counts once toward each tag its tags are nested
+ * under, as a `tag:` search holds it (decision 366).
+ */
+export function countTags(noteTags: Iterable<readonly string[]>): { tag: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const tags of noteTags) {
+    for (const tag of new Set(tags.flatMap(withGroups))) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 

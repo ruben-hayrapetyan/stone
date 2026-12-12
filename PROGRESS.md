@@ -271,6 +271,7 @@
 | An Evernote note's tasks come in where the note shows them (363) | Done 2026-12-12 |
 | A number after `#` is no tag (364) | Done 2026-12-12 |
 | Typing a quote in code reads the code, however far down the note (365) | Done 2026-12-12 |
+| A tag takes in the tags nested under it (366) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4877,6 +4878,20 @@
     file with no grammar, paired by its rules alone. The unit test drives the editor's state as the app does,
     so no scenario is added.
     Gates: GATES365
+
+366. **A tag takes in the tags nested under it** (2026-12-12, answering the open question "Does a tag take in the
+    tags nested under it?"). Renaming `#proj` renamed `#proj/alpha` with it, but search's `tag:proj`, Show notes
+    tagged and clicking `#proj` in a note left out a note tagged only `#proj/alpha`, and the tag counts counted
+    it out. The user chose to take nested tags in everywhere, as Obsidian's tag search does. `isWithinTag` in
+    `src/shared/note-tags.ts` is the one rule, used by search's scope and by renaming; `countTags` counts a note
+    once toward each tag its tags are nested under, so `proj` is listed and offered, with both notes, even when
+    no note says `#proj` alone. A group that is a number, the `2024` of `#2024/q1`, is not counted, since `#2024`
+    is no tag (decision 364). Tag suggestions now hold such groups, so the tag dialogs' scenario counts six.
+    Tests: three in `tests/unit/note-tags.test.ts` and one in `tests/unit/search-pattern.test.ts`, failing first,
+    and a random suite holding a `tag:` search to as many notes as the tag's count. `tests/ui/nested-tags.test.ts`:
+    `proj` counted for two notes, and clicking `#proj` showing `#proj/alpha`'s note but not `#project`'s, failing
+    first.
+    Gates: GATES366
 
 ## Friction log
 

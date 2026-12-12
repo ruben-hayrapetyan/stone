@@ -6,6 +6,7 @@
 import path from 'node:path'
 import type { NoteMeta, SearchOptions } from '@shared/types'
 import { noteStem } from '@shared/file-names'
+import { isWithinTag } from '@shared/note-tags'
 
 /**
  * A word's edges in any alphabet, as a letter, a mark, a digit or an underscore does not stand on the other side.
@@ -74,6 +75,8 @@ export function extractOperators(query: string): SearchScope {
 export function inSearchScope(meta: NoteMeta, scope: SearchScope): boolean {
   if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
   if (scope.file && !noteStem(path.basename(meta.relPath)).toLowerCase().includes(scope.file)) return false
-  if (scope.tag && !meta.tags.some((t) => t.toLowerCase() === scope.tag)) return false
+  // A tag takes in the tags nested under it, as renaming it renames them (decision 366).
+  const { tag } = scope
+  if (tag && !meta.tags.some((t) => isWithinTag(t.toLowerCase(), tag))) return false
   return true
 }

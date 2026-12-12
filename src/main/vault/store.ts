@@ -30,7 +30,7 @@ import { markdownPath } from '@shared/markdown-link'
 import { headingKey, splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, nameKey, resolveName } from '@shared/link-index'
-import { renameTagIn } from '@shared/note-tags'
+import { countTags, isWithinTag, renameTagIn } from '@shared/note-tags'
 import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
 import { movedPath, retargetCards } from '@shared/canvas-retarget'
@@ -508,15 +508,9 @@ export class Vault extends EventEmitter {
     return found
   }
 
-  /** Every tag in the vault with its usage count, most-used first. */
+  /** Every tag in the vault with the notes it holds, nested tags taken in, most-used first. */
   tagCounts(): { tag: string; count: number }[] {
-    const counts = new Map<string, number>()
-    for (const meta of this.notes.values()) {
-      for (const tag of meta.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
-    }
-    return [...counts.entries()]
-      .map(([tag, count]) => ({ tag, count }))
-      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+    return countTags([...this.notes.values()].map((meta) => meta.tags))
   }
 
   /**
@@ -1481,7 +1475,7 @@ export class Vault extends EventEmitter {
     let touched = 0
 
     for (const meta of [...this.notes.values()]) {
-      if (!meta.tags.some((t) => t === from || t.startsWith(`${from}/`))) continue
+      if (!meta.tags.some((t) => isWithinTag(t, from))) continue
       let raw: string
       try {
         raw = await readNote(meta.path)

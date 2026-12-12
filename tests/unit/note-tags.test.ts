@@ -6,7 +6,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { parseNote } from '../../src/main/vault/parse'
-import { frontmatterTags, renameTagIn } from '../../src/shared/note-tags'
+import { countTags, frontmatterTags, isWithinTag, renameTagIn } from '../../src/shared/note-tags'
 
 const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
 const tagsOf = (raw: string): string[] => [...parseNote('x.md', '/v/x.md', raw, stat).meta.tags].sort()
@@ -144,5 +144,31 @@ describe('a number after #, for any number (decision 364)', () => {
         expect(tagsOf(`a #${digits}x b\n`)).toEqual([`${digits}x`])
       })
     )
+  })
+})
+
+describe('a tag takes in the tags nested under it (decision 366)', () => {
+  it('holds itself and the tags under it, and not a tag it only begins', () => {
+    const tags = ['proj', 'proj/alpha', 'proj/alpha/one', 'project', 'pro', 'alpha']
+    expect(tags.map((tag) => isWithinTag(tag, 'proj'))).toEqual([true, true, true, false, false, false])
+  })
+
+  it('counts a note toward every tag its tags are nested under, once a note', () => {
+    expect(countTags([['proj/alpha'], ['proj', 'proj/beta/one'], ['home']])).toEqual([
+      { tag: 'proj', count: 2 },
+      { tag: 'home', count: 1 },
+      { tag: 'proj/alpha', count: 1 },
+      { tag: 'proj/beta', count: 1 },
+      { tag: 'proj/beta/one', count: 1 }
+    ])
+  })
+
+  it('counts no group that is a number, which is no tag of its own (decision 364)', () => {
+    expect(countTags([['2024/q1', 'y/2024/q2']])).toEqual([
+      { tag: '2024/q1', count: 1 },
+      { tag: 'y', count: 1 },
+      { tag: 'y/2024', count: 1 },
+      { tag: 'y/2024/q2', count: 1 }
+    ])
   })
 })

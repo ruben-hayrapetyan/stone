@@ -35,7 +35,8 @@ describe('the tag dialogs’ suggestions (decision 196)', () => {
     ok(dir, 'call', 'openNote', '"One.md"', '{"keep":true}')
     await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === 'One.md')
     ok(dir, 'run', 'show-tag')
-    await until(suggestions, (rows) => rows.length === 5)
+    // Five tags and `gamma`, which `#gamma/one` is nested under (decision 366).
+    await until(suggestions, (rows) => rows.length === 6)
     expect(coveredSuggestions()).toEqual([])
     ok(dir, 'press', 'Escape')
   })
