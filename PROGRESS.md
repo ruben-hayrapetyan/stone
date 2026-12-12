@@ -3026,7 +3026,9 @@
     the way: an algorithm block's help link reads "How a algo block is written". Tests:
     `tests/unit/inherited-names.test.ts` (two more, failing first) and `tests/ui/inherited-names.test.ts` (three
     more, failing first on debian).
-    Gates: GATES234
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 235. **A `%%` inside inline code is code** (2026-12-12, found when 234's check failed on decision 217's random
     suite for Link mention). The suite's counterexample, ``"`[[`a Second`]]"``, was the test's fault: it counted
@@ -3040,7 +3042,9 @@
     inside code, so in ``"`a%%` b %%c%%"`` the aside `%%c%%` after the code is not dimmed. Tests:
     `tests/unit/visible-text.test.ts` (two, failing first), `tests/unit/mention-link.test.ts` (the three
     counterexamples as examples, and the suite's links counted through `visibleText`).
-    Gates: GATES235
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 236. **The editor dims an aside after code holding `%%`** (2026-12-12, noticed in 235). The editor found asides
     with one regular expression over the raw line and skipped any match that started inside code, but the skipped
@@ -3050,13 +3054,17 @@
     spans are blanked, as `visibleText` does since 235, and the editor draws those. Tests:
     `tests/unit/line-facts.test.ts` (failing first), and `tests/ui/inline-asides.test.ts`, which found no dimmed
     aside before the fix.
-    Gates: GATES236
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 237. **A broken figure's help reads right for every fence** (2026-12-12, noticed in 234). Under a figure that will
     not draw, the button to its grammar read "How a ${fence} block is written", which gave "How a algo block is
     written". It now reads "How algo blocks are written": plural, so no article has to agree with the fence name.
     Tests: `tests/ui/figure-help.test.ts`, which read the old label before the fix.
-    Gates: GATES237
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 238. **A fence closes on its own mark, in every shared reader** (2026-12-12, noted since 223). CommonMark, and so
     the editor, close a code fence only on its own character, at least as many of them, with nothing after.
@@ -3073,7 +3081,9 @@
     other readers. The editor's own helpers have the same fault and are the next item. Tests:
     `tests/unit/fences.test.ts` (seven readers failing first, the rule's examples, and a property);
     `fences.ts` is FULLY_COVERED.
-    Gates: GATES238
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 239. **A fence closes on its own mark in the editor too** (2026-12-12, the rest of 238). The editor's markdown
     parser follows CommonMark, but the helpers that pair fences for it did not. The fence index behind the live
@@ -3093,7 +3103,9 @@
     example, failing first), `fence-index` and `block-handles` (their reference scans moved to the rule), and
     `tests/ui/editor-fences.test.ts`, which found the code after the ```` ``` ```` line shown as prose before
     the fix, and again after the first half of the fix, until `markedFences` followed.
-    Gates: GATES239
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 240. **Two prices on a line are not an equation** (2026-12-12, noted in 231). The editor and the exporter each
     read any two dollars on a line as inline maths, so "Costs $5 and $10" showed and printed the equation "5
@@ -3105,7 +3117,9 @@
     what typing one needs. Tests: `tests/unit/inline-math.test.ts` (examples and a property over prose of
     prices, failing first) and `tests/ui/inline-math.test.ts`, which counted two equations on the line before
     the fix. `inline-math.ts` is FULLY_COVERED.
-    Gates: GATES240
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 241. **A task's code keeps its %% in the index** (2026-12-12, follows 235). The vault's index still cut `%%`
     asides from the raw line before reading tasks, headings and block ids, so "Escape `%%` as `\%%`" read as
@@ -3114,7 +3128,9 @@
     with code spans blanked, as `visibleText` and the editor do, and cuts only those. Tests:
     `tests/unit/visible-text.test.ts` (examples failing first, and a property that it cuts exactly what the
     editor dims) and `tests/ui/task-asides.test.ts`, the task as the start page lists it.
-    Gates: GATES241
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 242. **A note's excerpt reads its code first** (2026-12-12, follows 235 and 238). The line of text the palette,
     the link panels and canvas cards show under a note's name took comments out before it read code, and knew
@@ -3124,7 +3140,9 @@
     by `proseLines`, holds code spans aside until the comments and markup are gone, and reads `%%` asides a
     line at a time, as the parser and the editor do. Tests: `tests/unit/note-excerpt.test.ts` (examples and a
     property over code spans, failing first) and `tests/ui/excerpt-code.test.ts`, the palette's line.
-    Gates: GATES242
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 243. **Clear formatting leaves code and a name's own marks** (2026-12-12). The selection toolbar's Clear
     formatting took off any pair of `*` or `_`, so "my_var_name" became "myvarname" and "2 * 3 * 4" lost its
@@ -3135,7 +3153,9 @@
     `codeSpanText`, which the exporter and the excerpt use too. Tests: `tests/unit/without-formatting.test.ts`
     (examples and two properties, failing first) and `tests/ui/clear-formatting.test.ts`, the toolbar button
     on a real selection.
-    Gates: GATES243
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 244. **A code span closes on a run of its own length** (2026-12-12). Rename found code spans with its own
     pattern, which ended "`` [[Site]] ` ``" at the lone tick, so renaming Site rewrote a link the note shows as
@@ -3146,7 +3166,9 @@
     text, and the line is read on after it. Tests: `tests/unit/visible-text.test.ts` and `markdown-html`
     (examples failing first), `tests/unit/link-rewrite.test.ts` (an example and a property over spans of mixed
     runs, failing first), and `tests/ui/code-span-runs.test.ts`, a rename on a real vault.
-    Gates: GATES244
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 245. **The Links panel shows only lines whose links count** (2026-12-12, follows 216, 235 and 238). The lines
     the Links panel shows under a note that links here were found with rules of their own: any ```` ``` ```` or
@@ -3155,7 +3177,9 @@
     that really links. `linkLines` now reads lines as the index does, through `proseLines` and `visibleText`.
     Tests: `tests/unit/link-lines.test.ts` (an example, and a property that it finds a line exactly when the
     index counts the link, both failing first) and `tests/ui/link-lines-asides.test.ts`, the panel's rows.
-    Gates: GATES245
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 246. **A note's title comes from a heading outside code** (2026-12-12). The index took a note's title from the
     first `# ` line anywhere in it, reading past code blocks and comments, so a note that opened with a shell
@@ -3164,7 +3188,9 @@
     now comes from the first top heading the index lists, which skips code and comments, and a heading needs
     words. Tests: `tests/unit/parse-headings.test.ts` (failing first) and `tests/ui/note-titles.test.ts`, a
     query listing the note.
-    Gates: GATES246
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 247. **The Outline lists the headings the index lists** (2026-12-12, follows 246). The Outline reads the open
     note's text with a loop of its own, which toggled code on any ```` ``` ```` or `~~~` line and read `%%`
@@ -3175,7 +3201,9 @@
     the Outline no longer shows a wordless heading as "Untitled heading". Tests:
     `tests/unit/quick-query.test.ts` (an example, and a property that it lists the headings the index lists,
     both failing first) and `tests/ui/outline-headings.test.ts`, the Outline of an open note.
-    Gates: GATES247
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 248. **The Code panel's other blocks close on their own mark** (2026-12-12, follows 238 and 239). "Other
     blocks" in the Code panel, the figures, queries, diagrams, drawings and maths in a note, paired fence
@@ -3185,7 +3213,9 @@
     `src/renderer/src/lib/other-fences.ts` (FULLY_COVERED) and pairs blocks by `fenceOpening` and `closesFence`.
     Tests: `tests/unit/other-fences.test.ts` (examples, and a property that it lists the blocks the editor's
     fence index closes, failing first) and `tests/ui/other-blocks.test.ts`, the panel's list.
-    Gates: GATES248
+    Gates: its check passed, at 100% coverage; gated together with 234 to 248 on 9983ff8, which holds them all: three
+    full debian UI runs, each clean (712 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 249. **Export reads asides a line at a time** (2026-12-12, follows 241 and 242). The exporter cut `%%` asides
     from a paragraph after joining its lines, so "Costs 50%% now" and "and 20%% later." on two lines made one
