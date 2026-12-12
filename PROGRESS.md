@@ -184,6 +184,7 @@
 | A mention of a note named in any alphabet is the name standing as a word (276) | Done 2026-12-12 |
 | A tag in a script with combining marks is one tag (277) | Done 2026-12-12 |
 | A word with combining marks in it is one word (278) | Done 2026-12-12 |
+| Renaming a folder's case keeps every note in it (279) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3572,6 +3573,17 @@
     word. Tests: `tests/unit/word-count.test.ts`, `tests/unit/word-diff.test.ts` and
     `tests/unit/line-ops.test.ts` (failing first) and `tests/ui/word-marks.test.ts`: a Hindi note's count.
     Gates: GATES278
+
+279. **Renaming a folder's case keeps every note in it** (2026-12-12). A folder's note goes with it when the
+    folder is renamed, and the note's rename took a file of the new name to be the note itself whenever the two
+    names matched but for their case: a case-only rename on a Mac's disk finds the very file it renames. On a
+    case-sensitive disk, as Linux's are, `proj` holding its folder note `proj.md` and another note `Proj.md`,
+    renamed to `Proj`, had `proj.md` renamed onto `Proj.md`, and that note was gone. It now asks the disk
+    whether the two are one file, as moving and renaming a note already did (`isSameEntry`); when they are not,
+    the folder note keeps its name. Tests: `tests/unit/vault-folder-case.test.ts` (failing first on Linux;
+    a Mac's disk cannot hold the two, so it is skipped there) and `tests/ui/folder-case.test.ts`, the same in
+    the app on debian.
+    Gates: GATES279
 
 ## Friction log
 

@@ -46,6 +46,7 @@ import {
   ensureDir,
   exists,
   hashContent,
+  isSameEntry,
   listBackups,
   listFolders,
   listSnapshots,
@@ -1293,9 +1294,10 @@ export class Vault extends EventEmitter {
     const dir = toAbsPath(this.vaultPath, toRel)
     const from = path.join(dir, `${carry.oldName}.md`)
     const to = path.join(dir, `${carry.newName}.md`)
-    // On a case-insensitive volume `to` "exists" during a case-only rename —
-    // it is the very file being renamed. Comparing case-folded tells them apart.
-    if ((await exists(to)) && from.toLowerCase() !== to.toLowerCase()) return false
+    // On a case-insensitive volume `to` "exists" during a case-only rename, as the very file being renamed. Names
+    // compared case-folded took a different note on a case-sensitive one for the same file, and renamed the
+    // folder note onto it (decision 279); the file itself settles it.
+    if ((await exists(to)) && !(await isSameEntry(from, to))) return false
     if (!(await exists(from))) return false
     await fs.rename(from, to)
     return true
