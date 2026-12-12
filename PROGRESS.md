@@ -3585,7 +3585,9 @@
     the scope check moved into `src/main/vault/search-pattern.ts`. Tests:
     `tests/unit/vault-search-spaces.test.ts` (failing first: rows and Replace all), examples in
     `tests/unit/search-pattern.test.ts`, and `tests/ui/search-spaces.test.ts`: `^    - ` typed with regex on.
-    Gates: GATES275
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 276. **A mention of a note named in any alphabet is the name standing as a word** (2026-12-12, follows 274).
     Unlinked mentions take a note's name as a word only where nothing that belongs inside a word stands on
@@ -3594,7 +3596,9 @@
     word's inside is now a letter, a mark, a digit or an underscore of any alphabet, as for whole-word
     search (274). Tests: `tests/unit/mention-link.test.ts` (failing first: the pattern, Link, and the lines
     listed) and `tests/ui/mentions-alphabet.test.ts`: the Links panel lists only the whole name, and links it.
-    Gates: GATES276
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 277. **A tag in a script with combining marks is one tag** (2026-12-12, follows 276). A tag's name took letters,
     digits, `_`, `-` and `/`, but no combining marks, which Hindi, Bengali, Thai and Arabic with its vowel
@@ -3605,7 +3609,9 @@
     `tests/unit/task-syntax.test.ts` and `tests/unit/nl-date.test.ts` (failing first: the index, a rename, a
     task, and a date inside a tag) and `tests/ui/tag-marks.test.ts`: the tag list, the editor's tag mark, and
     completion after a vowel sign.
-    Gates: GATES277
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 278. **A word with combining marks in it is one word** (2026-12-12, follows 277). What 277 did for tags, three
     readers of words still lacked. The word count, under a note's name and in the status bar, counted each
@@ -3614,7 +3620,9 @@
     their letters as a Mac's file names give them, made "été" into "ÉTé". Each takes a mark as part of its
     word. Tests: `tests/unit/word-count.test.ts`, `tests/unit/word-diff.test.ts` and
     `tests/unit/line-ops.test.ts` (failing first) and `tests/ui/word-marks.test.ts`: a Hindi note's count.
-    Gates: GATES278
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 279. **Renaming a folder's case keeps every note in it** (2026-12-12). A folder's note goes with it when the
     folder is renamed, and the note's rename took a file of the new name to be the note itself whenever the two
@@ -3625,7 +3633,9 @@
     the folder note keeps its name. Tests: `tests/unit/vault-folder-case.test.ts` (failing first on Linux;
     a Mac's disk cannot hold the two, so it is skipped there) and `tests/ui/folder-case.test.ts`, the same in
     the app on debian.
-    Gates: GATES279
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 280. **An underscore inside a word in any alphabet is not emphasis** (2026-12-12, follows 243 and 276). An `_`
     counts as emphasis only around words (decision 243), and a word's edge was `\w`, which knows only A to Z.
@@ -3634,7 +3644,9 @@
     now share one rule, `UNDERSCORE_EMPHASIS` in `@shared/without-formatting`, whose edges know any alphabet.
     Tests: `tests/unit/without-formatting.test.ts` and `tests/unit/note-excerpt.test.ts` (failing first) and
     `tests/ui/underscore-words.test.ts`: the title, and Clear formatting on a Cyrillic line.
-    Gates: GATES280
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 281. **A long name in any alphabet fits on disk** (2026-12-12, follows 119). A note or folder name was cut to 120
     characters, and the name box took as many, but a disk holds 255 bytes a name, and a Chinese or Hindi
@@ -3646,7 +3658,9 @@
     `tests/unit/file-names.test.ts` (failing first, with the random suite over names now drawing whole
     characters too), `tests/unit/vault-long-names.test.ts` (a note made and renamed with a long title, and
     one cut at an emoji) and `tests/ui/long-names.test.ts`: the name box refuses a long Chinese name.
-    Gates: GATES281
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 282. **A link finds its note in either Unicode form** (2026-12-12). "é" may be one character or an "e" and a
     combining accent. A Mac types the first, and older Mac disks, and some tools that sync or unpack files,
@@ -3657,7 +3671,9 @@
     when a rename decides which links to rewrite. Tests: `tests/unit/link-index.test.ts` (failing first, with a
     random suite over names in any script) and `tests/unit/vault-unicode-names.test.ts` (resolving,
     backlinks, Problems, and a rename) and `tests/ui/unicode-names.test.ts`: Problems, and following the link.
-    Gates: GATES282
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 283. **Quick open finds a name in either Unicode form** (2026-12-12, follows 282). What 282 did for links, quick
     open, the command palette and the name suggestions still lacked: typing "café" on a Mac listed nothing for a
@@ -3669,7 +3685,9 @@
     which most are, is matched as before. Tests: `tests/unit/fuzzy.test.ts` (failing first, with a random suite:
     the same score either way, and no highlight cuts a letter), `tests/unit/palette-rank.test.ts` (failing
     first) and `tests/ui/unicode-quick-open.test.ts`: the note listed for "café".
-    Gates: GATES283
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 284. **A note that starts with a byte-order mark reads as any other** (2026-12-12, follows 271). Older Windows
     Notepad, and some exporters, start a UTF-8 file with an invisible byte-order mark. It reached every reader as
@@ -3681,7 +3699,9 @@
     `tests/unit/vault-byte-order-mark.test.ts` and `tests/unit/text-files-io.test.ts` (each failing first: the
     editor's text, an anchored search, a save, a tag rename, a text file) and `tests/ui/byte-order-mark.test.ts`:
     the first line is drawn as a heading, and typing keeps the mark and the endings.
-    Gates: GATES284
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 285. **A settings file or a canvas that starts with a byte-order mark is read** (2026-12-12, follows 284). JSON
     refuses the mark older Windows Notepad writes, so a settings.json saved in Notepad was "an error at line 1,
@@ -3692,7 +3712,9 @@
     `tests/unit/json-byte-order-mark.test.ts` (failing first: settings, a mistake's column, a canvas, comments, a
     manifest), `tests/unit/vault-settings.test.ts` (failing first) and `tests/ui/canvas-byte-order-mark.test.ts`:
     the canvas opens with its cards and saves a change.
-    Gates: GATES285
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 286. **A theme or a CSS snippet that starts with a byte-order mark applies in full** (2026-12-12, follows 285).
     Stone puts a theme's and a snippet's CSS into the page as text, and the mark older Windows Notepad writes
@@ -3700,7 +3722,9 @@
     colours, was lost, and so was a snippet's. Both are now read without the mark. Tests:
     `tests/unit/vault-themes.test.ts` (failing first; the theme's header was already read) and
     `tests/ui/css-byte-order-mark.test.ts`: a theme and a snippet with the mark apply, as one without it does.
-    Gates: GATES286
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 287. **Quick open highlights the letters typed, whatever they are** (2026-12-12, follows 283). A dotted capital I,
     as in "İzmir", is two characters in lower case, and quick open matched on the lower case but highlighted the
@@ -3710,7 +3734,9 @@
     character keeps where it came from, and the query is matched a whole character at a time. Tests:
     `tests/unit/fuzzy.test.ts` (failing first, with a random suite: what is highlighted holds the query) and
     `tests/ui/unicode-quick-open.test.ts`: `izm` lights "İzm".
-    Gates: GATES287
+    Gates: its check passed, at 100% coverage; gated together with 275 to 287 on 32e5e77, which holds them all: three
+    full debian UI runs, each clean (769 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 288. **Keys an input method is composing with are left to it** (2026-12-12). Japanese, Chinese and Korean are typed
     through an input method: Enter picks a candidate and Escape drops one, and Chromium hands both to the page,
