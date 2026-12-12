@@ -112,6 +112,7 @@ export const FULLY_COVERED = [
   'src/shared/link-rewrite.ts',
   'src/renderer/src/lib/fuzzy.ts',
   'src/renderer/src/lib/composing.ts',
+  'src/shared/setext.ts',
   'src/shared/link-lines.ts',
   'src/renderer/src/lib/link-open.ts',
   'src/renderer/src/lib/status-line.ts',

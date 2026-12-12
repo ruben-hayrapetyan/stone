@@ -5,6 +5,7 @@
 
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText } from '@shared/sections'
+import { setextAsAtx } from '@shared/setext'
 
 export interface FenceSpan {
   start: number
@@ -57,8 +58,9 @@ export function stickyLines(lines: string[], top: number): StickyLine[] {
     return spans[next] !== undefined && spans[next].start <= line ? spans[next] : undefined
   }
   const chain: StickyLine[] = []
+  const headingLines = setextAsAtx(lines)
   for (let line = 0; line < top; line++) {
-    const heading = blockAt(line) ? null : HEADING.exec(lines[line])
+    const heading = blockAt(line) ? null : HEADING.exec(headingLines[line])
     if (!heading) continue
     const level = heading[1].length
     while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()

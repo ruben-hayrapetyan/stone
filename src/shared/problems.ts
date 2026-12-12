@@ -5,6 +5,7 @@ import { parseQuery } from './query'
 import { headingKey, headingText, linkTarget, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { setextAsAtx } from './setext'
 
 /**
  * What is wrong in a note, as VS Code's Problems panel lists it for code: a
@@ -148,13 +149,14 @@ type Add = (line: number, from: number, to: number, severity: ProblemSeverity, c
  */
 function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; blocks: string[] } {
   const body = lines.slice(fmEnd + 1)
+  const headingLines = setextAsAtx(body)
   const prose = proseLines(body)
   const headings: string[] = []
   const blocks: string[] = []
   body.forEach((line, i) => {
     if (!prose[i]) return
     const text = withoutAsides(line)
-    const heading = HEADING.exec(text)
+    const heading = HEADING.exec(withoutAsides(headingLines[i]))
     if (heading) headings.push(headingText(heading[2]))
     const block = BLOCK_ID.exec(text)
     if (block) blocks.push(block[1])

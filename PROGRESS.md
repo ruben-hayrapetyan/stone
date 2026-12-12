@@ -195,6 +195,7 @@
 | Quick open highlights the letters typed, whatever they are (287) | Done 2026-12-12 |
 | Keys an input method is composing with are left to it (288) | Done 2026-12-12 |
 | A heading that ends in hashes is named by its words (289) | Done 2026-12-12 |
+| A setext heading is a heading wherever the editor draws one (290) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3731,6 +3732,19 @@
     Tests: `tests/unit/closing-hashes.test.ts` (failing first, with a random suite) and
     `tests/ui/closing-hashes.test.ts`: following the link, the Outline and a contents block, failing first.
     Gates: GATES289
+
+290. **A setext heading is a heading wherever the editor draws one** (2026-12-12). Words underlined with `===` or
+    `---` are a heading in CommonMark, and the editor draws them as one, but every other reader looked for `#`
+    alone. A README that began "Stone" over "=====" was titled by its file name, the Outline, the pinned headings
+    and a contents block left it out, a link to its "Install" section was reported missing and opened the note
+    at its top, an embed of that section found nothing, and the export printed "Stone =====" as a paragraph.
+    The readers now see each setext heading written as a `#` one on the line its words start, the lines under it
+    blank so every line keeps its number (`setextAsAtx` in `src/shared/setext.ts`). As in CommonMark, words that
+    follow a list item or a quote are never a heading of the note's own, and `---` under nothing is a rule.
+    Folding in the editor is left as it was: it folds `#` headings alone.
+    Tests: `tests/unit/setext.test.ts` (failing first, with a random suite) and
+    `tests/ui/setext-headings.test.ts`: the contents block, the Outline and following the link, failing first.
+    Gates: GATES290
 
 ## Friction log
 

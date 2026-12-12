@@ -22,6 +22,7 @@ import { alignmentsOf, splitRow, TABLE_RULE_RE, type CellAlign } from './table-m
 
 import { assetPathOf, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
 import { headingText, sectionLabel, sliceSection, splitTarget } from './sections'
+import { setextAsAtx } from './setext'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
@@ -414,7 +415,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   // down from there, so a footnote inside a callout numbers with the rest.
   const footnotes: FootnoteSink = options.footnotes ?? { order: [], text: new Map(), inline: 0 }
   options = { ...options, footnotes }
-  const lines = stripFrontmatter(markdown).split(/\r?\n/)
+  const lines = setextAsAtx(stripFrontmatter(markdown).split(/\r?\n/))
   const out: string[] = []
   const headings: Heading[] = []
   const slugs = new Set<string>()

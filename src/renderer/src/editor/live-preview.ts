@@ -87,6 +87,7 @@ import {
 } from './line-facts'
 import { inlineMathPattern } from '@shared/inline-math'
 import { headingText } from '@shared/sections'
+import { setextAsAtx } from '@shared/setext'
 
 /**
  * Live preview.
@@ -477,10 +478,11 @@ function tocEntries(
   const [min, max] = tocRange(body).split('-').map(Number)
   const entries: Array<{ level: number; text: string; line: number }> = []
   const frontmatter = frontmatterEnd(doc)
+  const headingLines = setextAsAtx(doc.toJSON())
 
   for (let n = frontmatter + 1; n <= doc.lines; n++) {
     if (fences.has(n)) continue
-    const heading = /^(#{1,6})\s+(.*)$/.exec(doc.line(n).text)
+    const heading = /^(#{1,6})\s+(.*)$/.exec(headingLines[n - 1])
     if (!heading) continue
     const level = heading[1].length
     if (level < min || level > max) continue
