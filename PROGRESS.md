@@ -250,6 +250,7 @@
 | An imported folder keeps its folders, and leaves its hidden ones out (342) | Done 2026-12-12 |
 | Evernote's encrypted text comes in as a callout that says so (343) | Done 2026-12-12 |
 | The tags an import or a clip writes read back as they were given (344) | Done 2026-12-12 |
+| A Notion page's properties come in as Notion had them (345) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4554,6 +4555,20 @@
     through gray-matter) and `tests/ui/written-tags.test.ts`: an Evernote note tagged `R&amp;D`, `#urgent` and
     `2026-01-05`, and a clip tagged `#web` and `null`, each read back by the tag list as given, failing first.
     Gates: GATES344
+
+345. **A Notion page's properties come in as Notion had them** (2026-12-12, follows 344). Notion writes a page's
+    properties as `Name: value` lines under its title, and the importer quoted their values its own way. One
+    that starts with `@`, `*`, `&` or `- `, as a person or a list may, was left bare and broke the frontmatter,
+    so the page lost every property; one with a colon went in double quotes, which turned its own quotes into
+    apostrophes and read its backslashes as escapes. Values are now quoted as the properties panel quotes them
+    (`yamlScalar`). The tags were written as the string `"Big idea, Work"`, which decision 328 reads as the three
+    tags Big, idea and Work; they are now a list, each tag whole with its spaces as dashes, as 344 writes an
+    Evernote tag (`src/main/notion-properties.ts`, FULLY_COVERED).
+    Tests: `tests/unit/notion-properties.test.ts` (failing first against a stub that quoted as before, with
+    random suites that read each value and each list of tags back through gray-matter) and
+    `tests/ui/notion-properties.test.ts`: a page with `Owner: @ann`, a path with a backslash and the tags
+    `Big idea, Work`, imported with all three as Notion had them, failing first.
+    Gates: GATES345
 
 ## Friction log
 

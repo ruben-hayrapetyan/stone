@@ -6,6 +6,7 @@ import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets } from './import-assets'
 import { importedFolders, stripNotionHash } from './import-paths'
+import { notionProperty } from './notion-properties'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { decodePath } from '@shared/markdown-link'
 import { flowList } from '@shared/frontmatter'
@@ -78,9 +79,8 @@ function convertNotionNote(raw: string, title: string): string {
     if (!line.trim()) break
     const prop = /^([A-Za-z][A-Za-z0-9 _-]{0,40}):\s*(.*)$/.exec(line)
     if (!prop) break
-    const key = prop[1].trim().toLowerCase().replace(/\s+/g, '-')
-    const value = prop[2].trim()
-    if (value) props.push(`${key}: ${quoteIfNeeded(value)}`)
+    const written = notionProperty(prop[1], prop[2])
+    if (written) props.push(written)
     scan++
   }
   if (props.length > 0) cursor = scan
@@ -102,10 +102,6 @@ function convertNotionNote(raw: string, title: string): string {
 
   const frontmatter = props.length > 0 ? `---\n${props.join('\n')}\n---\n\n` : ''
   return `${frontmatter}${body}\n`
-}
-
-function quoteIfNeeded(value: string): string {
-  return /^[\d.]+$/.test(value) || /[:#[\]{},]/.test(value) ? `"${value.replace(/"/g, "'")}"` : value
 }
 
 /** Strip HTML to text, preserving paragraph and list structure. */

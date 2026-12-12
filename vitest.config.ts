@@ -12,6 +12,7 @@ export const FULLY_COVERED = [
   'src/main/import-assets.ts',
   'src/main/enex-media.ts',
   'src/main/import-paths.ts',
+  'src/main/notion-properties.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
   'src/renderer/src/control/format.ts',
