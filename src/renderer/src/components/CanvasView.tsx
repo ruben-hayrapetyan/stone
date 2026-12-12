@@ -8,7 +8,7 @@ import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
-import { carried, movedTo, type Place } from '../lib/canvas-groups'
+import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
 
 /**
@@ -530,7 +530,7 @@ export function CanvasView() {
             </defs>
           </svg>
 
-          {data.nodes.map((node) => {
+          {drawingOrder(data.nodes).map((node) => {
             const accent = colorOf(node)
             const card = node.type === 'file' ? fileCard(node.file) : null
             const note = node.type === 'file' && card?.kind === 'note' ? notes.find((n) => n.relPath === node.file) : undefined

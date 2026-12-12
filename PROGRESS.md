@@ -232,6 +232,7 @@
 | A callout's type may hold a hyphen, as Obsidian's custom callouts do (324) | Done 2026-12-12 |
 | A line holding a long run of `[` is read for links in a moment (325) | Done 2026-12-12 |
 | Moving a canvas group carries the cards inside it, each keeping its place (326) | Done 2026-12-12 |
+| A canvas draws its groups beneath its cards (327) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4271,6 +4272,17 @@
     lies wholly inside it and nothing else) and `tests/ui/canvas-groups.test.ts`: a group dragged by its title
     carries its card at its place and leaves the card outside, failing first.
     Gates: GATES326
+
+327. **A canvas draws its groups beneath its cards** (2026-12-12, follows 326). The canvas drew its cards in the
+    file's order, and a group is drawn as a card with the page's colour behind it. So a group listed after the
+    cards it holds, as one made around them is, covered them and took their clicks: the cards could be neither
+    seen nor picked. Obsidian draws groups beneath cards. Now so does Stone, a larger group beneath a smaller one,
+    the cards after them in the file's order (`drawingOrder` in `lib/canvas-groups.ts`). Only the drawing changes;
+    the file keeps its order.
+    Tests: `tests/unit/canvas-group-order.test.ts` (failing first against a stub that kept the file's order, with a
+    random suite) and `tests/ui/canvas-group-order.test.ts`: a card listed before its group is what its middle
+    shows, failing first.
+    Gates: GATES327
 
 ## Friction log
 

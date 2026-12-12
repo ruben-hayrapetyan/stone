@@ -32,3 +32,15 @@ export function movedTo(origin: Place, lead: Place, dx: number, dy: number, grid
   const shift = (from: number, by: number): number => Math.round((from + by) / grid) * grid - from
   return { x: origin.x + shift(lead.x, dx), y: origin.y + shift(lead.y, dy) }
 }
+
+const area = (node: CanvasNode): number => node.width * node.height
+
+/**
+ * The order a canvas draws in: its groups first, a larger beneath a smaller, then the rest in the file's order. They
+ * were drawn in the file's order, so a group listed after the cards it holds, as one made around them is, covered
+ * them and took their clicks (decision 327).
+ */
+export function drawingOrder(nodes: readonly CanvasNode[]): CanvasNode[] {
+  const groups = nodes.filter((node) => node.type === 'group').sort((a, b) => area(b) - area(a))
+  return [...groups, ...nodes.filter((node) => node.type !== 'group')]
+}
