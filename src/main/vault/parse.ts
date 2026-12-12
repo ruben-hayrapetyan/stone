@@ -45,7 +45,13 @@ function yamlFault(error: unknown): { message: string; line: number } {
 }
 
 function asStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).filter(Boolean)
+  // An entry left empty is null, and turned to text it was the alias "null" (decision 329).
+  if (Array.isArray(value)) {
+    return value
+      .filter((entry) => entry != null)
+      .map((entry) => String(entry).trim())
+      .filter(Boolean)
+  }
   if (typeof value === 'string') {
     return value
       .split(',')

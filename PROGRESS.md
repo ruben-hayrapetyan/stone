@@ -234,6 +234,7 @@
 | Moving a canvas group carries the cards inside it, each keeping its place (326) | Done 2026-12-12 |
 | A canvas draws its groups beneath its cards (327) | Done 2026-12-12 |
 | Frontmatter tags written as a string with spaces between them are each a tag (328) | Done 2026-12-12 |
+| An empty entry in a note's aliases is no alias (329) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4295,6 +4296,15 @@
     own tests still pass) and `tests/ui/tag-spaces.test.ts`: `tags: work home` lists #home and #work, and renaming
     #work changes it alone, failing first.
     Gates: GATES328
+
+329. **An empty entry in a note's aliases is no alias** (2026-12-12, found beside 328). The index turned each entry
+    of a note's `aliases` list to text as it was, so a list item left empty, `aliases:` then a bare `-`, was the
+    alias "null". `[[null]]` opened the note, and every "null" in a note about code was listed as an unlinked
+    mention of it. Empty and null entries are now left out, and the rest trimmed, as a string of aliases already
+    was (`asStringArray` in `src/main/vault/parse.ts`).
+    Tests: `tests/unit/alias-entries.test.ts` (failing first, with a random suite over lists holding empty entries)
+    and `tests/ui/alias-entries.test.ts`: such a note answers to its alias and not to "null", failing first.
+    Gates: GATES329
 
 ## Friction log
 
