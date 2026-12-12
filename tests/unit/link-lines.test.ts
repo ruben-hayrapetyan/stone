@@ -14,6 +14,18 @@ describe('linkLines', () => {
     ])
   })
 
+  it('takes a link in a table to the note named before its escaped pipe, in the index too (decision 262)', () => {
+    const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
+    const meta = parseNote('T.md', '/v/T.md', '| [[Site\\|the site]] | ![[Work/Site#Part\\|part]] |\n', stat).meta
+    expect([...meta.links, ...meta.embeds]).toEqual(['Site', 'Work/Site'])
+  })
+
+  it('finds a link in a table, whose label follows an escaped pipe (decision 262)', () => {
+    expect(linkLines('| Note | Why |\n| --- | --- |\n| [[Site\\|the site]] | goals |', toSite)).toEqual([
+      { line: 2, text: '| [[Site\\|the site]] | goals |' }
+    ])
+  })
+
   it('counts embeds and markdown links, decoding the path and dropping .md and the anchor', () => {
     expect(linkLines('![[Site]]\n[t](Work/Site.md#x)\n[u](My%20Site.md)', (n) => toSite(n) || n === 'My Site')).toEqual([
       { line: 0, text: '![[Site]]' },

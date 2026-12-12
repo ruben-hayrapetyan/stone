@@ -33,6 +33,10 @@ describe('rewriteLinks, when a note is renamed', () => {
     expect(rewriteLinks('![[Site]]', renamed)).toBe('![[Site 2]]')
   })
 
+  it('renames a link in a table, keeping the escaped pipe before its label (decision 262)', () => {
+    expect(rewriteLinks('| [[Site\\|the site]] | [[Site#Part\\|part]] |', renamed)).toBe('| [[Site 2\\|the site]] | [[Site 2#Part\\|part]] |')
+  })
+
   it('renames a link by path, with or without .md', () => {
     expect(rewriteLinks('[[Work/Site]] [[Work/Site#Part|label]] [[Work/Site.md]]', renamed)).toBe(
       '[[Work/Site 2]] [[Work/Site 2#Part|label]] [[Work/Site 2.md]]'

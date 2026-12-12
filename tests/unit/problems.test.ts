@@ -122,6 +122,10 @@ describe('noteProblems: links', () => {
     expect(noteProblems('# Top\n[[#Bottom]]', lookup)[0].message).toBe('This note has no heading "Bottom".')
   })
 
+  it('reads a link in a table, whose label follows an escaped pipe (decision 262)', () => {
+    expect(brief('| [[Plan\\|the plan]] | [[Plan#Risks\\|risks]] | [[Plan#Gone\\|gone]] |')).toEqual(['0:53-58 warning missing-heading'])
+  })
+
   it('reads the note’s own headings and block ids as the index does, asides cut and comments left out (decision 252)', () => {
     expect(brief('## Goals %%v2%%\n[[#Goals]]')).toEqual([])
     expect(brief('%%\n# Parked\nA line ^old\n%%\n[[#Parked]] [[#^old]]')).toEqual([

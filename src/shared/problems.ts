@@ -2,7 +2,7 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
-import { headingKey, splitTarget } from './sections'
+import { headingKey, linkTarget, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -166,7 +166,7 @@ function linkProblems(visible: string, line: number, own: { headings: string[]; 
   WIKILINK.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = WIKILINK.exec(visible)) !== null) {
-    const raw = match[2].split('|')[0]
+    const raw = linkTarget(match[2])
     const target = splitTarget(raw)
     if (!raw.trim() || embedKind(target.name || 'x') !== 'note') continue
     const start = match.index + match[1].length + 2

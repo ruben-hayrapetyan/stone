@@ -8,12 +8,13 @@ import { headingWords } from '@shared/without-formatting'
 import { frontmatterTags } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+import { LINK_NAME } from '@shared/sections'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
  * captured by the same expression so the two can never drift apart.
  */
-const WIKILINK_RE = /(!)?\[\[([^\]|#^]+)(?:[#^][^\]|]+)?(?:\|[^\]]+)?\]\]/g
+const WIKILINK_RE = new RegExp(String.raw`(!)?\[\[(${LINK_NAME})(?:[#^][^\]|]+)?(?:\\?\|[^\]]+)?\]\]`, 'g')
 /** A frontmatter block, opened and closed, whether or not its YAML parses. */
 const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 // A `#heading` after the path still links to the note.

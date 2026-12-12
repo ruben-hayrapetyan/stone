@@ -28,6 +28,18 @@ export interface Target {
 const BLOCK_ID_RE = /\s*\^([A-Za-z0-9-]+)\s*$/
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 
+/**
+ * The note a wikilink names, as a pattern's source: everything up to `#`, `^`, `|` or `]`. A backslash before the
+ * pipe escapes it, as a link in a table is written so the pipe does not end the cell: `[[Plan\|the plan]]` names
+ * Plan, as the table shows it. Read with the backslash, it named "Plan\", which no note is (decision 262).
+ */
+export const LINK_NAME = String.raw`(?:[^\]|#^\\]|\\(?!\|))+`
+
+/** A wikilink's inside without its label: what comes before `|`, or before `\|` in a table (decision 262). */
+export function linkTarget(inner: string): string {
+  return inner.split(/\\?\|/)[0]
+}
+
 /** Split `Note#Heading#Sub^block` into its three parts. */
 export function splitTarget(target: string): Target {
   const block = /\^([A-Za-z0-9-]+)\s*$/.exec(target)

@@ -12,6 +12,7 @@
 
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 import { inlineCodePattern } from './visible-text'
+import { LINK_NAME } from './sections'
 
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
@@ -28,7 +29,7 @@ export interface RewriteContext {
  */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const TOKEN = new RegExp(
-  String.raw`${inlineCodePattern().source}|(!?)\[\[([^\]|#^]+)([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)`,
+  String.raw`${inlineCodePattern().source}|(!?)\[\[(${LINK_NAME})([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)`,
   'g'
 )
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i

@@ -167,6 +167,7 @@
 | A note titled by its heading is named by the words it shows (259) | Done 2026-12-12 |
 | The word count reads code blocks by the fence rule (260) | Done 2026-12-12 |
 | Every reader finds the frontmatter as the index does (261) | Done 2026-12-12 |
+| A link in a table reaches its note through the escaped pipe (262) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3346,6 +3347,18 @@
     (examples failing first; the export's example passed before, and guards it) and
     `tests/ui/frontmatter-readers.test.ts`, the link card, the word count and the index's excerpt.
     Gates: GATES261
+
+262. **A link in a table reaches its note through the escaped pipe** (2026-12-12). A link with a label in a
+    table is written `[[Plan\|the plan]]`, so its pipe does not end the cell, as Obsidian writes it. The table,
+    in the editor and in an export, reads the cell with `\|` as `|` and shows a link to Plan, but the index
+    took the note's name up to the pipe, backslash and all: Problems said there was no note "Plan\", Plan's
+    backlinks left the table out, and renaming Plan left the link pointing at the old name. The note a link
+    names is now read by one pattern, `LINK_NAME` in `sections.ts`, which ends before an escaped pipe; the
+    parser, backlinks' lines and renaming use it, and Problems splits the label off at `|` or `\|`
+    (`linkTarget`). Renaming keeps the escape: `[[Goals\|the plan]]`. Tests: `tests/unit/link-lines.test.ts`,
+    `tests/unit/link-rewrite.test.ts` and `tests/unit/problems.test.ts` (examples failing first) and
+    `tests/ui/table-links.test.ts`: Problems, backlinks and a rename in the real app.
+    Gates: GATES262
 
 ## Friction log
 
