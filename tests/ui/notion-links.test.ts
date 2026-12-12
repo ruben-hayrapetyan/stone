@@ -33,6 +33,8 @@ describe('a Notion import with a link that does not decode (decision 265)', () =
     expect(result.imported).toBe(2)
     const imported = path.join(vault, 'Imported')
     expect(fs.readdirSync(imported).sort()).toEqual(['Plan.md', 'Sale.md'])
-    expect(fs.readFileSync(path.join(imported, 'Plan.md'), 'utf8')).toBe('See [[Sale]] and [the deal](50%off.md).\n\n')
+    // By path to where the page went since decision 349.
+    const plan = fs.readFileSync(path.join(imported, 'Plan.md'), 'utf8')
+    expect(plan).toBe('See [[Imported/Sale|Sale]] and [the deal](50%off.md).\n\n')
   })
 })

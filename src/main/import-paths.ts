@@ -1,5 +1,7 @@
+import path from 'node:path'
 import { sanitizeFilename } from '@shared/file-names'
 import { nameKey } from '@shared/link-index'
+import { decodePath } from '@shared/markdown-link'
 
 // Notion appends a 32-character hash to every file and folder name of an export.
 const NOTION_HASH_RE = /\s+[0-9a-f]{32}(?=$|\.)/i
@@ -37,5 +39,25 @@ export function relinkNotePaths(body: string, placed: ReadonlyMap<string, string
     if (put === undefined || nameKey(put) === key) return whole
     const text = bang || rest?.includes('|') ? '' : `|${target}${rest ?? ''}`
     return `${bang}[[${put}${rest ?? ''}${text}]]`
+  })
+}
+
+const NOTION_LINK_RE = /\[([^\]]+)\]\(([^)]+\.md)\)/g
+
+/**
+ * A Notion page's links to the export's other pages, `[Sale](Sale%20<hash>.md)`, as `[[links]]`, each by path to
+ * where its page went; `placed` gives each note's path in the vault by its path in the export, keyed as the link
+ * index keys a name. By name, a link to one of the pages Notion lets share a name, "Meeting notes" or "Untitled",
+ * led to whichever came first, or to the vault's own note so named (decision 349). A page the export did not hold
+ * is named as before, and a web page is left alone: `https://example.org/spec.md` had become `[[spec]]`.
+ */
+export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
+  return body.replace(NOTION_LINK_RE, (whole, label: string, href: string) => {
+    const written = decodePath(href)
+    if (written === null || /^[a-z][a-z0-9+.-]*:/i.test(written)) return whole
+    const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(/\.md$/i, '')))
+    if (put !== undefined) return `[[${put}|${label}]]`
+    const name = stripNotionHash(path.posix.basename(written, '.md'))
+    return label === name ? `[[${name}]]` : `[[${name}|${label}]]`
   })
 }

@@ -254,6 +254,7 @@
 | An imported vault's links by path lead to the notes they did (346) | Done 2026-12-12 |
 | A stray comma after the settings file's last brace keeps every setting (347) | Done 2026-12-12 |
 | An imported vault's embeds show the files that came with it (348) | Done 2026-12-12 |
+| A Notion page's links lead to the pages they did, when pages share a name (349) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4611,6 +4612,19 @@
     names) and `tests/ui/import-embeds.test.ts`: a vault embedding a picture by a name the target vault already
     has and two pictures by path, each showing its own after the import, failing first.
     Gates: GATES348
+
+349. **A Notion page's links lead to the pages they did, when pages share a name** (2026-12-12, follows 346).
+    Notion lets any number of pages be called "Meeting notes" or "Untitled", and the import turned each link to
+    one into a link by name, `[[Meeting notes]]`, which led to whichever came first, or to the vault's own note
+    so named. Each link to a page the export held now leads by path to where that page went, with the link's
+    text as its text: `[[Imported/Trip/Meeting notes|Meeting notes]]`. A page the export did not hold is named
+    as before. A link to a web page that ends in `.md` had become a link by name too, `[[spec]]`; it is left as
+    it was written (`notionLinks` in `src/main/import-paths.ts`, FULLY_COVERED). 265's scenario now expects its
+    link by path.
+    Tests: five in `tests/unit/import-paths.test.ts` (failing first against a stub of the old rule, one a random
+    suite over names) and `tests/ui/notion-page-links.test.ts`: two pages that each link their own "Meeting
+    notes", imported into a vault with a note of that name, each leading to its own, failing first.
+    Gates: GATES349
 
 ## Friction log
 

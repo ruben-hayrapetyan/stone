@@ -5,10 +5,9 @@ import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
-import { importedFolders, relinkNotePaths, stripNotionHash } from './import-paths'
+import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
-import { decodePath } from '@shared/markdown-link'
 import { flowList } from '@shared/frontmatter'
 import { nameKey } from '@shared/link-index'
 
@@ -60,7 +59,7 @@ async function walk(dir: string, match: (name: string) => boolean): Promise<stri
  * a leading `# Title` duplicating the filename, a `Property: value` block under
  * it instead of frontmatter, and hashed filenames that break every link.
  */
-function convertNotionNote(raw: string, title: string): string {
+function convertNotionNote(raw: string, title: string, noteDir: string, notesAt: ReadonlyMap<string, string>): string {
   const lines = raw.split(/\r?\n/)
   let cursor = 0
 
@@ -88,14 +87,8 @@ function convertNotionNote(raw: string, title: string): string {
 
   let body = lines.slice(cursor).join('\n').trimStart()
 
-  // Rewrite Notion's hashed relative links into wikilinks.
-  body = body.replace(/\[([^\]]+)\]\(([^)]+\.md)\)/g, (whole, label: string, href: string) => {
-    const name = decodePath(path.basename(href, '.md'))
-    // A path that does not decode names no exported page; decoding it threw and stopped the import (decision 265).
-    if (name === null) return whole
-    const target = stripNotionHash(name)
-    return label === target ? `[[${target}]]` : `[[${target}|${label}]]`
-  })
+  // A path that does not decode names no exported page; decoding it threw and stopped the import (decision 265).
+  body = notionLinks(body, noteDir, notesAt)
 
   // Notion's todo blocks are already `- [ ]`, but its checked form uses `[x]`
   // with a leading bullet character on some exports.
@@ -262,12 +255,12 @@ export async function runImport(
     }
 
     const title = noteTitle(file)
+    const exportDir = toPosix(path.relative(source, path.dirname(file)))
     let body: string
     if (ext === '.html' || ext === '.htm') body = `${htmlToMarkdown(raw)}\n`
-    else if (kind === 'notion') body = convertNotionNote(raw, title)
+    else if (kind === 'notion') body = convertNotionNote(raw, title, exportDir, notesAt)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
-    const exportDir = toPosix(path.relative(source, path.dirname(file)))
     const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
     await write(title, relinkNotePaths(withFiles, notesAt), importedFolders(exportDir))
   }

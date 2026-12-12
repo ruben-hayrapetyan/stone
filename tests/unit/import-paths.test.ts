@@ -5,7 +5,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { importedFolders, relinkNotePaths, stripNotionHash } from '../../src/main/import-paths'
+import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from '../../src/main/import-paths'
 
 const hash = '0123456789abcdef0123456789abcdef'
 
@@ -78,6 +78,50 @@ describe('an imported note’s links by path, for any path (decision 346)', () =
         const target = parts.join('/')
         const placedAt = new Map([[target.toLowerCase(), `Imported/${target}`]])
         expect(relinkNotePaths(`[[${target}]]`, placedAt)).toBe(`[[Imported/${target}|${target}]]`)
+      })
+    )
+  })
+})
+
+describe('a Notion page’s links to the export’s pages (decision 349)', () => {
+  const trip = `Trip ${hash}`
+  const pages = new Map([
+    [`trip ${hash}/meeting notes ${hash}`, 'Imported/Trip/Meeting notes'],
+    [`archive ${hash}/meeting notes ${hash}`, 'Imported/Archive/Meeting notes 2'],
+    [`sale ${hash}`, 'Imported/Sale']
+  ])
+
+  it('lead by path to where each page went, reading as they did', () => {
+    const body = `See [Meeting notes](Meeting%20notes%20${hash}.md) and [the sale](../Sale%20${hash}.md).`
+    expect(notionLinks(body, trip, pages)).toBe(
+      'See [[Imported/Trip/Meeting notes|Meeting notes]] and [[Imported/Sale|the sale]].'
+    )
+  })
+
+  it('are read from the page’s own folder, so two pages of one name stay apart', () => {
+    const link = `[Meeting notes](Archive%20${hash}/Meeting%20notes%20${hash}.md)`
+    expect(notionLinks(link, '', pages)).toBe('[[Imported/Archive/Meeting notes 2|Meeting notes]]')
+  })
+
+  it('name a page the export did not hold by its name, as before', () => {
+    expect(notionLinks(`[Elsewhere](Elsewhere%20${hash}.md)`, '', pages)).toBe('[[Elsewhere]]')
+    expect(notionLinks(`[It](Elsewhere%20${hash}.md)`, '', pages)).toBe('[[Elsewhere|It]]')
+  })
+
+  it('leave a web page, and a path that does not decode, as they were written', () => {
+    const body = '[Spec](https://example.org/spec.md) and [the deal](50%off.md)'
+    expect(notionLinks(body, '', pages)).toBe(body)
+  })
+})
+
+describe('a Notion page’s links, for any page (decision 349)', () => {
+  it('lead to where the page went', () => {
+    const name = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ]{0,10}[A-Za-z0-9]$/)
+    fc.assert(
+      fc.property(name, name, (folder, page) => {
+        const href = `${encodeURIComponent(`${folder} ${hash}`)}/${encodeURIComponent(`${page} ${hash}`)}.md`
+        const placedAt = new Map([[`${folder} ${hash}/${page} ${hash}`.toLowerCase(), `Imported/${folder}/${page}`]])
+        expect(notionLinks(`[x](${href})`, '', placedAt)).toBe(`[[Imported/${folder}/${page}|x]]`)
       })
     )
   })
