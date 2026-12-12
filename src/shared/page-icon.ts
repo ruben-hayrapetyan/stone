@@ -25,13 +25,11 @@ export const MAX_GLYPH_LENGTH = 3
 
 export type PageIconKind = 'emoji' | 'glyph'
 
-const segmenter =
-  typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter() : null
+const segmenter = new Intl.Segmenter()
 
 /** Split into what a reader would call characters, not code points. */
 export function graphemes(text: string): string[] {
-  if (segmenter) return [...segmenter.segment(text)].map((s) => s.segment)
-  return [...text]
+  return [...segmenter.segment(text)].map((s) => s.segment)
 }
 
 export function pageIconKind(icon: string): PageIconKind {
@@ -51,6 +49,6 @@ export function normalizePageIcon(input: string): string | null {
   const parts = graphemes(input.replace(/\s+/g, ''))
   if (parts.length === 0) return null
   if (pageIconKind(parts[0]) === 'emoji') return parts[0]
-  const glyph = parts.filter((p) => pageIconKind(p) === 'glyph').slice(0, MAX_GLYPH_LENGTH)
-  return glyph.length > 0 ? glyph.join('') : parts[0]
+  // The first part is a glyph here, so there is always at least one.
+  return parts.filter((p) => pageIconKind(p) === 'glyph').slice(0, MAX_GLYPH_LENGTH).join('')
 }

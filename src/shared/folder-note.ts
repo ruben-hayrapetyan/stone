@@ -65,5 +65,5 @@ export function ancestorFolders(relPath: string): string[] {
 
 /** Display name for a folder — its last segment. */
 export function folderName(folderRel: string): string {
-  return folderRel.split('/').pop() ?? folderRel
+  return folderRel.slice(folderRel.lastIndexOf('/') + 1)
 }

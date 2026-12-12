@@ -133,6 +133,7 @@
 | A view filters a frontmatter date by its day (225) | Done 2026-12-12 |
 | A query block reads a condition at its first operator, as a whole word (226) | Done 2026-12-12 |
 | A rollup counts a related note once, and lists days and list items (227) | Done 2026-12-12 |
+| Five small shared modules fully tested (228) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2852,6 +2853,16 @@
     `tests/unit/rollups.test.ts`, examples for the index, every function and every target (two failing first),
     and a property that each pair is related once and the same either way round (failing first).
     Gates: GATES227
+
+228. **Five small shared modules fully tested** (2026-12-12). `folder-note.ts`, `page-icon.ts`,
+    `print-markers.ts`, `table-model.ts` and `text-colour.ts` had no tests; they are now FULLY_COVERED, from
+    examples alone, and no fault turned up. Two branches nothing could reach are gone: a fallback for an Electron
+    without `Intl.Segmenter`, and a `??` after `split().pop()`. A print marker past heading 999 reads back as the
+    wrong heading, but the reader then finds the wrong count and gives no page numbers rather than wrong ones, so
+    it is left. Tests: `tests/unit/small-shared.test.ts`, examples for every function, and properties that a row
+    splits back into its cells, that a folder note's path and its folder stay in step, and that a normalised
+    icon normalises to itself.
+    Gates: GATES228
 
 ## Friction log
 
