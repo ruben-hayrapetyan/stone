@@ -4,7 +4,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
-import { relinkAssets } from './import-assets'
+import { relinkAssets, relinkEmbeds } from './import-assets'
 import { importedFolders, relinkNotePaths, stripNotionHash } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
@@ -268,7 +268,8 @@ export async function runImport(
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
     const exportDir = toPosix(path.relative(source, path.dirname(file)))
-    await write(title, relinkNotePaths(relinkAssets(body, exportDir, placed), notesAt), importedFolders(exportDir))
+    const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
+    await write(title, relinkNotePaths(withFiles, notesAt), importedFolders(exportDir))
   }
 
   return { imported, skipped, folder: destination, warnings }

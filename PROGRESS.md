@@ -253,6 +253,7 @@
 | A Notion page's properties come in as Notion had them (345) | Done 2026-12-12 |
 | An imported vault's links by path lead to the notes they did (346) | Done 2026-12-12 |
 | A stray comma after the settings file's last brace keeps every setting (347) | Done 2026-12-12 |
+| An imported vault's embeds show the files that came with it (348) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4594,6 +4595,22 @@
     Tests: two examples in `tests/unit/settings-file.test.ts`, failing first; the random suite that found it
     passes as it was written.
     Gates: GATES347
+
+348. **An imported vault's embeds show the files that came with it** (2026-12-12, follows 340 and 346). 340
+    points an imported note's markdown pictures at where the import put each file, but not Obsidian's embeds.
+    Stone reads `![[Pasted.png]]` from its attachments folder, so a picture renamed on the way in, because the
+    vault had one by that name, showed the vault's own; and it reads `![[a/Untitled.png]]`, which Obsidian writes
+    when two pictures share a name, from the vault's root, where the import kept no such folder, so it showed
+    nothing. Each embed of a file that came is now pointed at where the file went, when Stone would read it as
+    another; its size and caption stay. The file is found as Obsidian finds it in the export: a path from the
+    export's root, or from the note's folder when it starts with `./` or `../`; a bare name in the note's folder,
+    then anywhere, the first by path (`relinkEmbeds` in `src/main/import-assets.ts`, FULLY_COVERED). This does
+    not settle the open question below on how Stone finds a bare name; under either answer a path with a slash
+    is read from the vault's root.
+    Tests: five in `tests/unit/import-assets.test.ts` (failing first against a stub, one a random suite over
+    names) and `tests/ui/import-embeds.test.ts`: a vault embedding a picture by a name the target vault already
+    has and two pictures by path, each showing its own after the import, failing first.
+    Gates: GATES348
 
 ## Friction log
 

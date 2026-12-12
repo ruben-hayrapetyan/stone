@@ -6,7 +6,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { relinkAssets } from '../../src/main/import-assets'
+import { relinkAssets, relinkEmbeds } from '../../src/main/import-assets'
 
 const hash = '0123456789abcdef0123456789abcdef'
 const placed = new Map([
@@ -42,6 +42,57 @@ describe('an imported note’s links, for any file that came (decision 340)', ()
         const link = `![](${from.split('/').map(encodeURIComponent).join('/')})`
         const put = new Map([[from, `Attachments/${file}.png`]])
         expect(relinkAssets(link, '', put)).toBe(`![](/Attachments/${encodeURIComponent(file)}.png)`)
+      })
+    )
+  })
+})
+
+describe('an imported note’s embeds of its files (decision 348)', () => {
+  const came = new Map([
+    ['Pasted.png', 'Attachments/Pasted 2.png'],
+    ['a/Untitled.png', 'Attachments/Untitled.png'],
+    ['b/Untitled.png', 'Attachments/Untitled 3.png'],
+    ['Pages/b/Untitled.png', 'Attachments/Untitled 4.png'],
+    ['Pages/Shared/map.png', 'Attachments/map.png'],
+    ['Root.png', 'Root.png']
+  ])
+
+  it('show the file the import put where they named it, keeping their size and caption', () => {
+    const body = '![[Pasted.png]]\n![[a/Untitled.png|300]]\n![[b/Untitled.png|A caption|300]]\n'
+    expect(relinkEmbeds(body, '', came, 'Attachments')).toBe(
+      '![[Attachments/Pasted 2.png]]\n![[Attachments/Untitled.png|300]]\n' +
+        '![[Attachments/Untitled 3.png|A caption|300]]\n'
+    )
+  })
+
+  it('find a bare name in the note’s own folder first, then anywhere in the export, as Obsidian does', () => {
+    expect(relinkEmbeds('![[Untitled.png]]', 'Pages/b', came, 'Attachments')).toBe('![[Attachments/Untitled 4.png]]')
+    expect(relinkEmbeds('![[Pasted.png]]', 'Pages/b', came, 'Attachments')).toBe('![[Attachments/Pasted 2.png]]')
+  })
+
+  it('read a path that starts with a dot from the note’s own folder', () => {
+    expect(relinkEmbeds('![[../Shared/map.png]]', 'Pages/b', came, 'Media')).toBe('![[Attachments/map.png]]')
+  })
+
+  it('name a file at the vault’s root from the root, when the attachments folder is the root', () => {
+    expect(relinkEmbeds('![[Root.png]]', '', came, 'Media')).toBe('![[/Root.png]]')
+  })
+
+  it('stay as written when Stone already reads them as the file, or they name no file that came', () => {
+    const body = '![[map.png]] ![[Other.png]] ![[c/Untitled.png]] [[Pasted.png]] ![[]]'
+    expect(relinkEmbeds(body, 'Pages/Shared', came, 'Attachments')).toBe(body)
+  })
+})
+
+describe('an imported note’s embeds, for any file that came (decision 348)', () => {
+  it('show the file where it was put', () => {
+    const name = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ]{0,10}[A-Za-z0-9]$/)
+    fc.assert(
+      fc.property(name, name, (folder, file) => {
+        const put = new Map([[`${folder}/${file}.png`, `Attachments/${file} 2.png`]])
+        expect(relinkEmbeds(`![[${file}.png]]`, '', put, 'Attachments')).toBe(`![[Attachments/${file} 2.png]]`)
+        const byPath = relinkEmbeds(`![[${folder}/${file}.png]]`, '', put, 'Attachments')
+        expect(byPath).toBe(`![[Attachments/${file} 2.png]]`)
       })
     )
   })

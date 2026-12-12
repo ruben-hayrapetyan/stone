@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { resolveAssetPath } from '@shared/attachments'
 import { decodePath, markdownPath } from '@shared/markdown-link'
 
 /**
@@ -22,4 +23,38 @@ export function relinkAssets(body: string, noteDir: string, placed: ReadonlyMap<
     const put = placed.get(path.posix.join(noteDir, written))
     return put === undefined ? whole : `${opening}${markdownPath(put)})`
   })
+}
+
+const EMBED_RE = /!\[\[([^\]|#^\n]+)([#^|][^\]\n]*)?\]\]/g
+
+/**
+ * The note's embeds of files that came with it, `![[pic.png]]`, each pointed at where the import put the file when
+ * Stone would read it as another. Stone reads a bare name from its attachments folder and a path from the vault's
+ * root, so a picture renamed on the way in showed the vault's own, and `![[a/pic.png]]` named a folder the import
+ * did not keep (decision 348). A link to a file, without the `!`, is left as it is.
+ */
+export function relinkEmbeds(
+  body: string,
+  noteDir: string,
+  placed: ReadonlyMap<string, string>,
+  attachmentsFolder: string
+): string {
+  return body.replace(EMBED_RE, (whole: string, target: string, rest: string | undefined) => {
+    const put = cameAs(target.trim(), noteDir, placed)
+    if (put === undefined || resolveAssetPath(target, attachmentsFolder) === put) return whole
+    return `![[${put.includes('/') ? put : `/${put}`}${rest ?? ''}]]`
+  })
+}
+
+/**
+ * Where the file an embed names went, as Obsidian finds it in the export: a path from the export's root, or from the
+ * note's folder when it starts with `./` or `../`; a bare name in the note's folder, then anywhere, the first by path.
+ */
+function cameAs(target: string, noteDir: string, placed: ReadonlyMap<string, string>): string | undefined {
+  if (/^\.\.?\//.test(target)) return placed.get(path.posix.join(noteDir, target))
+  if (target.includes('/')) return placed.get(path.posix.normalize(target))
+  const beside = placed.get(path.posix.join(noteDir, target))
+  if (beside !== undefined) return beside
+  const elsewhere = [...placed.keys()].filter((from) => path.posix.basename(from) === target).sort()[0]
+  return elsewhere === undefined ? undefined : placed.get(elsewhere)
 }
