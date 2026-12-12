@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { ThemeInfo } from '@shared/types'
+import { withoutByteOrderMark } from '@shared/line-endings'
 
 /**
  * Themes.
@@ -66,7 +67,8 @@ export async function readTheme(vaultPath: string, relPath: string | null): Prom
   // containment check every other path crossing IPC gets applies here too.
   if (!absolute.startsWith(root + path.sep)) return ''
   try {
-    return await fs.readFile(absolute, 'utf8')
+    // In front of the first selector a byte-order mark made it match nothing (decision 286).
+    return withoutByteOrderMark(await fs.readFile(absolute, 'utf8'))
   } catch {
     return ''
   }

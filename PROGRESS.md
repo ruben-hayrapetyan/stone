@@ -191,6 +191,7 @@
 | Quick open finds a name in either Unicode form (283) | Done 2026-12-12 |
 | A note that starts with a byte-order mark reads as any other (284) | Done 2026-12-12 |
 | A settings file or a canvas that starts with a byte-order mark is read (285) | Done 2026-12-12 |
+| A theme or a CSS snippet that starts with a byte-order mark applies in full (286) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3657,6 +3658,14 @@
     manifest), `tests/unit/vault-settings.test.ts` (failing first) and `tests/ui/canvas-byte-order-mark.test.ts`:
     the canvas opens with its cards and saves a change.
     Gates: GATES285
+
+286. **A theme or a CSS snippet that starts with a byte-order mark applies in full** (2026-12-12, follows 285).
+    Stone puts a theme's and a snippet's CSS into the page as text, and the mark older Windows Notepad writes
+    stayed in front of the first selector, which then matched nothing: the theme's first rule, most often its
+    colours, was lost, and so was a snippet's. Both are now read without the mark. Tests:
+    `tests/unit/vault-themes.test.ts` (failing first; the theme's header was already read) and
+    `tests/ui/css-byte-order-mark.test.ts`: a theme and a snippet with the mark apply, as one without it does.
+    Gates: GATES286
 
 ## Friction log
 

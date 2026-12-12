@@ -108,6 +108,7 @@ import { takeCrashNotice } from './crash-recovery'
 import { readLayout, writeLayout } from './layouts'
 import { openProblemOf, rememberOpenProblem, vaultProblem } from './vault/check'
 import { copyName } from '@shared/copy-name'
+import { withoutByteOrderMark } from '@shared/line-endings'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -1097,7 +1098,7 @@ export function registerIpc(): void {
         const absPath = toAbsPath(vault.vaultPath, relPath)
         // Snippets are vault files like any other, so the same guard applies.
         if (!absPath.startsWith(path.resolve(vault.vaultPath))) continue
-        out.push({ name: relPath, css: await fs.readFile(absPath, 'utf8') })
+        out.push({ name: relPath, css: withoutByteOrderMark(await fs.readFile(absPath, 'utf8')) })
       } catch {
         // A snippet that has been deleted simply stops applying.
       }
