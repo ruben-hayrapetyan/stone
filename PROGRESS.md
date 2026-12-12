@@ -213,6 +213,7 @@
 | A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28` (305) | Done 2026-12-12 |
 | A repeating task's scheduled day moves with its due day (306) | Done 2026-12-12 |
 | A callout's title with bold in it is exported as it reads in the note (307) | Done 2026-12-12 |
+| A task with an Obsidian Tasks start day, `🛫`, reads without a broken character (308) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4012,6 +4013,19 @@
     Tests: `tests/unit/callout-titles.test.ts` (failing first, with a random suite) and
     `tests/ui/callout-titles.test.ts`: a note with such a callout exported, failing first.
     Gates: GATES307
+
+308. **A task with an Obsidian Tasks start day, `🛫`, reads without a broken character** (2026-12-12, found
+    probing the task fields). `🛫` is two halves in a JavaScript string, and the pattern that reads a start day,
+    `[⏳🛫]`, had no `u` flag, so its class held each half alone. It matched the second half with the date and left
+    the first in the task's text. Every task list then showed "Start the garden �", and clearing the day left
+    the half in the file. With the flag the class holds the whole mark. Problems already read it with the flag.
+    Found in the same probe: Obsidian Tasks' lowest priority, `⏬`, and its created, cancelled, id and
+    depends-on fields (`➕`, `❌`, `🆔`, `⛔`) are read as words of the task's text. They are left for the next
+    decisions.
+    Tests: `tests/unit/task-start-mark.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-start-mark.test.ts`: a task starting today listed on the start page by its words alone,
+    failing first with the `�`.
+    Gates: GATES308
 
 ## Friction log
 

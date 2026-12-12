@@ -41,7 +41,8 @@ export const RECUR_RE =
 
 // Obsidian Tasks compatibility.
 const EMOJI_DUE_RE = /📅\s*(\d{4}-\d{2}-\d{2})/
-const EMOJI_SCHED_RE = /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/
+// `u`: `🛫` is two halves in a string, and without it the class held each half alone (decision 308).
+const EMOJI_SCHED_RE = /[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/u
 const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
 // `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221). A rule starts
 // with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
