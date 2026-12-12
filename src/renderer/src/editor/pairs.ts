@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState, Facet, Prec, StateField, type Extension, type TransactionSpec } from '@codemirror/state'
-import { syntaxTree } from '@codemirror/language'
-import type { SyntaxNode } from '@lezer/common'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
+import type { SyntaxNode, Tree } from '@lezer/common'
 import {
   autoClosedPair,
   bracketJump,
@@ -28,8 +28,19 @@ const fileContext = Facet.define<PairContext, PairContext | null>({ combine: (va
 /** Go to Bracket looks this far either way in prose, as CodeMirror's bracket matching does. */
 const SCAN_DISTANCE = 10_000
 
+// How long a key may wait for the parser to reach the caret; past it, what has been parsed is read as it stands.
+const PARSE_BUDGET_MS = 50
+
+/**
+ * The syntax tree parsed at least as far as `pos`. A state's own tree reaches only what the editor has parsed so far,
+ * and a code block past it read as prose, its quotes left open, or a string in it as code (decision 365).
+ */
+function treeTo(state: EditorState, pos: number): Tree {
+  return ensureSyntaxTree(state, Math.min(pos + 1, state.doc.length), PARSE_BUDGET_MS) ?? syntaxTree(state)
+}
+
 function fencedCodeAt(state: EditorState, pos: number): SyntaxNode | null {
-  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
+  for (let node: SyntaxNode | null = treeTo(state, pos).resolveInner(pos, -1); node; node = node.parent) {
     if (node.name === 'FencedCode') return node
   }
   return null
@@ -60,7 +71,7 @@ const rulesAt = (state: EditorState, pos: number): PairRules => pairRules(pairCo
 /** Whether the caret at `pos` is inside a string or a comment of the code around it. */
 function stringOrComment(state: EditorState, pos: number): 'string' | 'comment' | null {
   const lineEnd = state.doc.lineAt(pos).to
-  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
+  for (let node: SyntaxNode | null = treeTo(state, pos).resolveInner(pos, -1); node; node = node.parent) {
     if (node.name === 'FencedCode' || node.name === 'Document') return null
     // A line comment runs to the end of its line, so the caret at the end is still in it.
     if (/Comment/.test(node.name) && node.from < pos && (node.to > pos || pos === lineEnd)) return 'comment'
@@ -71,7 +82,7 @@ function stringOrComment(state: EditorState, pos: number): 'string' | 'comment' 
 
 /** Whether the character at `i` is in a string or a comment, or, in prose, in code. */
 function notCodeAt(state: EditorState, i: number, prose: boolean): boolean {
-  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(i, 1); node; node = node.parent) {
+  for (let node: SyntaxNode | null = treeTo(state, i).resolveInner(i, 1); node; node = node.parent) {
     if (prose && /FencedCode|InlineCode/.test(node.name)) return true
     if (!prose && node.name === 'FencedCode') return false
     if (!prose && /Comment|String|Character/.test(node.name)) return true

@@ -270,6 +270,7 @@
 | A clipped picture that loads late comes in as the picture (362) | Done 2026-12-12 |
 | An Evernote note's tasks come in where the note shows them (363) | Done 2026-12-12 |
 | A number after `#` is no tag (364) | Done 2026-12-12 |
+| Typing a quote in code reads the code, however far down the note (365) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4862,6 +4863,20 @@
     `tests/unit/task-syntax.test.ts` (failing first) and `tests/ui/tag-numbers.test.ts`: a note with `#123`,
     `#2024` and a task's `#45`, listing, marking and tagging none of them, failing first.
     Gates: GATES364
+
+365. **Typing a quote in code reads the code, however far down the note** (2026-12-12, follows the pair rules of
+    the editor batch). Whether a typed quote is closed hangs on where the caret is: prose leaves it open, code
+    closes it, and a string or a comment in code leaves it open. The rules read the state's syntax tree, which
+    reaches only as far as the editor has parsed: a new state parses about 3,000 characters within 20 ms, and
+    a view parses more as the page is shown. A code block past that read as prose, and a code block whose own
+    language was not parsed yet read a string as code. The check's run of `pairs-editor.test.ts` failed once so
+    while debian ran a gate beside it, closing a quote typed in a JavaScript string. The rules now ask for the
+    tree parsed as far as the caret, waiting at most 50 ms, and read what has been parsed when that runs out.
+    Tests: two in `tests/unit/pairs-editor.test.ts`: a JavaScript block 4,800 characters into a note, a quote
+    typed in its code closed and one in its string left open (failing first, deterministically), and a code
+    file with no grammar, paired by its rules alone. The unit test drives the editor's state as the app does,
+    so no scenario is added.
+    Gates: GATES365
 
 ## Friction log
 

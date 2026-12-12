@@ -12,6 +12,8 @@ const FENCES: Record<string, [string, string]> = {
   prose: ['', ''],
   python: ['```python\n', '\n```'],
   js: ['```js\n', '\n```'],
+  // Past the stretch a new editor parses at once, about 3,000 characters, so the block is not parsed till asked for.
+  'js-far': [`${'Words go here.\n\n'.repeat(300)}\`\`\`js\n`, '\n```'],
   bash: ['```bash\n', '\n```'],
   rust: ['```rust\n', '\n```'],
   java: ['```java\n', '\n```'],
@@ -159,6 +161,11 @@ describe('typing an opener in a code block', () => {
     expect(typed('js', "s = 'a |'", '"')).toBe("s = 'a \"|'")
   })
 
+  it('reads the code far down a long note, before the editor has parsed that far (decision 365)', () => {
+    expect(typed('js-far', 's = |', '"')).toBe('s = "|"')
+    expect(typed('js-far', "s = 'a |'", '"')).toBe("s = 'a \"|'")
+  })
+
   it('closes a shell’s quotes in a comment, which VS Code allows there', () => {
     expect(typed('bash', '# it |', "'")).toBe("# it '|'")
   })
@@ -287,6 +294,10 @@ describe('pairContextAt', () => {
     expect(pairContextAt(state, 0)).toBe('python')
     expect(show(typeKeys(stateOf('file', '# a |', [python]), "'"), 'file')).toBe("# a '|")
     expect(show(typeKeys(stateOf('file', 'x = |', [python]), "'"), 'file')).toBe("x = '|'")
+  })
+
+  it('pairs by the file’s rules alone when the editor has no grammar for it to parse', () => {
+    expect(show(typeKeys(stateOf('file', 'x = |'), "'"), 'file')).toBe("x = '|'")
   })
 })
 
