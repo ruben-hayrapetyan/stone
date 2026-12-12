@@ -6,7 +6,7 @@
  * here and in the editor, by the same rule.
  */
 
-import { inlineCodePattern, proseLines } from './visible-text'
+import { codeSpanText, inlineCodePattern, proseLines } from './visible-text'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
@@ -58,8 +58,7 @@ export function noteExcerpt(body: string, relPath: string): string {
   const lines = text.replaceAll('\u0000', '').split('\n')
   const prose = proseLines(lines)
   const code: string[] = []
-  const hold = (span: string, ticks: string): string =>
-    `\u0000${code.push(span.slice(ticks.length, -ticks.length).trim()) - 1}\u0000`
+  const hold = (span: string, ticks: string): string => `\u0000${code.push(codeSpanText(span, ticks)) - 1}\u0000`
   const cleaned = lines
     .filter((_, n) => prose[n])
     .join('\n')

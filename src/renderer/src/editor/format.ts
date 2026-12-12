@@ -1,5 +1,6 @@
 import { EditorSelection, type ChangeSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
+import { withoutFormatting } from './without-formatting'
 
 /**
  * The formatting commands, shared by the keymap and the selection toolbar.
@@ -428,21 +429,7 @@ export function clearFormatting(view: EditorView): boolean {
   const { from, to } = view.state.selection.main
   if (from === to) return false
   const text = view.state.sliceDoc(from, to)
-  const bare = text
-    .replace(/(\*\*|__)(.*?)\1/g, '$2')
-    .replace(/(\*|_)(.*?)\1/g, '$2')
-    .replace(/~~(.*?)~~/g, '$1')
-    .replace(/==(.*?)==/g, '$1')
-    .replace(/<(u|sup|sub)>([\s\S]*?)<\/\1>/gi, '$2')
-    // A colour is formatting too, and Tx is the one button that says so.
-    .replace(/<span style="(?:color|background)[^"]*">([\s\S]*?)<\/span>/gi, '$1')
-    .replace(/<mark(?: style="[^"]*")?>([\s\S]*?)<\/mark>/gi, '$1')
-    .replace(/%%([\s\S]*?)%%/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) =>
-      (alias ?? target).trim()
-    )
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  const bare = withoutFormatting(text)
 
   if (bare === text) return false
   view.dispatch({

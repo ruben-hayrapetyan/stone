@@ -26,7 +26,7 @@ import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
-import { inlineCodePattern } from './visible-text'
+import { codeSpanText, inlineCodePattern } from './visible-text'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
@@ -203,11 +203,9 @@ function inline(text: string, options: MarkdownOptions): string {
 
   // Code spans first: nothing inside one is markup. A span closes on as many backticks as opened it, and one space
   // at each end is padding, as CommonMark has it (decision 231).
-  work = work.replace(inlineCodePattern(), (span: string, ticks: string) => {
-    const code = span.slice(ticks.length, -ticks.length)
-    const padded = /^ [\s\S]*[^ ][\s\S]* $/.test(code)
-    return hold(`<code>${escapeHtml(padded ? code.slice(1, -1) : code)}</code>`, span)
-  })
+  work = work.replace(inlineCodePattern(), (span: string, ticks: string) =>
+    hold(`<code>${escapeHtml(codeSpanText(span, ticks))}</code>`, span)
+  )
 
   // Inline math. `\$` is an escaped dollar, and a lone `$` is just a dollar.
   work = work.replace(inlineMathPattern(), (span: string, tex: string) =>

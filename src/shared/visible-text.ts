@@ -18,6 +18,12 @@ export function inlineCodePattern(): RegExp {
   return /(`+)(?:[^`]|(?!\1)`)+\1/g
 }
 
+/** A code span's text: its ticks off, and one space off each end when both ends have one, as CommonMark has it. */
+export function codeSpanText(span: string, ticks: string): string {
+  const code = span.slice(ticks.length, -ticks.length)
+  return /^ [\s\S]*[^ ][\s\S]* $/.test(code) ? code.slice(1, -1) : code
+}
+
 /** Code spans before asides: a `%%` inside code is code, as the editor and the exporter read it (decision 235). */
 export function visibleText(line: string): string {
   return line.replace(inlineCodePattern(), blank).replace(INLINE_COMMENT, blank)

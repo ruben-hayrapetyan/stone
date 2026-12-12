@@ -1,0 +1,28 @@
+import { codeSpanText, inlineCodePattern } from '@shared/visible-text'
+
+const HELD_CODE = /\u0000(\d+)\u0000/g
+
+/**
+ * A selection's text without its inline formatting, for the toolbar's Clear formatting. Code spans are held aside
+ * first, so their ticks come off and nothing inside them changes, and a `*` or `_` counts as a mark only where it
+ * opens and closes around words, as the excerpt reads them (decision 180). Any pair had counted, so
+ * "my_var_name" lost its underscores, "2 * 3 * 4" its stars, and "`a*b*c`" came out "abc" (decision 243).
+ */
+export function withoutFormatting(text: string): string {
+  const code: string[] = []
+  const hold = (span: string, ticks: string): string => `\u0000${code.push(codeSpanText(span, ticks)) - 1}\u0000`
+  return text
+    .replaceAll('\u0000', '')
+    .replace(inlineCodePattern(), hold)
+    .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
+    .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
+    .replace(/(?<!\w)(__?)(?=\S)(.*?\S)\1(?!\w)/g, '$2')
+    .replace(/<(u|sup|sub)>([\s\S]*?)<\/\1>/gi, '$2')
+    // A colour is formatting too, and Tx is the one button that says so.
+    .replace(/<span style="(?:color|background)[^"]*">([\s\S]*?)<\/span>/gi, '$1')
+    .replace(/<mark(?: style="[^"]*")?>([\s\S]*?)<\/mark>/gi, '$1')
+    .replace(/%%([\s\S]*?)%%/g, '$1')
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => (alias ?? target).trim())
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(HELD_CODE, (_, n: string) => code[Number(n)])
+}

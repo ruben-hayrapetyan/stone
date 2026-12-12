@@ -148,6 +148,7 @@
 | Two prices on a line are not an equation (240) | Done 2026-12-12 |
 | A task's code keeps its %% in the index (241) | Done 2026-12-12 |
 | A note's excerpt reads its code first (242) | Done 2026-12-12 |
+| Clear formatting leaves code and a name's own marks (243) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3076,6 +3077,17 @@
     line at a time, as the parser and the editor do. Tests: `tests/unit/note-excerpt.test.ts` (examples and a
     property over code spans, failing first) and `tests/ui/excerpt-code.test.ts`, the palette's line.
     Gates: GATES242
+
+243. **Clear formatting leaves code and a name's own marks** (2026-12-12). The selection toolbar's Clear
+    formatting took off any pair of `*` or `_`, so "my_var_name" became "myvarname" and "2 * 3 * 4" lost its
+    stars; and it read markup inside code before it took the ticks off, so "`a*b*c`" became "abc" and "`%%`
+    and `%%`" became " and ". Its text rules now live in `without-formatting.ts` (FULLY_COVERED): code spans
+    are held aside first, and a mark counts only where it opens and closes around words, as the excerpt reads
+    them (decision 180). A code span's text, ticks and CommonMark padding off, is now one shared
+    `codeSpanText`, which the exporter and the excerpt use too. Tests: `tests/unit/without-formatting.test.ts`
+    (examples and two properties, failing first) and `tests/ui/clear-formatting.test.ts`, the toolbar button
+    on a real selection.
+    Gates: GATES243
 
 ## Friction log
 
