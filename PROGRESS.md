@@ -220,6 +220,7 @@
 | A property is read and written at the frontmatter's top level only (312) | Done 2026-12-12 |
 | The Properties panel lists a property named with a space or an accent, `due date`, `Café` (313) | Done 2026-12-12 |
 | A view's "is before" and "is after" compare numbers as numbers (314) | Done 2026-12-12 |
+| A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once (315) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4097,6 +4098,17 @@
     Tests: `tests/unit/view-number-filters.test.ts` (failing first, with a random suite over integers and
     decimals) and `tests/ui/view-number-filters.test.ts`: a query of the things under a price, failing first.
     Gates: GATES314
+
+315. **A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once** (2026-12-12). Chinese and
+    Japanese put no spaces between words, so a whole paragraph counted as one word: a note of "我爱编辑器。"
+    under the heading "笔记" showed "2 words". Word, Obsidian and Chinese writers' own 字数 count a character to a
+    word, and Stone now does too, for Han, Hiragana and Katakana; Korean, which spaces its words, counts as
+    before. A number's separators split it, so "1,000 people and 3.14" was six words; digits joined by a comma
+    or a full stop are now one word, and a comma or full stop between letters still parts them.
+    Tests: `tests/unit/word-count-scripts.test.ts` (failing first, with random suites over Chinese text and
+    formatted numbers) and `tests/ui/word-count-scripts.test.ts`: a Chinese note's count under its name and in
+    the status bar, failing first.
+    Gates: GATES315
 
 ## Friction log
 

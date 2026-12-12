@@ -15,7 +15,12 @@ const LINK_ADDRESS = new RegExp(String.raw`\]\((?:${LINK_INSIDE})?\)`, 'g')
 const ALIASED_LINK = /\[\[[^\]|]*\|([^\]]*)\]\]/g
 const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^\s<>]+/gi
 // A combining mark is part of its word; without marks each piece of a Hindi word between its vowel signs counted (decision 278).
-const WORD = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu
+// Chinese and Japanese put no spaces between words, and are counted a character to a word, as Word and Obsidian
+// count them; a paragraph had counted as one. A number's separators join it, so 1,000 and 3.14 are one word each
+// (decision 315).
+const EACH_A_WORD = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}`
+const RUN = String.raw`(?:(?![${EACH_A_WORD}])[\p{L}\p{M}\p{N}])+`
+const WORD = new RegExp(String.raw`[${EACH_A_WORD}]|${RUN}(?:(?:['’-]|(?<=\p{N})[.,](?=\p{N}))${RUN})*`, 'gu')
 
 export function countWords(markdown: string): number {
   const seen = withoutCode(markdown.slice(frontmatterBlock(markdown).length))
