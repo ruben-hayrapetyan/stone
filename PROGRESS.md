@@ -146,6 +146,7 @@
 | A fence closes on its own mark, in every shared reader (238) | Done 2026-12-12 |
 | A fence closes on its own mark in the editor too (239) | Done 2026-12-12 |
 | Two prices on a line are not an equation (240) | Done 2026-12-12 |
+| A task's code keeps its %% in the index (241) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3055,6 +3056,15 @@
     prices, failing first) and `tests/ui/inline-math.test.ts`, which counted two equations on the line before
     the fix. `inline-math.ts` is FULLY_COVERED.
     Gates: GATES240
+
+241. **A task's code keeps its %% in the index** (2026-12-12, follows 235). The vault's index still cut `%%`
+    asides from the raw line before reading tasks, headings and block ids, so "Escape `%%` as `\%%`" read as
+    one aside from the first `%%` to the last, and the task was listed as "Escape ``"; a heading naming the
+    `%%` marks lost the words between them. `withoutAsides` in `src/shared/visible-text.ts` finds the asides
+    with code spans blanked, as `visibleText` and the editor do, and cuts only those. Tests:
+    `tests/unit/visible-text.test.ts` (examples failing first, and a property that it cuts exactly what the
+    editor dims) and `tests/ui/task-asides.test.ts`, the task as the start page lists it.
+    Gates: GATES241
 
 ## Friction log
 

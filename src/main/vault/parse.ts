@@ -5,7 +5,7 @@ import { parseTaskLine } from '@shared/task-syntax'
 import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
 import { frontmatterTags } from '@shared/note-tags'
-import { visibleText } from '@shared/visible-text'
+import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
@@ -25,8 +25,6 @@ const BLOCK_ID_RE = /\s\^([A-Za-z0-9-]+)\s*$/
 const DAILY_NAME_RE = /(\d{4}-\d{2}-\d{2})/
 /** `%%` alone on a line, opening or closing a comment block. */
 const COMMENT_FENCE_RE = /^\s*%%\s*$/
-/** `%%an aside%%` inside a line. */
-const INLINE_COMMENT_RE = /%%[\s\S]*?%%/g
 
 export interface ParsedNote {
   meta: NoteMeta
@@ -153,7 +151,7 @@ export function parseNote(
     }
     if (inComment) continue
 
-    const line = source.replace(INLINE_COMMENT_RE, '')
+    const line = withoutAsides(source)
     // Links and tags inside inline code are code, as the note shows them (decision 216).
     const visible = visibleText(source)
     const absLine = i + frontmatterLines

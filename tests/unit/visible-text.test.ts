@@ -6,7 +6,8 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { parseNote } from '../../src/main/vault/parse'
-import { visibleText } from '../../src/shared/visible-text'
+import { inlineCommentSpans } from '../../src/renderer/src/editor/line-facts'
+import { visibleText, withoutAsides } from '../../src/shared/visible-text'
 
 const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
 const meta = (raw: string) => parseNote('x.md', '/v/x.md', raw, stat).meta
@@ -31,6 +32,39 @@ describe('a %% inside inline code (decision 235)', () => {
   it('lets the links and tags after the code count', () => {
     const note = meta('Type `%%` then [[Plan]] and #real, or `%%`.\n')
     expect([note.links, note.tags]).toEqual([['Plan'], ['real']])
+  })
+})
+
+describe('withoutAsides (decision 241)', () => {
+  it('cuts the asides out of a line and keeps a %% inside inline code, which is code', () => {
+    expect(withoutAsides('a %%note%% b')).toBe('a  b')
+    expect(withoutAsides('Type `%%` then `%%` here %%gone%%.')).toBe('Type `%%` then `%%` here .')
+    expect(withoutAsides('a %%`b`%% c')).toBe('a  c')
+    expect(withoutAsides('no asides')).toBe('no asides')
+  })
+
+  it('keeps a task, a heading and a block id whole when their code holds %%', () => {
+    const raw = '## The `%%` and `%%` marks\n\n- [ ] Escape `%%` as `\\%%`\n\nWrite `%%` twice, `%%`. ^esc\n'
+    const parsed = parseNote('x.md', '/v/x.md', raw, stat)
+    expect(parsed.meta.headings.map((h) => h.text)).toEqual(['The `%%` and `%%` marks'])
+    expect(parsed.tasks.map((t) => t.text)).toEqual(['Escape `%%` as `\\%%`'])
+    expect(parsed.meta.blocks).toEqual([{ id: 'esc', line: 4, text: 'Write `%%` twice, `%%`.' }])
+  })
+})
+
+describe('withoutAsides, for any line (decision 241)', () => {
+  it('cuts out exactly what the editor dims as asides', () => {
+    fc.assert(
+      fc.property(fc.stringMatching(/^[a-z `%]{0,30}$/), (line) => {
+        let kept = ''
+        let from = 0
+        for (const [start, end] of inlineCommentSpans(line)) {
+          kept += line.slice(from, start)
+          from = end
+        }
+        expect(withoutAsides(line)).toBe(kept + line.slice(from))
+      })
+    )
   })
 })
 

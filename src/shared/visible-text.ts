@@ -23,6 +23,22 @@ export function visibleText(line: string): string {
   return line.replace(inlineCodePattern(), blank).replace(INLINE_COMMENT, blank)
 }
 
+/**
+ * The line with its asides cut out, for a task's, heading's or block's text. Asides are found with code spans
+ * blanked, so `%%` inside code stays (decision 241); cutting them from the raw line had joined two code spans
+ * holding `%%` into one aside and dropped the text between.
+ */
+export function withoutAsides(line: string): string {
+  const prose = line.replace(inlineCodePattern(), blank)
+  let kept = ''
+  let from = 0
+  for (const aside of prose.matchAll(INLINE_COMMENT)) {
+    kept += line.slice(from, aside.index)
+    from = aside.index + aside[0].length
+  }
+  return kept + line.slice(from)
+}
+
 /** The frontmatter block a note starts with, closing line and all, or '' when it has none. */
 export function frontmatterBlock(raw: string): string {
   return FRONTMATTER.exec(raw)?.[0] ?? ''
