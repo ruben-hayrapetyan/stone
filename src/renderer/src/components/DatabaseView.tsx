@@ -14,7 +14,7 @@ import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
 import { BUILT_IN, builtInValue, runView } from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
-import { relativeDay } from '../lib/dates'
+import { relativeDay, toISODate } from '../lib/dates'
 import {
   IconBoard,
   IconGallery,
@@ -774,7 +774,7 @@ function ListShape({ rows }: { rows: NoteMeta[] }) {
           <PageIcon icon={note.icon ?? '·'} className="dblist__icon" />
           <b className="truncate">{note.title}</b>
           <span className="dblist__meta truncate">{note.excerpt.slice(0, 120)}</span>
-          <span className="dblist__date">{relativeDay(new Date(note.mtime).toISOString().slice(0, 10))}</span>
+          <span className="dblist__date">{relativeDay(toISODate(new Date(note.mtime)))}</span>
         </button>
       ))}
     </div>

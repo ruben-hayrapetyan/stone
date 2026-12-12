@@ -98,6 +98,7 @@
 | Renaming from the title checks the name as the tree does (190) | Done 2026-12-11 |
 | A value set from a view is quoted where YAML needs it (191) | Done 2026-12-11 |
 | A list edited in a view's cell stays a list (192) | Done 2026-12-11 |
+| Days named by the local clock: the export folder, a view's edited day (193) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2351,6 +2352,17 @@
     does, and `setNoteProperty` uses it. Tests: `tests/unit/frontmatter.test.ts` "setProperty";
     `tests/ui/view-values.test.ts` "keeps a list a list", failing first with the string, run on the Linux box.
     Gates: GATES192
+
+193. **Days named by the local clock** (2026-12-11, found exploring with stone-ctl at 19:03 in New York, already
+    12 December in UTC). A vault's export folder was named with the date in UTC, and so was the day a view
+    gives a note's edit, which it filters, sorts and groups by and which a list view shows. In an evening west
+    of Greenwich the export was named for tomorrow and a note edited a minute ago read "Tomorrow". All three
+    now use `toISODate`, the local date. YAML dates are read as midnight UTC, so the properties and rollups
+    that take a date property's day in UTC are right and stay. Tests: `tests/unit/view-query.test.ts` (new,
+    run in New York time), failing first; `tests/ui/local-dates.test.ts` (new), which runs Stone in a zone
+    whose date differs from UTC's at that moment, since the Linux box keeps UTC, both failing first, run on
+    the Linux box.
+    Gates: GATES193
 
 ## Friction log
 

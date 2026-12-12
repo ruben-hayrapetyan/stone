@@ -4,6 +4,7 @@ import path from 'node:path'
 import { markdownToHtml, escapeHtml, stripFrontmatter } from '@shared/markdown-html'
 import { MARKER_RE } from '@shared/print-markers'
 import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
+import { toISODate } from '@shared/nl-date'
 import { pathToFileURL } from 'node:url'
 import { pageTexts } from './lib/pdf-pages'
 import { renderToPdf } from './print'
@@ -386,7 +387,8 @@ export async function exportVault(
     : await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
   if (result.canceled || result.filePaths.length === 0) return null
 
-  const stamp = new Date().toISOString().slice(0, 10)
+  // Today where Stone runs, not in UTC, which in an evening west of Greenwich is already tomorrow (decision 193).
+  const stamp = toISODate(new Date())
   const folder = path.join(result.filePaths[0], `${path.basename(vaultPath)} ${stamp}`)
   await fs.mkdir(folder, { recursive: true })
 

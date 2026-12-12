@@ -9,6 +9,7 @@
 
 import type { NoteMeta, PropertyType, SavedView, ViewFilter, ViewSort } from './types'
 import { compareProperty } from './properties'
+import { toISODate } from './nl-date'
 
 /** Columns every note has, alongside whatever frontmatter provides. */
 export const BUILT_IN = ['title', 'folder', 'tag', 'edited', 'tasks']
@@ -22,7 +23,8 @@ export function builtInValue(note: NoteMeta, key: string): unknown {
     case 'tag':
       return note.tags
     case 'edited':
-      return new Date(note.mtime).toISOString().slice(0, 10)
+      // The day on the clock where Stone runs; taken in UTC, an evening's edit in New York was tomorrow's (decision 193).
+      return toISODate(new Date(note.mtime))
     case 'tasks':
       return note.taskCount === 0 ? '' : `${note.doneCount}/${note.taskCount}`
     default:
