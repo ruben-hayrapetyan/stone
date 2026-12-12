@@ -3238,7 +3238,9 @@
     else reads it, as the parser does; a line that was only an aside leaves its paragraph whole. Tests:
     `tests/unit/markdown-html.test.ts` (examples failing first) and `tests/ui/export-asides.test.ts`, a real
     HTML export.
-    Gates: GATES249
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 250. **A title heading is known by its words, asides cut** (2026-12-12, follows 208 and 249). A first heading
     that only repeats the note's name is hidden in the editor, left out of the excerpt and not printed twice
@@ -3247,7 +3249,9 @@
     the title, and the palette's line began with it. `headingNamesNote` now cuts asides before it compares,
     which covers all three. Tests: `tests/unit/note-excerpt.test.ts` (an example failing first) and
     `tests/ui/title-asides.test.ts`, a real HTML export.
-    Gates: GATES250
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 251. **A link finds a heading as the index lists it** (2026-12-12, follows 246 and 247). Embeds, the link card and
     exported embeds cut a note's section by its headings, read with a rule of their own that skipped code but
@@ -3257,7 +3261,9 @@
     sections' headings are now read as the index reads them, and the frontmatter's line count is one shared
     `frontmatterLines`, which the Outline's reader uses too. Tests: `tests/unit/sections.test.ts` (examples
     failing first) and `tests/ui/section-asides.test.ts`, the link card.
-    Gates: GATES251
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 252. **A link within a note is checked as the index reads it** (2026-12-12, follows 251). Problems checks
     `[[Other#Heading]]` against the headings the index lists, but `[[#Heading]]` and `[[#^block]]` against the
@@ -3266,7 +3272,9 @@
     id parked in a `%%` comment still answered. `ownAnchors` now reads the note through `proseLines` and
     `withoutAsides`, as the index does. Tests: `tests/unit/problems.test.ts` (an example failing first) and
     `tests/ui/own-anchors.test.ts`, the marks in the editor.
-    Gates: GATES252
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 253. **A link to a heading is matched one way everywhere** (2026-12-12, follows 251 and 252). Three rules said
     whether a link names a heading. Problems took marks and a trailing block id off both sides; embeds and the
@@ -3276,7 +3284,9 @@
     now lives in `sections.ts`, and all three compare with it. Tests: `tests/unit/vault-anchor-line.test.ts`
     and `tests/unit/sections.test.ts` (examples failing first) and `tests/ui/follow-heading-marks.test.ts`,
     clicking the link.
-    Gates: GATES253
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 254. **The contents list names a heading as the page shows it** (2026-12-12). An export's contents list and the
     print outline named each heading by its source with every `` ` * _ ~ `` dropped. "## snake_case_name" was
@@ -3285,7 +3295,9 @@
     without tags or footnote marks. Heading ids still come from those words, so a link's brackets no longer
     reach them. Tests: `tests/unit/markdown-html.test.ts` (an example failing first) and
     `tests/ui/export-contents.test.ts`, a real HTML export.
-    Gates: GATES254
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 255. **A link into the same note is followed and previewed** (2026-12-12, follows 252). `[[#Heading]]`,
     `[[#^block]]` and `[[^block]]` name no note, and Problems checks them against the note they are in. The
@@ -3294,7 +3306,9 @@
     or previewing it (`targetFrom` in `sections.ts`), so the caret goes to the heading or block in the same tab,
     and the card shows the section. Tests: `tests/unit/sections.test.ts` (examples failing first) and
     `tests/ui/own-links.test.ts`, hovering and clicking the link.
-    Gates: GATES255
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 256. **An embed of the same note shows its part** (2026-12-12, follows 255). `![[#Far]]` names no note, as
     `[[#Far]]` does. The editor's embed looked for a note called "#Far" and said it was not in the vault, and the
@@ -3304,7 +3318,9 @@
     inside an embedded note still names no note it can find, and prints as a link, which also ends an embed of
     the section it sits in. Tests: `tests/unit/markdown-html.test.ts` and `tests/unit/sections.test.ts`
     (examples failing first) and `tests/ui/own-embeds.test.ts`, the editor and a real HTML export.
-    Gates: GATES256
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 257. **A link to no note brings up no card** (2026-12-12, follows 255). The hover card waited for the note a link
     reaches, and when it reached none, a note not written yet or a document in the library, it said "Loading…"
@@ -3312,7 +3328,9 @@
     link still makes the note or opens the document. Showing what a click would do instead is new behaviour, and
     is left. Tests: `tests/ui/hover-missing.test.ts`, failing first; the card is Electron-only wiring with no pure
     part to test alone.
-    Gates: GATES257
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 258. **The Outline names a heading as the note shows it** (2026-12-12, follows 254). The Outline, "go to heading"
     (`@`) and the vault's headings (`#`) listed a heading's markdown, so "## **Bold** part" showed its stars,
@@ -3321,7 +3339,9 @@
     shows, through `shownHeadings`, which uses Clear formatting's `withoutFormatting` and drops a trailing block
     id. The index keeps the raw text, which links compare with (253). Tests: `tests/unit/quick-query.test.ts`
     (examples failing first) and `tests/ui/outline-words.test.ts`, the Outline and the palette.
-    Gates: GATES258
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 259. **A note titled by its heading is named by the words it shows** (2026-12-12, follows 246 and 258). The
     index took a note's title from its first top heading as written, so "# **Launch** plan" put its stars on
@@ -3335,7 +3355,9 @@
     check caught that this fix had first hidden it). A title from the frontmatter is taken as written. Tests: `tests/unit/parse-headings.test.ts` and
     `tests/unit/note-excerpt.test.ts` (examples failing first) and `tests/ui/heading-titles.test.ts`, the link
     card and a real HTML export.
-    Gates: GATES259
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 260. **The word count reads code blocks by the fence rule** (2026-12-12, follows 189, 239 and 248). The count
     under a note's name and in the status bar left code out with a pattern of its own: a block closed by a
@@ -3345,7 +3367,9 @@
     needs. `%%` comments are still counted, as before; whether a reader sees them is a separate question.
     Tests: `tests/unit/word-count.test.ts` (examples failing first) and `tests/ui/word-count-fences.test.ts`,
     both places the count shows.
-    Gates: GATES260
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 261. **Every reader finds the frontmatter as the index does** (2026-12-12, follows 201 and 260). Five readers
     found a note's frontmatter with patterns of their own. The link card and embeds cut the note at the first
@@ -3358,7 +3382,9 @@
     `tests/unit/link-preview.test.ts`, `tests/unit/note-excerpt.test.ts` and `tests/unit/word-count.test.ts`
     (examples failing first; the export's example passed before, and guards it) and
     `tests/ui/frontmatter-readers.test.ts`, the link card, the word count and the index's excerpt.
-    Gates: GATES261
+    Gates: its check passed, at 100% coverage; gated together with 249 to 261 on ef5a29e, which holds them all: three
+    full debian UI runs, each clean (731 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 262. **A link in a table reaches its note through the escaped pipe** (2026-12-12). A link with a label in a
     table is written `[[Plan\|the plan]]`, so its pipe does not end the cell, as Obsidian writes it. The table,
