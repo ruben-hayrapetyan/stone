@@ -246,6 +246,7 @@
 | HTML's spaces read as a browser shows them (338) | Done 2026-12-12 |
 | A clipped page's links and pictures point where they did on the page (339) | Done 2026-12-12 |
 | An imported folder's pictures come in with the notes that show them (340) | Done 2026-12-12 |
+| An Evernote note's pictures and files come in with it (341) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4498,6 +4499,20 @@
     suite over names) and `tests/ui/notion-pictures.test.ts`: two Notion pages, each with its own `Untitled.png`,
     imported into a vault that has one, each page showing its own picture and the vault's kept, failing first.
     Gates: GATES340
+
+341. **An Evernote note's pictures and files come in with it** (2026-12-12, follows 340). An Evernote export holds
+    each picture and attachment as a `<resource>` beside the note's content, its bytes in base64, and the note
+    shows it with an `<en-media>` that names it by the MD5 of those bytes. The import read neither, so every
+    picture and file was left behind without a word. Each resource is now written into the attachments folder,
+    under the export's file name or "Attachment" with an extension for its type, and a name no file there has
+    yet; a file name's folders are dropped, so none can be written outside it. The note then shows a picture as
+    a picture and links any other file by its name, from the vault's root, as 340 does. A resource shown twice
+    is written once, and an `<en-media>` whose resource did not come is left out, as before
+    (`src/main/enex-media.ts`, FULLY_COVERED).
+    Tests: `tests/unit/enex-media.test.ts` (failing first against a stub that read no resources, with a random
+    suite over bytes) and `tests/ui/evernote-media.test.ts`: a note with a picture and a PDF imports with both,
+    into a vault that already has a picture by that name, which is kept, failing first.
+    Gates: GATES341
 
 ## Friction log
 

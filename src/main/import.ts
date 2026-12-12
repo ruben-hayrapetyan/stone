@@ -5,6 +5,7 @@ import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets } from './import-assets'
+import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { decodePath } from '@shared/markdown-link'
 
 /**
@@ -115,8 +116,17 @@ function htmlToMarkdown(html: string): string {
 }
 
 /** Evernote `.enex` is XML holding one `<note>` per exported note. */
-function parseEnex(xml: string): { title: string; body: string; created: string | null; tags: string[] }[] {
-  const notes: { title: string; body: string; created: string | null; tags: string[] }[] = []
+interface EnexNote {
+  title: string
+  /** The note's ENML, its HTML, converted once its resources are in the vault. */
+  content: string
+  resources: EnexResource[]
+  created: string | null
+  tags: string[]
+}
+
+function parseEnex(xml: string): EnexNote[] {
+  const notes: EnexNote[] = []
   const noteRe = /<note>([\s\S]*?)<\/note>/g
   let m: RegExpExecArray | null
 
@@ -130,7 +140,8 @@ function parseEnex(xml: string): { title: string; body: string; created: string 
     const inner = content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')
     notes.push({
       title: decodeEntities(title),
-      body: htmlToMarkdown(inner),
+      content: inner,
+      resources: enexResources(block),
       created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
       tags: tags.map((t) => t.replace(/\s+/g, '-'))
     })
@@ -205,10 +216,12 @@ export async function runImport(
       return { imported: 0, skipped: 0, folder: destination, warnings: ['That export could not be read.'] }
     }
     for (const note of parseEnex(xml)) {
+      const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
+      const markdown = htmlToMarkdown(withMedia(note.content, placed))
       const front: string[] = []
       if (note.created) front.push(`date: ${note.created}`)
       if (note.tags.length > 0) front.push(`tags: [${note.tags.join(', ')}]`)
-      const body = front.length > 0 ? `---\n${front.join('\n')}\n---\n\n${note.body}\n` : `${note.body}\n`
+      const body = front.length > 0 ? `---\n${front.join('\n')}\n---\n\n${markdown}\n` : `${markdown}\n`
       await write(note.title, body)
     }
     return { imported, skipped, folder: destination, warnings }
@@ -261,6 +274,36 @@ export async function runImport(
 }
 
 const toPosix = (relPath: string): string => relPath.split(path.sep).join('/')
+
+/**
+ * Writes an Evernote note's resources into the attachments folder, each under a name no file there has yet, and
+ * gives where each went by the hash its `<en-media>` names it by (decision 341).
+ */
+async function placeMedia(
+  resources: EnexResource[],
+  vaultPath: string,
+  attachmentsFolder: string,
+  warnings: string[]
+): Promise<Map<string, PlacedMedia>> {
+  const placed = new Map<string, PlacedMedia>()
+  if (resources.length === 0) return placed
+  const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
+  await ensureDir(assetDir)
+  for (const resource of resources) {
+    // A picture shown twice is one resource written twice in the export.
+    if (placed.has(resource.hash)) continue
+    const { base, extension } = resourceFileName(resource)
+    try {
+      const target = await uniquePath(assetDir, sanitizeFilename(base), undefined, extension)
+      await fs.writeFile(target, resource.data, { flag: 'wx' })
+      const relPath = toPosix(path.relative(vaultPath, target))
+      placed.set(resource.hash, { relPath, mime: resource.mime, name: `${base}${extension}` })
+    } catch {
+      warnings.push(`Could not write ${base}${extension}.`)
+    }
+  }
+  return placed
+}
 
 /**
  * Copies the export's pictures and files into the attachments folder, each under a name no file there has yet, and
