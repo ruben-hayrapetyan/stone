@@ -14,14 +14,18 @@ export function lineEndingOf(text: string | null): LineEnding {
 
 /**
  * Older Windows Notepad, and some exporters, start a UTF-8 file with this. It is no part of the text: before a
- * heading it made the line a paragraph, and before `---` it hid the frontmatter from the readers (decision 284).
+ * heading it made the line a paragraph, and before `---` it hid the frontmatter from the readers (decision 284);
+ * JSON refuses it, so a settings file or a canvas saved in Notepad could not be read (decision 285).
  */
 const BYTE_ORDER_MARK = '\uFEFF'
 
+export function withoutByteOrderMark(text: string): string {
+  return text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text
+}
+
 /** The text as the editor holds it: a CR on its own breaks a line there too, and a byte-order mark is dropped. */
 export function withLf(text: string): string {
-  const plain = text.replace(/\r\n?/g, '\n')
-  return plain.startsWith(BYTE_ORDER_MARK) ? plain.slice(1) : plain
+  return withoutByteOrderMark(text.replace(/\r\n?/g, '\n'))
 }
 
 /** Text as the editor holds it, written as the file that held `previous` was: its line endings, and its mark if it had one. */

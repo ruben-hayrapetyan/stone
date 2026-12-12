@@ -72,6 +72,14 @@ describe('saveSettingsFor', () => {
     expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Projects', favorites: ['Alpha.md'] })
   })
 
+  it('reads and keeps a file that starts with a byte-order mark, as older Windows Notepad writes (decision 285)', async () => {
+    fs.mkdirSync(path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '\uFEFF{"inboxFolder": "Inbox"}')
+    expect((await vaultSettings.readVaultSettings(vault)).values).toEqual({ inboxFolder: 'Inbox' })
+    await vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] })
+    expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Inbox', favorites: ['Alpha.md'] })
+  })
+
   it('will not overwrite a file it cannot read, and says which file it is', async () => {
     fs.mkdirSync(path.join(vault, '.stone'))
     fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": ')

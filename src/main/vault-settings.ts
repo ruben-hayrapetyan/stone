@@ -5,6 +5,7 @@ import chokidar, { type FSWatcher } from 'chokidar'
 import type { Settings } from '@shared/types'
 import { layered, parseVaultSettings, splitPatch } from '@shared/settings-layers'
 import { repairJson } from './settings-file'
+import { withoutByteOrderMark } from '@shared/line-endings'
 import { forgetVault, rememberVault } from '@shared/recent-vaults'
 import { loadSettings, saveSettings, settingsProblem } from './settings'
 
@@ -21,7 +22,7 @@ export function vaultSettingsFile(vaultPath: string): string {
 /** The file's text with comments and stray commas taken out, which a hand-edited settings.json has (decision 162). */
 async function readRaw(vaultPath: string): Promise<string> {
   try {
-    return repairJson(await fs.readFile(vaultSettingsFile(vaultPath), 'utf8'))
+    return repairJson(withoutByteOrderMark(await fs.readFile(vaultSettingsFile(vaultPath), 'utf8')))
   } catch {
     return ''
   }

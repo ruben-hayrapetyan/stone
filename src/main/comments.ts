@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import type { Comment } from '@shared/types'
+import { withoutByteOrderMark } from '@shared/line-endings'
 
 /**
  * Comments.
@@ -30,7 +31,7 @@ async function readForChange(vaultPath: string): Promise<Comment[]> {
   if (!raw.trim()) return []
   let parsed: unknown
   try {
-    parsed = JSON.parse(raw)
+    parsed = JSON.parse(withoutByteOrderMark(raw))
   } catch {
     throw new Error(UNREADABLE)
   }

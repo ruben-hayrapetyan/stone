@@ -8,6 +8,8 @@
  * to overwrite that file.
  */
 
+import { withoutByteOrderMark } from '@shared/line-endings'
+
 export interface SettingsProblem {
   message: string
   line: number | null
@@ -76,7 +78,8 @@ function parse(text: string): { value: unknown } | { error: unknown } {
   }
 }
 
-export function readSettingsText<T extends object>(raw: string, defaults: T): { settings: T; problem: SettingsProblem | null } {
+export function readSettingsText<T extends object>(file: string, defaults: T): { settings: T; problem: SettingsProblem | null } {
+  const raw = withoutByteOrderMark(file)
   if (raw.trim() === '') return { settings: { ...defaults }, problem: null }
 
   const strict = parse(raw)

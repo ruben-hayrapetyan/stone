@@ -190,6 +190,7 @@
 | A link finds its note in either Unicode form (282) | Done 2026-12-12 |
 | Quick open finds a name in either Unicode form (283) | Done 2026-12-12 |
 | A note that starts with a byte-order mark reads as any other (284) | Done 2026-12-12 |
+| A settings file or a canvas that starts with a byte-order mark is read (285) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3645,6 +3646,17 @@
     editor's text, an anchored search, a save, a tag rename, a text file) and `tests/ui/byte-order-mark.test.ts`:
     the first line is drawn as a heading, and typing keeps the mark and the endings.
     Gates: GATES284
+
+285. **A settings file or a canvas that starts with a byte-order mark is read** (2026-12-12, follows 284). JSON
+    refuses the mark older Windows Notepad writes, so a settings.json saved in Notepad was "an error at line 1,
+    column 1" on a character no one can see, and Stone would not change it; a vault's settings.json was not read
+    and could not be saved to; a canvas opened empty and refused every card (decision 269); and so did comments
+    and a plugin's manifest. Each reader now drops the mark before parsing. Stone writes these files whole from
+    what it read, and JSON is not to carry the mark, so a file it saves no longer has one. Tests:
+    `tests/unit/json-byte-order-mark.test.ts` (failing first: settings, a mistake's column, a canvas, comments, a
+    manifest), `tests/unit/vault-settings.test.ts` (failing first) and `tests/ui/canvas-byte-order-mark.test.ts`:
+    the canvas opens with its cards and saves a change.
+    Gates: GATES285
 
 ## Friction log
 

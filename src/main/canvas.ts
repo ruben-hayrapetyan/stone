@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
+import { withoutByteOrderMark } from '@shared/line-endings'
 import { assertInsideVault, ensureDir, exists, toAbsPath } from './vault/fs'
 
 /**
@@ -64,7 +65,7 @@ export async function readCanvas(vaultPath: string, relPath: string): Promise<Ca
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
   try {
-    const parsed = JSON.parse(await fs.readFile(abs, 'utf8')) as Partial<CanvasData>
+    const parsed = JSON.parse(withoutByteOrderMark(await fs.readFile(abs, 'utf8'))) as Partial<CanvasData>
     return {
       nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
       edges: Array.isArray(parsed.edges) ? parsed.edges : []
@@ -77,7 +78,7 @@ export async function readCanvas(vaultPath: string, relPath: string): Promise<Ca
 /** Whether a canvas file's text is a JSON object, the shape `readCanvas` reads. */
 function holdsBoard(text: string): boolean {
   try {
-    const parsed: unknown = JSON.parse(text)
+    const parsed: unknown = JSON.parse(withoutByteOrderMark(text))
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
   } catch {
     return false

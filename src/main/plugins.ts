@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { withoutByteOrderMark } from '@shared/line-endings'
 import type {
   LoadedPlugin,
   PluginCommand,
@@ -58,7 +59,7 @@ function pluginsRoot(vaultPath: string): string {
 const VALID_PERMISSIONS: PluginPermission[] = ['commands', 'vault-read', 'vault-write', 'events']
 
 function parseManifest(raw: string, dir: string): PluginManifest {
-  const json = JSON.parse(raw) as Partial<PluginManifest>
+  const json = JSON.parse(withoutByteOrderMark(raw)) as Partial<PluginManifest>
   const permissions = Array.isArray(json.permissions)
     ? json.permissions.filter((p): p is PluginPermission =>
         VALID_PERMISSIONS.includes(p as PluginPermission)
