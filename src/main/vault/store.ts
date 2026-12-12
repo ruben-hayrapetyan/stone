@@ -27,7 +27,7 @@ import type {
 } from '@shared/types'
 import { embedKind } from '@shared/attachments'
 import { markdownPath } from '@shared/markdown-link'
-import { splitTarget } from '@shared/sections'
+import { headingKey, splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
 import { renameTagIn } from '@shared/note-tags'
@@ -278,8 +278,8 @@ export class Vault extends EventEmitter {
       if (hit) return hit.line
     }
     if (heading) {
-      const needle = heading.toLowerCase()
-      const hit = meta.headings.find((h) => h.text.toLowerCase() === needle)
+      const needle = headingKey(heading)
+      const hit = meta.headings.find((h) => headingKey(h.text) === needle)
       if (hit) return hit.line
     }
     return null

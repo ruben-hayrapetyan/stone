@@ -158,6 +158,7 @@
 | A title heading is known by its words, asides cut (250) | Done 2026-12-12 |
 | A link finds a heading as the index lists it (251) | Done 2026-12-12 |
 | A link within a note is checked as the index reads it (252) | Done 2026-12-12 |
+| A link to a heading is matched one way everywhere (253) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3215,6 +3216,16 @@
     `withoutAsides`, as the index does. Tests: `tests/unit/problems.test.ts` (an example failing first) and
     `tests/ui/own-anchors.test.ts`, the marks in the editor.
     Gates: GATES252
+
+253. **A link to a heading is matched one way everywhere** (2026-12-12, follows 251 and 252). Three rules said
+    whether a link names a heading. Problems took marks and a trailing block id off both sides; embeds and the
+    link card took them off the heading but not the link; following a link compared the heading's raw text. So
+    `[[Plan#Bold part]]` passed Problems and embedded "## **Bold** part", but clicking it opened Plan at the
+    top, and `[[Plan#**Bold** part]]` was followed but its embed said there was no such section. `headingKey`
+    now lives in `sections.ts`, and all three compare with it. Tests: `tests/unit/vault-anchor-line.test.ts`
+    and `tests/unit/sections.test.ts` (examples failing first) and `tests/ui/follow-heading-marks.test.ts`,
+    clicking the link.
+    Gates: GATES253
 
 ## Friction log
 

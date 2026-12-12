@@ -47,22 +47,25 @@ export function isSectionTarget(target: string): boolean {
 }
 
 /**
- * Heading text as it should be compared: markup off, trailing anchors off.
+ * Heading text as a link compares it: markup off, trailing anchors off, any case.
  *
  * `## The **plan** ^plan` and `[[Note#The plan]]` have to meet somewhere, and
- * the only fair place is the words themselves.
+ * the only fair place is the words themselves. Problems, embeds and following a
+ * link all compare with this, so a link one of them accepts the others find
+ * (decision 253).
  */
-function headingText(raw: string): string {
+export function headingKey(raw: string): string {
   return raw
     .replace(BLOCK_ID_RE, '')
     .replace(/[*_`~]/g, '')
     .trim()
+    .toLowerCase()
 }
 
 interface HeadingLine {
   index: number
   level: number
-  text: string
+  key: string
 }
 
 /**
@@ -75,7 +78,7 @@ function headingsOf(lines: string[]): HeadingLine[] {
   const firstBodyLine = frontmatterLines(lines.join('\n'))
   return lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
-    return heading ? [{ index, level: heading[1].length, text: headingText(heading[2]) }] : []
+    return heading ? [{ index, level: heading[1].length, key: headingKey(heading[2]) }] : []
   })
 }
 
@@ -92,9 +95,9 @@ function headingSection(lines: string[], path: string[]): string[] | null {
   let level = 0
 
   for (const step of path) {
-    const needle = step.trim().toLowerCase()
+    const needle = headingKey(step)
     const hit = headings.find(
-      (h) => h.index >= searchFrom && h.index < bound && h.text.toLowerCase() === needle
+      (h) => h.index >= searchFrom && h.index < bound && h.key === needle
     )
     if (!hit) return null
 

@@ -78,6 +78,14 @@ describe('the headings a section is found by (decision 251)', () => {
   })
 })
 
+describe('the heading a link names (decision 253)', () => {
+  it('is found written with its marks or without them, as Problems and following the link find it', () => {
+    const note = '## **Bold** part\nbody\n## Next'
+    expect(sliceSection(note, 'Bold part', null)).toBe('## **Bold** part\nbody')
+    expect(sliceSection(note, '**Bold** part', null)).toBe('## **Bold** part\nbody')
+  })
+})
+
 describe('cutting out a block', () => {
   it('takes the paragraph an id ends, without the id', () => {
     expect(sliceSection('# H\nOne\nTwo ^b1\n\nThree', null, 'b1')).toBe('One\nTwo')

@@ -2,7 +2,7 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
-import { splitTarget } from './sections'
+import { headingKey, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -52,15 +52,6 @@ const HEADING = /^(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
 const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\]/
 const QUERY_FENCES = new Set(['query', 'stone'])
-
-/** Heading text as a link compares it: no marks, no trailing block id, any case. */
-export function headingKey(text: string): string {
-  return text
-    .replace(/\s*\^[A-Za-z0-9-]+\s*$/, '')
-    .replace(/[*_`~]/g, '')
-    .trim()
-    .toLowerCase()
-}
 
 const RANK: Record<ProblemSeverity, number> = { error: 0, warning: 1, info: 2 }
 
