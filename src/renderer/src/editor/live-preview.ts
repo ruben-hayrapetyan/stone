@@ -1217,6 +1217,12 @@ function buildDecorations(
           return
         }
 
+        // `\*` is a plain star, so its backslash is markup, hidden as the rest is (decision 301).
+        if (name === 'Escape') {
+          if (!isLive(node.from)) pushReplace(state, node.from, node.from + 1)
+          return false
+        }
+
         if (MARK_NODES.has(name)) {
           if (name === 'LinkMark' && node.node.parent && asTyped(node.node.parent)) return
           // Quote marks keep their gutter feel via the line decoration instead.

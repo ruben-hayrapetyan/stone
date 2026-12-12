@@ -27,7 +27,14 @@ import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
 import { bareAddress } from './autolink'
-import { codeSpanText, frontmatterBlock, inlineCodePattern, withoutAsides } from './visible-text'
+import {
+  codeSpanText,
+  frontmatterBlock,
+  inlineCodePattern,
+  putEscapesBack,
+  setEscapesAside,
+  withoutAsides
+} from './visible-text'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
@@ -212,6 +219,7 @@ const HELD_RE = /\u{E000}(\d+)\u{E001}/gu
 function inline(text: string, options: MarkdownOptions): string {
   const held: string[] = []
   const sources: string[] = []
+  const marks: string[] = []
   const hold = (html: string, source: string): string => {
     sources.push(source)
     return `${HOLD_OPEN}${held.push(html) - 1}${HOLD_CLOSE}`
@@ -233,7 +241,10 @@ function inline(text: string, options: MarkdownOptions): string {
     hold(`<span class="md-math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`, span)
   )
 
+  // A backslash makes the punctuation mark after it a character, never markup (decision 301).
+  work = setEscapesAside(work, marks)
   work = escapeHtml(work)
+  work = putEscapesBack(work, marks, (mark) => hold(escapeHtml(mark), `\\${mark}`))
 
   /*
    * Footnotes, both ways of writing one: `[^id]` pointing at a definition
@@ -310,9 +321,6 @@ function inline(text: string, options: MarkdownOptions): string {
       const url = bareAddress(candidate)
       return url === null ? before + candidate : `${before}<a href="${url}">${url}</a>${candidate.slice(url.length)}`
     })
-    // The escape has done its job of keeping the maths pattern away; the
-    // backslash itself is not something the reader should ever see.
-    .replace(/\\\$/g, '$')
 
   return work.replace(HELD_RE, (_, i: string) => held[Number(i)])
 }

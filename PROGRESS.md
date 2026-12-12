@@ -206,6 +206,7 @@
 | A task's box is followed by a space or the line's end; `- [x]done` is a list item (298) | Done 2026-12-12 |
 | A markdown link reads as its words in the editor, not its words and address (299) | Done 2026-12-12 |
 | Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]` (300) | Done 2026-12-12 |
+| A backslash escape reads as its mark in the editor, the export, the excerpt and a title (301) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3903,6 +3904,19 @@
     stub, with a random suite), and `tests/ui/bare-brackets.test.ts`: the lines as drawn with focus elsewhere,
     beside a footnote, a wikilink and a link that stay drawn, failing first.
     Gates: GATES300
+
+301. **A backslash escape reads as its mark in the editor, the export, the excerpt and a title** (2026-12-12). In
+    CommonMark a backslash before a punctuation mark makes the mark plain text: `\*not bold\*` reads "*not bold*".
+    Only a hover read it so. The editor showed the backslashes. The export printed `\*stars\*` as a backslash and
+    "stars\" in italics, and the excerpt read "\stars\". A heading `# C\# notes` titled the note "C\# notes", and
+    Clear formatting turned `\*x\*` into "\x\". Each now sets escapes aside before reading markup, as code spans
+    are (`setEscapesAside` and `putEscapesBack` in `src/shared/visible-text.ts`). Each then writes the mark alone,
+    or as typed where markdown is written back (Clear formatting). The editor hides the backslash and shows it
+    again with the caret on the line. The export's own rule for an escaped `$` is now one case of the general one.
+    Tests: `tests/unit/backslash-escapes.test.ts` (failing first, with a random suite over every punctuation mark)
+    and `tests/ui/backslash-escapes.test.ts`: the line as drawn with focus elsewhere, failing first, and as typed
+    with the caret on it.
+    Gates: GATES301
 
 ## Friction log
 

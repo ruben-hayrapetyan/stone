@@ -6,7 +6,15 @@
  * here and in the editor, by the same rule.
  */
 
-import { codeSpanText, frontmatterBlock, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
+import {
+  codeSpanText,
+  frontmatterBlock,
+  inlineCodePattern,
+  proseLines,
+  putEscapesBack,
+  setEscapesAside,
+  withoutAsides
+} from './visible-text'
 import { headingWords, UNDERSCORE_EMPHASIS } from './without-formatting'
 import { headingText } from './sections'
 
@@ -74,10 +82,9 @@ export function noteExcerpt(note: string, relPath: string): string {
   const prose = proseLines(lines)
   const code: string[] = []
   const hold = (span: string, ticks: string): string => `\u0000${code.push(codeSpanText(span, ticks)) - 1}\u0000`
-  const cleaned = lines
-    .filter((_, n) => prose[n])
-    .join('\n')
-    .replace(inlineCodePattern(), hold)
+  const marks: string[] = []
+  const prosePart = lines.filter((_, n) => prose[n]).join('\n').replace(inlineCodePattern(), hold)
+  const unmarked = setEscapesAside(prosePart, marks)
     .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
     .replace(/%%.*?%%/g, '')
     .replace(/^ {0,3}#{1,6}[ \t]+(.*)$/gm, (_, rest: string) => headingText(rest))
@@ -89,6 +96,7 @@ export function noteExcerpt(note: string, relPath: string): string {
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*[-*+]\s+\[[ xX/-]\](?:[ \t]+|$)/gm, '')
+  const cleaned = putEscapesBack(unmarked, marks, (mark) => mark)
     .replace(HELD_CODE, (_, n: string) => code[Number(n)])
     .replace(/\s+/g, ' ')
     .trim()

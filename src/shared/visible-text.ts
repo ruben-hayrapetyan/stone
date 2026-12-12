@@ -14,6 +14,23 @@ const COMMENT_FENCE = /^\s*%%\s*$/
 const blank = (match: string): string => ' '.repeat(match.length)
 
 /**
+ * CommonMark's backslash escape: a backslash makes the ASCII punctuation mark after it a plain character, so
+ * `\*not bold\*` reads "*not bold*". Only a hover read it so (decision 301).
+ */
+const ESCAPE = /\\([!-/:-@[-`{-~])/g
+const HELD_ESCAPE = /\u0001(\d+)\u0001/g
+
+/** Each escape set aside in `marks` as a placeholder, so no markup pattern reads its mark. */
+export function setEscapesAside(text: string, marks: string[]): string {
+  return text.replaceAll('\u0001', '').replace(ESCAPE, (_, mark: string) => `\u0001${marks.push(mark) - 1}\u0001`)
+}
+
+/** The escapes set aside put back, each written as `write` has it: the mark alone, or as typed. */
+export function putEscapesBack(text: string, marks: string[], write: (mark: string) => string): string {
+  return text.replace(HELD_ESCAPE, (_, n: string) => write(marks[Number(n)]))
+}
+
+/**
  * A `code span` as CommonMark and the editor read one: it opens on a whole run of ticks and closes on the next run
  * exactly as long, so ``` ``a `b` c`` ``` is one span. A longer run had closed it at its first ticks, and the
  * index, the exporter and rename each read the rest of the line differently from the editor (decision 244). A run
