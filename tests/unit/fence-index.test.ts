@@ -2,10 +2,13 @@ import fc from 'fast-check'
 import { EditorState, Text } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { fenceField, fencesOf, scanFences, updateFences } from '../../src/renderer/src/editor/fence-index'
+import { closesFence, fenceOpening } from '../../src/shared/fences'
 
-/** The line-by-line scan the index replaced, kept as the answer it must agree with. */
+/**
+ * The line-by-line scan the index replaced, kept as the answer it must agree with. A fence closes on its own mark,
+ * at least as long, with nothing after (decision 239).
+ */
 function lineByLine(doc: Text): Map<number, { lang: string; start: number; end: number }> {
-  const FENCE_RE = /^\s*(```|~~~)\s*(\S*)/
   const MATH_FENCE_RE = /^\s*\$\$\s*$/
   const info = new Map<number, { lang: string; start: number; end: number }>()
   let mark = ''
@@ -13,12 +16,12 @@ function lineByLine(doc: Text): Map<number, { lang: string; start: number; end: 
   let lang = ''
   for (let n = 1; n <= doc.lines; n++) {
     const text = doc.line(n).text
-    const fence = FENCE_RE.exec(text)
     const math = MATH_FENCE_RE.test(text)
     if (!mark) {
+      const fence = fenceOpening(text)
       if (fence) {
-        mark = fence[1]
-        lang = fence[2] ?? ''
+        mark = fence.mark
+        lang = fence.info.split(/\s/)[0]
         start = n
       } else if (math) {
         mark = '$$'
@@ -27,7 +30,7 @@ function lineByLine(doc: Text): Map<number, { lang: string; start: number; end: 
       }
       continue
     }
-    if (mark === '$$' ? math : fence !== null && fence[1] === mark) {
+    if (mark === '$$' ? math : closesFence(text, { mark })) {
       for (let i = start; i <= n; i++) info.set(i, { lang, start, end: n })
       mark = ''
       continue
@@ -112,7 +115,8 @@ describe('updateFences', () => {
   })
 
   it('opens a fence that swallows the rest of the note', () => {
-    const { index, after } = edited(NOTE, 5, 5, '\n```')
+    // A tilde fence: a backtick one would pair with the block below it.
+    const { index, after } = edited(NOTE, 5, 5, '\n~~~')
     agrees(index, after)
   })
 

@@ -1,4 +1,5 @@
 import { StateField, type ChangeSet, type Text } from '@codemirror/state'
+import { closesFence, fenceOpening } from '@shared/fences'
 
 export interface Fence {
   lang: string
@@ -87,14 +88,15 @@ function scan(doc: Text, from: number, regions: Region[], stop: (n: number) => b
   for (let n = from; n <= doc.lines; n++) {
     if (open === null && stop(n)) return n
     const text = doc.line(n).text
-    const fence = FENCE_RE.exec(text)
     const math = MATH_FENCE_RE.test(text)
     if (open === null) {
-      if (fence) open = { mark: fence[1], lang: fence[2], start: n }
+      const fence = fenceOpening(text)
+      if (fence) open = { mark: fence.mark, lang: fence.info.split(/\s/)[0], start: n }
       else if (math) open = { mark: '$$', lang: 'math', start: n }
       continue
     }
-    if (open.mark === '$$' ? math : fence?.[1] === open.mark) {
+    // Its own mark, at least as long, with nothing after, as the markdown parser reads it (decision 239).
+    if (open.mark === '$$' ? math : closesFence(text, open)) {
       regions.push({ ...open, end: n })
       open = null
     }

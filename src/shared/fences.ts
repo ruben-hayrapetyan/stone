@@ -21,7 +21,7 @@ export function fenceOpening(line: string): FenceOpening | null {
 }
 
 /** Whether a line closes the fence `opening` began. */
-export function closesFence(line: string, opening: FenceOpening): boolean {
+export function closesFence(line: string, opening: Pick<FenceOpening, 'mark'>): boolean {
   const match = CLOSING.exec(line)
   return match !== null && match[1][0] === opening.mark[0] && match[1].length >= opening.mark.length
 }

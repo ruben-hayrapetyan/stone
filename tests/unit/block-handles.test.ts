@@ -2,7 +2,8 @@ import fc from 'fast-check'
 import { Text } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { startsBlock } from '../../src/renderer/src/editor/blocks'
-import { factsOf } from '../../src/renderer/src/editor/line-facts'
+import { factsOf, markedFences } from '../../src/renderer/src/editor/line-facts'
+import { closesFence, fenceOpening, type FenceOpening } from '../../src/shared/fences'
 
 /**
  * Which lines get a drag handle. Each line on screen counted the code fences
@@ -19,9 +20,14 @@ function oldStartsBlock(text: Text, lineNumber: number): boolean {
     /^\s*(?:[-*+]|\d+[.)])\s/.test(line) || /^#{1,6}\s/.test(line) || /^\s*(```|~~~)/.test(line)
   const line = text.line(lineNumber).text
   if (!line.trim()) return false
-  let fenceOpen = false
-  for (let n = 1; n < lineNumber; n++) if (/^\s*(```|~~~)/.test(text.line(n).text)) fenceOpen = !fenceOpen
-  if (fenceOpen) return false
+  // A fence closes on its own mark, at least as long, with nothing after (decision 239).
+  let fence: FenceOpening | null = null
+  for (let n = 1; n < lineNumber; n++) {
+    const above = text.line(n).text
+    if (!fence) fence = fenceOpening(above)
+    else if (closesFence(above, fence)) fence = null
+  }
+  if (fence) return false
   if (lineNumber === 1 && line.trim() === '---') return false
   const previous = lineNumber > 1 ? text.line(lineNumber - 1).text : ''
   if (isBlockStart(line)) return true
@@ -57,8 +63,12 @@ describe('startsBlock', () => {
         return typeof value === 'function' ? value.bind(target) : value
       }
     })
-    // The note's own index answers for the proxy too.
+    // The note's own index answers for the proxy too, and its fences are paired once a version, from the twenty
+    // fence lines alone (decision 239).
     factsOf(note)
+    reads = 0
+    markedFences(note)
+    expect(reads).toBe(20)
     reads = 0
     expect(startsBlock(note, 951)).toBe(oldStartsBlock(text, 951))
     expect(reads).toBeLessThanOrEqual(2)

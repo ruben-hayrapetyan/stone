@@ -8,6 +8,7 @@ import {
   WidgetType
 } from '@codemirror/view'
 import { markedFences } from './line-facts'
+import { closesFence, fenceOpening } from '@shared/fences'
 
 /**
  * Block handles.
@@ -53,10 +54,10 @@ export function blockAt(view: EditorView, lineNumber: number): BlockRange {
   const doc = view.state.doc
   const text = doc.line(lineNumber).text
 
-  const fence = /^\s*(```|~~~)/.exec(text)
+  const fence = fenceOpening(text)
   if (fence) {
     for (let n = lineNumber + 1; n <= doc.lines; n++) {
-      if (/^\s*(```|~~~)/.test(doc.line(n).text)) return { first: lineNumber, last: n }
+      if (closesFence(doc.line(n).text, fence)) return { first: lineNumber, last: n }
     }
     return { first: lineNumber, last: doc.lines }
   }

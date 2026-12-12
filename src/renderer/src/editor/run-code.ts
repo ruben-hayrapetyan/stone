@@ -15,6 +15,7 @@ import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
 import { FENCE_MARK, factsOf } from './line-facts'
 import type { DisplayItem } from '@shared/display-protocol'
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
  * Running a fenced code block from inside the note.
@@ -593,24 +594,24 @@ export function notebookDoc(doc: Text): boolean {
 export function runnableFences(doc: Text): RunnableFence[] {
   const table = overrides()
   const found: RunnableFence[] = []
-  let open = false
+  let open: FenceOpening | null = null
   let start = 0
-  let info = ''
 
   // Only the lines the facts mark as fences are read, not every line (decision 128).
   const facts = factsOf(doc)
   for (let n = 1; n <= doc.lines; n++) {
     if (!facts.is(n, FENCE_MARK)) continue
-    const fence = /^\s*(```|~~~)\s*(.*)$/.exec(doc.line(n).text)
-    if (!fence) continue
+    const text = doc.line(n).text
     if (!open) {
-      open = true
+      open = fenceOpening(text)
       start = n
-      info = (fence[2] ?? '').trim()
       continue
     }
+    // Only its own mark closes a block, so a `~~~` block may hold a ``` line (decision 239).
+    if (!closesFence(text, open)) continue
 
-    open = false
+    const info = open.info
+    open = null
     const language = languageFor(info, table)
     if (!language) continue
     const code: string[] = []

@@ -2,6 +2,7 @@ import { inlineCodePattern } from '@shared/visible-text'
 import { StateField, type ChangeSet, type Text } from '@codemirror/state'
 import { TABLE_ROW_RE, TABLE_RULE_RE } from '@shared/table-model'
 import { fencesOf } from './fence-index'
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
  * What kind of line each line of a note is, for the passes that read every
@@ -259,11 +260,31 @@ function pairs(facts: LineFacts, flag: number, skip: (n: number) => boolean): Li
 }
 
 /**
- * The ``` and ~~~ lines paired in order, whichever mark each is, the way the
- * drag handles, the code lines' plates and the run bars have always counted
- * them. An unpaired last mark runs to the end of the note.
+ * The fence lines paired as the markdown parser pairs them, each block closed
+ * by its own mark at least as long, for the drag handles, the code lines'
+ * plates and the run bars. Pairing them in order whatever the mark ended a
+ * `~~~` block at a ``` line inside it (decision 239). An unpaired opening runs
+ * to the end of the note.
  */
-export const markedFences = perVersion((doc) => new Ranges(pairs(factsOf(doc), FENCE_MARK, () => false)))
+export const markedFences = perVersion((doc) => new Ranges(fencePairs(doc, factsOf(doc))))
+
+function fencePairs(doc: Text, facts: LineFacts): LineRange[] {
+  const ranges: LineRange[] = []
+  let open: { start: number; fence: FenceOpening } | null = null
+  for (let n = 1; n <= facts.lines; n++) {
+    if (!facts.is(n, FENCE_MARK)) continue
+    const text = doc.line(n).text
+    if (open === null) {
+      const fence = fenceOpening(text)
+      if (fence) open = { start: n, fence }
+    } else if (closesFence(text, open.fence)) {
+      ranges.push({ start: open.start, end: n })
+      open = null
+    }
+  }
+  if (open !== null) ranges.push({ start: open.start, end: 0 })
+  return ranges
+}
 
 /**
  * The lines of each `%%` … `%%` comment block, the two `%%` included. A `%%`

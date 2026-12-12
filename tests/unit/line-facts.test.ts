@@ -25,6 +25,7 @@ import {
   type LineFacts
 } from '../../src/renderer/src/editor/line-facts'
 import { fencesOf, type FenceIndex } from '../../src/renderer/src/editor/fence-index'
+import { closesFence, fenceOpening, type FenceOpening } from '../../src/shared/fences'
 
 /**
  * What each line of a note is, kept per version and rebuilt from the last by
@@ -118,10 +119,15 @@ function oldCalloutRuns(text: Text): Array<{ start: number; end: number; kind: s
 }
 
 /** Whether a line sits after an opening ``` or ~~~, as the handles, line classes and run bars count them. */
-function oldInsideMarks(text: Text, lineNumber: number): boolean {
-  let open = false
-  for (let n = 1; n < lineNumber; n++) if (/^\s*(```|~~~)/.test(text.line(n).text)) open = !open
-  return open
+/** Whether a fence opened above the line is still open there, read line by line with the fence rule (decision 239). */
+function insideMarks(text: Text, lineNumber: number): boolean {
+  let open: FenceOpening | null = null
+  for (let n = 1; n < lineNumber; n++) {
+    const line = text.line(n).text
+    if (!open) open = fenceOpening(line)
+    else if (closesFence(line, open)) open = null
+  }
+  return open !== null
 }
 
 describe('the facts of a line', () => {
@@ -332,13 +338,12 @@ describe('what the facts answer', () => {
     expect(note.reads()).toBeLessThanOrEqual(6)
   })
 
-  it('pairs the ``` and ~~~ marks in order, whichever they are, as the handles and run bars count them', () => {
+  it('pairs each fence with its own closing mark, as the handles and run bars do (decision 239)', () => {
     const fences = markedFences(doc('a', '```js', '~~~', 'b', '```', 'c'))
-    expect(fences.ranges).toEqual([
-      { start: 2, end: 3 },
-      { start: 5, end: 0 }
-    ])
-    expect([1, 2, 3, 4, 5, 6].map((n) => fences.inside(n))).toEqual([false, false, true, false, false, true])
+    expect(fences.ranges).toEqual([{ start: 2, end: 5 }])
+    expect([1, 2, 3, 4, 5, 6].map((n) => fences.inside(n))).toEqual([false, false, true, true, true, false])
+    expect(markedFences(doc('````md', '```js', 'x', '```', '````', '```a```')).ranges).toEqual([{ start: 1, end: 5 }])
+    expect(markedFences(doc('a', '~~~', '```', 'b')).ranges).toEqual([{ start: 2, end: 0 }])
   })
 })
 
@@ -380,11 +385,11 @@ describe('what the facts answer, for any note', () => {
     )
   })
 
-  it('puts a line inside the marks exactly when counting the marks above it does', () => {
+  it('puts a line inside the marks exactly when a fence opened above it is still open', () => {
     fc.assert(
       fc.property(note, (text) => {
         const fences = markedFences(text)
-        for (let n = 1; n <= text.lines; n++) expect(fences.inside(n)).toBe(oldInsideMarks(text, n))
+        for (let n = 1; n <= text.lines; n++) expect(fences.inside(n)).toBe(insideMarks(text, n))
       })
     )
   })

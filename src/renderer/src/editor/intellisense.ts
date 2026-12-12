@@ -16,6 +16,7 @@ import {
 import { symbolsIn, type CodeSymbol } from '../lib/symbols'
 import { vocabFor } from '../lib/vocab'
 import { useStone } from '../store'
+import { closesFence, fenceOpening } from '@shared/fences'
 
 /**
  * Suggestions inside the two places a note stops being prose: an equation and
@@ -43,7 +44,6 @@ import { useStone } from '../store'
 
 // --------------------------------------------------------------- the context
 
-const FENCE_RE = /^\s*(```|~~~)\s*(\S*)/
 /** `$$` alone on a line, which opens and closes display maths the way ``` does. */
 const MATH_FENCE_RE = /^\s*\$\$\s*$/
 
@@ -116,12 +116,12 @@ function scanBlocks(doc: Text): CodeBlock[] {
     const text = doc.line(n).text
 
     if (!mark) {
-      const fence = FENCE_RE.exec(text)
+      const fence = fenceOpening(text)
       if (!fence && !MATH_FENCE_RE.test(text)) continue
 
-      const info = fence ? (fence[2] ?? '') : '$$'
+      const info = fence ? fence.info.split(/\s/)[0] : '$$'
       const read = fenceInfo(info)
-      mark = fence ? fence[1] : '$$'
+      mark = fence ? fence.mark : '$$'
       open = {
         info,
         name: read.name,
@@ -134,8 +134,7 @@ function scanBlocks(doc: Text): CodeBlock[] {
       continue
     }
 
-    const fence = FENCE_RE.exec(text)
-    if (mark === '$$' ? MATH_FENCE_RE.test(text) : fence !== null && fence[1] === mark) {
+    if (mark === '$$' ? MATH_FENCE_RE.test(text) : closesFence(text, { mark })) {
       close(n)
       continue
     }

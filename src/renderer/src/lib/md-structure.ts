@@ -3,24 +3,25 @@
  * blocks run, and which headings a line sits under. Lines are counted from 0.
  */
 
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+
 export interface FenceSpan {
   start: number
   /** The closing fence, or the last line when the block is left open. */
   end: number
 }
 
-const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
 
 /** Code blocks close on a fence of the same character, at least as long as the one that opened them. */
 export function fenceSpans(lines: string[]): FenceSpan[] {
   const spans: FenceSpan[] = []
-  let open: { start: number; fence: string } | null = null
+  let open: { start: number; fence: FenceOpening } | null = null
   lines.forEach((line, index) => {
-    const fence = FENCE.exec(line)?.[1]
-    if (!fence) return
-    if (open === null) open = { start: index, fence }
-    else if (fence[0] === open.fence[0] && fence.length >= open.fence.length) {
+    if (open === null) {
+      const fence = fenceOpening(line)
+      if (fence) open = { start: index, fence }
+    } else if (closesFence(line, open.fence)) {
       spans.push({ start: open.start, end: index })
       open = null
     }

@@ -1,5 +1,6 @@
 import { EditorSelection, type EditorState, type Line } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
  * A handle on the editor the user was last in.
@@ -118,16 +119,17 @@ export function documentText(): string {
  */
 function escapeFence(state: EditorState, from: Line): Line {
   const doc = state.doc
-  const fence = /^\s*(```|~~~)/
-  let open = false
+  let open: FenceOpening | null = null
   for (let n = 1; n <= from.number; n++) {
-    if (fence.test(doc.line(n).text)) open = !open
+    const text = doc.line(n).text
+    if (!open) open = fenceOpening(text)
+    else if (closesFence(text, open)) open = null
   }
   if (!open) return from
 
   for (let n = from.number + 1; n <= doc.lines; n++) {
     const line = doc.line(n)
-    if (fence.test(line.text)) return line
+    if (closesFence(line.text, open)) return line
   }
   return doc.line(doc.lines)
 }

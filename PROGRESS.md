@@ -144,6 +144,7 @@
 | The editor dims an aside after code holding `%%` (236) | Done 2026-12-12 |
 | A broken figure's help reads right for every fence (237) | Done 2026-12-12 |
 | A fence closes on its own mark, in every shared reader (238) | Done 2026-12-12 |
+| A fence closes on its own mark in the editor too (239) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3021,6 +3022,26 @@
     `tests/unit/fences.test.ts` (seven readers failing first, the rule's examples, and a property);
     `fences.ts` is FULLY_COVERED.
     Gates: GATES238
+
+239. **A fence closes on its own mark in the editor too** (2026-12-12, the rest of 238). The editor's markdown
+    parser follows CommonMark, but the helpers that pair fences for it did not. The fence index behind the live
+    preview, suggestions, Run buttons and block handles closed a block on any line starting with three of its
+    own mark, ```` ```js ```` included. Block handles and block insertion closed it on any fence line, and quick
+    queries' headings toggled on any fence. So a `~~~py` block holding a ```` ``` ```` line ended at that line:
+    the code after it showed as prose, the closing `~~~` opened a block that swallowed the rest of the note, and
+    the Run button sat under the wrong line. A four-backtick block showing a fenced example broke the same way.
+    The fence index, suggestions, Run buttons, block handles, block insertion, the outline's fence spans, quick
+    queries' headings and `markedFences`, which gives code lines their plates, now use `fenceOpening` and
+    `closesFence`. `markedFences` had paired fence marks in order whatever their kind, by design, to match the
+    handles and Run buttons; with those corrected it follows them. It now reads the fence lines once per version
+    of the note, as Run buttons already did (decision 128), and `startsBlock` still reads at most two lines a
+    call. The fence index also read a four-backtick fence's language as "`md"; it is now "md". Three random
+    suites compared against line-by-line scans with the old rule, and now use the new one. Tests:
+    `tests/unit/editor-fences.test.ts` (six readers failing first), `tests/unit/line-facts.test.ts` (the pairing
+    example, failing first), `fence-index` and `block-handles` (their reference scans moved to the rule), and
+    `tests/ui/editor-fences.test.ts`, which found the code after the ```` ``` ```` line shown as prose before
+    the fix, and again after the first half of the fix, until `markedFences` followed.
+    Gates: GATES239
 
 ## Friction log
 

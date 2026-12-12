@@ -6,6 +6,7 @@
  * the line (decision 179).
  */
 import { fuzzyWords } from './fuzzy'
+import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 
 export type QuickQuery =
   /** `line` from 1, when a line followed the name. */
@@ -35,15 +36,18 @@ export interface Heading {
   line: number
 }
 
-const FENCE = /^\s*(```|~~~)/
 const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
 
 export function headingsOf(content: string): Heading[] {
   const found: Heading[] = []
-  let inCode = false
+  let fence: FenceOpening | null = null
   content.split('\n').forEach((line, index) => {
-    if (FENCE.test(line)) inCode = !inCode
-    const heading = inCode ? null : HEADING.exec(line)
+    if (fence) {
+      if (closesFence(line, fence)) fence = null
+      return
+    }
+    fence = fenceOpening(line)
+    const heading = fence ? null : HEADING.exec(line)
     if (heading) found.push({ level: heading[1].length, text: heading[2], line: index })
   })
   return found
