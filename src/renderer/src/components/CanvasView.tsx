@@ -7,6 +7,7 @@ import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
 import { cardTarget, fileCard } from '../lib/canvas-card'
+import { anchor, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { CanvasNoteCard } from './CanvasNoteCard'
 
 /**
@@ -50,50 +51,6 @@ function colorOf(node: CanvasNode | CanvasEdge): string | undefined {
 }
 
 const uid = (): string => Math.random().toString(36).slice(2, 10)
-
-/** The point an edge leaves a node from, given the side it is anchored to. */
-function anchor(node: CanvasNode, side: CanvasSide): { x: number; y: number } {
-  switch (side) {
-    case 'top':
-      return { x: node.x + node.width / 2, y: node.y }
-    case 'bottom':
-      return { x: node.x + node.width / 2, y: node.y + node.height }
-    case 'left':
-      return { x: node.x, y: node.y + node.height / 2 }
-    default:
-      return { x: node.x + node.width, y: node.y + node.height / 2 }
-  }
-}
-
-/**
- * Pick the pair of sides that gives the shortest, least-crossing edge.
- *
- * Storing an explicit side per end is part of the format, but most edges are
- * created by dragging and never adjusted, so guessing well matters more than
- * the stored value does.
- */
-function bestSides(a: CanvasNode, b: CanvasNode): { from: CanvasSide; to: CanvasSide } {
-  const dx = b.x + b.width / 2 - (a.x + a.width / 2)
-  const dy = b.y + b.height / 2 - (a.y + a.height / 2)
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return dx > 0 ? { from: 'right', to: 'left' } : { from: 'left', to: 'right' }
-  }
-  return dy > 0 ? { from: 'bottom', to: 'top' } : { from: 'top', to: 'bottom' }
-}
-
-/** A cubic curve that leaves each end perpendicular to its side. */
-function edgePath(from: { x: number; y: number }, to: { x: number; y: number }, fromSide: CanvasSide, toSide: CanvasSide): string {
-  const reach = Math.max(40, Math.hypot(to.x - from.x, to.y - from.y) * 0.4)
-  const out = (side: CanvasSide, p: { x: number; y: number }, sign: number): { x: number; y: number } => {
-    if (side === 'left') return { x: p.x - reach * sign, y: p.y }
-    if (side === 'right') return { x: p.x + reach * sign, y: p.y }
-    if (side === 'top') return { x: p.x, y: p.y - reach * sign }
-    return { x: p.x, y: p.y + reach * sign }
-  }
-  const c1 = out(fromSide, from, 1)
-  const c2 = out(toSide, to, 1)
-  return `M ${from.x} ${from.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${to.x} ${to.y}`
-}
 
 const SIDES: CanvasSide[] = ['top', 'right', 'bottom', 'left']
 
@@ -526,6 +483,7 @@ export function CanvasView() {
               const fromSide = edge.fromSide ?? guess.from
               const toSide = edge.toSide ?? guess.to
               const stroke = colorOf(edge) ?? 'var(--border-strong, var(--text-ghost))'
+              const middle = edge.label ? edgeMiddle(anchor(from, fromSide), anchor(to, toSide), fromSide, toSide) : null
               return (
                 <g key={edge.id}>
                   <path
@@ -535,6 +493,11 @@ export function CanvasView() {
                     strokeWidth={2}
                     markerEnd="url(#stone-arrow)"
                   />
+                  {middle && (
+                    <text className="canvasview__edge-label" x={middle.x} y={middle.y}>
+                      {edge.label}
+                    </text>
+                  )}
                 </g>
               )
             })}

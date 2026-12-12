@@ -223,6 +223,7 @@
 | A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once (315) | Done 2026-12-12 |
 | A canvas card for a picture shows it, and one for another file names it and opens it (316) | Done 2026-12-12 |
 | A canvas card for part of a note shows that part and opens at it (317) | Done 2026-12-12 |
+| A canvas arrow shows its label halfway along it (318) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4135,6 +4136,18 @@
     random suite) and `tests/ui/canvas-section-cards.test.ts`: the card shows the part and opens at it, both
     failing first.
     Gates: GATES317
+
+318. **A canvas arrow shows its label halfway along it** (2026-12-12, follows 316). An arrow in an Obsidian canvas
+    may carry a label, `"label": "yes"`, which a flowchart leans on. Stone read the label with the arrow and kept
+    it when saving, but never drew it, so "yes" and "no" vanished from a decision's two arrows. The label is now
+    drawn halfway along the arrow's curve, with a halo of the page's colour so it reads across the line. The
+    arrow's geometry moved from `CanvasView.tsx` to `lib/canvas-edges.ts` (FULLY_COVERED) unchanged, with the
+    halfway point beside it. Found in the same pass: an arrow's ends, `"fromEnd"` and `"toEnd"`, are not read;
+    the next decision.
+    Tests: `tests/unit/canvas-edges.test.ts` (the halfway point failing first against a stub, the moved geometry
+    as examples, and random suites that the point lies within the curve and is the same from either end) and
+    `tests/ui/canvas-edge-labels.test.ts`: a labelled arrow's label drawn between its cards, failing first.
+    Gates: GATES318
 
 ## Friction log
 

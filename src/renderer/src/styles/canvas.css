@@ -162,6 +162,18 @@
   color: var(--text-strong);
 }
 
+.canvasview__edge-label {
+  font-size: var(--t-xs);
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  /* A halo of the page's colour, so the words read across the arrow they sit on. */
+  paint-order: stroke;
+  stroke: var(--bg-page);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
 .cnode__picture {
   display: block;
   width: 100%;
