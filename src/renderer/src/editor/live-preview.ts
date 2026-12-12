@@ -24,6 +24,7 @@ import {
 import type { TaskStatus } from '@shared/types'
 import { cycleStatus, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
+import { LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
 import { TAG_CHARS } from '@shared/note-tags'
 import { fenceInfo as readFence } from '@shared/code-langs'
@@ -130,7 +131,7 @@ const MARK_NODES = new Set([
 
 const WIKILINK_RE = /(!)?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const MD_IMAGE_RE = /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g
+const MD_IMAGE_RE = new RegExp(String.raw`!\[([^\]]*)\]\((${LINK_INSIDE})\)`, 'g')
 const TAG_RE = new RegExp(String.raw`(?:^|\s)(#[${TAG_CHARS}]+)`, 'gu')
 const DUE_RE = /(?:^|\s)(@\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
 const SCHED_RE = /(?:^|\s)(~\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
@@ -507,7 +508,7 @@ function isPlainCode(lang: string): boolean {
 /** `$$…$$` on a single line — display maths without the two extra lines. */
 const EMBED_ALONE_RE = /^!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const IMAGE_ALONE_RE = /^!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)$/
+const IMAGE_ALONE_RE = new RegExp(String.raw`^!\[([^\]]*)\]\((${LINK_INSIDE})\)$`)
 
 interface BlockRegion {
   fromLine: number
@@ -683,7 +684,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
         line,
         line,
         Decoration.replace({
-          widget: embedWidget(parseEmbed(image[2], image[1]), attachments, true, handlers),
+          widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1]), attachments, true, handlers),
           block: true
         })
       )
@@ -1098,7 +1099,7 @@ function buildDecorations(
           base + image.index,
           base + image.index + whole.length,
           Decoration.replace({
-            widget: embedWidget(parseEmbed(image[2], image[1]), attachments, false, handlers),
+            widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1]), attachments, false, handlers),
             block: false
           })
         )

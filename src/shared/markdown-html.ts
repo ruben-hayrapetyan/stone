@@ -22,6 +22,7 @@ import { alignmentsOf, splitRow, TABLE_RULE_RE, type CellAlign } from './table-m
 
 import { assetPathOf, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
 import { headingText, sectionLabel, sliceSection, splitTarget } from './sections'
+import { LINK_INSIDE, linkAddress } from './markdown-link'
 import { setextAsAtx } from './setext'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
@@ -102,6 +103,17 @@ export function escapeHtml(input: string): string {
  */
 function unescapeHtml(input: string): string {
   return input.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
+}
+
+/**
+ * `LINK_INSIDE` as the inline pass meets it, in escaped text where a bracket and a double quote are entities. A path
+ * in angle brackets, `![pic](<My picture.png>)`, printed as text (decision 292).
+ */
+const ESCAPED_LINK_INSIDE = String.raw`(?:&lt;(?:(?!&lt;|&gt;)[^\n])*&gt;|(?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:&quot;.*?&quot;|'[^']*'))?`
+
+/** The path an escaped link holds, as a page addresses it. */
+function destinationOf(escapedInside: string): string {
+  return linkAddress(unescapeHtml(escapedInside))
 }
 
 /** Strip a leading YAML frontmatter block, as the index finds it (decision 261). */
@@ -254,13 +266,12 @@ function inline(text: string, options: MarkdownOptions): string {
     })
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => wikilinkHtml(target, alias))
     // A title is read in its escaped form, `&quot;…&quot;`; read as `"…"`, it kept the whole link as text (decision 232).
-    .replace(
-      /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;.*?&quot;)?\)/g,
-      (_, alt: string, src: string) => assetHtml(parseEmbed(unescapeHtml(src), unescapeHtml(alt)), options, false)
+    .replace(new RegExp(String.raw`!\[([^\]]*)\]\((${ESCAPED_LINK_INSIDE})\)`, 'g'), (_, alt: string, inside: string) =>
+      assetHtml(parseEmbed(destinationOf(inside), unescapeHtml(alt)), options, false)
     )
     .replace(
-      /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+&quot;.*?&quot;)?\)/g,
-      (_, label: string, href: string) => `<a href="${href}">${label}</a>`
+      new RegExp(String.raw`\[([^\]]+)\]\((${ESCAPED_LINK_INSIDE})\)`, 'g'),
+      (_, label: string, inside: string) => `<a href="${escapeHtml(destinationOf(inside))}">${label}</a>`
     )
     // Emphasis only where the marks hug the words, as the editor reads it: `2 * 3 * 4` is arithmetic (decision 231).
     .replace(/\*\*(?!\s)([^*]+?)(?<!\s)\*\*/g, '<strong>$1</strong>')
@@ -670,11 +681,11 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     // ---- an embed on a line of its own: a note is inlined, a file is a figure
     const embed = /^\s*!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\s*$/.exec(line)
     // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-    const mdEmbed = /^\s*!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)\s*$/.exec(line)
+    const mdEmbed = new RegExp(String.raw`^\s*!\[([^\]]*)\]\((${LINK_INSIDE})\)\s*$`).exec(line)
     const spec = embed
       ? parseEmbed(embed[1], embed[2])
       : mdEmbed
-        ? parseEmbed(mdEmbed[2], mdEmbed[1])
+        ? parseEmbed(linkAddress(mdEmbed[2]), mdEmbed[1])
         : null
 
     if (spec && spec.kind !== 'note') {

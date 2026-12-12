@@ -1,3 +1,5 @@
+import { LINK_INSIDE } from './markdown-link'
+
 /**
  * The `stone-file://` URL for a vault-relative path.
  *
@@ -170,7 +172,7 @@ export function parseEmbed(rawTarget: string, rawAlias?: string): EmbedSpec {
  */
 const WIKI_EMBED_LINE = /^(\s*!\[\[)([^\]|]+)(?:\|([^\]]*))?(\]\]\s*)$/
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const MD_EMBED_LINE = /^(\s*!\[)([^\]]*)(\]\((?:[^()\s]|\([^()\s]*\))+(?:\s+"[^"]*")?\)\s*)$/
+const MD_EMBED_LINE = new RegExp(String.raw`^(\s*!\[)([^\]]*)(\]\(${LINK_INSIDE}\)\s*)$`)
 
 /** Put `width` into an alias, replacing any size already in it. */
 function aliasWithWidth(alias: string, width: number | null): string {

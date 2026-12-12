@@ -16,6 +16,7 @@ import { languageFor } from '@shared/code-langs'
 import { enqueueRender, openPdf } from '../lib/pdfjs'
 import { EmbeddedQuery } from '../components/EmbeddedQuery'
 import { composing } from '../lib/composing'
+import { LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import {
   asModel,
   deleteColumn,
@@ -1027,8 +1028,10 @@ export type { CellAlign }
  * worth handing that to innerHTML.
  */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const CELL_RE =
-  /(\*\*|__)(?=\S)([\s\S]*?\S)\1|(\*|_)(?=\S)([\s\S]*?\S)\3|`([^`]+)`|~~([\s\S]+?)~~|==([\s\S]+?)==|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/
+const CELL_MARKS =
+  /(\*\*|__)(?=\S)([\s\S]*?\S)\1|(\*|_)(?=\S)([\s\S]*?\S)\3|`([^`]+)`|~~([\s\S]+?)~~|==([\s\S]+?)==|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/
+// A link's path may sit in angle brackets, or carry a title, as CommonMark writes it (decision 292).
+const CELL_RE = new RegExp(String.raw`${CELL_MARKS.source}|\[([^\]]*)\]\((${LINK_INSIDE})\)`)
 
 function renderCell(text: string, into: HTMLElement): void {
   let rest = text
@@ -1056,8 +1059,9 @@ function renderCell(text: string, into: HTMLElement): void {
       link.dataset.wikilink = m[8].trim()
       into.appendChild(link)
     } else if (m[11] !== undefined) {
-      const link = el('span', 'tok-link', m[10] || m[11])
-      link.dataset.url = m[11]
+      const url = linkAddress(m[11])
+      const link = el('span', 'tok-link', m[10] || url)
+      link.dataset.url = url
       into.appendChild(link)
     }
 

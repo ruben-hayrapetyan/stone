@@ -197,6 +197,7 @@
 | A heading that ends in hashes is named by its words (289) | Done 2026-12-12 |
 | A setext heading is a heading wherever the editor draws one (290) | Done 2026-12-12 |
 | A markdown link in angle brackets or with a title is a link (291) | Done 2026-12-12 |
+| A picture or link in angle brackets is drawn and printed (292) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3758,6 +3759,17 @@
     Tests: `tests/unit/link-destinations.test.ts` (failing first, with a vault in a temporary folder and a random
     suite) and `tests/ui/link-destinations.test.ts`: the backlink and the rename, failing first.
     Gates: GATES291
+
+292. **A picture or link in angle brackets is drawn and printed** (2026-12-12). After decision 291 such a link
+    counted, but the rest of Stone still read the bare form alone. `![pic](<My picture.png>)` showed as its
+    markdown in the editor, alone on its line or in a sentence. Resizing it did nothing. A link in angle brackets
+    in a table cell was plain text. The export printed both the picture and the link as text. The word count took
+    the path for words. Each of them now reads what a link holds as decision 291 does, and takes the path as the
+    same one written with `%20` (`linkAddress` in `src/shared/markdown-link.ts`). A title in single quotes, which
+    CommonMark allows, is read too.
+    Tests: `tests/unit/angle-pictures.test.ts` (failing first, with a random suite) and
+    `tests/ui/angle-pictures.test.ts`: both pictures drawn and the table cell's link, failing first.
+    Gates: GATES292
 
 ## Friction log
 

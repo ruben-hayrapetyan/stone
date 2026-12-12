@@ -92,3 +92,12 @@ export function linkDestination(inside: string): { href: string; angled: boolean
   const end = inside.search(/\s/)
   return end === -1 ? { href: inside, angled: false, title: '' } : { href: inside.slice(0, end), angled: false, title: inside.slice(end) }
 }
+
+/**
+ * The path a link or a picture addresses, as the bare form writes it: in angle brackets a space is written as is,
+ * and a page or a picture took it so, apart from the same path written with `%20` (decision 292).
+ */
+export function linkAddress(inside: string): string {
+  const { href, angled } = linkDestination(inside)
+  return angled ? href.replace(/ /g, '%20') : href
+}

@@ -8,9 +8,10 @@
 
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 import { frontmatterBlock } from './visible-text'
+import { LINK_INSIDE } from './markdown-link'
 
 const LIST_MARK = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[^\]\n]\](?=[ \t]|$))?/gm
-const LINK_ADDRESS = /\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g
+const LINK_ADDRESS = new RegExp(String.raw`\]\((?:${LINK_INSIDE})?\)`, 'g')
 const ALIASED_LINK = /\[\[[^\]|]*\|([^\]]*)\]\]/g
 const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^\s<>]+/gi
 // A combining mark is part of its word; without marks each piece of a Hindi word between its vowel signs counted (decision 278).
