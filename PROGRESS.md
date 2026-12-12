@@ -244,6 +244,7 @@
 | An Evernote code block imports as fenced code (336) | Done 2026-12-12 |
 | A quote taken from HTML keeps its paragraphs and lists (337) | Done 2026-12-12 |
 | HTML's spaces read as a browser shows them (338) | Done 2026-12-12 |
+| A clipped page's links and pictures point where they did on the page (339) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4470,6 +4471,18 @@
     page of 60,000 `<pre>` read in a second, which took four before) and `tests/ui/html-page-spaces.test.ts`: an
     indented page imported from a folder comes in as a paragraph and a list, failing first.
     Gates: GATES338
+
+339. **A clipped page's links and pictures point where they did on the page** (2026-12-12). The bookmarklet
+    sends the page's HTML as written, `href="/docs/start"` or `src="img/map.png"`, and the note kept those
+    addresses, which lead nowhere from a note. A clip's relative addresses are now read from the page's own
+    address, as the browser read them: `/docs/start` on `https://example.org/guide/intro.html` becomes
+    `https://example.org/docs/start`, and `#setup` the page's own section. An address with a scheme, `mailto:` or
+    another site's, stays exactly as written, as does one that cannot be read as an address, and every address
+    of a clip whose page has no web address of its own.
+    Tests: `tests/unit/clip-addresses.test.ts` (failing first, with a random suite over paths) and
+    `tests/ui/clip-addresses.test.ts`: a clip posted to Stone's own clipper on this machine, as the bookmarklet
+    posts it, keeps its link and picture pointing at the page's site, failing first.
+    Gates: GATES339
 
 ## Friction log
 

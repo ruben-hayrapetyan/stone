@@ -77,8 +77,34 @@ function readBody(req: http.IncomingMessage): Promise<string> {
 
 /** Turn a clip payload into the note body, keeping the source in frontmatter. */
 export function clipToMarkdown(clip: ClipRequest): string {
-  if (clip.html?.trim()) return htmlToMarkdown(clip.html)
+  if (clip.html?.trim()) return htmlToMarkdown(clip.html, { rewriteUrl: fromPage(clip.url) })
   return (clip.text ?? '').trim()
+}
+
+/**
+ * An address as the clipped page reads it. The bookmarklet sends the page's HTML as written, so `/docs/start`
+ * came into the note as it was and led nowhere (decision 339). One with a scheme stays exactly as written, and so
+ * does every address of a page with no web address of its own.
+ */
+function fromPage(url: string | undefined): (address: string) => string {
+  const page = webPage(url)
+  return (address) => {
+    if (!page || /^[a-z][a-z0-9+.-]*:/i.test(address)) return address
+    try {
+      return new URL(address, page).href
+    } catch {
+      return address
+    }
+  }
+}
+
+function webPage(url: string | undefined): URL | null {
+  try {
+    const page = new URL(url ?? '')
+    return page.protocol === 'http:' || page.protocol === 'https:' ? page : null
+  } catch {
+    return null
+  }
 }
 
 export function stopClipper(): void {
