@@ -26,7 +26,7 @@ import { LINK_INSIDE, linkAddress } from './markdown-link'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
-import { bareAddress } from './autolink'
+import { bareAddress, isAngleAddress } from './autolink'
 import {
   codeSpanText,
   frontmatterBlock,
@@ -325,6 +325,9 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(/&lt;(u|sup|sub)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag: string, body: string) =>
       `<${tag.toLowerCase()}>${body}</${tag.toLowerCase()}>`
     )
+    // An address in angle brackets prints as the editor draws it. The step below finds an address only after a
+    // space, so the page had printed the brackets and linked nothing (decision 332).
+    .replace(/&lt;((?:[^\s&]|&(?!lt;|gt;))+)&gt;/g, angleAddressHtml)
     // A bare URL still deserves to be a link on paper, without the full stop after it.
     .replace(/(^|\s|\()(https?:\/\/[^\s<]+)/g, (_, before: string, candidate: string) => {
       const url = bareAddress(candidate)
@@ -332,6 +335,15 @@ function inline(text: string, options: MarkdownOptions): string {
     })
 
   return work.replace(HELD_RE, (_, i: string) => held[Number(i)])
+}
+
+/** `<address>`, from escaped text, without its brackets and linked when it is a web address; else as typed. */
+function angleAddressHtml(whole: string, escapedInside: string): string {
+  const address = unescapeHtml(escapedInside)
+  if (!isAngleAddress(address)) return whole
+  const url = bareAddress(address)
+  if (url === null) return escapedInside
+  return `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>${escapeHtml(address.slice(url.length))}`
 }
 
 /**

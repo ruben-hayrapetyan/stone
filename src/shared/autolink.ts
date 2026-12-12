@@ -32,3 +32,13 @@ export function bareAddress(candidate: string): string | null {
   const url = trimWebAddress(candidate)
   return /^https?:\/\/./i.test(url) ? url : null
 }
+
+// CommonMark's autolinks: a scheme of two to 32 characters and what follows it up to the bracket, or an email.
+const ANGLE_URI_RE = /^[a-z][a-z0-9+.-]{1,31}:[^\s<>]*$/i
+const ANGLE_EMAIL_RE =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i
+
+/** Whether `<text>` is an autolink, which the editor draws without its brackets (decision 332). */
+export function isAngleAddress(text: string): boolean {
+  return ANGLE_URI_RE.test(text) || ANGLE_EMAIL_RE.test(text)
+}

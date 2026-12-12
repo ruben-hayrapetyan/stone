@@ -237,6 +237,7 @@
 | An empty entry in a note's aliases is no alias (329) | Done 2026-12-12 |
 | Every list of notes and folders orders names as the tree does (330) | Done 2026-12-12 |
 | The library and the templates list order names as the tree does (331) | Done 2026-12-12 |
+| An address in angle brackets exports as the editor draws it (332) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4356,6 +4357,20 @@
     temporary folder, failing first, with a random suite) and `tests/ui/template-order.test.ts`: the templates
     come as `Week 1`, `Week 2`, `Week 10`, failing first.
     Gates: GATES331
+
+332. **An address in angle brackets exports as the editor draws it** (2026-12-12). CommonMark calls
+    `<https://example.com>` an autolink, as GitHub writes them, and the editor hides its brackets and links the
+    address. The exported page and print looked for a bare address only after a space or a bracket, so they
+    printed the brackets and linked nothing. An autolink now prints without its brackets, a web address in it
+    linked as a bare one is, its last full stop left out as the editor leaves it; an email or another scheme
+    prints as typed without its brackets, as the editor shows it. Brackets that hold no address, `<b>` or
+    `<https://x y>`, print as typed, and a link written `[site](<https://…>)` keeps them as its address. The
+    rule, `isAngleAddress`, sits beside the bare address's in `src/shared/autolink.ts`. Found in a pass over the
+    export, with: a table row without pipes at both ends is no table in the editor either, and `&amp;` reads as
+    typed in both, so neither was changed.
+    Tests: `tests/unit/angle-autolinks.test.ts` (failing first, with a random suite over paths) and
+    `tests/ui/angle-autolinks.test.ts`: an exported note with an autolink and an email in brackets, failing first.
+    Gates: GATES332
 
 ## Friction log
 
