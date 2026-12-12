@@ -129,6 +129,7 @@
 | A repeating task rolls as its rule says; the task syntax fully tested (221) | Done 2026-12-12 |
 | Quick-add saves a scheduled day and an Obsidian repeat (222) | Done 2026-12-12 |
 | Quick-add's date phrases fully tested (223) | Done 2026-12-12 |
+| A column's type does not hang on note order; relations and mappings show as written (224) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2801,6 +2802,19 @@
     and properties that an ISO day is read anywhere in prose, that a phrase reads the same with any words around
     it and is cut cleanly, and that spans never overlap.
     Gates: GATES223
+
+224. **A column's type does not hang on note order; relations and mappings show as written** (2026-12-12).
+    `properties.ts`, which infers the vault's columns from frontmatter and shows their values in the database
+    view, had no tests. Writing them found these faults. When notes disagreed on a key's type and both types had
+    the same rank (a url and a number), the type was whichever note came last, so a column could change type
+    between launches; two such types now make the column text. Options with equal counts kept the order the notes
+    were read in; ties now go by name. A relation written as one string, `"[[A]], [[B]]"`, showed as `A]], [[B`,
+    and a list of quoted links kept its brackets; a relation now shows the notes it names. A date in a text column
+    showed as "Thu Jan 15 2026 01:00:00 GMT+0100", a mapping as `[object Object]`, and a list's blank item became
+    the option "null"; a date now shows as its day, a mapping as its data, and blank items are left out.
+    `properties.ts` is now FULLY_COVERED, from examples alone. Tests: `tests/unit/properties.test.ts`, examples for
+    every function (eight failing first) and a property that any order of the same notes gives the same columns.
+    Gates: GATES224
 
 ## Friction log
 

@@ -57,11 +57,20 @@ const SPECIFICITY: Record<PropertyType, number> = {
   text: 0
 }
 
+/**
+ * One value as text: a date as its day and a mapping as its data. String() made a date read
+ * "Thu Jan 15 2026 01:00:00 GMT+0100" in a text column and a mapping "[object Object]" (decision 224).
+ */
+function asText(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10)
+  if (typeof value === 'object' && !Array.isArray(value)) return JSON.stringify(value)
+  return String(value)
+}
+
+/** The values as text, leaving out empty ones: a list's blank item had become the option "null". */
 export function valueToStrings(value: unknown): string[] {
-  if (value == null) return []
-  if (Array.isArray(value)) return value.map((v) => String(v)).filter(Boolean)
-  if (value instanceof Date) return [value.toISOString().slice(0, 10)]
-  return [String(value)].filter(Boolean)
+  const values = Array.isArray(value) ? value : [value]
+  return values.filter((v) => v != null).map(asText).filter(Boolean)
 }
 
 /**
@@ -90,7 +99,10 @@ export function inferProperties(
         // Disagreement collapses to the less specific of the two, except that
         // any list beats a scalar — one note writing a bare string should not
         // demote a column the rest of the vault treats as multi-select.
+        // Two types of the same rank share nothing but text; taking either made the column's type depend on
+        // the order the notes were read in (decision 224).
         if (seen === 'multi' || next === 'multi') types.set(key, 'multi')
+        else if (SPECIFICITY[seen] === SPECIFICITY[next]) types.set(key, 'text')
         else types.set(key, SPECIFICITY[seen] < SPECIFICITY[next] ? seen : next)
       }
 
@@ -104,9 +116,10 @@ export function inferProperties(
   }
 
   const out: PropertyDef[] = []
+  // Every counted key has a type and a bucket.
   for (const [key, count] of counts) {
-    let type = types.get(key) ?? 'text'
-    const bucket = values.get(key) ?? new Map()
+    let type = types.get(key)!
+    const bucket = values.get(key)!
     const distinct = [...bucket.keys()]
 
     if (type === 'text' && distinct.length > 0 && distinct.length <= Math.max(2, count / 2)) {
@@ -119,7 +132,7 @@ export function inferProperties(
       type,
       options:
         type === 'select' || type === 'multi'
-          ? distinct.sort((a, b) => (bucket.get(b) ?? 0) - (bucket.get(a) ?? 0)).slice(0, 60)
+          ? distinct.sort((a, b) => bucket.get(b)! - bucket.get(a)! || a.localeCompare(b)).slice(0, 60)
           : [],
       count
     })
@@ -175,13 +188,11 @@ export function relationTargets(value: unknown): string[] {
 export function formatProperty(value: unknown, type: PropertyType): string {
   if (value == null || value === '') return ''
   if (type === 'checkbox') return value ? 'Yes' : 'No'
-  if (type === 'date') {
-    if (value instanceof Date) return value.toISOString().slice(0, 10)
-    return String(value).slice(0, 16).replace('T', ' ')
-  }
-  if (Array.isArray(value)) return value.join(', ')
-  if (type === 'relation') return String(value).replace(/^\[\[|\]\]$/g, '')
-  return String(value)
+  // The notes a relation names, however its links were written: one string holding two links had shown as
+  // "A]], [[B" (decision 224).
+  if (type === 'relation') return relationTargets(value).join(', ')
+  if (type === 'date' && typeof value === 'string') return value.slice(0, 16).replace('T', ' ')
+  return valueToStrings(value).join(', ')
 }
 
 /** Compare two property values for sorting, with empties always last. */
