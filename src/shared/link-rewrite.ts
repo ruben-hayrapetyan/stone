@@ -11,6 +11,7 @@
  */
 
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { nameKey } from './link-index'
 import { inlineCodePattern } from './visible-text'
 import { LINK_NAME } from './sections'
 
@@ -76,7 +77,8 @@ function rewriteWikilink(name: string, ctx: RewriteContext): string | null {
   if (!before || !after) return null
   const extension = /\.md$/i.test(written) ? written.slice(-3) : ''
   if (written.includes('/')) return stem(after) + extension
-  const byFileName = stem(written).toLowerCase() === fileName(before).toLowerCase()
+  // Compared as the index compares names, in one case and one Unicode form (decision 282).
+  const byFileName = nameKey(stem(written)) === nameKey(fileName(before))
   return byFileName && fileName(after) !== fileName(before) ? fileName(after) + extension : null
 }
 
@@ -84,7 +86,7 @@ function rewriteWikilink(name: string, ctx: RewriteContext): string | null {
 function rewriteMarkdownPath(written: string, ctx: RewriteContext): string | null {
   const relative = joinPath(folderOf(ctx.source.before), written)
   const hitRelative = relative === null ? null : ctx.resolve(stem(relative))
-  const isRelative = relative !== null && hitRelative !== null && hitRelative.toLowerCase() === relative.toLowerCase()
+  const isRelative = relative !== null && hitRelative !== null && nameKey(hitRelative) === nameKey(relative)
   if (!isRelative && DOT_START.test(written)) return null
 
   const before = isRelative ? hitRelative : ctx.resolve(stem(written))

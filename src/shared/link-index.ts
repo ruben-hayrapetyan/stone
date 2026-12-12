@@ -20,7 +20,7 @@ export interface Nameable {
 export function buildLinkIndex(notes: Iterable<Nameable>): Map<string, string> {
   const index = new Map<string, string>()
   const claim = (name: string, relPath: string, overwrite = false): void => {
-    const key = name.trim().toLowerCase()
+    const key = nameKey(name)
     if (!key) return
     if (overwrite || !index.has(key)) index.set(key, relPath)
   }
@@ -32,6 +32,15 @@ export function buildLinkIndex(notes: Iterable<Nameable>): Map<string, string> {
   for (const note of all) claim(baseName(note.relPath), note.relPath)
   for (const note of all) claim(stemOf(note.relPath), note.relPath, true)
   return index
+}
+
+/**
+ * A name as the index compares it: trimmed, in one case, and in one Unicode form. "é" may be one character or an "e"
+ * and a combining accent; a Mac types the first, and older Mac disks and some sync tools write file names in the
+ * second, so `[[café]]` found no note named so (decision 282).
+ */
+export function nameKey(name: string): string {
+  return name.trim().normalize('NFC').toLowerCase()
 }
 
 /** By code unit, which main and the renderer agree on whatever their locale. */
@@ -49,7 +58,7 @@ function baseName(relPath: string): string {
 
 /** The note a link target names; a `#heading` or `^block` after the name addresses a place inside it. */
 export function resolveName(index: Map<string, string>, target: string): string | null {
-  const bare = target.split(/[#^]/)[0].replace(/\.md$/i, '').trim().toLowerCase()
+  const bare = nameKey(target.split(/[#^]/)[0].replace(/\.md$/i, ''))
   if (!bare) return null
   return index.get(bare) ?? null
 }

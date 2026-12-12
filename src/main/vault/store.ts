@@ -29,7 +29,7 @@ import { embedKind } from '@shared/attachments'
 import { markdownPath } from '@shared/markdown-link'
 import { headingKey, splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
-import { buildLinkIndex, resolveName } from '@shared/link-index'
+import { buildLinkIndex, nameKey, resolveName } from '@shared/link-index'
 import { renameTagIn } from '@shared/note-tags'
 import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
@@ -1311,9 +1311,9 @@ export class Vault extends EventEmitter {
    */
   private planLinkRewrite(moving: string[]): { resolve: (name: string) => string | null; candidates: string[] } {
     const index = new Map(this.linkIndex)
-    const resolve = (name: string): string | null => index.get(name.trim().toLowerCase()) ?? null
-    const names = new Set(moving.map((relPath) => path.basename(relPath, '.md').toLowerCase()))
-    const linksTo = (link: string): boolean => names.has(link.slice(link.lastIndexOf('/') + 1).toLowerCase())
+    const resolve = (name: string): string | null => resolveName(index, name)
+    const names = new Set(moving.map((relPath) => nameKey(path.basename(relPath, '.md'))))
+    const linksTo = (link: string): boolean => names.has(nameKey(link.slice(link.lastIndexOf('/') + 1)))
     const candidates = [...this.notes.values()]
       .filter((meta) => moving.includes(meta.relPath) || [...meta.links, ...meta.embeds].some(linksTo))
       .map((meta) => meta.relPath)

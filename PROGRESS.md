@@ -187,6 +187,7 @@
 | Renaming a folder's case keeps every note in it (279) | Done 2026-12-12 |
 | An underscore inside a word in any alphabet is not emphasis (280) | Done 2026-12-12 |
 | A long name in any alphabet fits on disk (281) | Done 2026-12-12 |
+| A link finds its note in either Unicode form (282) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3607,6 +3608,17 @@
     characters too), `tests/unit/vault-long-names.test.ts` (a note made and renamed with a long title, and
     one cut at an emoji) and `tests/ui/long-names.test.ts`: the name box refuses a long Chinese name.
     Gates: GATES281
+
+282. **A link finds its note in either Unicode form** (2026-12-12). "é" may be one character or an "e" and a
+    combining accent. A Mac types the first, and older Mac disks, and some tools that sync or unpack files,
+    write a file's name in the second. The link index compared names as written, so `[[café]]` typed on a Mac
+    found no note whose file name held the second form: Problems listed it, the note had no backlink,
+    following it went to make a new note, and renaming the note left the link behind. Names are now compared
+    in one Unicode form as well as one case (`nameKey` in `@shared/link-index`), when a link is resolved and
+    when a rename decides which links to rewrite. Tests: `tests/unit/link-index.test.ts` (failing first, with a
+    random suite over names in any script) and `tests/unit/vault-unicode-names.test.ts` (resolving,
+    backlinks, Problems, and a rename) and `tests/ui/unicode-names.test.ts`: Problems, and following the link.
+    Gates: GATES282
 
 ## Friction log
 
