@@ -33,7 +33,8 @@ import {
   inlineCodePattern,
   putEscapesBack,
   setEscapesAside,
-  withoutAsides
+  withoutAsides,
+  withoutHtmlComments
 } from './visible-text'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
@@ -433,7 +434,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   // down from there, so a footnote inside a callout numbers with the rest.
   const footnotes: FootnoteSink = options.footnotes ?? { order: [], text: new Map(), inline: 0 }
   options = { ...options, footnotes }
-  const lines = stripFrontmatter(markdown).split(/\r?\n/)
+  const lines = withoutHtmlComments(stripFrontmatter(markdown).split(/\r?\n/))
   const out: string[] = []
   const headings: Heading[] = []
   const slugs = new Set<string>()

@@ -94,3 +94,27 @@ export function proseLines(lines: readonly string[]): boolean[] {
     return false
   })
 }
+
+/**
+ * The lines with their HTML comments taken out, as every reader of markdown hides them; the export printed them
+ * (decision 302). Only in prose: a comment written in a code block or a code span is code. One that nothing closes
+ * runs to the end, as in the excerpt, and a line that held nothing but comment is left blank.
+ */
+export function withoutHtmlComments(lines: readonly string[]): string[] {
+  const prose = proseLines(lines)
+  let open = false
+  return lines.map((line, n) => {
+    if (!prose[n]) return line
+    const visible = line.replace(inlineCodePattern(), blank)
+    const kept: string[] = []
+    let at = 0
+    for (let next = visible.indexOf(open ? '-->' : '<!--', at); next !== -1; next = visible.indexOf(open ? '-->' : '<!--', at)) {
+      if (!open) kept.push(line.slice(at, next))
+      at = next + (open ? 3 : 4)
+      open = !open
+    }
+    if (!open) kept.push(line.slice(at))
+    const text = kept.join('')
+    return text.trim() === '' && text !== line ? '' : text
+  })
+}

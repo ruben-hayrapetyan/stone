@@ -207,6 +207,7 @@
 | A markdown link reads as its words in the editor, not its words and address (299) | Done 2026-12-12 |
 | Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]` (300) | Done 2026-12-12 |
 | A backslash escape reads as its mark in the editor, the export, the excerpt and a title (301) | Done 2026-12-12 |
+| An HTML comment is hidden in the exported page (302) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3918,6 +3919,19 @@
     with the caret on it.
     Gates: GATES301
 
+302. **An HTML comment is hidden in the exported page** (2026-12-12). Every reader of markdown hides
+    `<!-- a note to self -->`, and Stone's excerpt already left comments out. The exported page printed them as
+    text, and a comment over several lines as a paragraph with its link drawn. Comments are now taken out of the
+    note's prose before the page is made (`withoutHtmlComments` in `src/shared/visible-text.ts`). Within a line
+    they go, over several lines they go, and one that nothing closes runs to the end, as in the excerpt. A comment
+    written in a code span or a code block is code, and stays. The editor still shows a comment as typed, as it
+    does `%%` asides until they are drawn. Whether the index should skip links and tags inside a comment is an
+    open question below.
+    Tests: `tests/unit/html-comments.test.ts` (failing first, with a random suite) and
+    `tests/ui/html-comments.test.ts`: an exported page without the comments and with the one in a code span,
+    failing first.
+    Gates: GATES302
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -4223,6 +4237,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+
+- **Should a link or tag inside an HTML comment count?** (2026-12-12, decision 302) Stone's index, Problems and
+  rename read `[[Plan]]` and `#tag` inside `<!-- -->` as they read them anywhere, but leave them out inside
+  `%%` asides (decision 216). The export and the excerpt hide HTML comments, so such a link counts toward
+  backlinks and the graph while no reader of the note sees it. Treating comments as asides would be consistent,
+  but it changes what the index holds for notes that use them to park text. So it is left until decided.
 
 - **Should Stone read setext headings?** (2026-12-12, decision 294) CommonMark, GitHub and VS Code read words
   underlined with `===` or `---` as a heading, and READMEs are often written so. Stone's editor turns that reading
