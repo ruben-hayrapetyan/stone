@@ -118,6 +118,7 @@
 | A table only passed through stays as written, and Tab moves on (210) | Done 2026-12-11 |
 | A table typed by hand keeps every key where it was typed (211) | Done 2026-12-11 |
 | A canvas card follows its file when the file is renamed or moved (212) | Done 2026-12-11 |
+| Export the whole vault copies the files the notes show (213) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2629,6 +2630,17 @@
     temporary vault, three of its four failing without the fix; `tests/ui/canvas-follow.test.ts` (new), all
     three failing first, run on the Linux box.
     Gates: GATES212
+
+213. **Export the whole vault copies the files the notes show** (2026-12-11, found exploring with stone-ctl). The
+    export copied the notes and nothing else, so a note's embedded picture, a canvas and a document in the vault
+    were missing from the copy and the exported note showed nothing where its picture was. It now copies every
+    file, leaving behind what the note walk passes over: Stone's own folder, version control, the trash and
+    sync bookkeeping (`src/main/vault/copy.ts`, FULLY_COVERED). The files are listed before any is copied, so an
+    export into a folder inside the vault does not copy itself, and the message counts the other files as well
+    as the notes. Tests: `tests/unit/vault-copy.test.ts` against temporary folders; `tests/ui/vault-export.test.ts`
+    (new), which exports through the command with the folder dialog answered and failed first with the canvas
+    missing, run on the Linux box.
+    Gates: GATES213
 
 ## Friction log
 

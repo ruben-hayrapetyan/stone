@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { pageTexts } from './lib/pdf-pages'
 import { renderToPdf } from './print'
 import { loadSettings } from './settings'
+import { copyVault } from './vault/copy'
 
 /**
  * Export.
@@ -380,11 +381,8 @@ async function resolveEmbeds(note: Note): Promise<Record<string, string>> {
   return out
 }
 
-/** Export the whole vault as a folder of markdown, preserving the tree. */
-export async function exportVault(
-  vaultPath: string,
-  notes: { relPath: string; path: string }[]
-): Promise<{ folder: string; count: number } | null> {
+/** Export the whole vault as a folder, preserving the tree: the notes and every file they show. */
+export async function exportVault(vaultPath: string): Promise<{ folder: string; count: number; files: number } | null> {
   const win = BrowserWindow.getFocusedWindow()
   const result = win
     ? await dialog.showOpenDialog(win, {
@@ -400,18 +398,8 @@ export async function exportVault(
   const folder = path.join(result.filePaths[0], `${path.basename(vaultPath)} ${stamp}`)
   await fs.mkdir(folder, { recursive: true })
 
-  let count = 0
-  for (const note of notes) {
-    const target = path.join(folder, ...note.relPath.split('/'))
-    try {
-      await fs.mkdir(path.dirname(target), { recursive: true })
-      await fs.copyFile(note.path, target)
-      count++
-    } catch {
-      // One unreadable note should not abandon the rest of the export.
-    }
-  }
-  return { folder, count }
+  const { notes, files } = await copyVault(vaultPath, folder)
+  return { folder, count: notes, files }
 }
 
 export async function revealExport(filePath: string): Promise<void> {

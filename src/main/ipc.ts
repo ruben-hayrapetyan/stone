@@ -762,10 +762,7 @@ export function registerIpc(): void {
 
   handle('export:vault', () => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
-    return exportVault(
-      vault.vaultPath,
-      vault.listNotes().map((n) => ({ relPath: n.relPath, path: n.path }))
-    )
+    return exportVault(vault.vaultPath)
   })
 
   handle('export:reveal', async (filePath: string) => {

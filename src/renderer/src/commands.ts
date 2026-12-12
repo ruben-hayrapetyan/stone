@@ -629,7 +629,10 @@ export const COMMANDS: CommandDef[] = [
       void s()
         .withTask('export-vault', 'Exporting the vault…', () => window.stone.exporter.vault())
         .then((result) => {
-          if (result) s().toast(`${result.count} notes exported to ${result.folder}.`, 'success')
+          if (!result) return
+          const notes = `${result.count} note${result.count === 1 ? '' : 's'}`
+          const others = result.files ? ` and ${result.files} other file${result.files === 1 ? '' : 's'}` : ''
+          s().toast(`${notes}${others} exported to ${result.folder}.`, 'success')
         })
         .catch((err) => s().toast(describeError(err), 'error'))
     }
