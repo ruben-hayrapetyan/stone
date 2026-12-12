@@ -32,6 +32,8 @@ import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
 import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
+import { movedPath, retargetCards } from '@shared/canvas-retarget'
+import { listCanvases, readCanvas, writeCanvas } from '../canvas'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
 import { parseNote, type ParsedNote } from './parse'
@@ -1026,6 +1028,7 @@ export class Vault extends EventEmitter {
     for (const rewritten of await this.rewriteLinksTo(plan, new Map([[relPath, nextRel]]))) {
       if (rewritten !== nextPath) await this.reloadFile(rewritten)
     }
+    await this.retargetCanvases((file) => movedPath(file, new Map([[relPath, nextRel]])))
 
     this.forget(relPath)
     await this.reloadFile(nextPath)
@@ -1243,6 +1246,7 @@ export class Vault extends EventEmitter {
       if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
       await carryHistory(this.vaultPath, moves).catch(() => {})
       await this.rewriteLinksTo(plan, moves)
+      await this.retargetCanvases((file) => movedPath(file, moves, { from: fromRel, to: moved }))
       await this.reindex()
       await this.refreshFolders()
       return { relPath: moved }
@@ -1322,6 +1326,19 @@ export class Vault extends EventEmitter {
       }
     }
     return written
+  }
+
+  /** Point every canvas card that shows a moved file at its new place (decision 212). */
+  private async retargetCanvases(movedTo: (file: string) => string | null): Promise<void> {
+    if (!this.vaultPath) return
+    for (const canvas of await listCanvases(this.vaultPath)) {
+      try {
+        const updated = retargetCards(await readCanvas(this.vaultPath, canvas.relPath), movedTo)
+        if (updated) await writeCanvas(this.vaultPath, canvas.relPath, updated)
+      } catch {
+        // As with notes, a canvas we cannot rewrite is not a reason to undo the move.
+      }
+    }
   }
 
   async renameFolder(relPath: string, name: string): Promise<{ relPath: string } | { error: string }> {

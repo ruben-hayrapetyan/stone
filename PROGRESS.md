@@ -117,6 +117,7 @@
 | Select all in a table cell selects the cell's text (209) | Done 2026-12-11 |
 | A table only passed through stays as written, and Tab moves on (210) | Done 2026-12-11 |
 | A table typed by hand keeps every key where it was typed (211) | Done 2026-12-11 |
+| A canvas card follows its file when the file is renamed or moved (212) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2617,6 +2618,17 @@
     before. Tests: `tests/ui/table-typing.test.ts` (new), a table typed line by line and a row typed under one,
     both failing first with the text scrambled, run on the Linux box, and the same steps by hand on the Mac.
     Gates: GATES211
+
+212. **A canvas card follows its file when the file is renamed or moved** (2026-12-11, found exploring with
+    stone-ctl). A canvas's file card names its file by its path in the vault. A rename or a move rewrote every
+    link in the notes and left the canvases alone, so the card went blank and pointed at nothing. Every canvas
+    in the vault is now read after a rename or a move, and a card for a moved file, or for any file under a
+    moved folder, pictures included, points at its new place (`@shared/canvas-retarget`, FULLY_COVERED). A
+    canvas with no such card, or one that does not parse, is not written. Tests:
+    `tests/unit/canvas-retarget.test.ts`, with a property; `tests/unit/vault-canvas-rename.test.ts` against a
+    temporary vault, three of its four failing without the fix; `tests/ui/canvas-follow.test.ts` (new), all
+    three failing first, run on the Linux box.
+    Gates: GATES212
 
 ## Friction log
 
