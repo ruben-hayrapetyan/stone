@@ -54,12 +54,23 @@ export function matches(note: NoteMeta, filter: ViewFilter): boolean {
     case 'not-contains':
       return !haystack.includes(needle)
     case 'before':
-      return haystack !== '' && haystack < needle
+      return haystack !== '' && order(haystack, needle) < 0
     case 'after':
-      return haystack !== '' && haystack > needle
+      return haystack !== '' && order(haystack, needle) > 0
     default:
       return true
   }
+}
+
+const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/
+
+/**
+ * Two numbers by their size, anything else as text, which puts days in order. Compared as text, a price of 10 was
+ * before 9 and 99 after 100 (decision 314).
+ */
+function order(value: string, typed: string): number {
+  if (NUMBER.test(value) && NUMBER.test(typed)) return Number(value) - Number(typed)
+  return value < typed ? -1 : value > typed ? 1 : 0
 }
 
 export function applySorts(

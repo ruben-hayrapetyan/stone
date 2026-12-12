@@ -219,6 +219,7 @@
 | A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it (311) | Done 2026-12-12 |
 | A property is read and written at the frontmatter's top level only (312) | Done 2026-12-12 |
 | The Properties panel lists a property named with a space or an accent, `due date`, `Café` (313) | Done 2026-12-12 |
+| A view's "is before" and "is after" compare numbers as numbers (314) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4087,6 +4088,15 @@
     Tests: `tests/unit/property-names.test.ts` (failing first, with a random suite checked against js-yaml) and
     `tests/ui/property-names.test.ts`: `due date` and `Café` listed and `due date` changed, failing first.
     Gates: GATES313
+
+314. **A view's "is before" and "is after" compare numbers as numbers** (2026-12-12). A view and a `stone` query
+    offer every condition for every property, and "is before" and "is after" compared the text. So a price of 10
+    was before 9, a page count of 99 after 100, and `where: price before 20` listed the 100-pound lamp and left
+    out the 8-pound mug. When the value and the typed text are both numbers they are now compared by size. Anything
+    else compares as text, as before, which puts days in order; the sort already compared by the property's type.
+    Tests: `tests/unit/view-number-filters.test.ts` (failing first, with a random suite over integers and
+    decimals) and `tests/ui/view-number-filters.test.ts`: a query of the things under a price, failing first.
+    Gates: GATES314
 
 ## Friction log
 
