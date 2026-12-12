@@ -4646,7 +4646,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   "Missing: pic.png" unless Stone's attachments folder is set to the one folder they all sit in. Following
   Obsidian takes a lookup Stone does not have: the vault's other files by name, kept current as they change, in
   the main process, with the attachments folder looked at first so Stone's own pastes keep their meaning. The
-  recommendation is to build it. Left until decided, since it changes how every embed is found.
+  recommendation is to build it. Left until decided, since it changes how every embed is found. A markdown
+  picture is part of the same question: `![](pic.png)` is looked for in the attachments folder and
+  `![](../Images/pic.png)` from the vault's root, where it climbs out of the vault and is refused, while a
+  markdown link to a note is read from the note's own folder, as CommonMark and Obsidian read both. Stone writes
+  its own pastes from the root, `![](/Attachments/pic.png)`, so reading a path without the slash from the note's
+  folder would leave them alone, but not any written by hand from the root without it.
 
 - **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
