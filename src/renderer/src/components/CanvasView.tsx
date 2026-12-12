@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
+import { freeSpot } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { PageIcon } from './PageDressing'
 import { CanvasNotePicker } from './CanvasNotePicker'
@@ -199,32 +200,21 @@ export function CanvasView() {
     return toCanvas(box.left + box.width / 2, box.top + box.height / 2)
   }
 
-  const addText = (): void => {
+  /** A card's place near the middle of the view, clear of the cards already there. */
+  const placeFor = (width: number, height: number, lift: number): { x: number; y: number } => {
     const { x, y } = centre()
-    const node: CanvasNode = {
-      id: uid(),
-      type: 'text',
-      text: '',
-      x: Math.round((x - 125) / GRID) * GRID,
-      y: Math.round((y - 40) / GRID) * GRID,
-      width: 250,
-      height: 100
-    }
+    const wanted = { x: Math.round((x - width / 2) / GRID) * GRID, y: Math.round((y - lift) / GRID) * GRID, width, height }
+    return freeSpot(data.nodes, wanted, 2 * GRID)
+  }
+
+  const addText = (): void => {
+    const node: CanvasNode = { id: uid(), type: 'text', text: '', ...placeFor(250, 100, 40), width: 250, height: 100 }
     addNode(node)
     setEditing(node.id)
   }
 
   const addFile = (file: string): void => {
-    const { x, y } = centre()
-    addNode({
-      id: uid(),
-      type: 'file',
-      file,
-      x: Math.round((x - 140) / GRID) * GRID,
-      y: Math.round((y - 60) / GRID) * GRID,
-      width: 280,
-      height: 160
-    })
+    addNode({ id: uid(), type: 'file', file, ...placeFor(280, 160, 60), width: 280, height: 160 })
     setPicking(false)
   }
 

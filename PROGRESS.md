@@ -105,6 +105,7 @@
 | An inserted file and a conflict copy are named by the local clock (197) | Done 2026-12-11 |
 | A file inserted with brackets in its name shows (198) | Done 2026-12-11 |
 | A link with brackets in its path is read whole (199) | Done 2026-12-11 |
+| A card added to a canvas leaves the others in sight (200) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2487,6 +2488,14 @@
     box.
     Gates: GATES199
 
+200. **A card added to a canvas leaves the others in sight** (2026-12-11, found exploring with stone-ctl). A new
+    card went in the middle of the view, so a second one added without panning covered the first: a text card
+    added after a note card hid the note's title. It now goes there only if that covers no card, and otherwise
+    two grid squares down and right at a time until it covers none (`lib/canvas-place.ts`, FULLY_COVERED).
+    Tests: `tests/unit/canvas-place.test.ts` (new, with a property); `tests/ui/canvas-place.test.ts` (new),
+    failing first with the note card covered, run on the Linux box.
+    Gates: GATES200
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -2761,6 +2770,13 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should a preview repeat a note's heading under it?** (2026-12-11, after decision 184) A canvas card and the
+  link hover card take a note's first heading as their title, as 184 chose for previews. When the heading differs
+  from the file's name, the text under it begins with the same heading again: `Site (3).md` headed "# Site two"
+  shows "Site two" over "Site two". The excerpt leaves a first heading out only when it repeats the file's name,
+  which suits the palette, where the row shows the name. Either the previews drop the heading from the text under
+  their title, or they are named by file as everywhere else.
 
 - **Should Problems check markdown links as it checks wikilinks?** (2026-12-11, after decision 194) `[[Plan#Nope]]`
   is marked when Plan has no heading "Nope", and `[[Missing]]` is listed as a note not written yet; `[t](Plan.md#nope)`

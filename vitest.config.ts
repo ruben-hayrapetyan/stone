@@ -115,6 +115,7 @@ export const FULLY_COVERED = [
   'src/shared/word-count.ts',
   'src/shared/markdown-link.ts',
   'src/shared/file-stamp.ts',
+  'src/renderer/src/lib/canvas-place.ts',
   'src/renderer/src/lib/line-ops.ts',
   'src/renderer/src/lib/md-structure.ts',
   'src/renderer/src/lib/snippets.ts',
