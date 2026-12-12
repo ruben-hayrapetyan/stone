@@ -5,7 +5,11 @@
  */
 import { embedKind, toProtocolUrl } from '@shared/attachments'
 
-export type FileCard = { kind: 'note' } | { kind: 'picture'; name: string; src: string } | { kind: 'file'; name: string }
+export type FileCard =
+  | { kind: 'note' }
+  | { kind: 'picture'; name: string; src: string }
+  | { kind: 'canvas'; name: string }
+  | { kind: 'file'; name: string }
 
 export function fileCard(file: string): FileCard {
   // A card keeps its heading in a field of its own, so a `#` or `?` in its file is part of the name, which a link
@@ -13,7 +17,10 @@ export function fileCard(file: string): FileCard {
   const kind = embedKind(file.replace(/[?#]/g, '_'))
   if (kind === 'note') return { kind: 'note' }
   const name = file.slice(file.lastIndexOf('/') + 1)
-  return kind === 'image' ? { kind: 'picture', name, src: toProtocolUrl(file) } : { kind: 'file', name }
+  if (kind === 'image') return { kind: 'picture', name, src: toProtocolUrl(file) }
+  // Another canvas opens in the canvas view; it was handed to the system's app, which is Obsidian or nothing
+  // (decision 321).
+  return /\.canvas$/i.test(file) ? { kind: 'canvas', name } : { kind: 'file', name }
 }
 
 /**

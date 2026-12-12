@@ -579,6 +579,8 @@ export function CanvasView() {
                   if (node.type === 'text') setEditing(node.id)
                   if (part) void openTarget(part)
                   else if (node.type === 'file' && card?.kind === 'note') void openNote(node.file)
+                  else if (node.type === 'file' && card?.kind === 'canvas' && files.some((f) => f.relPath === node.file))
+                    setRelPath(node.file)
                   else if (node.type === 'file') void openFile(node.file)
                 }}
               >

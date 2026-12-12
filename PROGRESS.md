@@ -226,6 +226,7 @@
 | A canvas arrow shows its label halfway along it (318) | Done 2026-12-12 |
 | A canvas arrow has a head at each end its file asks for (319) | Done 2026-12-12 |
 | Saving a canvas keeps every key its file holds beside its cards and arrows (320) | Done 2026-12-12 |
+| A canvas card for another canvas opens it in the canvas view (321) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4190,6 +4191,17 @@
     alone; a file in a temporary folder kept by `writeCanvas`; a random suite over any other keys) and
     `tests/ui/canvas-other-keys.test.ts`: a plugin's metadata kept when a card is removed, failing first.
     Gates: GATES320
+
+321. **A canvas card for another canvas opens it in the canvas view** (2026-12-12, follows 316). Obsidian's canvases
+    hold one another as cards. Since 316 such a card was named as any file that is not a note, and a double-click
+    handed it to the system's app, which is Obsidian or nothing, though Stone shows canvases itself. A card for a
+    `.canvas` file is now a canvas's (`fileCard` in `lib/canvas-card.ts`), and a double-click opens it in the canvas
+    view, as picking it from the list above does. A card for a canvas no longer in the vault is handed on as a
+    missing PDF's is.
+    Tests: `tests/unit/canvas-board-cards.test.ts` (failing first, with a random suite over names) and
+    `tests/ui/canvas-board-cards.test.ts`: a double-click opens the other canvas with nothing handed to the system,
+    failing first.
+    Gates: GATES321
 
 ## Friction log
 
