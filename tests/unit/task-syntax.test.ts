@@ -93,6 +93,14 @@ describe('a task’s tag in a script with combining marks (decision 277)', () =>
   })
 })
 
+describe('a number after # in a task (decision 364)', () => {
+  it('is no tag, and stays in the task’s words', () => {
+    const fixed = task('- [ ] reply on #123 #bug')
+    expect(fixed.tags).toEqual(['bug'])
+    expect(fixed.text).toBe('reply on #123')
+  })
+})
+
 describe('repeating a task (decision 221)', () => {
   it('steps by each rule, keeping a time of day', () => {
     expect(['daily', 'every day', 'every 3 days', 'weekly', 'every week', 'every 2 weeks', 'fortnightly'].map((rule) => nextOccurrence('2026-01-15', rule))).toEqual([

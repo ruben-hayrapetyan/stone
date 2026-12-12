@@ -269,6 +269,7 @@
 | A highlight taken from HTML stays a highlight (361) | Done 2026-12-12 |
 | A clipped picture that loads late comes in as the picture (362) | Done 2026-12-12 |
 | An Evernote note's tasks come in where the note shows them (363) | Done 2026-12-12 |
+| A number after `#` is no tag (364) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4849,6 +4850,18 @@
     orders) and `tests/ui/evernote-tasks.test.ts`: a note with a done and an open task imported, Stone listing
     each and its due date, and the note taking no task's date, failing first.
     Gates: GATES363
+
+364. **A number after `#` is no tag** (2026-12-12, answering the open question "Is `#123` a tag?"). The index, the
+    editor and task lines read `#` and any letters or digits as a tag, so "fixed in #123" or "ranked #1" added
+    `123` and `1` to the tag list, coloured them as tags and took them out of a task's words. The user chose
+    Obsidian's rule: a tag needs a character that is neither a digit nor `/`, so `#2024` and `#2024/12` are text
+    and `#y2024`, `#1st` and `#2024/q1` are tags. The rule is one pattern, `TAG_NAME` in `src/shared/note-tags.ts`,
+    which the index, the editor's tag mark and task lines now share. A natural-language date still passes over
+    every `#word`, a tag or not, and tag completion still offers tags after `#1`.
+    Tests: three in `tests/unit/note-tags.test.ts` (failing first, one a random suite over numbers), one in
+    `tests/unit/task-syntax.test.ts` (failing first) and `tests/ui/tag-numbers.test.ts`: a note with `#123`,
+    `#2024` and a task's `#45`, listing, marking and tagging none of them, failing first.
+    Gates: GATES364
 
 ## Friction log
 

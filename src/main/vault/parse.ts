@@ -6,7 +6,7 @@ import { noteExcerpt } from '@shared/note-excerpt'
 import { countWords } from '@shared/word-count'
 import { headingWords } from '@shared/without-formatting'
 import { noteStem } from '@shared/file-names'
-import { frontmatterTags, TAG_CHARS } from '@shared/note-tags'
+import { frontmatterTags, TAG_NAME } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText, LINK_NAME } from '@shared/sections'
@@ -22,7 +22,7 @@ const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 // A `#heading` after the path still links to the note.
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const MD_LINK_RE = new RegExp(String.raw`\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
-const INLINE_TAG_RE = new RegExp(String.raw`(?:^|\s)#([${TAG_CHARS}]+)`, 'gu')
+const INLINE_TAG_RE = new RegExp(String.raw`(?:^|\s)#(${TAG_NAME})`, 'gu')
 /** A heading has words; a `# ` alone is listed nowhere and names nothing (decision 246). */
 const HEADING_RE = /^ {0,3}(#{1,6})\s+(.*\S)\s*$/
 /** A trailing `^id` marks the line as a linkable block. */

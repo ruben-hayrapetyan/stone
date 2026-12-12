@@ -13,6 +13,12 @@ const TAG_LETTERS = String.raw`\p{L}\p{M}\p{N}_\-`
 /** What a tag is made of after its `#`, `/` nesting one tag in another; for the class of a pattern with the `u` flag. */
 export const TAG_CHARS = `${TAG_LETTERS}/`
 
+/**
+ * A tag's name after its `#`, for a pattern with the `u` flag: tag characters, one of them neither a digit nor `/`,
+ * as Obsidian has it, so "fixed in #123" or "ranked #1" names no tag (decision 364). Each reader of tags builds on it.
+ */
+export const TAG_NAME = String.raw`(?![\p{Nd}/]*(?![${TAG_CHARS}]))[${TAG_CHARS}]+`
+
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 

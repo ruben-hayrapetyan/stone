@@ -122,3 +122,27 @@ describe('renameTagIn, for any note made of these pieces (decision 215)', () => 
     )
   })
 })
+
+describe('a number after # (decision 364)', () => {
+  it('is no tag, as in Obsidian: an issue, a rank or a year', () => {
+    expect(tagsOf('Fixed in #123, ranked #1, filed in #2024/12 and #٢٠٢٤.\n')).toEqual([])
+  })
+
+  it('is part of a tag that has a letter, a mark, a dash or an underscore in it', () => {
+    expect(tagsOf('#y2024 #1st #2024-review #v1/2 #_1 #2024/q1\n')).toEqual([
+      '1st', '2024-review', '2024/q1', '_1', 'v1/2', 'y2024'
+    ])
+  })
+})
+
+describe('a number after #, for any number (decision 364)', () => {
+  it('is no tag alone, and a tag with a letter after it', () => {
+    const number = fc.stringMatching(/^[0-9][0-9/]{0,6}$/)
+    fc.assert(
+      fc.property(number, (digits) => {
+        expect(tagsOf(`a #${digits} b\n`)).toEqual([])
+        expect(tagsOf(`a #${digits}x b\n`)).toEqual([`${digits}x`])
+      })
+    )
+  })
+})
