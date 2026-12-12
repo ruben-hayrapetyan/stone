@@ -274,6 +274,9 @@ export interface CanvasEdge {
   fromSide?: CanvasSide
   toNode: string
   toSide?: CanvasSide
+  /** Whether each end has an arrowhead; JSON Canvas leaves the start bare and points the end. */
+  fromEnd?: 'none' | 'arrow'
+  toEnd?: 'none' | 'arrow'
   color?: string
   label?: string
 }

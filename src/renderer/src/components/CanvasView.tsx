@@ -7,7 +7,7 @@ import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
 import { cardTarget, fileCard } from '../lib/canvas-card'
-import { anchor, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
+import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { CanvasNoteCard } from './CanvasNoteCard'
 
 /**
@@ -484,6 +484,7 @@ export function CanvasView() {
               const toSide = edge.toSide ?? guess.to
               const stroke = colorOf(edge) ?? 'var(--border-strong, var(--text-ghost))'
               const middle = edge.label ? edgeMiddle(anchor(from, fromSide), anchor(to, toSide), fromSide, toSide) : null
+              const ends = arrowEnds(edge)
               return (
                 <g key={edge.id}>
                   <path
@@ -491,7 +492,8 @@ export function CanvasView() {
                     fill="none"
                     stroke={stroke}
                     strokeWidth={2}
-                    markerEnd="url(#stone-arrow)"
+                    markerStart={ends.start ? 'url(#stone-arrow)' : undefined}
+                    markerEnd={ends.end ? 'url(#stone-arrow)' : undefined}
                   />
                   {middle && (
                     <text className="canvasview__edge-label" x={middle.x} y={middle.y}>

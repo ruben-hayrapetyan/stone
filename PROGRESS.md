@@ -224,6 +224,7 @@
 | A canvas card for a picture shows it, and one for another file names it and opens it (316) | Done 2026-12-12 |
 | A canvas card for part of a note shows that part and opens at it (317) | Done 2026-12-12 |
 | A canvas arrow shows its label halfway along it (318) | Done 2026-12-12 |
+| A canvas arrow has a head at each end its file asks for (319) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4148,6 +4149,17 @@
     as examples, and random suites that the point lies within the curve and is the same from either end) and
     `tests/ui/canvas-edge-labels.test.ts`: a labelled arrow's label drawn between its cards, failing first.
     Gates: GATES318
+
+319. **A canvas arrow has a head at each end its file asks for** (2026-12-12, follows 318). JSON Canvas writes an
+    arrow's ends as `"fromEnd"` and `"toEnd"`, each `none` or `arrow`; left out, the start is bare and the end
+    points. Stone drew every arrow pointing at its end alone, so a plain line drawn to link two cards,
+    `"toEnd": "none"`, read as a direction, and a two-way arrow, `"fromEnd": "arrow"`, as one-way. Each end now
+    has a head as its file asks (`arrowEnds` in `lib/canvas-edges.ts`). The arrows Stone draws are written without
+    either, so they point at their end as before.
+    Tests: `tests/unit/canvas-arrow-ends.test.ts` (failing first against a stub that pointed every arrow at its
+    end, with a random suite) and `tests/ui/canvas-arrow-ends.test.ts`: a plain line without heads and a two-way
+    arrow with two, failing first.
+    Gates: GATES319
 
 ## Friction log
 

@@ -1,5 +1,5 @@
 /** Where a canvas arrow runs: the sides it leaves and meets its cards by, and its curve. */
-import type { CanvasNode, CanvasSide } from '@shared/types'
+import type { CanvasEdge, CanvasNode, CanvasSide } from '@shared/types'
 
 export interface Point {
   x: number
@@ -57,3 +57,11 @@ export function edgeMiddle(from: Point, to: Point, fromSide: CanvasSide, toSide:
   return { x: (start.x + 3 * c1.x + 3 * c2.x + end.x) / 8, y: (start.y + 3 * c1.y + 3 * c2.y + end.y) / 8 }
 }
 
+/**
+ * Which ends of an arrow have a head: as its file asks, and as JSON Canvas leaves them when it says nothing, the
+ * start bare and the end pointed. Every arrow pointed at its end alone, so a plain line read as a direction and a
+ * two-way arrow as one-way (decision 319).
+ */
+export function arrowEnds(edge: CanvasEdge): { start: boolean; end: boolean } {
+  return { start: edge.fromEnd === 'arrow', end: edge.toEnd !== 'none' }
+}
