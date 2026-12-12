@@ -4412,7 +4412,9 @@
     typed in both, so neither was changed.
     Tests: `tests/unit/angle-autolinks.test.ts` (failing first, with a random suite over paths) and
     `tests/ui/angle-autolinks.test.ts`: an exported note with an autolink and an email in brackets, failing first.
-    Gates: GATES332
+    Gates: its check passed, at 100% coverage; gated together with 332 to 335 on 3283721, which holds them all: three
+    full debian UI runs, each clean (831 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 333. **Code taken from HTML keeps its text and its language** (2026-12-12). The Evernote importer and the web
     clipper turn HTML into markdown in `src/main/html-markdown.ts`, which had no tests. It decoded a code
@@ -4426,7 +4428,9 @@
     first, with a random suite over code built of tags, entities and backticks) and
     `tests/ui/evernote-code.test.ts`: an Evernote export with an HTML sample imports with its tags and language,
     failing first.
-    Gates: GATES333
+    Gates: its check passed, at 100% coverage; gated together with 332 to 335 on 3283721, which holds them all: three
+    full debian UI runs, each clean (831 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 334. **An ordered list taken from HTML keeps its numbers** (2026-12-12, follows 333). Every item of an imported or
     clipped list was written as a bullet, so a recipe's steps lost their numbers. An ordered list now counts its
@@ -4436,7 +4440,9 @@
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over the count and start) and
     `tests/ui/evernote-lists.test.ts`: an Evernote recipe imports with its steps numbered and a list nested in
     one, failing first.
-    Gates: GATES334
+    Gates: its check passed, at 100% coverage; gated together with 332 to 335 on 3283721, which holds them all: three
+    full debian UI runs, each clean (831 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 335. **A table taken from HTML becomes a markdown table** (2026-12-12, follows 334). An imported or clipped table
     lost its rows and columns: a page's cells ran together, "Name" and "Qty" read "NameQty", and Evernote's,
@@ -4448,7 +4454,9 @@
     becomes a table.
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over grids of words) and
     `tests/ui/evernote-tables.test.ts`: an Evernote shopping list imports as a markdown table, failing first.
-    Gates: GATES335
+    Gates: its check passed, at 100% coverage; gated together with 332 to 335 on 3283721, which holds them all: three
+    full debian UI runs, each clean (831 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 336. **An Evernote code block imports as fenced code** (2026-12-12, follows 333). Evernote writes a code block as
     a `<div>` styled `-en-codeblock:true`, or `--en-codeblock:true` in its newer exports, holding a `<div>` for
