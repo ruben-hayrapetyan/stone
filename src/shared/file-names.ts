@@ -8,6 +8,17 @@
 
 export const MAX_NAME_LENGTH = 120
 
+/**
+ * The most bytes a name may take. A disk holds 255 bytes a name, not 255 characters, and a Chinese or Hindi character
+ * takes three, so on Linux 120 of them could not be written (decision 281); a conflict copy adds some 35 to a name.
+ */
+export const MAX_NAME_BYTES = 200
+
+/** The bytes a name takes on disk. */
+export function nameBytes(name: string): number {
+  return new TextEncoder().encode(name).length
+}
+
 /** Characters no file name can hold on some system, and those a `[[link#heading^block]]` reads as its own. */
 const FORBIDDEN = /[\\/:*?"<>|#^[\]]/g
 
@@ -18,11 +29,17 @@ export function forbiddenCharacter(name: string): string | null {
 
 /** A name as it is written to disk. Main still cleans what it is given, since not everything comes through the box. */
 export function sanitizeFilename(title: string): string {
-  return (
-    title
-      .replace(FORBIDDEN, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, MAX_NAME_LENGTH) || 'Untitled'
-  )
+  return fitted(title.replace(FORBIDDEN, '').replace(/\s+/g, ' ').trim()) || 'Untitled'
+}
+
+/** The name cut to its most characters and bytes, between characters: a cut inside an emoji left half of it. */
+function fitted(name: string): string {
+  let kept = ''
+  let bytes = 0
+  for (const char of name) {
+    bytes += nameBytes(char)
+    if (kept.length + char.length > MAX_NAME_LENGTH || bytes > MAX_NAME_BYTES) break
+    kept += char
+  }
+  return kept
 }

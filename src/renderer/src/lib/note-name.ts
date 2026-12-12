@@ -6,7 +6,7 @@
  * these rules say what a name may be, in words the dialog can show.
  */
 
-import { forbiddenCharacter, MAX_NAME_LENGTH } from '@shared/file-names'
+import { forbiddenCharacter, MAX_NAME_BYTES, MAX_NAME_LENGTH, nameBytes } from '@shared/file-names'
 
 const CONTROL = /[\u0000-\u001f\u007f]/
 
@@ -37,6 +37,7 @@ function nameRuleBroken(raw: string, name: string, kind: 'note' | 'folder'): str
   if (forbidden) return `A name can’t contain ${LINK_MEANING[forbidden] ?? forbidden}`
   if (name.startsWith('.')) return `A name can’t start with a dot: the ${kind === 'note' ? 'file' : 'folder'} would be hidden.`
   if (name.length > MAX_NAME_LENGTH) return `That name is too long; keep it to ${MAX_NAME_LENGTH} characters.`
+  if (nameBytes(name) > MAX_NAME_BYTES) return 'That name is too long for a file; keep it shorter.'
   return null
 }
 

@@ -21,10 +21,32 @@ describe('sanitizeFilename', () => {
   })
 })
 
+describe('a long name in any alphabet (decision 281)', () => {
+  const bytes = (text: string): number => new TextEncoder().encode(text).length
+
+  it('is cut to fit a disk’s 255 bytes, with room for a conflict copy’s mark', () => {
+    const chinese = sanitizeFilename('长'.repeat(120))
+    expect(bytes(chinese)).toBeLessThanOrEqual(200)
+    expect(chinese).toBe('长'.repeat(66))
+  })
+
+  it('is cut between characters, never inside one', () => {
+    const emoji = sanitizeFilename(`a${'😀'.repeat(60)}`)
+    expect(emoji).toBe(`a${'😀'.repeat(49)}`)
+    expect(emoji.isWellFormed()).toBe(true)
+  })
+
+  it('is refused by the name box when it would not fit', () => {
+    expect(noteNameProblem('长'.repeat(70), [])).toBe('That name is too long for a file; keep it shorter.')
+    expect(folderNameProblem('长'.repeat(70), [])).toBe('That name is too long for a file; keep it shorter.')
+    expect(noteNameProblem('长'.repeat(66), [])).toBeNull()
+  })
+})
+
 describe('the name box and the file, for any name', () => {
   it('agree: a name the box accepts reaches the disk as the box showed it', () => {
     fc.assert(
-      fc.property(fc.string({ maxLength: 140 }), (raw) => {
+      fc.property(fc.oneof(fc.string({ maxLength: 140 }), fc.string({ unit: 'grapheme', maxLength: 90 })), (raw) => {
         if (noteNameProblem(raw, []) === null) expect(sanitizeFilename(cleanNoteName(raw))).toBe(cleanNoteName(raw))
         if (folderNameProblem(raw, []) === null) expect(sanitizeFilename(raw)).toBe(raw.trim().replace(/\s+/g, ' '))
       }),

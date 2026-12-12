@@ -186,6 +186,7 @@
 | A word with combining marks in it is one word (278) | Done 2026-12-12 |
 | Renaming a folder's case keeps every note in it (279) | Done 2026-12-12 |
 | An underscore inside a word in any alphabet is not emphasis (280) | Done 2026-12-12 |
+| A long name in any alphabet fits on disk (281) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3594,6 +3595,18 @@
     Tests: `tests/unit/without-formatting.test.ts` and `tests/unit/note-excerpt.test.ts` (failing first) and
     `tests/ui/underscore-words.test.ts`: the title, and Clear formatting on a Cyrillic line.
     Gates: GATES280
+
+281. **A long name in any alphabet fits on disk** (2026-12-12, follows 119). A note or folder name was cut to 120
+    characters, and the name box took as many, but a disk holds 255 bytes a name, and a Chinese or Hindi
+    character takes three. On Linux a note titled with a long Chinese line, as a clipped page's title can be,
+    could not be written; a Mac, which counts characters, wrote a name that Linux, or a vault synced to it,
+    cannot hold. And a cut inside an emoji left half of it, which the disk wrote as `�` while the index kept
+    the half. A name now keeps at most 120 characters and 200 bytes, leaving room for a conflict copy's mark,
+    cut between characters; the name box refuses a longer one, saying it is too long for a file. Tests:
+    `tests/unit/file-names.test.ts` (failing first, with the random suite over names now drawing whole
+    characters too), `tests/unit/vault-long-names.test.ts` (a note made and renamed with a long title, and
+    one cut at an emoji) and `tests/ui/long-names.test.ts`: the name box refuses a long Chinese name.
+    Gates: GATES281
 
 ## Friction log
 
