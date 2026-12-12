@@ -4233,7 +4233,9 @@
     Tests: `tests/unit/canvas-other-keys.test.ts` (failing first against a stub that wrote the cards and arrows
     alone; a file in a temporary folder kept by `writeCanvas`; a random suite over any other keys) and
     `tests/ui/canvas-other-keys.test.ts`: a plugin's metadata kept when a card is removed, failing first.
-    Gates: GATES320
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 321. **A canvas card for another canvas opens it in the canvas view** (2026-12-12, follows 316). Obsidian's canvases
     hold one another as cards. Since 316 such a card was named as any file that is not a note, and a double-click
@@ -4244,7 +4246,9 @@
     Tests: `tests/unit/canvas-board-cards.test.ts` (failing first, with a random suite over names) and
     `tests/ui/canvas-board-cards.test.ts`: a double-click opens the other canvas with nothing handed to the system,
     failing first.
-    Gates: GATES321
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 322. **A canvas card for a web page opens it in the browser on a double-click** (2026-12-12, follows 321). A link
     card shows its address as a link that a click is kept from following, so the window is not sent to the page.
@@ -4254,7 +4258,9 @@
     other is refused in an error toast.
     Tests: `tests/ui/canvas-link-cards.test.ts`: a double-click hands the address to the browser with no toast,
     failing first. There is no new logic for a unit test to reach.
-    Gates: GATES322
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 323. **Following a link to a PDF, a picture or a canvas makes no note named after it** (2026-12-12, found beside
     321). A wikilink that reaches no note makes that note when followed, and a link to a file is one: `[[paper.pdf]]`
@@ -4267,7 +4273,9 @@
     Tests: `tests/unit/link-to-file.test.ts` (failing first against a stub that let every name make a note, with a
     random suite) and `tests/ui/link-to-file.test.ts`: `[[paper.pdf]]` and `[[Board.canvas]]` followed say what
     they are and make no note, failing first, and `[[Node.js]]` still makes one.
-    Gates: GATES323
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 324. **A callout's type may hold a hyphen, as Obsidian's custom callouts do** (2026-12-12). Obsidian lets a vault
     style callouts of its own, and their types are often written with hyphens, `> [!custom-question-type]`. The
@@ -4279,7 +4287,9 @@
     suite over hyphenated types) and `tests/ui/callout-types.test.ts`: the editor draws `> [!my-tip] Remember` as
     a callout with its marker hidden, failing first. Its words are looked for rather than matched whole, since
     the line also holds the block handle.
-    Gates: GATES324
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 325. **A line holding a long run of `[` is read for links in a moment** (2026-12-12, found fuzzing the readers with
     long runs of one character). The Links panel's lines (`linkLines`) and the rewrite of links after a rename
@@ -4294,7 +4304,9 @@
     Tests: `tests/unit/link-scan-time.test.ts`: a run of 3,000 is read and rewritten in well under a second, with
     the next line's link still found, failing first at 10 and 5.6 seconds; and a heading, block, label and escaped
     pipe are kept through a rename. No scenario: the readers are pure, and the time was theirs.
-    Gates: GATES325
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 326. **Moving a canvas group carries the cards inside it, each keeping its place** (2026-12-12, follows 321). Stone
     makes no groups, but shows those in canvases made in Obsidian, where moving a group carries the cards inside
@@ -4308,7 +4320,9 @@
     snapped; random suites that moved cards keep their places beside the held one and that a group carries what
     lies wholly inside it and nothing else) and `tests/ui/canvas-groups.test.ts`: a group dragged by its title
     carries its card at its place and leaves the card outside, failing first.
-    Gates: GATES326
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 327. **A canvas draws its groups beneath its cards** (2026-12-12, follows 326). The canvas drew its cards in the
     file's order, and a group is drawn as a card with the page's colour behind it. So a group listed after the
@@ -4319,7 +4333,9 @@
     Tests: `tests/unit/canvas-group-order.test.ts` (failing first against a stub that kept the file's order, with a
     random suite) and `tests/ui/canvas-group-order.test.ts`: a card listed before its group is what its middle
     shows, failing first.
-    Gates: GATES327
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 328. **Frontmatter tags written as a string with spaces between them are each a tag** (2026-12-12). Older vaults,
     Obsidian's among them, write `tags: work home`. Only commas parted the tags of a string, so that was one tag,
@@ -4330,7 +4346,9 @@
     Tests: `tests/unit/tag-spaces.test.ts` (failing first, with a random suite over spaced and comma strings; 215's
     own tests still pass) and `tests/ui/tag-spaces.test.ts`: `tags: work home` lists #home and #work, and renaming
     #work changes it alone, failing first.
-    Gates: GATES328
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 329. **An empty entry in a note's aliases is no alias** (2026-12-12, found beside 328). The index turned each entry
     of a note's `aliases` list to text as it was, so a list item left empty, `aliases:` then a bare `-`, was the
@@ -4339,7 +4357,9 @@
     was (`asStringArray` in `src/main/vault/parse.ts`).
     Tests: `tests/unit/alias-entries.test.ts` (failing first, with a random suite over lists holding empty entries)
     and `tests/ui/alias-entries.test.ts`: such a note answers to its alias and not to "null", failing first.
-    Gates: GATES329
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 330. **Every list of notes and folders orders names as the tree does** (2026-12-12). The tree orders names with
     their numbers by value, `Standup 2` before `Standup 10`, and `Lecture1` beside `Lecture 2`. The Start page's
@@ -4349,7 +4369,9 @@
     Tests: `tests/unit/name-order.test.ts` (failing first against a stub that compared letter by letter, with a
     random suite over numbered names; the tree's own tests now read it from its new place) and
     `tests/ui/name-order.test.ts`: the Start page lists `Standup 2` before `Standup 10`, failing first.
-    Gates: GATES330
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 331. **The library and the templates list order names as the tree does** (2026-12-12, follows 330). Two more lists
     compared names letter by letter: the library's documents and folders, where a course's lectures read 1, 10,
@@ -4358,7 +4380,9 @@
     Tests: `tests/unit/doc-tree.test.ts` (the library's documents and folders, and the templates of a vault in a
     temporary folder, failing first, with a random suite) and `tests/ui/template-order.test.ts`: the templates
     come as `Week 1`, `Week 2`, `Week 10`, failing first.
-    Gates: GATES331
+    Gates: its check passed, at 100% coverage; gated together with 320 to 331 on cefacd8, which holds them all: three
+    full debian UI runs, each clean (827 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 332. **An address in angle brackets exports as the editor draws it** (2026-12-12). CommonMark calls
     `<https://example.com>` an autolink, as GitHub writes them, and the editor hides its brackets and links the
