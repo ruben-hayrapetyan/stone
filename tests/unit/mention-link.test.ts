@@ -27,6 +27,26 @@ describe('mentionPattern', () => {
   })
 })
 
+describe('a name in any alphabet (decision 276)', () => {
+  it('is a mention standing as a word, and not inside a longer word', () => {
+    const pattern = mentionPattern(['Ереван'])
+    expect(pattern.test('в Ереван, затем')).toBe(true)
+    expect(pattern.test('к Еревану')).toBe(false)
+    expect(mentionPattern(['Երևան']).test('Երևանում')).toBe(false)
+    expect(mentionPattern(['Café']).test('the cafés')).toBe(false)
+    expect(mentionPattern(['Rome']).test('Romé')).toBe(false)
+    expect(mentionPattern(['Rome']).test('éRome')).toBe(false)
+  })
+
+  it('is linked where it stands whole, past the word it begins', () => {
+    expect(linkFirstMention('Еревану, а потом Ереван.', ['Ереван'])).toBe('Еревану, а потом [[Ереван]].')
+  })
+
+  it('is listed only on the lines where it stands whole', () => {
+    expect(mentionLines('Երևանում\nԵրևան է\n', ['Երևան'])).toEqual([1])
+  })
+})
+
 describe('linkFirstMention', () => {
   it('links a mention of the file name, keeping the rest of the line and its indent (decision 183)', () => {
     expect(linkFirstMention('  - see Second for the rest', ['Second', 'Two'])).toBe('  - see [[Second]] for the rest')

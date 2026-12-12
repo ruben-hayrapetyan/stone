@@ -37,10 +37,16 @@ export function mentionNames(relPath: string, title: string, aliases: readonly s
   return names
 }
 
+/**
+ * What stands inside a word in any alphabet. It was `\w`, which knows only A to Z, so "Еревану" was a mention of
+ * the note "Ереван", and Link wrote `[[Ереван]]у` (decision 276).
+ */
+const WORD_CHAR = String.raw`\p{L}\p{M}\p{N}_`
+
 /** A name standing as a word, in any case, not inside another word or a `[[link]]`. Longer names are tried first. */
 export function mentionPattern(names: readonly string[], flags = 'i'): RegExp {
   const longestFirst = [...names].sort((a, b) => b.length - a.length).map(escapeRegex)
-  return new RegExp(`(?<![\\w[])(${longestFirst.join('|')})(?![\\w\\]])`, flags)
+  return new RegExp(`(?<![${WORD_CHAR}[])(${longestFirst.join('|')})(?![${WORD_CHAR}\\]])`, `${flags}u`)
 }
 
 /** The line with its first mention made a link, as it was typed, or null when it names none of the names. */

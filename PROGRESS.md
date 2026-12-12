@@ -181,6 +181,7 @@
 | A change Stone makes to a Windows note is the change it makes to any other (273) | Done 2026-12-12 |
 | Whole-word search finds a word in any alphabet (274) | Done 2026-12-12 |
 | The vault search looks for its query as typed, spaces and all (275) | Done 2026-12-12 |
+| A mention of a note named in any alphabet is the name standing as a word (276) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3540,6 +3541,15 @@
     `tests/unit/vault-search-spaces.test.ts` (failing first: rows and Replace all), examples in
     `tests/unit/search-pattern.test.ts`, and `tests/ui/search-spaces.test.ts`: `^    - ` typed with regex on.
     Gates: GATES275
+
+276. **A mention of a note named in any alphabet is the name standing as a word** (2026-12-12, follows 274).
+    Unlinked mentions take a note's name as a word only where nothing that belongs inside a word stands on
+    either side, and that was `\w`, which knows only A to Z. A note named "Ереван" was mentioned in
+    "Еревану", and Link wrote `[[Ереван]]у`; "Երևան" was mentioned in "Երևանում", and "Rome" in "Romé". A
+    word's inside is now a letter, a mark, a digit or an underscore of any alphabet, as for whole-word
+    search (274). Tests: `tests/unit/mention-link.test.ts` (failing first: the pattern, Link, and the lines
+    listed) and `tests/ui/mentions-alphabet.test.ts`: the Links panel lists only the whole name, and links it.
+    Gates: GATES276
 
 ## Friction log
 
