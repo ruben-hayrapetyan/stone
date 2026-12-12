@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Text } from '@codemirror/state'
-import { vizKind } from '@shared/viz-langs'
-import { fenceInfo } from '@shared/code-langs'
 import {
   fenceKey,
   notebookDoc,
@@ -17,6 +15,7 @@ import {
 import { readsSymbols, symbolsIn, type CodeSymbol, type SymbolKind } from '../lib/symbols'
 import { editorFor } from '../editor/insert'
 import { useStone } from '../store'
+import { otherFences } from '../lib/other-fences'
 import { IconRefresh } from '../ui/icons'
 import { SessionVariables } from './SessionVariables'
 
@@ -50,45 +49,6 @@ const KIND_LABEL: Record<SymbolKind, string> = {
   type: 'type',
   import: 'use',
   field: 'field'
-}
-
-/** Fences that are not code: the figures, the queries, the pictures. */
-function otherFences(content: string): Array<{ info: string; line: number; what: string }> {
-  const out: Array<{ info: string; line: number; what: string }> = []
-  const lines = content.split('\n')
-  let open = false
-  let info = ''
-  let start = 0
-
-  lines.forEach((text, index) => {
-    const fence = /^\s*(```|~~~)\s*(.*)$/.exec(text)
-    if (!fence) return
-    if (!open) {
-      open = true
-      info = (fence[2] ?? '').trim()
-      start = index + 1
-      return
-    }
-    open = false
-
-    const { name } = fenceInfo(info)
-    if (!name) return
-    const kind = vizKind(name)
-    const what = kind
-      ? 'figure'
-      : name === 'stone'
-        ? 'query'
-        : name === 'mermaid'
-          ? 'diagram'
-          : name === 'svg'
-            ? 'drawing'
-            : name === 'math' || name === 'katex'
-              ? 'maths'
-              : ''
-    if (what) out.push({ info: name, line: start, what })
-  })
-
-  return out
 }
 
 /** Where a run has got to, as a line the panel can print. */

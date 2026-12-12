@@ -183,6 +183,7 @@ export const FULLY_COVERED = [
   'src/shared/replace-one.ts',
   'src/renderer/src/lib/recent-list.ts',
   'src/renderer/src/lib/quick-query.ts',
+  'src/renderer/src/lib/other-fences.ts',
   'src/renderer/src/lib/nav-history.ts',
   'src/renderer/src/lib/vault-switch.ts'
 ]

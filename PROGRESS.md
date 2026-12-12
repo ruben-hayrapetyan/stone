@@ -153,6 +153,7 @@
 | The Links panel shows only lines whose links count (245) | Done 2026-12-12 |
 | A note's title comes from a heading outside code (246) | Done 2026-12-12 |
 | The Outline lists the headings the index lists (247) | Done 2026-12-12 |
+| The Code panel's other blocks close on their own mark (248) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3162,6 +3163,16 @@
     `tests/unit/quick-query.test.ts` (an example, and a property that it lists the headings the index lists,
     both failing first) and `tests/ui/outline-headings.test.ts`, the Outline of an open note.
     Gates: GATES247
+
+248. **The Code panel's other blocks close on their own mark** (2026-12-12, follows 238 and 239). "Other
+    blocks" in the Code panel, the figures, queries, diagrams, drawings and maths in a note, paired fence
+    lines in order whatever their mark, and a line such as ```` ```stone ```` closed a block. A ```` ```stone ````
+    example shown inside a `~~~` block was listed as a query, and a `~~~` line inside a query threw the pairing
+    off and lost the diagram after it. `otherFences` moved out of `CodePanel.tsx` into
+    `src/renderer/src/lib/other-fences.ts` (FULLY_COVERED) and pairs blocks by `fenceOpening` and `closesFence`.
+    Tests: `tests/unit/other-fences.test.ts` (examples, and a property that it lists the blocks the editor's
+    fence index closes, failing first) and `tests/ui/other-blocks.test.ts`, the panel's list.
+    Gates: GATES248
 
 ## Friction log
 
