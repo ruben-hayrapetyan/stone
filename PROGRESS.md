@@ -3759,7 +3759,9 @@
     Tests: `tests/unit/composing.test.ts`, `tests/unit/ime-guards.test.ts` (failing first) and
     `tests/ui/ime-keys.test.ts`: quick open, the palette, a prompt, the tree's name box, the find bar, Settings
     and zen mode, each failing first.
-    Gates: GATES288
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 289. **A heading that ends in hashes is named by its words** (2026-12-12). CommonMark lets a heading line end in
     hashes, `## Steps ###`, as marks closing it, and the editor hides them as it hides the opening ones. Every
@@ -3771,7 +3773,9 @@
     "Issue #12" keep theirs, and a heading of nothing but hashes is left out of the index as one with no words is.
     Tests: `tests/unit/closing-hashes.test.ts` (failing first, with a random suite) and
     `tests/ui/closing-hashes.test.ts`: following the link, the Outline and a contents block, failing first.
-    Gates: GATES289
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 290. **A setext heading is a heading wherever the editor draws one** (2026-12-12). Words underlined with `===` or
     `---` are a heading in CommonMark, and the editor draws them as one, but every other reader looked for `#`
@@ -3785,7 +3789,9 @@
     Undone by decision 294: the editor does not draw setext headings, so this made the other readers disagree with it.
     Tests: `tests/unit/setext.test.ts` (failing first, with a random suite) and
     `tests/ui/setext-headings.test.ts`: the contents block, the Outline and following the link, failing first.
-    Gates: GATES290
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 291. **A markdown link in angle brackets or with a title is a link** (2026-12-12). CommonMark lets a link's path
     sit in angle brackets, where a space needs no escape, `[plan](<My Plan.md>)`, which is how VS Code writes a
@@ -3797,7 +3803,9 @@
     are escaped. Pictures in angle brackets, and the export's rendering of such links, are the next decision.
     Tests: `tests/unit/link-destinations.test.ts` (failing first, with a vault in a temporary folder and a random
     suite) and `tests/ui/link-destinations.test.ts`: the backlink and the rename, failing first.
-    Gates: GATES291
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 292. **A picture or link in angle brackets is drawn and printed** (2026-12-12). After decision 291 such a link
     counted, but the rest of Stone still read the bare form alone. `![pic](<My picture.png>)` showed as its
@@ -3808,7 +3816,9 @@
     CommonMark allows, is read too.
     Tests: `tests/unit/angle-pictures.test.ts` (failing first, with a random suite) and
     `tests/ui/angle-pictures.test.ts`: both pictures drawn and the table cell's link, failing first.
-    Gates: GATES292
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 293. **A note named README.MD is named, linked, renamed and restored as any other** (2026-12-12). Many repositories
     write the extension in capitals, and the vault lists such a file as a note. But several readers removed the
@@ -3821,7 +3831,9 @@
     Tests: `tests/unit/upper-case-extension.test.ts` (failing first, with a vault and a trash in a temporary
     folder and a random suite), the conflict copy in `tests/unit/stamped-names.test.ts`, and
     `tests/ui/upper-case-extension.test.ts`: the title field, a search hit and a rename from the title, failing first.
-    Gates: GATES293
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 294. **Words over `===` or `---` are no heading, as the editor shows them; decision 290 is undone** (2026-12-12).
     Decision 290 rested on a wrong reading: that the editor draws a setext heading. It does not. `Editor.tsx`
@@ -3834,7 +3846,9 @@
     Tests: `tests/unit/setext.test.ts`, rewritten (failing first against 290, with a random suite), and
     `tests/ui/setext-headings.test.ts`, rewritten: a paragraph and a rule in the editor, and only `#` headings in
     the Outline and a contents block, failing first against 290.
-    Gates: GATES294
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 295. **The file-stamp property holds in the hour the clock repeats** (2026-12-12). The random suite for decision
     197's file stamp failed once on the Linux box, at 06:00 UTC on 4 November 2446. That is 01:00 in New York in the
@@ -3843,7 +3857,9 @@
     property was wrong. It now allows the earlier moment, and only when that moment has the same stamp. The
     failing date is always tried, and an example states the repeated hour.
     Tests: `tests/unit/file-stamp.test.ts`. The old property failed again with the recorded seed before the change.
-    Gates: GATES295
+    Gates: its check passed, at 100% coverage; gated together with 288 to 295 on 3f32501, which holds them all: three
+    full debian UI runs, each clean (785 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 296. **A heading indented by up to three spaces is a heading, as the editor draws it** (2026-12-12). CommonMark
     allows up to three spaces before a heading's `#`, and the editor draws ` ## Steps` at heading size. Four spaces
