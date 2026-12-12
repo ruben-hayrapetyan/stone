@@ -214,6 +214,7 @@
 | A repeating task's scheduled day moves with its due day (306) | Done 2026-12-12 |
 | A callout's title with bold in it is exported as it reads in the note (307) | Done 2026-12-12 |
 | A task with an Obsidian Tasks start day, `🛫`, reads without a broken character (308) | Done 2026-12-12 |
+| A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low (309) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4026,6 +4027,18 @@
     `tests/ui/task-start-mark.test.ts`: a task starting today listed on the start page by its words alone,
     failing first with the `�`.
     Gates: GATES308
+
+309. **A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low** (2026-12-12, follows 308).
+    Setting a priority on `- [ ] Pay ⏫` added Stone's `!low` beside the `⏫`. Obsidian Tasks still read high, and
+    Stone's task text showed "Pay ⏫". Clearing a priority left the mark, so the task stayed urgent. A line with a
+    mark now has it replaced by the level's own, `🔺 ⏫ 🔼 🔽`, and clearing takes it away. A line without one gets
+    `!low` as before. Obsidian Tasks' lowest level, `⏬`, was read as a word of the text with no priority; Stone has
+    nothing below low, so it reads as low. No menu sets a priority yet: `tasks:setPriority` is reached through the
+    preload's task calls, which the scenario drives.
+    Tests: `tests/unit/task-priority-marks.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-priority-marks.test.ts`: low set on a `⏫` line through `window.stone.tasks.setPriority` writes
+    `🔽`, failing first.
+    Gates: GATES309
 
 ## Friction log
 

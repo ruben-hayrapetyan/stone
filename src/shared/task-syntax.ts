@@ -47,11 +47,20 @@ const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
 // `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221). A rule starts
 // with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
 const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?\w[\w ]*?(?=\s|$))/i
+// Obsidian Tasks' lowest, `⏬`, is Stone's low, as Stone has no level below it (decision 309).
 const EMOJI_PRIORITY: Record<string, Priority> = {
   '🔺': 'urgent',
   '⏫': 'high',
   '🔼': 'medium',
-  '🔽': 'low'
+  '🔽': 'low',
+  '⏬': 'low'
+}
+const MARK_BY_PRIORITY: Record<Priority, string> = {
+  urgent: '🔺',
+  high: '⏫',
+  medium: '🔼',
+  low: '🔽',
+  none: ''
 }
 
 const STATUS_BY_CHAR: Record<string, TaskStatus> = {
@@ -386,10 +395,14 @@ export function setPriorityOnLine(raw: string, priority: Priority): string {
 
 function priorityOnLine(raw: string, priority: Priority): string {
   if (!TASK_LINE_RE.test(raw)) return raw
-  const token = priority === 'none' ? '' : `!${priority}`
-  const existing = PRIORITY_RE.exec(raw)
+  const word = PRIORITY_RE.exec(raw)?.[0]
+  // An Obsidian Tasks mark is replaced by its level's mark. `!low` beside it left the old mark for the plugin to
+  // read, and clearing the level left it in place (decision 309).
+  const mark = word ? undefined : Object.keys(EMOJI_PRIORITY).find((glyph) => raw.includes(glyph))
+  const token = priority === 'none' ? '' : mark ? MARK_BY_PRIORITY[priority] : `!${priority}`
+  const existing = word ?? mark
   if (existing) {
-    return raw.replace(existing[0], token).replace(/[ \t]{2,}/g, ' ').trimEnd()
+    return raw.replace(existing, token).replace(/[ \t]{2,}/g, ' ').trimEnd()
   }
   if (!token) return raw
   return `${raw.trimEnd()} ${token}`
