@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { markdownLinkGoal, markdownPath } from '../../src/shared/markdown-link'
+import { fileLink, filePathOf, markdownLinkGoal, markdownPath } from '../../src/shared/markdown-link'
 
 const vault = (...relPaths: string[]) => (relPath: string): boolean => relPaths.some((p) => p.toLowerCase() === relPath.toLowerCase())
 
@@ -62,6 +62,22 @@ describe('markdownPath, a vault file as a link’s destination (decision 198)', 
   it('escapes what would start a heading or a query, and leaves plain names alone', () => {
     expect(markdownPath('Files/Q&A #3?.pdf')).toBe('/Files/Q%26A%20%233%3F.pdf')
     expect(markdownPath('Files/plain.png')).toBe('/Files/plain.png')
+  })
+})
+
+describe('a link to a library document (decision 267)', () => {
+  it('escapes the path, so a space or a % does not end or break the link', () => {
+    expect(fileLink('Soil study 50%.pdf', '/Users/ann/My Papers/Soil study 50%.pdf')).toBe(
+      '[Soil study 50%.pdf](file:///Users/ann/My%20Papers/Soil%20study%2050%25.pdf)'
+    )
+  })
+
+  it('is opened at the path it was written from', () => {
+    expect(filePathOf('file:///Users/ann/My%20Papers/Soil%20study%2050%25.pdf')).toBe('/Users/ann/My Papers/Soil study 50%.pdf')
+  })
+
+  it('takes a % that starts no escape as written, as links copied before were', () => {
+    expect(filePathOf('file:///Users/ann/Papers/deal-50%off.pdf')).toBe('/Users/ann/Papers/deal-50%off.pdf')
   })
 })
 

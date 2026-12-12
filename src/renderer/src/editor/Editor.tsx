@@ -95,7 +95,7 @@ import {
   unregisterEditor
 } from './insert'
 import { useStone } from '../store'
-import { markdownLinkGoal } from '@shared/markdown-link'
+import { filePathOf, markdownLinkGoal } from '@shared/markdown-link'
 import { describeError } from '../lib/errors'
 import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
@@ -343,7 +343,7 @@ const scrollTops = new Map<string, number>()
  */
 function openUrl(url: string): void {
   if (url.startsWith('file://')) {
-    void window.stone.library.openExternally(decodeURIComponent(url.slice('file://'.length)))
+    void window.stone.library.openExternally(filePathOf(url))
     return
   }
   void window.stone.shell.openExternal(url)

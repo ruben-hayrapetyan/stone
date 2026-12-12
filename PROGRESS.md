@@ -172,6 +172,7 @@
 | A link that does not decode keeps its note in the index (264) | Done 2026-12-12 |
 | A Notion import goes on past a link that does not decode (265) | Done 2026-12-12 |
 | A time typed into the Properties panel stays a time (266) | Done 2026-12-12 |
+| A link copied from the library opens its document (267) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3403,6 +3404,16 @@
     Tests: `tests/unit/frontmatter.test.ts` (an example failing first) and `tests/ui/property-times.test.ts`:
     a time typed into the panel, on disk and in the index.
     Gates: GATES266
+
+267. **A link copied from the library opens its document** (2026-12-12). "Copy a link to this" wrote the
+    document's path as it stands, `[Soil study](file:///…/Soil study.pdf)`. A link's address ends at a
+    space, so pasted into a note it showed brackets and text, not a link: any document with a space in its
+    name or folder. A `%` in a path, which a click decodes, made the click throw, so nothing opened. The
+    copy now escapes the path as vault links are escaped (`fileLink`, using `markdownPath`), and the click
+    takes a `%` that starts no escape as written (`filePathOf`), so links copied before still open. Tests:
+    `tests/unit/markdown-link.test.ts` and `tests/ui/library-links.test.ts` (failing first on debian): the
+    copy, a click on the pasted link, and a click on an old one.
+    Gates: GATES267
 
 ## Friction log
 

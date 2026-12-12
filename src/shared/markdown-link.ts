@@ -62,3 +62,17 @@ export function markdownPath(relPath: string): string {
   const encodePart = (part: string): string => encodeURIComponent(part).replace(/\(/g, '%28').replace(/\)/g, '%29')
   return `/${relPath.split('/').map(encodePart).join('/')}`
 }
+
+/**
+ * A markdown link to a library document, outside the vault. The path is escaped as in `markdownPath`: written as it
+ * stood, a space ended the link's address and the note showed text, not a link (decision 267).
+ */
+export function fileLink(name: string, absPath: string): string {
+  return `[${name}](file://${markdownPath(absPath.replace(/^\/+/, ''))})`
+}
+
+/** The path a `file://` link opens. A `%` that starts no escape is taken as written, as links copied before were. */
+export function filePathOf(url: string): string {
+  const written = url.slice('file://'.length)
+  return decodePath(written) ?? written
+}

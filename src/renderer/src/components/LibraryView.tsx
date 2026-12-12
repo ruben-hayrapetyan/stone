@@ -5,6 +5,7 @@ import { IconCloud, IconCopy, IconFolder, IconRefresh, IconSearch, IconX } from 
 import { describeError } from '../lib/errors'
 import { sizeText } from '../lib/size-text'
 import { ContextMenu, useContextMenu } from './ContextMenu'
+import { fileLink } from '@shared/markdown-link'
 
 /**
  * The library.
@@ -295,7 +296,7 @@ export function LibraryView() {
                 type="button"
                 className="btn btn--sm"
                 onClick={() => {
-                  void navigator.clipboard.writeText(`[${open.name}](file://${open.path})`)
+                  void navigator.clipboard.writeText(fileLink(open.name, open.path))
                   toast('Markdown link copied.', 'success')
                 }}
               >
