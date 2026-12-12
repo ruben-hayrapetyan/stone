@@ -115,6 +115,14 @@ describe('embedded notes', () => {
     expect(markdownToHtml('![[Loop]]', { embeds }).html.match(/md-embed"/g)).toHaveLength(3)
     expect(body('![[Elsewhere]]')).toBe('<p><span class="wikilink">Elsewhere</span></p>')
   })
+
+  it('prints a part of the note being printed for an embed that names no note (decision 256)', () => {
+    expect(body('Intro\n\n![[#Far]]\n\n## Far\n\nHere.')).toContain(
+      '<p>Intro</p><section class="md-embed"><p class="md-embed__from">Far</p><h2 id="far">Far</h2><p>Here.</p></section>'
+    )
+    expect(body('A line ^spot\n\n![[#^spot]]')).toContain('<section class="md-embed"><p class="md-embed__from">^spot</p><p>A line</p></section>')
+    expect(body('## A\n\n![[#A]]').match(/md-embed"/g)).toHaveLength(1)
+  })
 })
 
 describe('code, maths and figures in fences', () => {

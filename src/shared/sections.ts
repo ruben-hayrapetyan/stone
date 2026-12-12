@@ -179,7 +179,7 @@ export function sliceSection(
 
 /** `Note › Heading` — what an embed of part of a note should call itself. */
 export function sectionLabel(title: string, heading: string | null, block: string | null): string {
-  if (heading) return `${title} › ${heading.split('#').filter(Boolean).join(' › ')}`
-  if (block) return `${title} › ^${block}`
-  return title
+  const part = heading ? heading.split('#').filter(Boolean).join(' › ') : block ? `^${block}` : ''
+  // An embed of the note it is in names no note, and is called by its part alone (decision 256).
+  return [title, part].filter(Boolean).join(' › ')
 }

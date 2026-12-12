@@ -161,6 +161,7 @@
 | A link to a heading is matched one way everywhere (253) | Done 2026-12-12 |
 | The contents list names a heading as the page shows it (254) | Done 2026-12-12 |
 | A link into the same note is followed and previewed (255) | Done 2026-12-12 |
+| An embed of the same note shows its part (256) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3246,6 +3247,16 @@
     and the card shows the section. Tests: `tests/unit/sections.test.ts` (examples failing first) and
     `tests/ui/own-links.test.ts`, hovering and clicking the link.
     Gates: GATES255
+
+256. **An embed of the same note shows its part** (2026-12-12, follows 255). `![[#Far]]` names no note, as
+    `[[#Far]]` does. The editor's embed looked for a note called "#Far" and said it was not in the vault, and the
+    export, which looks embeds up by note name, printed the word "Far" where the section belonged. The editor now
+    names the note it is in, as 255 does for links, and the export prints the part of the note being printed.
+    The export labels it by the part alone, "Far", since the note's name is the page it sits on; an embed
+    inside an embedded note still names no note it can find, and prints as a link, which also ends an embed of
+    the section it sits in. Tests: `tests/unit/markdown-html.test.ts` and `tests/unit/sections.test.ts`
+    (examples failing first) and `tests/ui/own-embeds.test.ts`, the editor and a real HTML export.
+    Gates: GATES256
 
 ## Friction log
 

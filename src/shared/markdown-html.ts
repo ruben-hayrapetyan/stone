@@ -684,7 +684,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
     if (embed) {
       const { name, heading, block } = splitTarget(embed[1])
-      const source = options.embeds?.[name]
+      // `![[#Part]]` names no note: at the top it is a part of the note being printed (decision 256).
+      const source = name ? options.embeds?.[name] : depth === 0 ? markdown : undefined
       if (source !== undefined && depth < MAX_EMBED_DEPTH) {
         closeBlocks()
         // `![[Note#Heading]]` prints the section it names, the same one the

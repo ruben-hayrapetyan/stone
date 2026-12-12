@@ -123,6 +123,10 @@ describe('naming a section', () => {
       'Plan › A › B', 'Plan › ^b1', 'Plan'
     ])
   })
+
+  it('names only the part when the link names no note, as an embed of the note it is in does (decision 256)', () => {
+    expect([sectionLabel('', 'Far', null), sectionLabel('', null, 'spot')]).toEqual(['Far', '^spot'])
+  })
 })
 
 describe('sections, for any outline', () => {

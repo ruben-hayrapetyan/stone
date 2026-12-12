@@ -144,7 +144,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const loadEmbed = async (
     target: string
   ): Promise<{ title: string; body: string; missing?: boolean } | null> => {
-    const hit = await window.stone.notes.resolveLink(target).catch(() => null)
+    const hit = await window.stone.notes.resolveLink(targetFrom(target, relPath)).catch(() => null)
     if (!hit) return null
     const embedded = await window.stone.notes.get(hit.relPath)
     if (!embedded) return null
