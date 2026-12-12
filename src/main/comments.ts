@@ -19,14 +19,28 @@ function commentsFile(vaultPath: string): string {
   return path.join(vaultPath, '.stone', 'comments.json')
 }
 
-async function readAll(vaultPath: string): Promise<Comment[]> {
+const UNREADABLE = ".stone/comments.json could not be read, so Stone won't change it until it is fixed."
+
+/**
+ * Every comment, for a change. A file that does not parse as a list is refused rather than read as none, as an
+ * unreadable settings.json is: the change was written in place of every comment the file held (decision 269).
+ */
+async function readForChange(vaultPath: string): Promise<Comment[]> {
+  const raw = await fs.readFile(commentsFile(vaultPath), 'utf8').catch(() => '')
+  if (!raw.trim()) return []
+  let parsed: unknown
   try {
-    const raw = await fs.readFile(commentsFile(vaultPath), 'utf8')
-    const parsed = JSON.parse(raw) as Comment[]
-    return Array.isArray(parsed) ? parsed : []
+    parsed = JSON.parse(raw)
   } catch {
-    return []
+    throw new Error(UNREADABLE)
   }
+  if (!Array.isArray(parsed)) throw new Error(UNREADABLE)
+  return parsed as Comment[]
+}
+
+/** Every comment, for showing: a file that cannot be read shows none. */
+async function readAll(vaultPath: string): Promise<Comment[]> {
+  return readForChange(vaultPath).catch(() => [])
 }
 
 async function writeAll(vaultPath: string, comments: Comment[]): Promise<void> {
@@ -58,7 +72,7 @@ export async function addComment(
     createdAt: Date.now(),
     resolved: false
   }
-  const all = await readAll(vaultPath)
+  const all = await readForChange(vaultPath)
   all.push(comment)
   await writeAll(vaultPath, all)
   return comment
@@ -69,7 +83,7 @@ export async function updateComment(
   id: string,
   patch: Partial<Pick<Comment, 'body' | 'resolved'>>
 ): Promise<Comment | null> {
-  const all = await readAll(vaultPath)
+  const all = await readForChange(vaultPath)
   const index = all.findIndex((c) => c.id === id)
   if (index === -1) return null
   all[index] = { ...all[index], ...patch }
@@ -78,7 +92,7 @@ export async function updateComment(
 }
 
 export async function removeComment(vaultPath: string, id: string): Promise<boolean> {
-  const all = await readAll(vaultPath)
+  const all = await readForChange(vaultPath)
   const next = all.filter((c) => c.id !== id)
   if (next.length === all.length) return false
   await writeAll(vaultPath, next)
@@ -90,14 +104,14 @@ export async function removeComment(vaultPath: string, id: string): Promise<bool
  * showed none of them; they now go with the note, as its versions do (decision 268).
  */
 export async function carryComments(vaultPath: string, moves: Map<string, string>): Promise<void> {
-  const all = await readAll(vaultPath)
+  const all = await readForChange(vaultPath)
   const next = all.map((comment) => ({ ...comment, relPath: moves.get(comment.relPath) ?? comment.relPath }))
   if (next.some((comment, index) => comment.relPath !== all[index].relPath)) await writeAll(vaultPath, next)
 }
 
 /** Drop every comment attached to a note that no longer exists. */
 export async function pruneComments(vaultPath: string, livePaths: Set<string>): Promise<number> {
-  const all = await readAll(vaultPath)
+  const all = await readForChange(vaultPath)
   const next = all.filter((c) => livePaths.has(c.relPath))
   if (next.length === all.length) return 0
   await writeAll(vaultPath, next)

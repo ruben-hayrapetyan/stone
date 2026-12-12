@@ -74,6 +74,16 @@ export async function readCanvas(vaultPath: string, relPath: string): Promise<Ca
   }
 }
 
+/** Whether a canvas file's text is a JSON object, the shape `readCanvas` reads. */
+function holdsBoard(text: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+  } catch {
+    return false
+  }
+}
+
 export async function writeCanvas(
   vaultPath: string,
   relPath: string,
@@ -81,6 +91,12 @@ export async function writeCanvas(
 ): Promise<void> {
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
+  // A canvas that cannot be read opens empty, and the first card added was written in place of all it held. It is
+  // left as it is until it is fixed, as an unreadable settings.json is (decision 269).
+  const current = await fs.readFile(abs, 'utf8').catch(() => '')
+  if (current.trim() && !holdsBoard(current)) {
+    throw new Error(`"${path.basename(relPath)}" could not be read, so Stone won't change it until it is fixed.`)
+  }
   await ensureDir(path.dirname(abs))
 
   const tmp = path.join(path.dirname(abs), `.stone-${process.pid}-${Date.now()}.tmp`)

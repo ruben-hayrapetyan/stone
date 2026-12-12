@@ -174,6 +174,7 @@
 | A time typed into the Properties panel stays a time (266) | Done 2026-12-12 |
 | A link copied from the library opens its document (267) | Done 2026-12-12 |
 | A note's comments go with it through a rename (268) | Done 2026-12-12 |
+| Stone does not write over a canvas or comments it could not read (269) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3424,6 +3425,17 @@
     `tests/unit/vault-comments-rename.test.ts` (a rename, a move and a folder rename, failing first) and
     `tests/ui/comments-rename.test.ts`: a comment made in the panel, still there after the rename.
     Gates: GATES268
+
+269. **Stone does not write over a canvas or comments it could not read** (2026-12-12, follows 0e91143's rule for
+    settings.json). A canvas that does not parse opens empty, so a screen still opens; the comments of a vault
+    whose `.stone/comments.json` does not parse show as none. Both were then written over by the next change:
+    one card added, or one comment, and everything the file held was gone, a trailing comma or a sync
+    client's half-written file being enough. Settings already refuse this ("won't change the file until it
+    is fixed"). Now a canvas that is not a JSON object, or comments that are not a list, are left as they
+    are, and the change is refused with that message; a missing or empty file is written as before. Tests:
+    `tests/unit/unreadable-files.test.ts` (failing first) and `tests/ui/unreadable-files.test.ts`: a card
+    added to a broken canvas and a comment added beside broken comments, the files kept.
+    Gates: GATES269
 
 ## Friction log
 
