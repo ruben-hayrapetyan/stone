@@ -128,6 +128,7 @@
 | A task's inline code stays code (220) | Done 2026-12-12 |
 | A repeating task rolls as its rule says; the task syntax fully tested (221) | Done 2026-12-12 |
 | Quick-add saves a scheduled day and an Obsidian repeat (222) | Done 2026-12-12 |
+| Quick-add's date phrases fully tested (223) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2786,6 +2787,20 @@
     reader, and an emoji rule starts with a word. A time spelt out beside a `~` day (`~2026-08-12 at 4pm`) still
     reads as due today; rare, and left. Tests: two in `tests/unit/task-syntax.test.ts`, both failing first.
     Gates: GATES222
+
+223. **Quick-add's date phrases fully tested** (2026-12-12). `nl-date.ts`, which reads a due day, a time and a
+    repeat out of quick-add's text, had no tests of its own. Writing them found three faults. "Call the day after
+    tomorrow" was read as tomorrow, leaving "call day after"; the phrase is now read as two days on. "A week from
+    now" was not read at all, though "in a week" and "3 weeks from now" were; `a` and `an` now count there too.
+    And a time's span ran on over a phrase read before it: in `tomorrow evening at 7 every week`, the clock
+    pattern's trailing space took the blanks left by `every week`, so the marked spans overlapped and only a
+    guard in the cut kept the text right. A phrase already read is now blanked with a character no pattern
+    takes, the clock pattern takes space only before am or pm, and the guard, unreachable now, is gone, with
+    four other branches no pattern could reach. `nl-date.ts` is now FULLY_COVERED, from examples alone. Tests:
+    `tests/unit/nl-date.test.ts`, examples for every kind of phrase (the three for these faults failing first)
+    and properties that an ISO day is read anywhere in prose, that a phrase reads the same with any words around
+    it and is cut cleanly, and that spans never overlap.
+    Gates: GATES223
 
 ## Friction log
 

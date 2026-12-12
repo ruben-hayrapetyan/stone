@@ -146,6 +146,7 @@ export const FULLY_COVERED = [
   'src/shared/note-tags.ts',
   'src/shared/visible-text.ts',
   'src/shared/task-syntax.ts',
+  'src/shared/nl-date.ts',
   'src/shared/canvas-retarget.ts',
   'src/shared/link-preview.ts',
   'src/shared/display-protocol.ts',

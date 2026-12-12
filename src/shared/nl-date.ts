@@ -243,11 +243,8 @@ function scan(rules: Rule[], text: string, ctx: Ctx): { hit: Hit; span: NLSpan }
   for (const rule of rules) {
     rule.re.lastIndex = 0
     let m: RegExpExecArray | null
+    // Every pattern takes at least one character, so the loop always moves on.
     while ((m = rule.re.exec(text)) !== null) {
-      if (m[0].length === 0) {
-        rule.re.lastIndex++
-        continue
-      }
       const hit = rule.run(m, ctx)
       if (hit) return { hit, span: { start: m.index, end: m.index + m[0].length } }
     }
@@ -285,9 +282,10 @@ function numericDate(a: string, b: string, y: string | undefined, ctx: Ctx): Hit
 }
 
 function monthDay(monthWord: string, dayWord: string, y: string | undefined, ctx: Ctx): Hit | null {
-  const month = MONTH_INDEX[monthWord.toLowerCase().replace(/\.$/, '')]
+  // The pattern takes only month names this table holds, and leaves a trailing dot outside them.
+  const month = MONTH_INDEX[monthWord.toLowerCase()]
   const day = Number(dayWord)
-  if (month === undefined || day < 1 || day > 31) return null
+  if (day < 1 || day > 31) return null
   if (y === undefined) return on(nearestFuture(month, day, ctx.today))
   return on(makeDate(Number(y), month, day))
 }
@@ -309,8 +307,8 @@ function shiftBy(n: number, unit: string, ctx: Ctx): Hit | null {
   if (u.startsWith('d')) return on(addDays(ctx.today, n))
   if (u.startsWith('w')) return on(addDays(ctx.today, n * 7))
   if (u.startsWith('mo')) return on(addMonths(ctx.today, n))
-  if (u.startsWith('y')) return on(addMonths(ctx.today, n * 12))
-  return null
+  // Only years are left among the units the patterns take.
+  return on(addMonths(ctx.today, n * 12))
 }
 
 /**
@@ -339,12 +337,10 @@ function period(qualifier: string, unit: string, ctx: Ctx): Hit | null {
     if (q === 'last') return on(addMonths(first, -1))
     return on(new Date(today.getFullYear(), today.getMonth() + 1, 0))
   }
-  if (u === 'year') {
-    if (q === 'next') return on(new Date(today.getFullYear() + 1, 0, 1))
-    if (q === 'last') return on(new Date(today.getFullYear() - 1, 0, 1))
-    return on(new Date(today.getFullYear(), 11, 31))
-  }
-  return null
+  // Only the year is left among the periods the patterns take.
+  if (q === 'next') return on(new Date(today.getFullYear() + 1, 0, 1))
+  if (q === 'last') return on(new Date(today.getFullYear() - 1, 0, 1))
+  return on(new Date(today.getFullYear(), 11, 31))
 }
 
 const DATE_RULES: Rule[] = [
@@ -378,10 +374,10 @@ const DATE_RULES: Rule[] = [
     re: new RegExp(`\\bin\\s+(an?|\\d+)\\s*(${UNIT})\\b`, 'gi'),
     run: (m, ctx) => shiftBy(/^\d+$/.test(m[1]) ? Number(m[1]) : 1, m[2], ctx)
   },
-  // 3 weeks from now
+  // 3 weeks from now, a week from now
   {
-    re: new RegExp(`\\b(\\d+)\\s*(${UNIT})\\s+from\\s+now\\b`, 'gi'),
-    run: (m, ctx) => shiftBy(Number(m[1]), m[2], ctx)
+    re: new RegExp(`\\b(an?|\\d+)\\s*(${UNIT})\\s+from\\s+now\\b`, 'gi'),
+    run: (m, ctx) => shiftBy(/^\d+$/.test(m[1]) ? Number(m[1]) : 1, m[2], ctx)
   },
   // end of the month, eow
   {
@@ -416,6 +412,11 @@ const DATE_RULES: Rule[] = [
       if (q === 'last') return on(weekdayIn(index, -1, ctx))
       return on(upcomingWeekday(index, ctx))
     }
+  },
+  // the day after tomorrow, before "tomorrow" alone takes its last word
+  {
+    re: /\bday\s+after\s+tomorrow\b/gi,
+    run: (_m, ctx) => on(addDays(ctx.today, 2))
   },
   // today, tomorrow, tonight
   {
@@ -472,7 +473,7 @@ function clock(hour: number, minute: number, meridiem: string | null, ctx: Ctx):
 const CLOCK_RULES: Rule[] = [
   // at 4, at 4:30pm, at 16.00, at 5 o'clock
   {
-    re: /\bat\s+(\d{1,2})(?:[:.](\d{2}))?(?!\d)(?!\s*(?:st|nd|rd|th)\b)\s*(a\.?m\.?|p\.?m\.?)?(?:\s*o'?\s*clock)?/gi,
+    re: /\bat\s+(\d{1,2})(?:[:.](\d{2}))?(?!\d)(?!\s*(?:st|nd|rd|th)\b)(?:\s*(a\.?m\.?|p\.?m\.?))?(?:\s*o'?\s*clock)?/gi,
     run: (m, ctx) => clock(Number(m[1]), m[2] ? Number(m[2]) : 0, m[3] ?? null, ctx)
   },
   // 4pm, 4:30 pm, 4.30pm
@@ -519,7 +520,7 @@ function recurrence(m: RegExpExecArray, ctx: Ctx): { rule: string; date: Date | 
     month: 'monthly',
     year: 'yearly'
   }
-  if (!plain[word]) return null
+  // The pattern leaves only these four units here.
   if (n === 1) return { rule: plain[word], date: null }
   if (n === 2 && word === 'week') return { rule: 'fortnightly', date: null }
   return { rule: `every ${n} ${word}s`, date: null }
@@ -589,7 +590,6 @@ function cut(input: string, spans: NLSpan[]): string {
   let out = ''
   let cursor = 0
   for (const span of ordered) {
-    if (span.start < cursor) continue
     out += input.slice(cursor, span.start)
     cursor = span.end
   }
@@ -695,6 +695,11 @@ export function parseNaturalDate(input: string, options: NLDateOptions = {}): NL
   }
 }
 
+/**
+ * A phrase already read is blanked with a character no pattern takes, not a space, so a later phrase cannot run
+ * on across it: `at 7` once took the spaces left by `every week` after it. Spans therefore never overlap
+ * (decision 223).
+ */
 function blank(text: string, span: NLSpan): string {
-  return text.slice(0, span.start) + ' '.repeat(span.end - span.start) + text.slice(span.end)
+  return text.slice(0, span.start) + '\u0000'.repeat(span.end - span.start) + text.slice(span.end)
 }
