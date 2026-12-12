@@ -2459,7 +2459,9 @@
     A prompt's dialog and body now let the list show; the body holds one field, so it has nothing to scroll.
     Tests: `tests/ui/tag-prompt.test.ts` (new), which checks each suggestion is what is drawn at its middle,
     failing first with all five covered, run on the Linux box.
-    Gates: GATES196
+    Gates: its check passed, at 100% coverage; gated together with 196 to 198 on their last commit (3c481bf): three full
+    debian UI runs, each clean (668 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 197. **An inserted file and a conflict copy are named by the local clock** (2026-12-11, found exploring with
     stone-ctl). A pasted, dropped or inserted file is named with the time it came in, and so is the copy kept
@@ -2470,7 +2472,9 @@
     `tests/unit/file-stamp.test.ts` (new, with a property) and `tests/unit/stamped-names.test.ts` (new,
     against a temporary vault), both with the clock in New York, since the Linux box keeps UTC; the second
     failed first with the UTC names.
-    Gates: GATES197
+    Gates: its check passed, at 100% coverage; gated together with 196 to 198 on their last commit (3c481bf): three full
+    debian UI runs, each clean (668 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 198. **A file inserted with brackets in its name shows** (2026-12-11, found exploring with stone-ctl). Browsers
     and screenshot tools name copies `Screenshot (2).png`. The link to an inserted, pasted or dropped file was
@@ -2481,7 +2485,9 @@
     by another app, still stops at the first `)`; CommonMark reads balanced brackets in a path, and Stone's
     readers do not yet. Tests: `tests/unit/markdown-link.test.ts` (examples and a property);
     `tests/ui/inserted-files.test.ts` (new), failing first with no picture drawn, run on the Linux box.
-    Gates: GATES198
+    Gates: its check passed, at 100% coverage; gated together with 196 to 198 on their last commit (3c481bf): three full
+    debian UI runs, each clean (668 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 199. **A link with brackets in its path is read whole** (2026-12-11, following decision 198). Other apps, and Stone
     before 198, write `![pic](/Attachments/pic%20(1).png)` and `[t](Site%20(2).md)`. CommonMark reads balanced
