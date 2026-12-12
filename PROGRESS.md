@@ -4683,6 +4683,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   its own pastes from the root, `![](/Attachments/pic.png)`, so reading a path without the slash from the note's
   folder would leave them alone, but not any written by hand from the root without it.
 
+- **Should a template's `{{date:YYYY-MM-DD}}` be filled in, as Obsidian's templates do?** (2026-12-12) Stone fills
+  `{{date}}`, `{{time}}`, `{{year}}`, `{{month}}`, `{{day}}`, `{{weekday}}`, `{{yesterday}}` and `{{tomorrow}}`.
+  Obsidian's own templates write the date with a format after a colon, `{{date:YYYY-MM-DD}}` or
+  `{{time:HH:mm}}`, and a template brought over keeps those as typed. Filling them means reading Moment's format
+  tokens, which is new work rather than a fix, so it waits for a decision. Left as typed meanwhile, which at least
+  shows what was not filled.
 - **How is a heading with a `#` in it linked?** (2026-12-12, decision 304) `#` divides a link's headings,
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
   "C". Obsidian drops such characters from a heading link and compares what is left. Stone could do the same,
