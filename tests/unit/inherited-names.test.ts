@@ -12,12 +12,16 @@ import { builtInValue, matches } from '../../src/shared/view-query'
 import { buildRelationIndex, evaluateRollup } from '../../src/shared/rollups'
 import { vocabFor } from '../../src/renderer/src/lib/vocab'
 import { symbolsIn } from '../../src/renderer/src/lib/symbols'
+import { compile } from '../../src/renderer/src/viz/expr'
+import { accentValue, isAccent } from '../../src/renderer/src/viz/svg'
+import { annotate } from '../../src/renderer/src/viz/source'
 
 /**
  * Words every JavaScript object answers to, read as any other word (PROGRESS.md decision 233). Tables kept as plain
  * objects answered `constructor` and `__proto__` from Object's prototype, so a code fence named `constructor`
  * threw while the editor built the note, and blanked the window; a callout or a property with such a name read a
- * function where it should have read nothing.
+ * function where it should have read nothing. Inside a drawn figure the same words were read as a chart's
+ * function, an accent colour, a hash table's probe or a mark's colour (decision 234).
  */
 
 const INHERITED = ['constructor', '__proto__', 'hasOwnProperty', 'toString', 'valueOf']
@@ -77,5 +81,17 @@ describe('a property with an inherited name', () => {
     const index = buildRelationIndex([{ from: 't.md', property: 'project', to: 'a.md' }])
     const rollup = { id: 'r', name: 'r', relation: 'project', direction: 'incoming', fn: 'list', target: 'toString' } as ViewRollup
     expect(evaluateRollup(rollup, 'a.md', index, new Map([['t.md', note({})]]), new Map())).toBe('')
+  })
+})
+
+describe('a word with an inherited name inside a figure (decision 234)', () => {
+  it('is no function a chart knows', () => {
+    expect(() => compile('constructor(n)')).toThrow('`constructor` is not a name this knows')
+    expect(compile('log(n) + 1')(8)).toBe(4)
+  })
+
+  it('is no accent colour, so it stays in the label', () => {
+    expect([isAccent('constructor'), accentValue('constructor'), isAccent('red')]).toEqual([false, undefined, true])
+    expect(annotate('a #constructor')).toEqual({ label: 'a #constructor', sub: undefined })
   })
 })

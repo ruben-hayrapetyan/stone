@@ -15,6 +15,8 @@
  * advance and the arithmetic is exact.
  */
 
+import { ownEntry } from '@shared/own-entry'
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 type Attrs = Record<string, string | number | undefined | false>
@@ -227,7 +229,7 @@ const ACCENTS: Record<string, string> = {
 
 /** The colour an accent name resolves to, or undefined if it names none. */
 export function accentValue(accent: string | undefined): string | undefined {
-  return accent ? ACCENTS[accent.toLowerCase()] : undefined
+  return accent ? ownEntry(ACCENTS, accent.toLowerCase()) : undefined
 }
 
 /** The same, as a `style` attribute, for elements built in one call. */
@@ -237,5 +239,5 @@ export function accentStyle(accent: string | undefined): string | undefined {
 }
 
 export function isAccent(name: string): boolean {
-  return name.toLowerCase() in ACCENTS
+  return ownEntry(ACCENTS, name.toLowerCase()) !== undefined
 }

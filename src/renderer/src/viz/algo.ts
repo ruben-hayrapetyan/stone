@@ -22,6 +22,7 @@ import { accentStyle, accentValue, arrowDefs, ellipsize, html, label, round, svg
 import { annotate, flag, items, numeric, readSource, VizError, type SourceLine } from './source'
 import { buildTree, drawTreeNode, layoutTree, type Figure, type TreeNode } from './tree'
 import { buildGraph, drawGraphFigure, layoutGraph, type Graph } from './graph'
+import { ownEntry } from '@shared/own-entry'
 
 export const ALGO_KEYS = [
   'title',
@@ -71,6 +72,11 @@ const MARK_ACCENT: Record<string, string> = {
   removed: 'gray',
   skipped: 'gray',
   dead: 'gray'
+}
+
+/** The colour a mark is drawn in: its own, or yellow for any other word. */
+function markAccent(mark: string): string {
+  return ownEntry(MARK_ACCENT, mark) ?? 'yellow'
 }
 
 const CELL_H = 34
@@ -523,7 +529,7 @@ function laneStage(shape: Shape, frames: Frame[], marksUsed: Set<string>): Stage
       cell.text.textContent = ellipsize(value, 12, cellW - 8)
 
       const mark = frame.marks.get(at)
-      const accent = mark ? (MARK_ACCENT[mark] ?? 'yellow') : undefined
+      const accent = mark ? markAccent(mark) : undefined
       cell.group.setAttribute(
         'class',
         `viz-cell${mark ? ' is-marked' : ''}${frame.active.includes(at) ? ' is-active' : ''}`
@@ -603,7 +609,7 @@ function treeStage(tree: TreeNode, frames: Frame[], marksUsed: Set<string>): Sta
   const apply = (frame: Frame): void => {
     drawn.forEach((group, at) => {
       const mark = frame.marks.get(at)
-      const accent = mark ? (MARK_ACCENT[mark] ?? 'yellow') : undefined
+      const accent = mark ? markAccent(mark) : undefined
       group.setAttribute(
         'class',
         `viz-node${mark ? ' is-marked' : ''}${frame.active.includes(at) ? ' is-active' : ''}`
@@ -640,7 +646,7 @@ function graphStage(graph: Graph, frames: Frame[], marksUsed: Set<string>): Stag
     figure.nodes.forEach((group, at) => {
       const node = graph.nodes[at]
       const mark = frame.marks.get(at)
-      const accent = mark ? (MARK_ACCENT[mark] ?? 'yellow') : node.accent
+      const accent = mark ? markAccent(mark) : node.accent
       group.setAttribute(
         'class',
         `viz-node${mark || node.highlight ? ' is-marked' : ''}${frame.active.includes(at) ? ' is-active' : ''}${node.dim ? ' is-dim' : ''}`
@@ -973,7 +979,7 @@ export function drawAlgo(source: string, live = false): Animation {
     const legend = html('div', { class: 'viz__legend' })
     for (const mark of marksUsed) {
       const swatch = html('span', { class: 'viz__swatch' })
-      const accent = accentStyle(MARK_ACCENT[mark] ?? 'yellow')
+      const accent = accentStyle(markAccent(mark))
       if (accent) swatch.setAttribute('style', accent)
       legend.appendChild(html('span', { class: 'viz__key' }, [swatch, mark]))
     }

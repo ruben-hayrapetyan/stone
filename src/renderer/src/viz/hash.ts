@@ -28,6 +28,7 @@
 import { accentStyle, arrowDefs, ellipsize, label, round, svg, textWidth } from './svg'
 import { annotate, items, readSource, VizError, type Annotated } from './source'
 import type { Figure } from './tree'
+import { ownEntry } from '@shared/own-entry'
 
 export const HASH_KEYS = [
   'title',
@@ -449,7 +450,7 @@ export function drawHash(source: string): Figure {
   const { directives, lines } = readSource(source, HASH_KEYS)
 
   const probeName = (directives.get('probe') ?? 'chain').toLowerCase()
-  const probe = PROBES[probeName]
+  const probe = ownEntry(PROBES, probeName)
   if (!probe) {
     throw new VizError(`\`${probeName}\` is not a way of resolving collisions. Try chain, linear, quadratic or double.`)
   }

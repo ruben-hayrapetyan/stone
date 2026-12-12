@@ -20,6 +20,7 @@
 import { accentStyle, arrowDefs, elbow, ellipsize, label, round, svg, textWidth, underpass, wire } from './svg'
 import { annotate, items, readSource, VizError } from './source'
 import type { Figure } from './tree'
+import { ownEntry } from '@shared/own-entry'
 
 export const MEMORY_KEYS = ['title', 'caption', 'list', 'pairs', 'array'] as const
 
@@ -287,14 +288,15 @@ function parseBoxes(
 
   for (const line of lines) {
     const section = /^([A-Za-z]+)\s*:$/.exec(line.text)
-    if (style === 'objects' && section && SECTIONS[section[1].toLowerCase()]) {
+    const sectionRegion = section ? ownEntry(SECTIONS, section[1].toLowerCase()) : undefined
+    if (style === 'objects' && section && sectionRegion) {
       throw new VizError(
         `an object diagram has no ${section[1].toLowerCase()} — it says what refers to what, not where it lives. Use a \`memory\` block for that.`,
         line.n
       )
     }
-    if (section && SECTIONS[section[1].toLowerCase()] && line.indent <= Math.max(0, sectionIndent)) {
-      region = SECTIONS[section[1].toLowerCase()]
+    if (sectionRegion && line.indent <= Math.max(0, sectionIndent)) {
+      region = sectionRegion
       sectionIndent = line.indent
       current = null
       boxIndent = Infinity

@@ -30,6 +30,7 @@
 import { accentStyle, arrowDefs, ellipsize, label, round, svg, textWidth } from './svg'
 import { annotate, items, readSource, VizError } from './source'
 import type { Figure } from './tree'
+import { ownEntry } from '@shared/own-entry'
 
 export const TYPES_KEYS = ['title', 'caption'] as const
 
@@ -215,7 +216,7 @@ function read(lines: Array<{ text: string; indent: number; n: number }>): TypeNo
     }
 
     const decl = /^([A-Za-z]+(?:\s+class)?)\s+(\S.*)$/.exec(line.text)
-    const keyword = decl ? KINDS[decl[1].toLowerCase()] : undefined
+    const keyword = decl ? ownEntry(KINDS, decl[1].toLowerCase()) : undefined
     const rest = keyword ? decl![2] : line.text
 
     // Annotations come off the whole declaration before the supertypes are

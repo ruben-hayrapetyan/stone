@@ -18,6 +18,7 @@
  */
 
 import { VizError } from './source'
+import { ownEntry } from '@shared/own-entry'
 
 type Token =
   | { kind: 'num'; value: number }
@@ -193,14 +194,15 @@ export function compile(text: string, line?: number): (n: number) => number {
     if (token.kind === 'name') {
       at++
       const name = token.value
-      const fn = FUNCTIONS[name]
+      const fn = ownEntry(FUNCTIONS, name)
       if (fn) {
         // The argument is a `power`, not a whole term, so `log n^2` is the log
         // of a square and `n log n` does not swallow its own left-hand side.
         const argument = power()
         return (n) => fn(argument(n))
       }
-      if (name in CONSTANTS) return () => CONSTANTS[name]
+      const constant = ownEntry(CONSTANTS, name)
+      if (constant !== undefined) return () => constant
       if (name === 'n' || name === 'x') return (n) => n
       throw new VizError(
         `\`${name}\` is not a name this knows. The variable is \`n\`; the functions are log, ln, log10, sqrt, exp, abs, floor and ceil.`,

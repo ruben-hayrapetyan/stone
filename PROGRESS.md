@@ -139,6 +139,7 @@
 | The exporter prints inline markup as the editor shows it (231) | Done 2026-12-12 |
 | The exporter hides block ids, numbers footnotes in order, and is fully tested (232) | Done 2026-12-12 |
 | A fence named `constructor` no longer blanks the window (233) | Done 2026-12-12 |
+| Figures read `constructor` as any other word (234) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2955,6 +2956,20 @@
     failing first), and `tests/ui/inherited-names.test.ts`, which opened the note to a blank window before the
     fix. `own-entry.ts` and `viz-langs.ts` are now FULLY_COVERED.
     Gates: GATES233
+
+234. **Figures read `constructor` as any other word** (2026-12-12, the rest of 233). Inside drawn blocks the same
+    plain tables answered inherited names: `y = constructor(n)` in a chart plotted `n` and then said "every value
+    came out as nothing to plot"; `probe: constructor` drew a hash table as if it were a way of resolving
+    collisions; `mark 1 constructor` in an algorithm broke the figure with "accent2.toLowerCase is not a
+    function"; and `constructor Foo` in a types block, a `constructor:` section in a memory block and an item
+    tagged `#constructor` put `function Object() { [native code] }` into the drawing as a kind, a region and an
+    accent colour. The chart's functions and constants, accents, hash probes, type kinds, memory regions and mark
+    colours now go through `ownEntry`. A canvas card coloured `constructor` was checked too: React drops a
+    function-valued style, so it already showed as an unknown colour does, and CanvasView is unchanged. Found on
+    the way: an algorithm block's help link reads "How a algo block is written". Tests:
+    `tests/unit/inherited-names.test.ts` (two more, failing first) and `tests/ui/inherited-names.test.ts` (three
+    more, failing first on debian).
+    Gates: GATES234
 
 ## Friction log
 
