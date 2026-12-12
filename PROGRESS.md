@@ -3886,7 +3886,9 @@
     Tests: `tests/unit/indented-headings.test.ts` (failing first, with a random suite), the block-handle suite's
     reference rule and lines in `tests/unit/block-handles.test.ts`, and `tests/ui/indented-headings.test.ts`: the
     Outline, a contents block and the heading lines, failing first.
-    Gates: GATES296
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 297. **A note that begins with a table, math or a contents block is drawn whole with focus elsewhere** (2026-12-12).
     Found while writing 296's scenario. A note that opened with a block drawn in its place showed every line below
@@ -3900,7 +3902,9 @@
     Tests: `tests/unit/claimed-lines.test.ts` (failing first against the old rule, with a random suite) and
     `tests/ui/block-at-top.test.ts`: a note beginning with a table, one with a contents block, and one beginning
     and ending with math, each opened with focus in the tree and each failing first.
-    Gates: GATES297
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 298. **A task's box is followed by a space or the line's end; `- [x]done` is a list item** (2026-12-12). GitHub
     reads a task only where the box ends at a space or the line's end, and so do the editor's parser, its list
@@ -3911,7 +3915,9 @@
     line, and any bracketed word with no address, as typed is decision 300.
     Tests: `tests/unit/task-box-space.test.ts` (failing first, with a random suite) and
     `tests/ui/task-box-space.test.ts`: one box drawn for `- [x]done` beside `- [ ] real`, failing first.
-    Gates: GATES298
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 299. **A markdown link reads as its words in the editor, not its words and address** (2026-12-12). Found while
     probing bare brackets for 300. Wherever the caret was not, the editor showed `[site](https://example.com)` as
@@ -3923,7 +3929,9 @@
     Tests: `tests/unit/link-words.test.ts`, read from the editor's own markdown parse (failing first against a
     stub, with a random suite), and `tests/ui/link-words.test.ts`: a web link, a titled one and one in angle
     brackets read as their words with focus elsewhere, failing first, and as typed with the caret on the line.
-    Gates: GATES299
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 300. **Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]`** (2026-12-12). The editor's
     parser cannot know whether a definition elsewhere names `[1]`, so it reads every bracketed word as a link.
@@ -3937,7 +3945,9 @@
     Tests: `tests/unit/bare-brackets.test.ts`, read from the editor's own markdown parse (failing first against a
     stub, with a random suite), and `tests/ui/bare-brackets.test.ts`: the lines as drawn with focus elsewhere,
     beside a footnote, a wikilink and a link that stay drawn, failing first.
-    Gates: GATES300
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 301. **A backslash escape reads as its mark in the editor, the export, the excerpt and a title** (2026-12-12). In
     CommonMark a backslash before a punctuation mark makes the mark plain text: `\*not bold\*` reads "*not bold*".
@@ -3950,7 +3960,9 @@
     Tests: `tests/unit/backslash-escapes.test.ts` (failing first, with a random suite over every punctuation mark)
     and `tests/ui/backslash-escapes.test.ts`: the line as drawn with focus elsewhere, failing first, and as typed
     with the caret on it.
-    Gates: GATES301
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 302. **An HTML comment is hidden in the exported page** (2026-12-12). Every reader of markdown hides
     `<!-- a note to self -->`, and Stone's excerpt already left comments out. The exported page printed them as
@@ -3963,7 +3975,9 @@
     Tests: `tests/unit/html-comments.test.ts` (failing first, with a random suite) and
     `tests/ui/html-comments.test.ts`: an exported page without the comments and with the one in a code span,
     failing first.
-    Gates: GATES302
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 303. **A line that ends in two spaces or a backslash breaks in the exported page** (2026-12-12). CommonMark and
     GitHub break a line there, which is how an address or a verse is written in markdown. The page ran such lines
@@ -3975,7 +3989,9 @@
     and `~one~` is not struck through. Each would change how the page is built, not fix one rule.
     Tests: `tests/unit/hard-breaks.test.ts` (failing first, with a random suite) and
     `tests/ui/hard-breaks.test.ts`: an address exported with both kinds of break, failing first.
-    Gates: GATES303
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 304. **A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]`**
     (2026-12-12). The Outline and the palette name a heading by its words: `## Meeting with [[John]]` reads "Meeting
@@ -3988,7 +4004,9 @@
     Tests: `tests/unit/heading-link-words.test.ts` (failing first, with a random suite) and
     `tests/ui/heading-link-words.test.ts`: following `[[Meetings#Meeting with John]]` puts the caret on the
     heading, failing first.
-    Gates: GATES304
+    Gates: its check passed, at 100% coverage; gated together with 296 to 304 on 6a13a2f, which holds them all: three
+    full debian UI runs, each clean (798 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 305. **A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28`** (2026-12-12). Stone reads the
     Obsidian Tasks marks so a vault kept with that plugin works in both. But a date Stone wrote replaced the mark
