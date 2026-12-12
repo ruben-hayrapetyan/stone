@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { lineEndingOf, withEnding, withLf } from '../../src/shared/line-endings'
+import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '../../src/shared/line-endings'
 
 describe('lineEndingOf', () => {
   it('says CRLF for a text written with CRLF', () => {
@@ -42,9 +42,30 @@ describe('withEnding', () => {
   })
 })
 
+describe('editKeepingEndings (decision 273)', () => {
+  it('gives the edit the text with plain line breaks, and writes what it returns with the text’s endings', () => {
+    expect(editKeepingEndings('one\r\ntwo\r\n', (text) => text.replace('two\n', 'three\nfour\n'))).toBe('one\r\nthree\r\nfour\r\n')
+    expect(editKeepingEndings('one\ntwo\n', (text) => text.replace('two', 'three'))).toBe('one\nthree\n')
+  })
+
+  it('gives back the text as it was when the edit changes nothing, whatever its endings', () => {
+    expect(editKeepingEndings('a\r\nb\nc\r\n', (text) => text)).toBe('a\r\nb\nc\r\n')
+  })
+})
+
 describe('line endings, for any text', () => {
   const texts = fc.array(fc.constantFrom('a', ' ', '\n', '\r\n', '\r'), { maxLength: 20 }).map((parts) => parts.join(''))
   const endings = fc.constantFrom<'\n' | '\r\n'>('\n', '\r\n')
+
+  it('let an edit see plain line breaks, and keep the text as it was when the edit changes nothing', () => {
+    fc.assert(
+      fc.property(texts, fc.boolean(), (text, edits) => {
+        const edited = editKeepingEndings(text, (plain) => (edits ? `${plain}x\n` : plain))
+        expect(withLf(edited)).toBe(edits ? `${withLf(text)}x\n` : withLf(text))
+        if (!edits) expect(edited).toBe(text)
+      })
+    )
+  })
 
   it('change only how the lines end', () => {
     fc.assert(

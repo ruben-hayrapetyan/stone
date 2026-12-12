@@ -68,7 +68,7 @@ import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, t
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
-import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
+import { editKeepingEndings, lineEndingOf, withEnding, withLf } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { carryComments } from '../comments'
 
@@ -1059,10 +1059,10 @@ export class Vault extends EventEmitter {
     assertInsideVault(this.vaultPath, absPath)
     try {
       const raw = await readNote(absPath)
-      const lines = raw.split('\n')
+      const lines = withLf(raw).split('\n')
       if (line < 0 || line >= lines.length) return { ok: false, error: 'Line is out of range.' }
       lines[line] = nextText
-      await writeNoteAtomic(absPath, lines.join('\n'))
+      await writeNoteAtomic(absPath, withEnding(lines.join('\n'), lineEndingOf(raw)))
       await this.reloadFile(absPath)
       return { ok: true }
     } catch (err) {
@@ -1330,7 +1330,7 @@ export class Vault extends EventEmitter {
       const absPath = toAbsPath(this.vaultPath, after)
       try {
         const raw = await readNote(absPath)
-        const updated = rewriteLinks(raw, { source: { before, after }, moves, resolve: plan.resolve })
+        const updated = editKeepingEndings(raw, (text) => rewriteLinks(text, { source: { before, after }, moves, resolve: plan.resolve }))
         if (updated === raw) continue
         await writeNoteAtomic(absPath, updated)
         written.push(absPath)
@@ -1485,7 +1485,7 @@ export class Vault extends EventEmitter {
         continue
       }
 
-      const next = renameTagIn(raw, from, clean)
+      const next = editKeepingEndings(raw, (text) => renameTagIn(text, from, clean))
       if (next === raw) continue
       await writeNoteAtomic(meta.path, next)
       await this.reloadFile(meta.path)

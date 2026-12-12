@@ -178,6 +178,7 @@
 | A key binding written as a string binds its key (270) | Done 2026-12-12 |
 | A note with Windows line endings is read as any other (271) | Done 2026-12-12 |
 | A search's `^` and `$` mean a line's start and end (272) | Done 2026-12-12 |
+| A change Stone makes to a Windows note is the change it makes to any other (273) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3473,6 +3474,18 @@
     rows, the count and Replace all, for each line ending) and `tests/ui/search-anchors.test.ts`: the rows the
     search view lists for `^- \[ \]`, and Replace all on them.
     Gates: GATES272
+
+273. **A change Stone makes to a Windows note is the change it makes to any other** (2026-12-12, follows 271).
+    What 271 did for reading a note, its writers still lacked: they read the file as it was, so a line ending
+    in `\r` opened no code block and was no `tags:` key. Renaming a note rewrote a link inside a code block;
+    renaming a tag renamed it in code but not in the frontmatter's `tags:` list; linking a mention from the
+    Links panel, and a task added with quick add, each left one line with a plain ending in a Windows note.
+    Each now edits the note with plain line breaks and writes the note's own endings back
+    (`editKeepingEndings` in `@shared/line-endings`, which gives a note back untouched when the edit changes
+    nothing). Tests: `tests/unit/vault-crlf-writing.test.ts` (failing first: each change made to a plain vault
+    and a Windows one), `tests/unit/line-endings.test.ts`, and `tests/ui/crlf-changes.test.ts`: a tag and a
+    note renamed in the app, and the Windows note on disk.
+    Gates: GATES273
 
 ## Friction log
 

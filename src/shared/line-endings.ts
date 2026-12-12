@@ -21,3 +21,14 @@ export function withEnding(text: string, ending: LineEnding): string {
   const plain = withLf(text)
   return ending === '\n' ? plain : plain.replace(/\n/g, '\r\n')
 }
+
+/**
+ * An edit made to the text as the editor holds it, written back with the endings the text had. The readers end a
+ * line at `\n`, and a line ending in `\r` opened no code block and was no `tags:` key (decision 273). An edit that
+ * changes nothing gives the text back as it was, so a note with mixed endings is not rewritten for nothing.
+ */
+export function editKeepingEndings(text: string, edit: (plain: string) => string): string {
+  const plain = withLf(text)
+  const edited = edit(plain)
+  return edited === plain ? text : withEnding(edited, lineEndingOf(text))
+}

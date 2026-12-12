@@ -4,6 +4,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { sanitizeFilename } from '../../shared/file-names'
 import { fileStamp } from '../../shared/file-stamp'
+import { lineEndingOf } from '../../shared/line-endings'
 import { isIgnored } from './skip-list'
 
 export function toRelPath(vaultPath: string, absPath: string): string {
@@ -537,8 +538,10 @@ export async function appendLine(
     return
   }
   const current = await fs.readFile(absPath, 'utf8')
-  const sep = current.endsWith('\n') || current.length === 0 ? '' : '\n'
-  await fs.appendFile(absPath, `${sep}${line}\n`, 'utf8')
+  // The note's own line ending, so a Windows note does not get one line ending in a plain one (decision 273).
+  const ending = lineEndingOf(current)
+  const sep = current.endsWith('\n') || current.length === 0 ? '' : ending
+  await fs.appendFile(absPath, `${sep}${line}${ending}`, 'utf8')
 }
 
 export { sanitizeFilename }
