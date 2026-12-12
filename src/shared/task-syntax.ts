@@ -18,8 +18,11 @@ import { TAG_CHARS } from './note-tags'
 
 export { toISODate }
 
-/** `- [ ] `, `* [x] `, `1. [/] ` — captures indent, marker, status char, rest. */
-const TASK_LINE_RE = /^(\s*)([-*+]|\d+[.)])\s+\[([ xX/\-])\]\s?(.*)$/
+/**
+ * `- [ ] `, `* [x] `, `1. [/] ` — captures indent, marker, status char, rest. The box ends at a space or the line's
+ * end, as GitHub and the editor read it: `- [x]done` is a list item (decision 298).
+ */
+const TASK_LINE_RE = /^(\s*)([-*+]|\d+[.)])\s+\[([ xX/\-])\](?=[ \t]|$)[ \t]?(.*)$/
 
 const DUE_RE = /@(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 const SCHED_RE = /~(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/

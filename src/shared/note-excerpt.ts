@@ -88,7 +88,7 @@ export function noteExcerpt(note: string, relPath: string): string {
     .replace(UNDERSCORE_EMPHASIS, '$2')
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*[-*+]\s+\[[ xX/-]\]\s*/gm, '')
+    .replace(/^\s*[-*+]\s+\[[ xX/-]\](?:[ \t]+|$)/gm, '')
     .replace(HELD_CODE, (_, n: string) => code[Number(n)])
     .replace(/\s+/g, ' ')
     .trim()

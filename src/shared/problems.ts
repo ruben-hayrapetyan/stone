@@ -50,7 +50,7 @@ const COMMENT_FENCE = /^\s*%%\s*$/
 const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
 const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
-const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\]/
+const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\](?=[ \t]|$)/
 const QUERY_FENCES = new Set(['query', 'stone'])
 
 const RANK: Record<ProblemSeverity, number> = { error: 0, warning: 1, info: 2 }

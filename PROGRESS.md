@@ -203,6 +203,7 @@
 | The file-stamp property holds in the hour the clock repeats (295) | Done 2026-12-12 |
 | A heading indented by up to three spaces is a heading, as the editor draws it (296) | Done 2026-12-12 |
 | A note that begins with a table, math or a contents block is drawn whole with focus elsewhere (297) | Done 2026-12-12 |
+| A task's box is followed by a space or the line's end; `- [x]done` is a list item (298) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3863,6 +3864,17 @@
     `tests/ui/block-at-top.test.ts`: a note beginning with a table, one with a contents block, and one beginning
     and ending with math, each opened with focus in the tree and each failing first.
     Gates: GATES297
+
+298. **A task's box is followed by a space or the line's end; `- [x]done` is a list item** (2026-12-12). GitHub
+    reads a task only where the box ends at a space or the line's end, and so do the editor's parser, its list
+    layout, the format commands and the export. The task pattern took any box, and so did the problems' and the
+    excerpt's copies. So `- [x]done` was a done task named "done" in the index and the Tasks panel. A bad date on
+    it was reported as a task's. In the editor it was a ticked box followed by "xdone". All three now end the box
+    as the rest do. A bare `- [ ]` is still a task with no words, as GitHub has it. Showing the `[x]` of such a
+    line, and any bracketed word with no address, as typed is decision 299.
+    Tests: `tests/unit/task-box-space.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-box-space.test.ts`: one box drawn for `- [x]done` beside `- [ ] real`, failing first.
+    Gates: GATES298
 
 ## Friction log
 
