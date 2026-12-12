@@ -274,6 +274,7 @@
 | A tag takes in the tags nested under it (366) | Done 2026-12-12 |
 | A link finds a heading by its slug (367) | Done 2026-12-12 |
 | A preview leaves out the heading it takes as its title (368) | Done 2026-12-12 |
+| A card opens only pictures, films, sounds and PDFs (369) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4920,6 +4921,20 @@
     suite over titles and text. `tests/ui/preview-title.test.ts`: an embed and the card over a link name
     "Site two" once, failing first.
     Gates: GATES368
+
+369. **A card opens only pictures, films, sounds and PDFs** (2026-12-12, answering the open question "What should
+    clicking a link to a file that is not a note do?"). An embed's card and, since decision 316, a canvas card
+    for a file handed any file of the vault to the system's app on a click, so a note or a canvas synced in
+    from elsewhere could launch a script or a program. The user chose: a link or a card opens only the kinds of
+    file Stone supports, and no other. Stone shows pictures, films, sounds and PDFs, so those still open in their
+    app, and anything else is refused with a message naming it. `openRefusal` in `src/shared/attachments.ts`
+    says so, and `attachments:open` in main asks it of the path and of the file behind it, so a symbolic link
+    named `pic.png` cannot stand for a script. An embed's card showed nothing on a failure, only a line in the
+    console; it now shows the message, as a canvas card did. Following a link to such a file is decision 370.
+    Tests: two in `tests/unit/attachments.test.ts` and a random suite over names and extensions, failing first.
+    `tests/ui/open-kinds.test.ts`: a canvas card and an embed's card for `run.sh` open nothing and say why, and a
+    PDF's card still opens it, failing first.
+    Gates: GATES369
 
 ## Friction log
 

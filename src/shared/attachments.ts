@@ -61,6 +61,17 @@ export function embedKind(target: string): EmbedKind {
 }
 
 /**
+ * Why Stone will not hand a vault file to the system's app, or null when it will: a picture, a film, a sound or a
+ * PDF, the kinds it shows. A card a note or a canvas holds handed it any file, so a vault synced in from elsewhere
+ * could launch a script or a program with a click (decision 369).
+ */
+export function openRefusal(relPath: string): string | null {
+  const kind = embedKind(relPath)
+  if (kind !== 'note' && kind !== 'file') return null
+  return `Stone opens pictures, films, sounds and PDFs, and not "${relPath.slice(relPath.lastIndexOf('/') + 1)}".`
+}
+
+/**
  * What following a link to no note says in place of making one, when the name is a picture's, a sound's, a film's, a
  * PDF's or a canvas's: `[[paper.pdf]]` made a note called "paper.pdf" (decision 323). Null for a name a note may
  * have; `Node.js` or `report.docx` can't be told from one without asking the disk, so they still make the note.

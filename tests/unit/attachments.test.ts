@@ -4,6 +4,7 @@ import {
   assetPathOf,
   embedKind,
   isExternalUrl,
+  openRefusal,
   parseEmbed,
   resolveAssetPath,
   resolveAssetUrl,
@@ -118,6 +119,36 @@ describe('embeds, for any name', () => {
       fc.property(word, fc.integer({ min: 1, max: 4000 }), (caption, width) => {
         const line = `![[a.png|${caption.trim() || 'x'}]]`
         expect(withEmbedWidth(withEmbedWidth(line, width)!, null)).toBe(line)
+      })
+    )
+  })
+})
+
+describe('the files Stone hands to the system’s app (decision 369)', () => {
+  it('are pictures, films, sounds and PDFs, the kinds it shows', () => {
+    const shown = ['pic.PNG', 'Docs/clip.mp4', 'song.mp3', 'Docs/paper.pdf']
+    expect(shown.map((file) => openRefusal(file))).toEqual([null, null, null, null])
+  })
+
+  it('are never a script, a program or a file of another kind, which it names', () => {
+    expect(openRefusal('Tools/run.sh')).toBe('Stone opens pictures, films, sounds and PDFs, and not "run.sh".')
+    const others = ['app.exe', 'Setup.app', 'report.docx', 'Board.canvas', 'Note.md', 'Release 1.2', 'go.command']
+    expect(others.filter((name) => openRefusal(name) === null)).toEqual([])
+  })
+})
+
+describe('the files Stone hands to the system’s app, for any name (decision 369)', () => {
+  const name = fc.stringMatching(/^[A-Za-z0-9 _-]{1,12}$/)
+  const shown = fc.constantFrom('png', 'JPG', 'gif', 'webp', 'svg', 'mp4', 'mov', 'mp3', 'wav', 'flac', 'pdf')
+  const SHOWN_RE = /^(png|jpe?g|gif|webp|svg|avif|bmp|mp4|webm|ogv|mov|mp3|wav|m4a|ogg|flac|pdf)$/
+  const other = fc.stringMatching(/^[a-z]{1,5}$/).filter((ext) => !SHOWN_RE.test(ext))
+
+  it('are those of the kinds it shows, and no others', () => {
+    fc.assert(
+      fc.property(name, shown, other, (base, kind, ext) => {
+        expect(openRefusal(`Folder/${base}.${kind}`)).toBeNull()
+        const refused = `Stone opens pictures, films, sounds and PDFs, and not "${base}.${ext}".`
+        expect(openRefusal(`Folder/${base}.${ext}`)).toBe(refused)
       })
     )
   })

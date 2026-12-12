@@ -765,7 +765,7 @@ export function Editor({
           const folder = handlers.current.attachmentsFolder ?? 'Attachments'
           void window.stone.attachments
             .open(assetPathOf(target, folder))
-            .catch((err: Error) => console.error('[stone] could not open embed', err))
+            .catch((err: Error) => useStone.getState().toast(err.message, 'error'))
         },
         attachmentsFolder: () => handlers.current.attachmentsFolder ?? 'Attachments',
         onHoverLink: (target, rect) => handlers.current.onHoverLink?.(target, rect),

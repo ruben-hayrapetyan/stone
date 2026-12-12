@@ -2,6 +2,7 @@ import { isHeadlessControl } from './control'
 import type { MatchSpan } from '@shared/replace-one'
 import type { Move } from '@shared/path-move'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, webContents } from 'electron'
+import { openRefusal } from '@shared/attachments'
 import { errorText } from '@shared/error-text'
 import { flowList } from '@shared/frontmatter'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -675,6 +676,10 @@ export function registerIpc(): void {
     if (absolute !== root && !absolute.startsWith(root + path.sep)) {
       throw new Error('That file is outside the vault.')
     }
+    // The file a link names, and the one it is behind a symbolic link, so `pic.png` cannot stand for a script.
+    const real = await fs.realpath(absolute).catch(() => absolute)
+    const refusal = openRefusal(relPath) ?? openRefusal(path.basename(real))
+    if (refusal) throw new Error(refusal)
     const failure = await shell.openPath(absolute)
     if (failure) throw new Error(failure)
     return true
