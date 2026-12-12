@@ -2156,7 +2156,9 @@
     afresh; `tests/unit/line-changes.test.ts` "pairs the lines both texts end with in place";
     `tests/ui/git.test.ts` "shows as two changes the two the gutter marks" (it said "1 change"). Each failed
     first.
-    Gates: GATES174
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 175. **The terminal reached by keyboard** (2026-12-11, the second audit's shell 22). F6 went round the tree, the
     note, the side panel and the status bar but never the terminal, its tabs took no focus, and inside a shell
@@ -2169,7 +2171,9 @@
     terminal between the note and the side panel); `tests/unit/terminal-tabs.test.ts` `tabToFocus`, with a
     random suite; `tests/ui/terminal.test.ts` "is reached with F6 from the note, its tabs stepped through with
     the arrows and opened with Enter". Each failed first.
-    Gates: GATES175
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 176. **Vault search counts only its matches; Ctrl+9 goes to the last tab** (2026-12-11, found exploring with
     stone-ctl after the second audit's list ran out). A plain search goes through MiniSearch, which also finds a
@@ -2184,7 +2188,9 @@
     `tests/ui/search-every-match.test.ts` "counts only the matches, and lists a note with only similar words
     after" (it said "4 matches in 3 notes"); `tests/ui/batch-two.test.ts` "goes to the last tab on 9". Each
     failed first.
-    Gates: GATES176
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 177. **The Properties panel keeps what is typed** (2026-12-11, found exploring with stone-ctl). Each key wrote
     the value to the note and the field then showed it read back, trimmed, so a space or comma typed at the end
@@ -2200,7 +2206,9 @@
     with a random suite that whatever is typed reads back the same, by the panel and by the indexer;
     `tests/ui/properties-panel.test.ts` (six scenarios, each failing first; a value ending in ":" found by the
     random suite is quoted too).
-    Gates: GATES177
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 178. **Sizes in bytes in the trash and the library** (2026-12-11, found exploring with stone-ctl). Decision 170
     gave the Versions panel a small file's size in bytes, but the trash still said "0.1 kB" for a 52-byte note
@@ -2208,7 +2216,9 @@
     (`lib/size-text.ts`, moved out of `lib/version-text.ts`). Tests: `tests/unit/size-text.test.ts` (the tests
     moved with it); `tests/ui/app-shell.test.ts` "gives a small trashed note's size in bytes" (it said
     "0.1 kB"), run on the Linux box while this Mac was busy.
-    Gates: GATES178
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 179. **Quick open takes a name and a line** (2026-12-11, found exploring with stone-ctl). VS Code's quick open
     reads `name:12` as that file at line 12; Stone's placeholder offers `:` for a line of the note in front, but
@@ -2219,7 +2229,9 @@
     positive and comes after the name); `tests/ui/quick-open-split.test.ts` "opens a note at the line typed
     after its name" and "opens a code file at the line typed after its name", each failing first (nothing
     matched "Front:6"), run on the Linux box while this Mac was busy.
-    Gates: GATES179
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 180. **Excerpts keep the text's own symbols and leave out comments** (2026-12-11, found exploring with
     stone-ctl). The line of text under a note in the palette, the views' cards and search took off every `*`,
@@ -2230,7 +2242,9 @@
     it repeats the file's name. Tests: `tests/unit/note-excerpt.test.ts` (the example of every mark now puts
     the quote on its own line, where markdown reads one); `tests/ui/batch-ui.test.ts` "keeps the text's own
     symbols in an excerpt, and leaves out its comments", failing first, run on the Linux box.
-    Gates: GATES180
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 181. **A deleted canvas card comes back from the toast's Undo** (2026-12-11, found exploring with stone-ctl).
     Delete or Backspace on a selected card removed it and every line that touched it, and nothing brought them
@@ -2241,7 +2255,9 @@
     left out. Tests: `tests/unit/canvas-removal.test.ts`, with a property that removing and restoring gives back
     the same cards and lines; `tests/ui/canvas.test.ts` (new) "brings back a deleted card and its lines from the
     toast's Undo", failing first, run on the Linux box.
-    Gates: GATES181
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 182. **The canvas's note picker finds every note and names it as the tree does** (2026-12-11, found exploring
     with stone-ctl). The picker for a note card listed the first 200 notes, named by their first headings, with
@@ -2253,7 +2269,9 @@
     its whole path; `tests/ui/canvas.test.ts` "names the notes it offers by file and folder, and adds the one
     typed with Enter" and "reaches every note of a large vault, and closes with Escape" (210 notes), both
     failing first, run on the Linux box.
-    Gates: GATES182
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 183. **Linking an unlinked mention works for any name and keeps the whole line** (2026-12-11, found reading the
     Links panel while exploring). Unlinked mentions are found by a note's file name, heading or alias, but the
@@ -2267,7 +2285,9 @@
     with a property that linking adds one `[[` and `]]` around a name and changes nothing else;
     `tests/unit/vault-mentions.test.ts` against a temporary folder; `tests/ui/mentions.test.ts` (new), both
     scenarios failing first.
-    Gates: GATES183
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 184. **The lists that take you to a note name it as the tree does** (2026-12-11, found exploring with stone-ctl).
     The tree, tabs, palette and quick open name a note by its file (decisions 19 and 28), but the Links panel
@@ -2278,7 +2298,9 @@
     they show the note itself: the link hover card and a canvas card. So does a view's `title` column, which is
     a property notes are sorted and filtered by, and search, which shows the path beside the heading. Tests:
     `tests/ui/note-names.test.ts` (new), five scenarios, each failing first with the heading.
-    Gates: GATES184
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 185. **A copy of a copy is numbered, as in VS Code** (2026-12-11, found exploring with stone-ctl). Duplicating
     "Plan copy" made "Plan copy copy", and its copy "Plan copy copy copy". A copy of a copy is now one more copy
@@ -2286,7 +2308,9 @@
     (`@shared/copy-name`, FULLY_COVERED). Tests: `tests/unit/copy-name.test.ts`, with a property that a copy's
     copy is named as the note's; `tests/ui/fix-first.test.ts` "numbers a copy of a copy, as VS Code does",
     failing first, run on the Linux box.
-    Gates: GATES185
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 186. **Settings search finds a setting by the name VS Code gives it** (2026-12-11, found exploring with
     stone-ctl). The search matches a setting's words, and four settings use other words than VS Code's, so a
@@ -2295,7 +2319,9 @@
     say what else it is called (`data-also`), which the search reads with its text. Tests:
     `tests/ui/batch-ui.test.ts` "finds a setting by the name VS Code gives it", failing first, run on the
     Linux box.
-    Gates: GATES186
+    Gates: its check passed, at 100% coverage; gated together with 174 to 186 on their last commit (a4db6ee): three full
+    debian UI runs, each clean (649 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6.
 
 187. **A tree filter's matches say where they are, and how many it left out** (2026-12-11, found exploring
     with stone-ctl). Typing in the tree's filter lists its matches flat, but a match did not say which folder it
