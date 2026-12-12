@@ -11,6 +11,7 @@ export const FULLY_COVERED = [
   'src/main/html-markdown.ts',
   'src/main/import-assets.ts',
   'src/main/enex-media.ts',
+  'src/main/import-paths.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
   'src/renderer/src/control/format.ts',

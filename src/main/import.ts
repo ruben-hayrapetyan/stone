@@ -5,6 +5,7 @@ import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets } from './import-assets'
+import { importedFolders, stripNotionHash } from './import-paths'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { decodePath } from '@shared/markdown-link'
 
@@ -29,12 +30,6 @@ export interface ImportResult {
   warnings: string[]
 }
 
-/** Notion exports append a 32-character hash to every file and folder name. */
-const NOTION_HASH_RE = /\s+[0-9a-f]{32}(?=$|\.)/i
-
-function stripNotionHash(name: string): string {
-  return name.replace(NOTION_HASH_RE, '')
-}
 
 async function walk(dir: string, match: (name: string) => boolean): Promise<string[]> {
   const out: string[] = []
@@ -46,6 +41,8 @@ async function walk(dir: string, match: (name: string) => boolean): Promise<stri
       return
     }
     for (const entry of entries) {
+      // A hidden folder is the old app's own, `.obsidian` or `.trash`, whose deleted notes came back (decision 342).
+      if (entry.name.startsWith('.')) continue
       const abs = path.join(current, entry.name)
       if (entry.isDirectory()) await visit(abs)
       else if (entry.isFile() && match(entry.name)) out.push(abs)
@@ -202,8 +199,10 @@ export async function runImport(
   let imported = 0
   let skipped = 0
 
-  const write = async (title: string, body: string): Promise<void> => {
-    const absPath = await uniquePath(targetDir, sanitizeFilename(title))
+  const write = async (title: string, body: string, folders: string[] = []): Promise<void> => {
+    const dir = path.join(targetDir, ...folders)
+    await ensureDir(dir)
+    const absPath = await uniquePath(dir, sanitizeFilename(title))
     await fs.writeFile(absPath, body, 'utf8')
     imported++
   }
@@ -266,10 +265,10 @@ export async function runImport(
     else if (kind === 'notion') body = convertNotionNote(raw, title)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
-    await write(title, relinkAssets(body, toPosix(path.relative(source, path.dirname(file))), placed))
+    const exportDir = toPosix(path.relative(source, path.dirname(file)))
+    await write(title, relinkAssets(body, exportDir, placed), importedFolders(exportDir))
   }
 
-  // Copy any images the export carried, so the links keep working.
   return { imported, skipped, folder: destination, warnings }
 }
 

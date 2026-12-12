@@ -247,6 +247,7 @@
 | A clipped page's links and pictures point where they did on the page (339) | Done 2026-12-12 |
 | An imported folder's pictures come in with the notes that show them (340) | Done 2026-12-12 |
 | An Evernote note's pictures and files come in with it (341) | Done 2026-12-12 |
+| An imported folder keeps its folders, and leaves its hidden ones out (342) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4513,6 +4514,20 @@
     suite over bytes) and `tests/ui/evernote-media.test.ts`: a note with a picture and a PDF imports with both,
     into a vault that already has a picture by that name, which is kept, failing first.
     Gates: GATES341
+
+342. **An imported folder keeps its folders, and leaves its hidden ones out** (2026-12-12, follows 340). A folder
+    import, of markdown, HTML or a Notion export, put every note into the destination itself: a vault's
+    `Projects/Website.md` and `Archive/Website.md` came in as `Website` and `Website 2`, a link by path to either
+    broke, and a Notion page's subpages lost the page they sat under. It also walked hidden folders, so a vault's
+    `.trash` brought its deleted notes back and `.obsidian` its plugins' files and pictures. A note now goes into
+    the export's own folders under the destination, each without Notion's hash and what no name may hold
+    (`src/main/import-paths.ts`, FULLY_COVERED), and a name that starts with a dot is passed over. Keeping the
+    folders is taken to be what an import of a folder means; if the user wanted one flat folder, this is the
+    place to turn back.
+    Tests: `tests/unit/import-paths.test.ts` (failing first against a stub that put every note at the top, with
+    a random suite over names) and `tests/ui/import-folders.test.ts`: a vault with two `Website.md` notes, a
+    `.trash` and an `.obsidian`, imported with its folders and without the hidden ones, failing first.
+    Gates: GATES342
 
 ## Friction log
 
