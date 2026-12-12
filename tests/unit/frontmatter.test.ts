@@ -35,6 +35,16 @@ describe('yamlScalar', () => {
   it('doubles a quote inside a quoted value', () => {
     expect(yamlScalar("#it's")).toBe("'#it''s'")
   })
+
+  it('quotes a time, which YAML reads as a number in base 60, so 12:30 is not 750 (decision 266)', () => {
+    for (const time of ['12:30', '1:0', '12:30:00', '-1:30', '1_0:30', '1:30.5', '09:30']) {
+      const written = `---\nt: ${yamlScalar(time)}\n---\n`
+      expect(matter(written).data.t).toBe(time)
+    }
+    expect(yamlScalar('12:30')).toBe("'12:30'")
+    expect(yamlScalar('12:30 pm')).toBe('12:30 pm')
+    expect(yamlScalar('1.5:30')).toBe('1.5:30')
+  })
 })
 
 describe('propertyScalar (decision 177)', () => {

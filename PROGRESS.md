@@ -171,6 +171,7 @@
 | A caret in the text is not a block id (263) | Done 2026-12-12 |
 | A link that does not decode keeps its note in the index (264) | Done 2026-12-12 |
 | A Notion import goes on past a link that does not decode (265) | Done 2026-12-12 |
+| A time typed into the Properties panel stays a time (266) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3392,6 +3393,16 @@
     debian); the importer is Electron code with no unit tests of its own. Its first check failed in the random
     frontmatter suite alone, which had found 266; it was committed after 266 made the check pass again.
     Gates: GATES265
+
+266. **A time typed into the Properties panel stays a time** (2026-12-12, follows 177). The panel quotes a
+    typed value that YAML would read as something else, but not a time: `start: 12:30` went in bare, and the
+    YAML the index reads takes digits in `:` pairs as one number in base 60, so the note's start was 750,
+    and Problems flagged the line the panel had just written (its unquoted-time warning). `yamlScalar` now
+    quotes those too, signed or with a decimal tail as YAML reads them; `09:30`, which YAML leaves as text,
+    is quoted as well, which reads back the same. The random suite for typed values found it, with `1:0`.
+    Tests: `tests/unit/frontmatter.test.ts` (an example failing first) and `tests/ui/property-times.test.ts`:
+    a time typed into the panel, on disk and in the index.
+    Gates: GATES266
 
 ## Friction log
 

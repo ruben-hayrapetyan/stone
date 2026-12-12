@@ -24,6 +24,8 @@ function keyLineRe(key: string): RegExp {
 const YAML_INDICATOR_RE = /^[-?:,[\]{}#&*!|>'"%@`]/
 const YAML_NUMBER_RE = /^[+-]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$|^0[xob]/i
 const YAML_KEYWORD_RE = /^(?:true|false|yes|no|on|off|null|~)$/i
+/** A time: YAML reads digits in `:` pairs as one number in base 60, so `12:30` was indexed as 750 (decision 266). */
+const YAML_BASE_60_RE = /^[+-]?\d[\d_]*(?::[0-5]?\d)+(?:\.[\d_]*)?$/
 
 /** Quote a scalar when plain YAML would misread it; otherwise leave it bare. */
 export function yamlScalar(value: string): string {
@@ -33,6 +35,7 @@ export function yamlScalar(value: string): string {
     !YAML_INDICATOR_RE.test(value) &&
     !YAML_NUMBER_RE.test(value) &&
     !YAML_KEYWORD_RE.test(value) &&
+    !YAML_BASE_60_RE.test(value) &&
     !value.includes(': ') &&
     !value.endsWith(':') &&
     !/\s#/.test(value)
