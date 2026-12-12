@@ -233,6 +233,7 @@
 | A line holding a long run of `[` is read for links in a moment (325) | Done 2026-12-12 |
 | Moving a canvas group carries the cards inside it, each keeping its place (326) | Done 2026-12-12 |
 | A canvas draws its groups beneath its cards (327) | Done 2026-12-12 |
+| Frontmatter tags written as a string with spaces between them are each a tag (328) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4283,6 +4284,17 @@
     random suite) and `tests/ui/canvas-group-order.test.ts`: a card listed before its group is what its middle
     shows, failing first.
     Gates: GATES327
+
+328. **Frontmatter tags written as a string with spaces between them are each a tag** (2026-12-12). Older vaults,
+    Obsidian's among them, write `tags: work home`. Only commas parted the tags of a string, so that was one tag,
+    "work home": the Tags panel listed it, no `#work` in the text matched it, and renaming #work passed it by. A
+    tag never holds a space, so spaces now part a string's tags as commas do (`frontmatterTags` in `note-tags.ts`),
+    and a rename finds a tag among them. A list's entries stay whole, `[garden party]` among them, as decision 215
+    keeps them.
+    Tests: `tests/unit/tag-spaces.test.ts` (failing first, with a random suite over spaced and comma strings; 215's
+    own tests still pass) and `tests/ui/tag-spaces.test.ts`: `tags: work home` lists #home and #work, and renaming
+    #work changes it alone, failing first.
+    Gates: GATES328
 
 ## Friction log
 

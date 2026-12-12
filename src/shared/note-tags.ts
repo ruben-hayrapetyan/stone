@@ -16,9 +16,17 @@ export const TAG_CHARS = `${TAG_LETTERS}/`
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 
-/** A list or a comma string, as the text's own tags are written: without the `#` YAML needs quoted. */
+/**
+ * A list, or a string of tags parted by commas or spaces, as the text's own tags are written: without the `#` YAML
+ * needs quoted. A tag never holds a space, and `tags: work home` was the one tag "work home" (decision 328). A list's
+ * entries are kept whole (decision 215).
+ */
 export function frontmatterTags(value: unknown): string[] {
-  const entries = Array.isArray(value) ? value.filter((entry) => entry != null).map(String) : typeof value === 'string' ? value.split(',') : []
+  const entries = Array.isArray(value)
+    ? value.filter((entry) => entry != null).map(String)
+    : typeof value === 'string'
+      ? value.split(/[\s,]+/)
+      : []
   return entries.map((entry) => entry.trim().replace(/^#/, '')).filter(Boolean)
 }
 
@@ -27,11 +35,13 @@ export function renameTagIn(raw: string, from: string, to: string): string {
   const name = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const inText = new RegExp(`(^|\\s)#${name}(?![${TAG_LETTERS}])`, 'gu')
   const inList = new RegExp(`(^|[\\s,\\[])(["']?)(#?)${name}(?=/|["']?[ \\t\\r]*(?:,|\\]|$))`, 'gu')
+  // In a string of tags a space also ends one, as it parts them (decision 328).
+  const inString = new RegExp(`(^|[\\s,])(["']?)(#?)${name}(?=/|[ \\t]|["']?[ \\t\\r]*(?:,|$))`, 'gu')
   const front = frontmatterBlock(raw)
-  return renameInFrontmatter(front, inList, to) + renameInText(raw.slice(front.length), inText, to)
+  return renameInFrontmatter(front, inList, inString, to) + renameInText(raw.slice(front.length), inText, to)
 }
 
-function renameInFrontmatter(block: string, entry: RegExp, to: string): string {
+function renameInFrontmatter(block: string, entry: RegExp, inString: RegExp, to: string): string {
   const swap = (_: string, lead: string, quote: string, hash: string): string => `${lead}${quote}${hash}${to}`
   let inList = false
   return block
@@ -40,7 +50,7 @@ function renameInFrontmatter(block: string, entry: RegExp, to: string): string {
       const key = TAGS_KEY.exec(line)
       if (key) {
         inList = key[2].trim() === ''
-        return key[1] + key[2].replace(entry, swap)
+        return key[1] + key[2].replace(key[2].trim().startsWith('[') ? entry : inString, swap)
       }
       inList &&= LIST_ITEM.test(line)
       return inList ? line.replace(entry, swap) : line
