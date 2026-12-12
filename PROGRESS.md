@@ -231,6 +231,7 @@
 | Following a link to a PDF, a picture or a canvas makes no note named after it (323) | Done 2026-12-12 |
 | A callout's type may hold a hyphen, as Obsidian's custom callouts do (324) | Done 2026-12-12 |
 | A line holding a long run of `[` is read for links in a moment (325) | Done 2026-12-12 |
+| Moving a canvas group carries the cards inside it, each keeping its place (326) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4256,6 +4257,20 @@
     the next line's link still found, failing first at 10 and 5.6 seconds; and a heading, block, label and escaped
     pipe are kept through a rename. No scenario: the readers are pure, and the time was theirs.
     Gates: GATES325
+
+326. **Moving a canvas group carries the cards inside it, each keeping its place** (2026-12-12, follows 321). Stone
+    makes no groups, but shows those in canvases made in Obsidian, where moving a group carries the cards inside
+    it. Here only the frame moved, so a drag left the cards it held behind, outside it. A move now takes along
+    every card wholly inside a group it holds, a group inside it with what that holds (`carried` in
+    `lib/canvas-groups.ts`, FULLY_COVERED). Each card moved also snapped to the grid on its own, so cards off the
+    grid, as Obsidian places them, shifted against each other and their group by up to half a step. Now the held
+    card lands on the grid and the rest move as far as it did (`movedTo`). Cards Stone placed sit on the grid
+    already and move as before.
+    Tests: `tests/unit/canvas-groups.test.ts` (failing first against a stub that moved the held cards alone, each
+    snapped; random suites that moved cards keep their places beside the held one and that a group carries what
+    lies wholly inside it and nothing else) and `tests/ui/canvas-groups.test.ts`: a group dragged by its title
+    carries its card at its place and leaves the card outside, failing first.
+    Gates: GATES326
 
 ## Friction log
 

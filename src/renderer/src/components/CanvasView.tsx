@@ -8,6 +8,7 @@ import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
+import { carried, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
 
 /**
@@ -81,7 +82,7 @@ export function CanvasView() {
   /** Pointer gesture in flight, in canvas coordinates. */
   const drag = useRef<
     | { kind: 'pan'; startX: number; startY: number; originX: number; originY: number }
-    | { kind: 'move'; ids: string[]; startX: number; startY: number; origins: Map<string, { x: number; y: number }> }
+    | { kind: 'move'; ids: string[]; startX: number; startY: number; lead: Place; origins: Map<string, Place> }
     | { kind: 'resize'; id: string; startX: number; startY: number; w: number; h: number }
     | { kind: 'connect'; from: string; side: CanvasSide; x: number; y: number }
     | null
@@ -245,13 +246,8 @@ export function CanvasView() {
         nodes: current.nodes.map((n) => {
           const origin = gesture.origins.get(n.id)
           if (!origin) return n
-          return {
-            ...n,
-            // Snapped, because a board of hand-placed cards that are each two
-            // pixels off reads as sloppy however carefully it was arranged.
-            x: Math.round((origin.x + dx) / GRID) * GRID,
-            y: Math.round((origin.y + dy) / GRID) * GRID
-          }
+          // The held card snaps to the grid, and the rest keep their places beside it (decision 326).
+          return { ...n, ...movedTo(origin, gesture.lead, dx, dy, GRID) }
         })
       }))
       return
@@ -565,13 +561,16 @@ export function CanvasView() {
                       : [node.id]
                   setSelected(ids)
                   const point = toCanvas(event.clientX, event.clientY)
+                  // A group carries the cards inside it, as in Obsidian; its frame moved alone (decision 326).
+                  const moving = carried(ids, data.nodes)
                   drag.current = {
                     kind: 'move',
                     ids,
                     startX: point.x,
                     startY: point.y,
+                    lead: { x: node.x, y: node.y },
                     origins: new Map(
-                      data.nodes.filter((n) => ids.includes(n.id)).map((n) => [n.id, { x: n.x, y: n.y }])
+                      data.nodes.filter((n) => moving.includes(n.id)).map((n) => [n.id, { x: n.x, y: n.y }])
                     )
                   }
                 }}

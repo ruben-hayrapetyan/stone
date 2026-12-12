@@ -1,0 +1,34 @@
+/**
+ * A move on the canvas: which cards it takes along and where each goes (decision 326). A group in Obsidian carries
+ * the cards inside it, but only its frame moved here, so the cards a layout made in Obsidian kept in it were left
+ * behind. And each moved card snapped to the grid on its own, so cards off the grid, as Obsidian places them,
+ * shifted against each other by up to half a step.
+ */
+import type { CanvasNode } from '@shared/types'
+
+export interface Place {
+  x: number
+  y: number
+}
+
+function within(inner: CanvasNode, outer: CanvasNode): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  )
+}
+
+/** The cards held, then every card wholly inside a group held, each once and in the canvas's order. */
+export function carried(held: readonly string[], nodes: readonly CanvasNode[]): string[] {
+  const groups = nodes.filter((node) => node.type === 'group' && held.includes(node.id))
+  const inside = nodes.filter((node) => !held.includes(node.id) && groups.some((group) => within(node, group)))
+  return [...held, ...inside.map((node) => node.id)]
+}
+
+/** Where a card goes: shifted as far as the held card, `lead`, moved to land on the grid. */
+export function movedTo(origin: Place, lead: Place, dx: number, dy: number, grid: number): Place {
+  const shift = (from: number, by: number): number => Math.round((from + by) / grid) * grid - from
+  return { x: origin.x + shift(lead.x, dx), y: origin.y + shift(lead.y, dy) }
+}

@@ -84,6 +84,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/canvas-removal.ts',
   'src/renderer/src/lib/canvas-card.ts',
   'src/renderer/src/lib/canvas-edges.ts',
+  'src/renderer/src/lib/canvas-groups.ts',
   'src/renderer/src/lib/note-pick.ts',
   'src/renderer/src/lib/note-name.ts',
   'src/renderer/src/lib/tree-label.ts',
