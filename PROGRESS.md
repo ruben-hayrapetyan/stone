@@ -200,6 +200,7 @@
 | A picture or link in angle brackets is drawn and printed (292) | Done 2026-12-12 |
 | A note named README.MD is named, linked, renamed and restored as any other (293) | Done 2026-12-12 |
 | Words over === or --- are no heading, as the editor shows them; 290 undone (294) | Done 2026-12-12 |
+| The file-stamp property holds in the hour the clock repeats (295) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3799,6 +3800,15 @@
     `tests/ui/setext-headings.test.ts`, rewritten: a paragraph and a rule in the editor, and only `#` headings in
     the Outline and a contents block, failing first against 290.
     Gates: GATES294
+
+295. **The file-stamp property holds in the hour the clock repeats** (2026-12-12). The random suite for decision
+    197's file stamp failed once on the Linux box, at 06:00 UTC on 4 November 2446. That is 01:00 in New York in the
+    hour the clock repeats when it falls back. A stamp in that hour names two moments, and reading it back gives the
+    first, an hour early. The stamp was right: it is what the clock shows, which is what 197 asks for. The
+    property was wrong. It now allows the earlier moment, and only when that moment has the same stamp. The
+    failing date is always tried, and an example states the repeated hour.
+    Tests: `tests/unit/file-stamp.test.ts`. The old property failed again with the recorded seed before the change.
+    Gates: GATES295
 
 ## Friction log
 
