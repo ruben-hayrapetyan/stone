@@ -288,10 +288,24 @@ export function rollRecurrence(raw: string): { completed: string; next: string }
   if (!next) return null
 
   const completed = setStatusOnLine(raw, 'done')
-  const rolled = task.due
-    ? setDueOnLine(setStatusOnLine(raw, 'todo'), next)
-    : setScheduledOnLine(setStatusOnLine(raw, 'todo'), next)
-  return { completed, next: rolled }
+  const fresh = setStatusOnLine(raw, 'todo')
+  if (!task.due) return { completed, next: setScheduledOnLine(fresh, next) }
+  // The scheduled day keeps its distance from the due day, as Obsidian Tasks moves them; left where it was, the
+  // next one was due in February and scheduled for December (decision 306).
+  const scheduled = task.scheduled ? setScheduledOnLine(fresh, movedAlong(task.scheduled, task.due, next)) : fresh
+  return { completed, next: setDueOnLine(scheduled, next) }
+}
+
+const DAY_MS = 86_400_000
+const dayNumber = (iso: string): number => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS
+
+/**
+ * `date` moved by as many days as `from` to `to`, keeping its time. Counted in whole days, so a change of clocks
+ * between them puts it no hour off.
+ */
+function movedAlong(date: string, from: string, to: string): string {
+  const day = new Date((dayNumber(date) + dayNumber(to) - dayNumber(from)) * DAY_MS).toISOString().slice(0, 10)
+  return day + date.slice(10)
 }
 
 /** Rewrite the checkbox character on a task line, leaving the rest untouched. */

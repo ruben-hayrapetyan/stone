@@ -211,6 +211,7 @@
 | A line that ends in two spaces or a backslash breaks in the exported page (303) | Done 2026-12-12 |
 | A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]` (304) | Done 2026-12-12 |
 | A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28` (305) | Done 2026-12-12 |
+| A repeating task's scheduled day moves with its due day (306) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3988,6 +3989,18 @@
     `tests/ui/task-emoji-dates.test.ts`: ticking a repeating task off the start page leaves the next one with `📅`,
     failing first.
     Gates: GATES305
+
+306. **A repeating task's scheduled day moves with its due day** (2026-12-12). Completing
+    `- [ ] Pay rent @2026-01-01 ~2025-12-28 &monthly` left a next one due 1 February but still scheduled for 28
+    December, so it showed as waiting to start a month before it was due. The scheduled day now moves by as many
+    days as the due day did, keeping its time. That is how Obsidian Tasks moves a task's other dates, and it keeps
+    "start four days before" true at a month's end too: due 31 January and scheduled the 28th rolls to 28 and 25
+    February. Days are counted whole, so a change of clocks between the two puts nothing an hour off. A task with
+    only a scheduled day rolls as before.
+    Tests: `tests/unit/task-repeat-dates.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-repeat-dates.test.ts`: ticking off a weekly task due today and scheduled yesterday leaves the
+    next one due and scheduled a week on, failing first.
+    Gates: GATES306
 
 ## Friction log
 
