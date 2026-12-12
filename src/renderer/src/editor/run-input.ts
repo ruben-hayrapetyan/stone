@@ -1,5 +1,6 @@
 import type { RunState } from './run-code'
 import { sendInput } from './run-code'
+import { composing } from '../lib/composing'
 
 /**
  * The line under a running block that types into the program, as a terminal
@@ -38,7 +39,7 @@ export function inputRow(key: string): { root: HTMLElement; update: (state: RunS
   }
 
   field.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.isComposing) {
+    if (event.key === 'Enter' && !composing(event)) {
       event.preventDefault()
       send(`${field.value}\n`)
     } else if (event.key === 'd' && event.ctrlKey && !event.metaKey && !event.altKey) {

@@ -32,6 +32,7 @@ import {
 import { PageIcon } from './PageDressing'
 import { TaskRow } from './TaskRow'
 import { ContextMenu, useContextMenu } from './ContextMenu'
+import { composing } from '../lib/composing'
 
 /**
  * Database views.
@@ -544,6 +545,7 @@ function Cell({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return
           if (e.key === 'Enter') {
             e.preventDefault()
             commit()

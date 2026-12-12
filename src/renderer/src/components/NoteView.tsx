@@ -35,6 +35,7 @@ import { focusPaneEditor } from '../lib/pane-focus'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
 import { moveNoteTo } from '../move-note'
+import { composing } from '../lib/composing'
 
 function basename(relPath: string): string {
   return relPath.split('/').pop()!.replace(/\.md$/, '')
@@ -360,6 +361,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
             }}
             onBlur={commitTitle}
             onKeyDown={(e) => {
+              if (composing(e.nativeEvent)) return
               if (e.key === 'Enter') {
                 e.preventDefault()
                 const outcome = renameOutcome(title, name, titleProblem, 'enter')

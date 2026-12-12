@@ -193,6 +193,7 @@
 | A settings file or a canvas that starts with a byte-order mark is read (285) | Done 2026-12-12 |
 | A theme or a CSS snippet that starts with a byte-order mark applies in full (286) | Done 2026-12-12 |
 | Quick open highlights the letters typed, whatever they are (287) | Done 2026-12-12 |
+| Keys an input method is composing with are left to it (288) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3703,6 +3704,20 @@
     `tests/unit/fuzzy.test.ts` (failing first, with a random suite: what is highlighted holds the query) and
     `tests/ui/unicode-quick-open.test.ts`: `izm` lights "İzm".
     Gates: GATES287
+
+288. **Keys an input method is composing with are left to it** (2026-12-12). Japanese, Chinese and Korean are typed
+    through an input method: Enter picks a candidate and Escape drops one, and Chromium hands both to the page,
+    marked as composing. Stone's own fields acted on them: confirming a word in quick open or the command palette
+    opened the row picked, the tree's name box made the note under the half-typed name, the title field renamed
+    the note to it, Enter in the Claude dialog sent the half-typed question, and Escape closed the prompt, the
+    find bar, Settings, or, pressed twice, zen mode. Every field that acts on Enter or Escape now leaves a
+    composing key to the input method (`composing` in `lib/composing.ts`); the editor's own keys are CodeMirror's,
+    which already waits. A unit test reads the sources and holds every file that acts on Enter or Escape to one
+    of two lists, the fields that guard and the places where nothing is typed, so a new field is thought about.
+    Tests: `tests/unit/composing.test.ts`, `tests/unit/ime-guards.test.ts` (failing first) and
+    `tests/ui/ime-keys.test.ts`: quick open, the palette, a prompt, the tree's name box, the find bar, Settings
+    and zen mode, each failing first.
+    Gates: GATES288
 
 ## Friction log
 

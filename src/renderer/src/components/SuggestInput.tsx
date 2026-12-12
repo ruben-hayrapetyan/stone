@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import { moveHighlight, pickSuggestions } from '../lib/suggest'
+import { composing } from '../lib/composing'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'list' | 'style'> & {
   value: string
@@ -34,6 +35,7 @@ export function SuggestInput({ value, options, onValueChange, onKeyDown, onFocus
   }
 
   const keyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (composing(event.nativeEvent)) return
     if (shown.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()

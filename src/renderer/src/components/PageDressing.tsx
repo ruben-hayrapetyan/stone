@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MAX_GLYPH_LENGTH, normalizePageIcon, pageIconKind, pageIconLength } from '@shared/page-icon'
 import { IconX } from '../ui/icons'
+import { composing } from '../lib/composing'
 
 /**
  * Page icons and covers.
@@ -114,7 +115,7 @@ export function IconPicker({
       if (!ref.current?.contains(e.target as Node)) onClose()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !composing(e)) onClose()
     }
     // Deferred so the click that opened the popover does not immediately close it.
     const timer = setTimeout(() => document.addEventListener('mousedown', onDown), 0)
@@ -149,6 +150,7 @@ export function IconPicker({
           autoFocus
           onChange={(e) => setTyped(e.target.value)}
           onKeyDown={(e) => {
+            if (composing(e.nativeEvent)) return
             if (e.key === 'Enter') {
               e.preventDefault()
               commitTyped()
@@ -217,7 +219,7 @@ export function CoverPicker({
       if (!ref.current?.contains(e.target as Node)) onClose()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !composing(e)) onClose()
     }
     const timer = setTimeout(() => document.addEventListener('mousedown', onDown), 0)
     document.addEventListener('keydown', onKey)

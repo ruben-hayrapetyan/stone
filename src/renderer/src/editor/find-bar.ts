@@ -4,6 +4,7 @@ import { Decoration, EditorView, keymap, type Panel, type ViewUpdate } from '@co
 import { countLabel, expandReplacement, keepCase, matchIndex } from '@shared/find-in-note'
 import { IS_MAC } from '../lib/keys'
 import { findSeed } from './find-seed'
+import { composing } from '../lib/composing'
 
 /**
  * Stone's find bar (PROGRESS.md decision 101), in place of CodeMirror's: a
@@ -269,6 +270,7 @@ class FindPanel implements Panel {
   }
 
   private keydown(event: KeyboardEvent): void {
+    if (composing(event)) return
     const toggleKey = event.altKey && (IS_MAC ? event.metaKey : !event.ctrlKey && !event.metaKey)
     const toggle = toggleKey ? ({ c: 'caseSensitive', w: 'wholeWord', r: 'regexp', l: 'inSelection', p: 'keepCase' } as const)[letterOf(event) as 'c'] : undefined
     let handled = true

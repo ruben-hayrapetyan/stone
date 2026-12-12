@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { inlineOutcome, renameOutcome } from '../lib/note-name'
 import { IconFolder, IconNote } from '../ui/icons'
 import { treeIndent } from '../lib/tree-indent'
+import { composing } from '../lib/composing'
 
 /**
  * A name box on a new row of the tree, where the note or folder will appear.
@@ -66,6 +67,7 @@ export function InlineName({
           onKeyDown={(event) => {
             // The tree moves between rows on arrows, Home and End; here they move the caret.
             if (!event.metaKey && !event.ctrlKey) event.stopPropagation()
+            if (composing(event.nativeEvent)) return
             if (event.key === 'Enter') {
               event.preventDefault()
               finish('enter')

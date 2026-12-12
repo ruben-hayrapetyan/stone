@@ -4,6 +4,7 @@ import { useFocusTrap } from '../lib/focus-trap'
 import { notesToPick } from '../lib/note-pick'
 import { IconNote } from '../ui/icons'
 import { usePointerRows } from './use-pointer-rows'
+import { composing } from '../lib/composing'
 
 const LIMIT = 200
 
@@ -47,6 +48,7 @@ export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
+            if (composing(e.nativeEvent)) return
             if (e.key === 'ArrowDown') {
               e.preventDefault()
               setCursor((c) => Math.min(c + 1, rows.length - 1))

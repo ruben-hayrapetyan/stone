@@ -11,6 +11,7 @@ import { usePointerRows } from './use-pointer-rows'
 import { rankPalette } from '../lib/palette-rank'
 import { folderOf, treeLabel } from '../lib/tree-label'
 import { commandUsed, recentCommands } from '../recents'
+import { composing } from '../lib/composing'
 
 interface Command {
   id: string
@@ -183,6 +184,7 @@ export function CommandPalette() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
+            if (composing(e.nativeEvent)) return
             if (e.key === 'ArrowDown') {
               e.preventDefault()
               setCursor((c) => Math.min(c + 1, rows.length - 1))

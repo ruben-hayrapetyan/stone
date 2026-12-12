@@ -6,6 +6,7 @@ import { freeSpot } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { PageIcon } from './PageDressing'
 import { CanvasNotePicker } from './CanvasNotePicker'
+import { composing } from '../lib/composing'
 
 /**
  * The canvas.
@@ -615,7 +616,7 @@ export function CanvasView() {
                         patchNode(node.id, { text: e.target.value } as Partial<CanvasNode>)
                       }}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape') e.currentTarget.blur()
+                        if (e.key === 'Escape' && !composing(e.nativeEvent)) e.currentTarget.blur()
                       }}
                     />
                   ) : (

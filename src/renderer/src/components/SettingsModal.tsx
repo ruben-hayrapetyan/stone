@@ -19,6 +19,7 @@ import { endPreview, previewLook } from '../theme-preview'
 import { COMMANDS, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { VaultSet } from './VaultSet'
+import { composing } from '../lib/composing'
 
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
@@ -83,7 +84,7 @@ export function SettingsModal() {
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return
       event.preventDefault()
       setOpen(false)
     }

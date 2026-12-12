@@ -15,6 +15,7 @@ import { missingPart } from '@shared/link-preview'
 import { languageFor } from '@shared/code-langs'
 import { enqueueRender, openPdf } from '../lib/pdfjs'
 import { EmbeddedQuery } from '../components/EmbeddedQuery'
+import { composing } from '../lib/composing'
 import {
   asModel,
   deleteColumn,
@@ -1316,7 +1317,7 @@ export class TableWidget extends WidgetType {
 
     wrap.addEventListener('keydown', (event) => {
       const cell = event.target as HTMLElement
-      if (!cell?.dataset?.row) return
+      if (!cell?.dataset?.row || composing(event)) return
       const r = Number(cell.dataset.row)
       const c = Number(cell.dataset.col)
 

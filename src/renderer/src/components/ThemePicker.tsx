@@ -5,6 +5,7 @@ import { useFocusTrap } from '../lib/focus-trap'
 import { useOnePicker } from '../lib/one-picker'
 import { endPreview, previewLook, savedLook } from '../theme-preview'
 import { usePointerRows } from './use-pointer-rows'
+import { composing } from '../lib/composing'
 
 /**
  * Choose a theme by looking at it (PROGRESS.md decision 105), as VS Code's
@@ -79,6 +80,7 @@ export function ThemePicker() {
           value={query}
           onChange={(event) => usePicker.setState({ query: event.target.value, cursor: 0 })}
           onKeyDown={(event) => {
+            if (composing(event.nativeEvent)) return
             if (event.key === 'ArrowDown') setCursor(Math.min(cursor + 1, rows.length - 1))
             else if (event.key === 'ArrowUp') setCursor(Math.max(cursor - 1, 0))
             else if (event.key === 'Enter') keep(current)

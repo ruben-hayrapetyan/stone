@@ -6,6 +6,7 @@ import { fuzzyWords, highlight } from '../lib/fuzzy'
 import { useFocusTrap } from '../lib/focus-trap'
 import { useOnePicker } from '../lib/one-picker'
 import { IconFolder, IconX } from '../ui/icons'
+import { composing } from '../lib/composing'
 
 /** VS Code's Open Recent: the vaults opened last, filtered as you type. */
 export const useRecentVaults = create<{ open: boolean }>(() => ({ open: false }))
@@ -73,6 +74,7 @@ export function RecentVaults() {
             setCursor(0)
           }}
           onKeyDown={(e) => {
+            if (composing(e.nativeEvent)) return
             if (e.key === 'ArrowDown') setCursor((c) => Math.min(c + 1, rows.length - 1))
             else if (e.key === 'ArrowUp') setCursor((c) => Math.max(c - 1, 0))
             else if (e.key === 'Enter' && rows[cursor]) choose(rows[cursor].path)

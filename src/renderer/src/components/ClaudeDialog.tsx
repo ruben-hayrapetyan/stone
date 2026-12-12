@@ -4,6 +4,7 @@ import { useStone } from '../store'
 import { documentText, insertBlock, selectedText } from '../editor/insert'
 import { IconSparkle, IconX } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
+import { composing } from '../lib/composing'
 
 /**
  * Ask Claude.
@@ -349,7 +350,7 @@ export function ClaudeDialog() {
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {
               // Enter sends, because this is a sentence, not a document.
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !composing(e.nativeEvent)) {
                 e.preventDefault()
                 void submit()
               }

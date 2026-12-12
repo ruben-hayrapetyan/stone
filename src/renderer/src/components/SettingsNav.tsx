@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { matchSettings, sectionInView } from '../lib/settings-search'
+import { composing } from '../lib/composing'
 
 /**
  * The column beside Settings: a search over every setting, and the list of
@@ -100,7 +101,7 @@ export function SettingsNav({
         onChange={(e) => onQuery(e.target.value)}
         onKeyDown={(e) => {
           // Escape clears a search first, and closes Settings only from an empty one.
-          if (e.key === 'Escape' && query !== '') {
+          if (e.key === 'Escape' && query !== '' && !composing(e.nativeEvent)) {
             e.preventDefault()
             onQuery('')
           }

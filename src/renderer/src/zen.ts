@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { composing } from './lib/composing'
 
 /**
  * Zen mode, as VS Code's: only the text, full screen. Escape pressed twice
@@ -11,7 +12,7 @@ const DOUBLE_PRESS_MS = 600
 let lastEscape = 0
 
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== 'Escape') return
+  if (event.key !== 'Escape' || composing(event)) return
   const now = event.timeStamp
   if (now - lastEscape < DOUBLE_PRESS_MS) setZen(false)
   lastEscape = now

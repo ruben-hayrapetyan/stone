@@ -5,6 +5,7 @@ import { withSameEdges, wordDiff } from '@shared/word-diff'
 import { useStone } from '../store'
 import { activeEditor } from '../editor/insert'
 import { describeError } from '../lib/errors'
+import { composing } from '../lib/composing'
 
 /**
  * Editing a selection with Claude in place, as VS Code's inline chat does:
@@ -102,6 +103,7 @@ export function InlineEdit() {
   useEffect(() => {
     if (phase !== 'working' && phase !== 'review') return
     const onKey = (event: KeyboardEvent): void => {
+      if (composing(event)) return
       if (event.key === 'Escape') close()
       else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) accept()
       else return
@@ -125,6 +127,7 @@ export function InlineEdit() {
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           onKeyDown={(e) => {
+            if (composing(e.nativeEvent)) return
             if (e.key === 'Enter') void ask(instruction)
             else if (e.key === 'Escape') close()
             else return

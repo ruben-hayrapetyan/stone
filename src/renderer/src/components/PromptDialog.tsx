@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SuggestInput } from './SuggestInput'
 import { useStone } from '../store'
 import { useFocusTrap } from '../lib/focus-trap'
+import { composing } from '../lib/composing'
 
 /**
  * The one-line text dialog.
@@ -44,7 +45,7 @@ export function PromptDialog() {
     'aria-invalid': request.error ? true : undefined,
     'aria-describedby': request.error ? 'prompt-error' : undefined,
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !composing(e.nativeEvent)) {
         e.preventDefault()
         resolveText(null)
       }

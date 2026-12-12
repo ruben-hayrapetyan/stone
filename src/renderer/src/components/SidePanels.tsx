@@ -33,6 +33,7 @@ import { PropertyValue } from './PropertyValue'
 import { SuggestInput } from './SuggestInput'
 import { FrontmatterFault } from './FrontmatterFault'
 import { frontmatterFaultLine } from '@shared/problems'
+import { composing } from '../lib/composing'
 
 /**
  * The right-hand inspector.
@@ -435,6 +436,7 @@ function PropertiesPanel() {
             options={unusedKeys}
             onValueChange={setNewKey}
             onKeyDown={(e) => {
+              if (composing(e.nativeEvent)) return
               if (e.key === 'Enter' && newKey.trim()) {
                 const named = newKey.trim().replace(/\s+/g, '-')
                 setScalar(named, '')
@@ -504,7 +506,7 @@ function CommentsPanel() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composing(e.nativeEvent)) {
               e.preventDefault()
               submit()
             }
