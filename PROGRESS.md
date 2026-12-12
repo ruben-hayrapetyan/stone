@@ -152,6 +152,7 @@
 | A code span closes on a run of its own length (244) | Done 2026-12-12 |
 | The Links panel shows only lines whose links count (245) | Done 2026-12-12 |
 | A note's title comes from a heading outside code (246) | Done 2026-12-12 |
+| The Outline lists the headings the index lists (247) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3150,6 +3151,17 @@
     words. Tests: `tests/unit/parse-headings.test.ts` (failing first) and `tests/ui/note-titles.test.ts`, a
     query listing the note.
     Gates: GATES246
+
+247. **The Outline lists the headings the index lists** (2026-12-12, follows 246). The Outline reads the open
+    note's text with a loop of its own, which toggled code on any ```` ``` ```` or `~~~` line and read `%%`
+    comments and the frontmatter as text, so it listed a heading parked in a comment, a YAML comment and a line
+    inside a `~~~` block, and missed the heading after that block; closed, the note's Outline came from the
+    index and differed. "Go to heading" skipped code but not comments. Both now use `headingsOf`, which reads
+    as the index does: not in the frontmatter, a code block or a comment, asides cut, and only with words, so
+    the Outline no longer shows a wordless heading as "Untitled heading". Tests:
+    `tests/unit/quick-query.test.ts` (an example, and a property that it lists the headings the index lists,
+    both failing first) and `tests/ui/outline-headings.test.ts`, the Outline of an open note.
+    Gates: GATES247
 
 ## Friction log
 

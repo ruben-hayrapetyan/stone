@@ -3,6 +3,7 @@ import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
 import { missingPart, previewOf } from '@shared/link-preview'
 import { treeLabel } from '../lib/tree-label'
+import { headingsOf } from '../lib/quick-query'
 import { editorFor } from '../editor/insert'
 import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
 import { RESERVED_KEYS } from '@shared/properties'
@@ -156,19 +157,8 @@ function OutlinePanel({ note }: { note: NoteMeta | null }) {
    */
   const headings = useMemo(() => {
     const content = relPath ? docs[relPath]?.content : null
-    if (!content) return note?.headings ?? []
-    const out: { level: number; text: string; line: number }[] = []
-    let inFence = false
-    content.split('\n').forEach((line, index) => {
-      if (/^\s*(```|~~~)/.test(line)) {
-        inFence = !inFence
-        return
-      }
-      if (inFence) return
-      const m = /^(#{1,6})\s+(.*)$/.exec(line)
-      if (m) out.push({ level: m[1].length, text: m[2].trim(), line: index })
-    })
-    return out
+    // Read as the index reads them, so the Outline lists the same headings with the note open or closed.
+    return content ? headingsOf(content) : (note?.headings ?? [])
   }, [docs, relPath, note])
 
   if (headings.length === 0) {
@@ -190,7 +180,7 @@ function OutlinePanel({ note }: { note: NoteMeta | null }) {
             if (relPath) void useStone.getState().openNote(relPath, { line: heading.line })
           }}
         >
-          {heading.text || 'Untitled heading'}
+          {heading.text}
         </button>
       ))}
     </div>

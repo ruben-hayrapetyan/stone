@@ -1,5 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { parseNote } from '../../src/main/vault/parse'
 import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '../../src/renderer/src/lib/quick-query'
 
 describe('parseQuickQuery', () => {
@@ -53,6 +54,26 @@ describe('headingsOf', () => {
 
   it('skips lines in code blocks, and # with no space or no words', () => {
     expect(headingsOf('```\n# not\n```\n#tag\n#\n~~~\n## also not\n~~~\n## Yes')).toEqual([{ level: 2, text: 'Yes', line: 8 }])
+  })
+
+  it('skips a %% comment block and the frontmatter, as the index does (decision 247)', () => {
+    expect(headingsOf('%%\n# Parked\n%%\n# Kept')).toEqual([{ level: 1, text: 'Kept', line: 3 }])
+    expect(headingsOf('---\n# a yaml comment\ntags: x\n---\n# Real')).toEqual([{ level: 1, text: 'Real', line: 4 }])
+  })
+})
+
+describe('headingsOf, for any note (decision 247)', () => {
+  const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
+  const line = fc.constantFrom('# One', '## Two', '```', '~~~', '````', '%%', 'text', '#tag', '# ', '# A %%aside%%', '# %%all%%')
+
+  it('lists the headings the index lists', () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.array(line, { maxLength: 12 }), (withFrontmatter, lines) => {
+        const text = (withFrontmatter ? '---\n# a yaml comment\nkey: 1\n---\n' : '') + lines.join('\n')
+        const indexed = parseNote('n.md', '/v/n.md', text, stat).meta.headings
+        expect(headingsOf(text)).toEqual(indexed)
+      })
+    )
   })
 })
 

@@ -6,7 +6,7 @@
  * the line (decision 179).
  */
 import { fuzzyWords } from './fuzzy'
-import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+import { frontmatterBlock, proseLines, withoutAsides } from '@shared/visible-text'
 
 export type QuickQuery =
   /** `line` from 1, when a line followed the name. */
@@ -38,19 +38,21 @@ export interface Heading {
 
 const HEADING = /^(#{1,6})\s+(.*\S)\s*$/
 
+/**
+ * A note's headings as the index lists them, for the Outline and "go to heading": not in the frontmatter, a code
+ * block or a `%%` comment, with their asides cut, and only with words. They had skipped code alone, so a heading
+ * parked in a comment, or a YAML comment, was listed in the open note's Outline and not once it closed
+ * (decision 247).
+ */
 export function headingsOf(content: string): Heading[] {
-  const found: Heading[] = []
-  let fence: FenceOpening | null = null
-  content.split('\n').forEach((line, index) => {
-    if (fence) {
-      if (closesFence(line, fence)) fence = null
-      return
-    }
-    fence = fenceOpening(line)
-    const heading = fence ? null : HEADING.exec(line)
-    if (heading) found.push({ level: heading[1].length, text: heading[2], line: index })
+  const lines = content.split('\n')
+  const frontmatter = frontmatterBlock(content)
+  const firstBodyLine = frontmatter ? frontmatter.replace(/\r?\n$/, '').split('\n').length : 0
+  const prose = proseLines(lines)
+  return lines.flatMap((line, index) => {
+    const heading = index >= firstBodyLine && prose[index] ? HEADING.exec(withoutAsides(line)) : null
+    return heading ? [{ level: heading[1].length, text: heading[2], line: index }] : []
   })
-  return found
 }
 
 /** Headings that match, best first, each with the spans to mark; all of them in order with nothing typed. */
