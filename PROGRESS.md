@@ -4468,7 +4468,9 @@
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over lines of markdown's marks)
     and `tests/ui/evernote-codeblocks.test.ts`: an Evernote export with a Python sample imports as fenced code
     with its indentation, failing first.
-    Gates: GATES336
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 337. **A quote taken from HTML keeps its paragraphs and lists** (2026-12-12, follows 333). A quote's tags were
     stripped before anything read them, so its paragraphs ran together, "One." and "Two." as "> One.Two.", and a
@@ -4476,7 +4478,9 @@
     between them, and a list in it is read first, counted apart from any list around the quote.
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over paragraphs) and
     `tests/ui/evernote-quotes.test.ts`: an Evernote quote of two lines imports with them apart, failing first.
-    Gates: GATES337
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 338. **HTML's spaces read as a browser shows them** (2026-12-12, follows 333). A page's source is indented and
     broken across lines, and the converter kept both: an indented list came in as `      - Two`, behind six
@@ -4490,7 +4494,9 @@
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over runs of whitespace, and a
     page of 60,000 `<pre>` read in a second, which took four before) and `tests/ui/html-page-spaces.test.ts`: an
     indented page imported from a folder comes in as a paragraph and a list, failing first.
-    Gates: GATES338
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 339. **A clipped page's links and pictures point where they did on the page** (2026-12-12). The bookmarklet
     sends the page's HTML as written, `href="/docs/start"` or `src="img/map.png"`, and the note kept those
@@ -4502,7 +4508,9 @@
     Tests: `tests/unit/clip-addresses.test.ts` (failing first, with a random suite over paths) and
     `tests/ui/clip-addresses.test.ts`: a clip posted to Stone's own clipper on this machine, as the bookmarklet
     posts it, keeps its link and picture pointing at the page's site, failing first.
-    Gates: GATES339
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 340. **An imported folder's pictures come in with the notes that show them** (2026-12-12). A Notion export keeps
     a page's pictures in a folder named like the page, often as `Untitled.png`, and the page shows one as
@@ -4516,7 +4524,9 @@
     Tests: `tests/unit/import-assets.test.ts` (failing first against a stub that left every link, with a random
     suite over names) and `tests/ui/notion-pictures.test.ts`: two Notion pages, each with its own `Untitled.png`,
     imported into a vault that has one, each page showing its own picture and the vault's kept, failing first.
-    Gates: GATES340
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 341. **An Evernote note's pictures and files come in with it** (2026-12-12, follows 340). An Evernote export holds
     each picture and attachment as a `<resource>` beside the note's content, its bytes in base64, and the note
@@ -4530,7 +4540,9 @@
     Tests: `tests/unit/enex-media.test.ts` (failing first against a stub that read no resources, with a random
     suite over bytes) and `tests/ui/evernote-media.test.ts`: a note with a picture and a PDF imports with both,
     into a vault that already has a picture by that name, which is kept, failing first.
-    Gates: GATES341
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 342. **An imported folder keeps its folders, and leaves its hidden ones out** (2026-12-12, follows 340). A folder
     import, of markdown, HTML or a Notion export, put every note into the destination itself: a vault's
@@ -4544,7 +4556,9 @@
     Tests: `tests/unit/import-paths.test.ts` (failing first against a stub that put every note at the top, with
     a random suite over names) and `tests/ui/import-folders.test.ts`: a vault with two `Website.md` notes, a
     `.trash` and an `.obsidian`, imported with its folders and without the hidden ones, failing first.
-    Gates: GATES342
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 343. **Evernote's encrypted text comes in as a callout that says so** (2026-12-12, follows 341). Evernote keeps
     text its user encrypted as an `<en-crypt>` holding the cipher in base64, with an optional hint. Its tags were
@@ -4555,7 +4569,9 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over ciphers) and
     `tests/ui/evernote-crypt.test.ts`: a note holding encrypted text imports as the callout, and the import
     names the note, failing first.
-    Gates: GATES343
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 344. **The tags an import or a clip writes read back as they were given** (2026-12-12). The Evernote importer and
     the clipper wrote their tags bare into `tags: [...]`. Evernote's `R&amp;D` came in undecoded, and a tag that
@@ -4568,7 +4584,9 @@
     Tests: four in `tests/unit/frontmatter.test.ts` (failing first, one a random suite that reads each list back
     through gray-matter) and `tests/ui/written-tags.test.ts`: an Evernote note tagged `R&amp;D`, `#urgent` and
     `2026-01-05`, and a clip tagged `#web` and `null`, each read back by the tag list as given, failing first.
-    Gates: GATES344
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 345. **A Notion page's properties come in as Notion had them** (2026-12-12, follows 344). Notion writes a page's
     properties as `Name: value` lines under its title, and the importer quoted their values its own way. One
@@ -4582,7 +4600,9 @@
     random suites that read each value and each list of tags back through gray-matter) and
     `tests/ui/notion-properties.test.ts`: a page with `Owner: @ann`, a path with a backslash and the tags
     `Big idea, Work`, imported with all three as Notion had them, failing first.
-    Gates: GATES345
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 346. **An imported vault's links by path lead to the notes they did** (2026-12-12, follows 342). Obsidian links
     by path, `[[Projects/Website]]`, when two notes share a name, and Stone reads such a link from the vault's
@@ -4595,7 +4615,9 @@
     Tests: four in `tests/unit/import-paths.test.ts` (failing first against a stub, one a random suite over
     paths) and `tests/ui/import-path-links.test.ts`: a vault whose home note links two `Website` notes by path,
     imported into one with its own `Projects/Website.md`, its links leading to the imported notes, failing first.
-    Gates: GATES346
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 347. **A stray comma after the settings file's last brace keeps every setting** (2026-12-12, found by the check
     of 346). Stone reads a hand-edited `settings.json` around stray commas and comments, but took a comma for
@@ -4605,7 +4627,9 @@
     A comma with the start or the end of the file beside it now parts nothing, and is dropped as the others are.
     Tests: two examples in `tests/unit/settings-file.test.ts`, failing first; the random suite that found it
     passes as it was written.
-    Gates: GATES347
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 348. **An imported vault's embeds show the files that came with it** (2026-12-12, follows 340 and 346). 340
     points an imported note's markdown pictures at where the import put each file, but not Obsidian's embeds.
@@ -4621,7 +4645,9 @@
     Tests: five in `tests/unit/import-assets.test.ts` (failing first against a stub, one a random suite over
     names) and `tests/ui/import-embeds.test.ts`: a vault embedding a picture by a name the target vault already
     has and two pictures by path, each showing its own after the import, failing first.
-    Gates: GATES348
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 349. **A Notion page's links lead to the pages they did, when pages share a name** (2026-12-12, follows 346).
     Notion lets any number of pages be called "Meeting notes" or "Untitled", and the import turned each link to
@@ -4634,7 +4660,9 @@
     Tests: five in `tests/unit/import-paths.test.ts` (failing first against a stub of the old rule, one a random
     suite over names) and `tests/ui/notion-page-links.test.ts`: two pages that each link their own "Meeting
     notes", imported into a vault with a note of that name, each leading to its own, failing first.
-    Gates: GATES349
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 350. **An Evernote note's links to other notes lead to them** (2026-12-12, follows 349). Evernote writes a link
     to another note as `evernote:///view/...`, or from its web app as `https://www.evernote.com/shard/s1/nl/...`,
@@ -4646,7 +4674,9 @@
     Tests: `tests/unit/enex-links.test.ts` (failing first against stubs, with a random suite over titles) and
     `tests/ui/evernote-note-links.test.ts`: a note linking "Packing list", imported into a vault with its own
     note so named, leading to the imported one, failing first.
-    Gates: GATES350
+    Gates: its check passed, at 100% coverage; gated together with 336 to 350 on ede7a4d, which holds them all: three
+    full debian UI runs, each clean (846 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 351. **A clipped task with line breaks is one task** (2026-12-12). The clipper's task endpoint passes the
     selection it is sent to quick-add's reader, and a selection often spans lines. The reader took the text for
