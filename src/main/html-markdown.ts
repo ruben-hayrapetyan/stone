@@ -206,6 +206,12 @@ function encryptedBlock(_match: string, attributes: string, cipher: string): str
  */
 const markdownAddress = (url: string): string => url.replace(/\s/g, encodeURIComponent)
 
+/**
+ * A link's text or a picture's description with its square brackets escaped. Wikipedia writes a citation as a link
+ * whose text is `[1]`, and `[[1]](...)` read as a link to a note called "1" (decision 354).
+ */
+const escapeBrackets = (text: string): string => text.replace(/[[\]]/g, '\\$&')
+
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
@@ -245,7 +251,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     /<img[^>]*?src=["']([^"']+)["'][^>]*?>/gi,
     (match, src: string) => {
       const alt = /alt=["']([^"']*)["']/i.exec(match)?.[1] ?? ''
-      return `\n![${alt}](${markdownAddress(rewrite(src.trim(), 'image'))})\n`
+      return `\n![${escapeBrackets(alt)}](${markdownAddress(rewrite(src.trim(), 'image'))})\n`
     }
   )
   out = out.replace(
@@ -255,7 +261,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       if (!text) return ''
       const address = markdownAddress(rewrite(href.trim(), 'link'))
       // A link whose text is its own URL reads better bare.
-      return text === href.trim() ? address : `[${text}](${address})`
+      return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
     }
   )
 

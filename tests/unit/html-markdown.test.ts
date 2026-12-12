@@ -401,3 +401,24 @@ describe('an address with spaces, for any name (decision 353)', () => {
     )
   })
 })
+
+describe('square brackets in a link’s text or a picture’s description taken from HTML (decision 354)', () => {
+  it('are escaped, so a citation is no link to a note', () => {
+    expect(htmlToMarkdown('<p>Rome<sup><a href="#cite_note-1">[1]</a></sup> was</p>')).toBe(
+      'Rome[\\[1\\]](#cite_note-1) was'
+    )
+    expect(htmlToMarkdown('<p><img src="f.png" alt="Figure [2]"></p>')).toBe('![Figure \\[2\\]](f.png)')
+  })
+})
+
+describe('square brackets in a link’s text, for any text (decision 354)', () => {
+  it('never make a link to a note', () => {
+    const text = fc.array(fc.constantFrom('[', ']', '[[', ']]', '1', 'a', ' '), { minLength: 1, maxLength: 8 })
+    fc.assert(
+      fc.property(text, (pieces) => {
+        const markdown = htmlToMarkdown(`<p><a href="/x">${pieces.join('')}</a></p>`)
+        expect(markdown).not.toMatch(/(?<!\\)\[\[/)
+      })
+    )
+  })
+})

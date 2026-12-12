@@ -259,6 +259,7 @@
 | A clipped task with line breaks is one task (351) | Done 2026-12-12 |
 | The words beside bold, italics, strikes and links taken from HTML keep their spaces (352) | Done 2026-12-12 |
 | A picture or link with a space in its address, taken from HTML, stays one (353) | Done 2026-12-12 |
+| A clipped page's citations stay links to the page (354) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4715,6 +4716,16 @@
     `tests/ui/html-address-spaces.test.ts`: a page showing `My Photo.png`, imported with its picture pointed at
     the copied file, failing first.
     Gates: GATES353
+
+354. **A clipped page's citations stay links to the page** (2026-12-12, follows 339). Wikipedia, and most pages
+    that cite, write a citation as a link whose text is `[1]`. The converter wrote it as `[[1]](...)`, and Stone
+    reads `[[1]]` as a link to a note called "1": the clip linked a note that does not exist, and the citation
+    was lost. Square brackets in a link's text and a picture's description are now escaped, which markdown and
+    Stone's own rendering show as the brackets they are.
+    Tests: two in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over brackets) and
+    `tests/ui/clip-citations.test.ts`: a page with a citation clipped, linking the page and no note, failing
+    first.
+    Gates: GATES354
 
 ## Friction log
 
