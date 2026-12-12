@@ -8,13 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { fileNotNote } from '../../src/shared/attachments'
 
 describe('what following a link to a file says instead of making a note (decision 323)', () => {
-  it('names a file and how to see it', () => {
-    expect(fileNotNote('paper.pdf')).toBe('"paper.pdf" is a file, not a note: embed it as ![[paper.pdf]] to see it.')
-    expect(fileNotNote('Attachments/pic.PNG')).toBe(
-      '"pic.PNG" is a file, not a note: embed it as ![[Attachments/pic.PNG]] to see it.'
-    )
-    expect(fileNotNote('song.mp3')).toContain('"song.mp3" is a file')
-    expect(fileNotNote('clip.mov')).toContain('"clip.mov" is a file')
+  it('is nothing for a picture, a sound, a film or a PDF, which a link opens (decision 371)', () => {
+    const opened = ['paper.pdf', 'Attachments/pic.PNG', 'song.mp3', 'clip.mov']
+    expect(opened.map((name) => fileNotNote(name))).toEqual([null, null, null, null])
   })
 
   it('names a canvas and where it opens', () => {
@@ -31,10 +27,11 @@ describe('what following a link to a file says instead of making a note (decisio
 describe('what following a link to a file says, for any name (decision 323)', () => {
   const stem = fc.stringMatching(/^[A-Za-z0-9 ()-]{1,12}$/).filter((text) => text.trim() !== '')
 
-  it('is said of every picture and PDF, and of no plain name', () => {
+  it('is said of every canvas, and of no plain name', () => {
     fc.assert(
-      fc.property(stem, fc.constantFrom('png', 'jpg', 'pdf', 'mp3', 'mp4'), (name, extension) => {
-        expect(fileNotNote(`${name}.${extension}`)).toContain(`"${name}.${extension}" is a file, not a note`)
+      fc.property(stem, (name) => {
+        const said = `"${name}.canvas" is a canvas, not a note: open it from the canvas view.`
+        expect(fileNotNote(`Boards/${name}.canvas`)).toBe(said)
         expect(fileNotNote(name)).toBeNull()
       })
     )

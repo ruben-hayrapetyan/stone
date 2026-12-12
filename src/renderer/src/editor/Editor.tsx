@@ -48,6 +48,7 @@ import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { assetPathOf, isBareName, isExternalUrl } from '@shared/attachments'
+import { openVaultFile } from '../open-file'
 import { linkNameFor } from '@shared/link-name'
 import { TAG_CHARS } from '@shared/note-tags'
 import { fenceInfo } from '@shared/code-langs'
@@ -749,7 +750,10 @@ export function Editor({
           const notes = useStone.getState().notes
           const isNote = (relPath: string): boolean => notes.some((n) => n.relPath.toLowerCase() === relPath.toLowerCase())
           const goal = markdownLinkGoal(href, docKeyRef.current, isNote)
+          const fail = (message: string): void => useStone.getState().toast(message, 'error')
+          const folder = handlers.current.attachmentsFolder ?? 'Attachments'
           if (goal?.kind === 'web') openUrl(goal.url)
+          else if (goal?.kind === 'file') void openVaultFile(goal.path, folder, fail)
           else if (goal) handlers.current.onOpenWikilink(goal.target, how)
         },
         onSelectTag: (tag) => handlers.current.onSelectTag(tag),

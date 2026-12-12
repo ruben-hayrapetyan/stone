@@ -276,6 +276,7 @@
 | A preview leaves out the heading it takes as its title (368) | Done 2026-12-12 |
 | A card opens only pictures, films, sounds and PDFs (369) | Done 2026-12-12 |
 | A file named alone is found anywhere in the vault (370) | Done 2026-12-12 |
+| A link to a picture, a film, a sound or a PDF opens it (371) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4954,6 +4955,26 @@
     drawn from `Pics/`, the attachments folder's `both.png` drawn before another, and `![[paper.pdf]]` opened from
     `Docs/`, failing first.
     Gates: GATES370
+
+371. **A link to a picture, a film, a sound or a PDF opens it** (2026-12-12, the rest of the user's answer to "What
+    should clicking a link to a file that is not a note do?", after 369). A markdown link to a file,
+    `[the paper](Docs/paper.pdf)`, did nothing when clicked, and `[[paper.pdf]]` said to embed it. The answer
+    was that a link opens the kinds of file Stone supports and no other. Both now open such a file as its card
+    does, the path read as an embed's is: a name alone anywhere in the vault, the attachments folder first, and
+    a path from the vault's root (`src/renderer/src/open-file.ts`). `markdownLinkGoal` gives a file for any path
+    with an extension other than `.md`. A link to any other kind, `[the script](Tools/run.sh)`, is refused with
+    369's message, and one to a file the vault does not have says so; `attachments:open` checked neither before
+    handing the path over. The extension rule `embedKind` used moved into `markdown-link.ts` as `hasExtension`,
+    since `attachments.ts` already reads that module and the other way round would be a cycle. A `[[report.docx]]`
+    still makes a note of that name, as decision 323 left it, since such a name can't be told from a note's.
+    323's message for a picture or a PDF, "embed it to see it", is gone with it; a canvas keeps its own.
+    Tests: examples in `tests/unit/markdown-link.test.ts` (one changed: a PDF link went nowhere) and in
+    `attachments.test.ts`, failing first, and a random suite: a link Stone writes to a file goes to that file.
+    `tests/ui/file-links.test.ts`: a markdown link and a wikilink open `Docs/paper.pdf`, a link to `run.sh`
+    opens nothing and says why, and `[[gone.pdf]]` says the vault has none, each failing first. 323's unit
+    tests and scenario now expect a PDF opened, where they expected the old message; the scenario run before
+    that change failed on it, as it should.
+    Gates: GATES371
 
 ## Friction log
 

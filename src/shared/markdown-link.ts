@@ -6,7 +6,13 @@
  * exists, so following it makes the note there.
  */
 
-export type LinkGoal = { kind: 'web'; url: string } | { kind: 'note'; target: string }
+export type LinkGoal = { kind: 'web'; url: string } | { kind: 'note'; target: string } | { kind: 'file'; path: string }
+
+/**
+ * Whether a name ends in a file's extension. Digits alone after the last dot are part of a name, `Release 1.2` or
+ * `Meeting 2026.01.15`, not an extension (decision 229).
+ */
+export const hasExtension = (name: string): boolean => /\.[a-z0-9]{0,4}[a-z][a-z0-9]{0,4}$/i.test(name)
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const DOT_START = /^\.\.?\//
@@ -34,7 +40,7 @@ export function decodePath(raw: string): string | null {
   }
 }
 
-/** `isNote` says whether a vault path, with its `.md`, is a note. Null for a link to anything but a note or a web page. */
+/** `isNote` says whether a vault path, with its `.md`, is a note. Null for a link that goes nowhere. */
 export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (relPath: string) => boolean): LinkGoal | null {
   const written = href.trim().replace(/^<(.*)>$/, '$1')
   if (SCHEME.test(written)) return { kind: 'web', url: written }
@@ -45,7 +51,11 @@ export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (rel
   // the note opened at its top (decision 311).
   const fragment = anchorAt === -1 ? '' : `#${decodePath(written.slice(anchorAt + 1)) ?? written.slice(anchorAt + 1)}`
   if (rawPath === '') return fragment ? { kind: 'note', target: stem(fromRelPath) + fragment } : null
-  if (!/\.md$/i.test(rawPath)) return null
+  if (!/\.md$/i.test(rawPath)) {
+    // A file that is not a note opens as its card does, its path read as an embed's is (decision 371).
+    const file = hasExtension(rawPath) ? decodePath(rawPath) : null
+    return file === null ? null : { kind: 'file', path: file }
+  }
 
   const path = decodePath(rawPath)
   if (path === null) return null

@@ -27,7 +27,8 @@ import type {
 } from '@shared/types'
 import { listItems, setProperty } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
-import { fileNotNote } from '@shared/attachments'
+import { fileNotNote, isShownKind } from '@shared/attachments'
+import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
@@ -1002,6 +1003,12 @@ export const useStone = create<StoneState>((set, get) => ({
       get().documents.find((d) => d.name.toLowerCase().startsWith(needle))
     if (doc) {
       get().openDocument(doc.path, where)
+      return
+    }
+
+    if (isShownKind(name)) {
+      const folder = get().settings?.attachmentsFolder ?? 'Attachments'
+      await openVaultFile(name, folder, (message) => get().toast(message, 'error'))
       return
     }
 

@@ -34,11 +34,37 @@ describe('markdownLinkGoal, where following [text](href) goes (decision 194)', (
     expect(markdownLinkGoal('#set-up', 'Plans/From.md', vault())).toEqual({ kind: 'note', target: 'Plans/From#set-up' })
   })
 
-  it('goes nowhere for what is not a note, a path out of the vault, or one that does not decode', () => {
-    expect(markdownLinkGoal('files/report.pdf', 'Plans/From.md', vault())).toBeNull()
+  it('goes nowhere for a path out of the vault, or one that does not decode', () => {
     expect(markdownLinkGoal('../../Out.md', 'Plans/From.md', vault())).toBeNull()
     expect(markdownLinkGoal('Bad%E0.md', 'From.md', vault())).toBeNull()
     expect(markdownLinkGoal('', 'From.md', vault())).toBeNull()
+  })
+})
+
+describe('a markdown link to a file that is not a note (decision 371)', () => {
+  it('goes to the file, its path read as an embed reads it, unescaped', () => {
+    const report = { kind: 'file', path: 'files/report.pdf' }
+    expect(markdownLinkGoal('files/report.pdf', 'Plans/From.md', vault())).toEqual(report)
+    expect(markdownLinkGoal('<my pic.png>', 'From.md', vault())).toEqual({ kind: 'file', path: 'my pic.png' })
+    const script = { kind: 'file', path: '/Tools/run me.sh' }
+    expect(markdownLinkGoal('/Tools/run%20me.sh', 'From.md', vault())).toEqual(script)
+  })
+
+  it('goes nowhere for a name a note may have, or one that does not decode', () => {
+    expect(markdownLinkGoal('Plans/Road', 'From.md', vault())).toBeNull()
+    expect(markdownLinkGoal('Bad%E0.pdf', 'From.md', vault())).toBeNull()
+  })
+})
+
+describe('a markdown link Stone writes to a file, for any file (decision 371)', () => {
+  it('goes to that file', () => {
+    const base = fc.stringMatching(/^[A-Za-z0-9 ()&#%?_-]{1,10}$/)
+    fc.assert(
+      fc.property(base, fc.constantFrom('pdf', 'png', 'sh', 'docx'), (name, ext) => {
+        const file = `Files/${name}.${ext}`
+        expect(markdownLinkGoal(markdownPath(file), 'From.md', vault())).toEqual({ kind: 'file', path: `/${file}` })
+      })
+    )
   })
 })
 

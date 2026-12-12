@@ -5,6 +5,7 @@ import {
   embedKind,
   isBareName,
   isExternalUrl,
+  isShownKind,
   openRefusal,
   parseEmbed,
   resolveAssetPath,
@@ -138,6 +139,11 @@ describe('the files Stone hands to the system’s app (decision 369)', () => {
   it('are pictures, films, sounds and PDFs, the kinds it shows', () => {
     const shown = ['pic.PNG', 'Docs/clip.mp4', 'song.mp3', 'Docs/paper.pdf']
     expect(shown.map((file) => openRefusal(file))).toEqual([null, null, null, null])
+  })
+
+  it('are the kinds a link opens, as their cards do (decision 371)', () => {
+    const names = ['paper.pdf', 'pic.png', 'run.sh', 'Note.md', 'Board.canvas']
+    expect(names.map((name) => isShownKind(name))).toEqual([true, true, false, false, false])
   })
 
   it('are never a script, a program or a file of another kind, which it names', () => {

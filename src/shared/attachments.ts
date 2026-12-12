@@ -1,4 +1,4 @@
-import { LINK_INSIDE } from './markdown-link'
+import { hasExtension, LINK_INSIDE } from './markdown-link'
 
 /**
  * The `stone-file://` URL for a vault-relative path.
@@ -54,10 +54,16 @@ export function embedKind(target: string): EmbedKind {
   if (VIDEO_RE.test(clean)) return 'video'
   if (AUDIO_RE.test(clean)) return 'audio'
   if (PDF_RE.test(clean)) return 'pdf'
-  // Digits alone after the last dot are part of a name, `Release 1.2` or `Meeting 2026.01.15`, not an extension:
-  // such a note was embedded as a file, and a link to one that did not exist was never flagged (decision 229).
-  if (/\.md$/i.test(clean) || !/\.[a-z0-9]{0,4}[a-z][a-z0-9]{0,4}$/i.test(clean)) return 'note'
+  // A name with digits alone after its last dot was embedded as a file, and a link to such a note that did not exist
+  // was never flagged (decision 229).
+  if (/\.md$/i.test(clean) || !hasExtension(clean)) return 'note'
   return 'file'
+}
+
+/** Whether a file is a picture, a film, a sound or a PDF, the kinds Stone shows and a link opens (decision 371). */
+export function isShownKind(name: string): boolean {
+  const kind = embedKind(name)
+  return kind !== 'note' && kind !== 'file'
 }
 
 /**
@@ -66,22 +72,19 @@ export function embedKind(target: string): EmbedKind {
  * could launch a script or a program with a click (decision 369).
  */
 export function openRefusal(relPath: string): string | null {
-  const kind = embedKind(relPath)
-  if (kind !== 'note' && kind !== 'file') return null
+  if (isShownKind(relPath)) return null
   return `Stone opens pictures, films, sounds and PDFs, and not "${relPath.slice(relPath.lastIndexOf('/') + 1)}".`
 }
 
 /**
- * What following a link to no note says in place of making one, when the name is a picture's, a sound's, a film's, a
- * PDF's or a canvas's: `[[paper.pdf]]` made a note called "paper.pdf" (decision 323). Null for a name a note may
- * have; `Node.js` or `report.docx` can't be told from one without asking the disk, so they still make the note.
+ * What following a link to no note says in place of making one, when the name is a canvas's: `[[Board.canvas]]` made
+ * a note called "Board.canvas" (decision 323). A picture, a film, a sound or a PDF opens instead (decision 371). Null
+ * for a name a note may have; `Node.js` or `report.docx` can't be told from one without asking the disk, so they
+ * still make the note.
  */
 export function fileNotNote(name: string): string | null {
-  const shown = name.slice(name.lastIndexOf('/') + 1)
-  if (/\.canvas$/i.test(name)) return `"${shown}" is a canvas, not a note: open it from the canvas view.`
-  const kind = embedKind(name)
-  if (kind === 'note' || kind === 'file') return null
-  return `"${shown}" is a file, not a note: embed it as ![[${name}]] to see it.`
+  if (!/\.canvas$/i.test(name)) return null
+  return `"${name.slice(name.lastIndexOf('/') + 1)}" is a canvas, not a note: open it from the canvas view.`
 }
 
 /**

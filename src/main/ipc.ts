@@ -679,9 +679,12 @@ export function registerIpc(): void {
       throw new Error('That file is outside the vault.')
     }
     // The file a link names, and the one it is behind a symbolic link, so `pic.png` cannot stand for a script.
-    const real = await fs.realpath(absolute).catch(() => absolute)
-    const refusal = openRefusal(relPath) ?? openRefusal(path.basename(real))
+    const refusal = openRefusal(relPath)
     if (refusal) throw new Error(refusal)
+    const real = await fs.realpath(absolute).catch(() => null)
+    if (!real) throw new Error(`There is no "${path.basename(relPath)}" in the vault.`)
+    const behind = openRefusal(path.basename(real))
+    if (behind) throw new Error(behind)
     const failure = await shell.openPath(absolute)
     if (failure) throw new Error(failure)
     return true

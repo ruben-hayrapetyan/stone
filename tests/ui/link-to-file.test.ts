@@ -23,7 +23,7 @@ afterAll(() => {
 })
 
 interface Report {
-  events: { toasts: { message: string }[] }
+  events: { toasts: { message: string }[]; external: unknown[] }
 }
 
 const notesNamed = (name: string): string[] =>
@@ -34,9 +34,9 @@ describe('following a link to a file that is not a note (decision 323)', () => {
     await until(() => ok(dir, 'eval', 'window.stone.notes.list()').value as unknown[], (notes) => notes.length >= 1)
     const pdf = ok(dir, 'call', 'openTarget', JSON.stringify('paper.pdf')) as Report
     const canvas = ok(dir, 'call', 'openTarget', JSON.stringify('Board.canvas')) as Report
-    expect(pdf.events.toasts.map((toast) => toast.message)).toEqual([
-      '"paper.pdf" is a file, not a note: embed it as ![[paper.pdf]] to see it.'
-    ])
+    // A PDF opens as its card does, since decision 371.
+    expect(pdf.events.toasts).toEqual([])
+    expect(pdf.events.external).toEqual([{ kind: 'openPath', target: expect.stringMatching(/[\\/]paper\.pdf$/) }])
     expect(canvas.events.toasts.map((toast) => toast.message)).toEqual([
       '"Board.canvas" is a canvas, not a note: open it from the canvas view.'
     ])
