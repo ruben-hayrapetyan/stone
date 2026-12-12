@@ -126,8 +126,35 @@ function evernoteCode(html: string): string {
  */
 function quoteBlock(inner: string): string {
   const text = convertLists(inner).replace(/<\/(p|div|h[1-6])>/gi, '\n\n').replace(/<[^>]+>/g, '')
-  const lines = text.split('\n').map((line) => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  const lines = text.split('\n').map((line) => line.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
   return `\n\n${lines.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`
+}
+
+// A tag that starts or ends a block, around which a browser shows no space.
+const BLOCK_NAMES = [
+  'p|div|ul|ol|li|h[1-6]|blockquote|pre|hr|br',
+  'table|thead|tbody|tfoot|tr|td|th|caption',
+  'section|article|header|main|figure|figcaption|en-note'
+].join('|')
+const BLOCK_TAG = String.raw`<\/?(?:${BLOCK_NAMES})\b[^>]*>`
+// HTML's own whitespace; a no-break space is a character, kept as it is.
+const SPACE = '[ \\t\\n\\r\\f]'
+// What a `<pre>` holds runs to its end or to the next `<pre>`: read to the end of the page, a page of `<pre>` left
+// open took each of them that far.
+const PRE_INSIDE = String.raw`(?:(?!<\/?pre\b)[\s\S])*`
+const PRE_RE = new RegExp(String.raw`<pre\b([^>]*)>(${PRE_INSIDE})<\/pre>`, 'gi')
+const SOURCE_SPACE_RE = new RegExp(
+  String.raw`(<pre\b[^>]*>${PRE_INSIDE}<\/pre>)|${SPACE}*(${BLOCK_TAG})${SPACE}*|${SPACE}+`,
+  'gi'
+)
+
+/**
+ * The spaces of a page's source as a browser shows them, outside `<pre>`: none around a block's tags, and one for any
+ * other run. A page's source is indented, so a list item came in behind six spaces, which markdown reads as code
+ * (decision 338).
+ */
+function collapseSpaces(html: string): string {
+  return html.replace(SOURCE_SPACE_RE, (_m, pre: string | undefined, block: string | undefined) => pre ?? block ?? ' ')
 }
 
 export interface HtmlToMarkdownOptions {
@@ -153,13 +180,13 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }
 
-  out = evernoteCode(out)
+  out = collapseSpaces(evernoteCode(out))
 
   // Fenced code first: everything below would otherwise chew up the markup
   // that happens to be *inside* a code sample. Its entities stay encoded until
   // the end: decoded here, a sample's `&lt;div&gt;` became a tag that the rules
   // below removed (decision 333).
-  out = out.replace(/<pre([^>]*)>([\s\S]*?)<\/pre>/gi, (_m, attributes: string, inner: string) => {
+  out = out.replace(PRE_RE, (_m, attributes: string, inner: string) => {
     const code = inner.replace(/<[^>]+>/g, '').trim()
     const codeAttributes = /^\s*<code([^>]*)>/i.exec(inner)?.[1] ?? ''
     const named = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)

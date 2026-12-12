@@ -32,7 +32,7 @@ describe('html to markdown', () => {
   })
 
   it('writes rules, line breaks and quotes', () => {
-    expect(htmlToMarkdown('<p>one<br>two</p><hr><blockquote><p>said\nthis</p></blockquote>')).toBe(
+    expect(htmlToMarkdown('<p>one<br>two</p><hr><blockquote><p>said<br>this</p></blockquote>')).toBe(
       'one\ntwo\n\n---\n\n> said\n> this'
     )
   })
@@ -249,7 +249,51 @@ describe('a quote taken from HTML, for any paragraphs (decision 337)', () => {
     fc.assert(
       fc.property(fc.array(paragraph, { minLength: 1, maxLength: 5 }), (paragraphs) => {
         const html = `<blockquote>${paragraphs.map((text) => `<p>${text}</p>`).join('')}</blockquote>`
-        expect(htmlToMarkdown(html)).toBe(paragraphs.map((text) => `> ${text}`).join('\n>\n'))
+        // A run of spaces reads as one, as a browser shows it (decision 338).
+        expect(htmlToMarkdown(html)).toBe(paragraphs.map((text) => `> ${text.replace(/ +/g, ' ')}`).join('\n>\n'))
+      })
+    )
+  })
+})
+
+describe('the spaces of HTML’s source (decision 338)', () => {
+  it('leave an indented list a list, not code', () => {
+    const page = '<div>\n    <ul>\n      <li>One</li>\n      <li>Two</li>\n    </ul>\n  </div>'
+    expect(htmlToMarkdown(page)).toBe('- One\n- Two')
+    expect(htmlToMarkdown('<ul>\n  <li>a\n    <ul>\n      <li>b</li>\n    </ul>\n  </li>\n</ul>')).toBe('- a\n  - b')
+  })
+
+  it('make one space in a sentence, as a browser shows it', () => {
+    expect(htmlToMarkdown('<p>\n      Text here\n      and   more\n    </p>')).toBe('Text here and more')
+    expect(htmlToMarkdown('<p>Hello\n  <b>world</b> !</p>')).toBe('Hello **world** !')
+  })
+
+  it('stay as written in code, and a no-break space stays', () => {
+    expect(htmlToMarkdown('<pre>a\n\n    b</pre>')).toBe('```\na\n\n    b\n```')
+    expect(htmlToMarkdown('<p>a  b</p>')).toBe('a  b')
+  })
+
+  it('are read in time on a page of `<pre>` left open', () => {
+    const started = performance.now()
+    htmlToMarkdown('<pre>'.repeat(60_000))
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  it('leave a list nested in a quote nested', () => {
+    expect(htmlToMarkdown('<blockquote>\n  <ul>\n    <li>a<ul><li>b</li></ul></li>\n  </ul>\n</blockquote>')).toBe(
+      '> - a\n>   - b'
+    )
+  })
+})
+
+describe('the spaces of HTML’s source, for any runs of them (decision 338)', () => {
+  it('make one space between words', () => {
+    const gap = fc.stringMatching(/^[ \t\n\r]{1,6}$/)
+    const word = fc.stringMatching(/^[a-z]{1,8}$/)
+    fc.assert(
+      fc.property(fc.array(fc.tuple(gap, word), { minLength: 1, maxLength: 6 }), gap, (pairs, end) => {
+        const html = `<p>${pairs.map(([space, text]) => space + text).join('')}${end}</p>`
+        expect(htmlToMarkdown(html)).toBe(pairs.map(([, text]) => text).join(' '))
       })
     )
   })

@@ -243,6 +243,7 @@
 | A table taken from HTML becomes a markdown table (335) | Done 2026-12-12 |
 | An Evernote code block imports as fenced code (336) | Done 2026-12-12 |
 | A quote taken from HTML keeps its paragraphs and lists (337) | Done 2026-12-12 |
+| HTML's spaces read as a browser shows them (338) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4455,6 +4456,20 @@
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over paragraphs) and
     `tests/ui/evernote-quotes.test.ts`: an Evernote quote of two lines imports with them apart, failing first.
     Gates: GATES337
+
+338. **HTML's spaces read as a browser shows them** (2026-12-12, follows 333). A page's source is indented and
+    broken across lines, and the converter kept both: an indented list came in as `      - Two`, behind six
+    spaces, which markdown reads as code, and a paragraph written over two lines kept its break and its indent.
+    Outside `<pre>`, whitespace now reads as a browser shows it: none around a block's tags, one space for any
+    other run. A no-break space is a character and stays. A quote's lines keep their indent, so a list nested in
+    one stays nested. Two examples written earlier read the source's spaces as kept, and now read them so: the
+    first block's quote breaks its line with a `<br>`, and 337's random suite expects a run of spaces as one. A
+    page of `<pre>` left open took four seconds, each one read to the page's end in search of its close; each is
+    now read only as far as the next.
+    Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over runs of whitespace, and a
+    page of 60,000 `<pre>` read in a second, which took four before) and `tests/ui/html-page-spaces.test.ts`: an
+    indented page imported from a folder comes in as a paragraph and a list, failing first.
+    Gates: GATES338
 
 ## Friction log
 
