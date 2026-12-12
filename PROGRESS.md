@@ -258,6 +258,7 @@
 | An Evernote note's links to other notes lead to them (350) | Done 2026-12-12 |
 | A clipped task with line breaks is one task (351) | Done 2026-12-12 |
 | The words beside bold, italics, strikes and links taken from HTML keep their spaces (352) | Done 2026-12-12 |
+| A picture or link with a space in its address, taken from HTML, stays one (353) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4702,6 +4703,18 @@
     and marks, read against the text a browser shows) and `tests/ui/html-mark-spaces.test.ts`: a page with a
     bold label and a link, imported with their spaces, failing first.
     Gates: GATES352
+
+353. **A picture or link with a space in its address, taken from HTML, stays one** (2026-12-12, follows 340). A
+    page may write `<img src="My Photo.png">`, and the converter wrote the address as given; markdown ends an
+    address at a space, so `![](My Photo.png)` was no picture, and 340's import never pointed it at the file it
+    had copied. An address is now trimmed, as a browser trims it, and each space in it written encoded, as
+    itself: `%20`, or `%E2%80%AF` for the narrow space a Mac writes in a screenshot's name. The random suite
+    found that 338's space step merged the spaces inside a tag's attributes too, so `A  b.png` became `A b.png`;
+    that step now passes over every tag whole, as a browser reads an attribute as written.
+    Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over file names) and
+    `tests/ui/html-address-spaces.test.ts`: a page showing `My Photo.png`, imported with its picture pointed at
+    the copied file, failing first.
+    Gates: GATES353
 
 ## Friction log
 

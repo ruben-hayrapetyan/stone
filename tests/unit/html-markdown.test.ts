@@ -368,3 +368,36 @@ describe('the words beside bold, italics and strikes, for any words and spaces (
     )
   })
 })
+
+describe('an address with spaces taken from HTML (decision 353)', () => {
+  it('is written with its spaces encoded, so markdown reads it as one address', () => {
+    expect(htmlToMarkdown('<p><img src="My Photo.png" alt="Me"></p>')).toBe('![Me](My%20Photo.png)')
+    const link = htmlToMarkdown('<p>See <a href="notes/Read me.html">this</a>.</p>')
+    expect(link).toBe('See [this](notes/Read%20me.html).')
+  })
+
+  it('keeps each space of its name as it is, two together, or the narrow one a Mac writes in a screenshot’s', () => {
+    expect(htmlToMarkdown('<p><img src="A  b.png"></p>')).toBe('![](A%20%20b.png)')
+    expect(htmlToMarkdown('<p><img src="Shot 10.00\u202fAM.png"></p>')).toBe('![](Shot%2010.00%E2%80%AFAM.png)')
+  })
+
+  it('loses the spaces before and after it, as a browser does', () => {
+    expect(htmlToMarkdown('<p><a href=" /a/b ">x</a></p>')).toBe('[x](/a/b)')
+  })
+
+  it('is written bare, encoded, when it is its own text', () => {
+    expect(htmlToMarkdown('<p><a href="https://x.org/a b">https://x.org/a b</a></p>')).toBe('https://x.org/a%20b')
+  })
+})
+
+describe('an address with spaces, for any name (decision 353)', () => {
+  it('is one address that names the file', () => {
+    const name = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ]{0,12}[A-Za-z0-9]$/)
+    fc.assert(
+      fc.property(name, (file) => {
+        const address = /^!\[\]\(([^)\s]+)\)$/.exec(htmlToMarkdown(`<img src="${file}.png">`))?.[1]
+        expect(address && decodeURIComponent(address)).toBe(`${file}.png`)
+      })
+    )
+  })
+})

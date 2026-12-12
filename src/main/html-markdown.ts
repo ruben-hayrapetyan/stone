@@ -143,8 +143,9 @@ const SPACE = '[ \\t\\n\\r\\f]'
 // open took each of them that far.
 const PRE_INSIDE = String.raw`(?:(?!<\/?pre\b)[\s\S])*`
 const PRE_RE = new RegExp(String.raw`<pre\b([^>]*)>(${PRE_INSIDE})<\/pre>`, 'gi')
+// Any other tag is passed over whole: a browser reads an attribute's spaces as they are written (decision 353).
 const SOURCE_SPACE_RE = new RegExp(
-  String.raw`(<pre\b[^>]*>${PRE_INSIDE}<\/pre>)|${SPACE}*(${BLOCK_TAG})${SPACE}*|${SPACE}+`,
+  String.raw`(<pre\b[^>]*>${PRE_INSIDE}<\/pre>)|${SPACE}*(${BLOCK_TAG})${SPACE}*|(<[^>]*>)|${SPACE}+`,
   'gi'
 )
 
@@ -154,7 +155,10 @@ const SOURCE_SPACE_RE = new RegExp(
  * (decision 338).
  */
 function collapseSpaces(html: string): string {
-  return html.replace(SOURCE_SPACE_RE, (_m, pre: string | undefined, block: string | undefined) => pre ?? block ?? ' ')
+  return html.replace(
+    SOURCE_SPACE_RE,
+    (_m, pre: string | undefined, block: string | undefined, tag: string | undefined) => pre ?? block ?? tag ?? ' '
+  )
 }
 
 export interface HtmlToMarkdownOptions {
@@ -196,6 +200,12 @@ function encryptedBlock(_match: string, attributes: string, cipher: string): str
   return `\n\n> [!warning] ${title}\n>\n> \`${cipher.replace(/\s+/g, '')}\`\n\n`
 }
 
+/**
+ * An address as markdown reads it, whole: a space ended it, so `<img src="My Photo.png">` came in as text, and an
+ * import never pointed it at the file it copied (decision 353).
+ */
+const markdownAddress = (url: string): string => url.replace(/\s/g, encodeURIComponent)
+
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
@@ -235,7 +245,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     /<img[^>]*?src=["']([^"']+)["'][^>]*?>/gi,
     (match, src: string) => {
       const alt = /alt=["']([^"']*)["']/i.exec(match)?.[1] ?? ''
-      return `\n![${alt}](${rewrite(src, 'image')})\n`
+      return `\n![${alt}](${markdownAddress(rewrite(src.trim(), 'image'))})\n`
     }
   )
   out = out.replace(
@@ -243,8 +253,9 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     (_m, href: string, label: string) => {
       const text = label.replace(/<[^>]+>/g, '').trim()
       if (!text) return ''
+      const address = markdownAddress(rewrite(href.trim(), 'link'))
       // A link whose text is its own URL reads better bare.
-      return text === href ? href : `[${text}](${rewrite(href, 'link')})`
+      return text === href.trim() ? address : `[${text}](${address})`
     }
   )
 
