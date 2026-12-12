@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { linkFirstMention, mentionNames, mentionPattern } from '../../src/shared/mention-link'
+import { linkFirstMention, mentionLines, mentionNames, mentionPattern } from '../../src/shared/mention-link'
 
 describe('mentionNames', () => {
   it('names a note by its file name, its heading and its aliases', () => {
@@ -55,6 +55,25 @@ describe('linkFirstMention', () => {
   })
 })
 
+describe('where a name is not a mention (decision 217)', () => {
+  it('passes over a name inside a link, its alias, a markdown link, a web address or inline code', () => {
+    const line = '[[Alias target|shown]], [the target](x.md), https://e.org/target, `target` and target.'
+    expect(linkFirstMention(line, ['Target'])).toBe(
+      '[[Alias target|shown]], [the target](x.md), https://e.org/target, `target` and [[target]].'
+    )
+  })
+
+  it('gives nothing when every mention is inside a link, which Link would have broken', () => {
+    expect(linkFirstMention('Go [[Alias target|shown words]].', ['Target'])).toBeNull()
+  })
+
+  it('names the lines of prose that mention a name, not the frontmatter, code blocks or %% blocks', () => {
+    const raw = '---\ntitle: Target\n---\nTarget here.\n```\nTarget\n```\n%%\nTarget\n%%\nSee [[Target]], then target.'
+    expect(mentionLines(raw, ['Target'])).toEqual([3, 10])
+    expect(mentionLines('Target', [])).toEqual([])
+  })
+})
+
 describe('linkFirstMention, for any line', () => {
   const name = fc.constantFrom('Second', 'Two', 'Plan', 'Plan B', 'C++')
   const piece = fc.constantFrom('Second', 'two', 'plan b', 'Plan', 'c++', 'x', ' ', '  ', '-', '[[', ']]', 'é', '\t')
@@ -72,6 +91,23 @@ describe('linkFirstMention, for any line', () => {
         expect(linked.slice(start, start + 2)).toBe('[[')
         expect(names.some((n) => n.toLowerCase() === inner.toLowerCase())).toBe(true)
         expect(linked.slice(0, start) + inner + linked.slice(end + 2)).toBe(line)
+      })
+    )
+  })
+})
+
+describe('linkFirstMention, for any line with links in it (decision 217)', () => {
+  const piece = fc.constantFrom(
+    'Second', 'x', ' ', '[[', ']]', '|', '`', '[[x Second|y]]', '[[Second]]', '`a Second`', '[a Second](x.md)',
+    'https://e.org/Second', '%%'
+  )
+  const links = (text: string): number => text.match(/\[\[[^\]]*\]\]/g)?.length ?? 0
+
+  it('makes one more link, never one inside another', () => {
+    fc.assert(
+      fc.property(fc.array(piece, { maxLength: 14 }).map((p) => p.join('')), (line) => {
+        const linked = linkFirstMention(line, ['Second'])
+        if (linked !== null) expect(links(linked)).toBe(links(line) + 1)
       })
     )
   })

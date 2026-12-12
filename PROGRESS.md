@@ -122,6 +122,7 @@
 | A name two notes share reaches the same note however they came to be (214) | Done 2026-12-11 |
 | Renaming a tag rewrites the tags and nothing else (215) | Done 2026-12-11 |
 | Links and tags inside inline code count for nothing (216) | Done 2026-12-12 |
+| An unlinked mention is a name in plain prose (217) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2685,6 +2686,20 @@
     failing first; `tests/unit/note-tags.test.ts` "leaves inline code alone", failing first, and its property
     pieces now hold inline code.
     Gates: GATES216
+
+217. **An unlinked mention is a name in plain prose** (2026-12-12, found in the Links panel with stone-ctl).
+    Mentions were matched in every raw line, so `target` inside `[[Alias target|shown words]]` was listed as an
+    unlinked mention of a note headed "Target", and Link turned the line into `[[Alias [[target]]|shown
+    words]]`, breaking the link; a name in the frontmatter, a code block, inline code or a web address was
+    listed too, where Link would have written a link into YAML, code or the address. Mentions are now found,
+    and Link wraps one, only in prose: past the frontmatter, outside code blocks and `%%` blocks, with inline
+    code, asides, links, markdown links and web addresses blanked (`@shared/mention-link` `mentionLines`, and
+    `@shared/visible-text` `frontmatterBlock` and `proseLines`, which the tag rename (215) now uses too). A note
+    that already links to this one is still left out whole. Tests: `tests/unit/mention-link.test.ts`, examples
+    and a property that Link makes one more link and never one inside another (which failed on `[[x Second|y]]`
+    before the fix, and then on an address run up against a link, now blanked after links);
+    `tests/unit/vault-mentions.test.ts` against a temporary vault; `tests/ui/mentions.test.ts` on the Linux box.
+    Gates: GATES217
 
 ## Friction log
 

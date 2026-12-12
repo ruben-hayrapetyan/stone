@@ -15,7 +15,8 @@ beforeEach(async () => {
     'ByHeading.md': '  - about two, mostly\n',
     'ByAlias.md': 'The Runner up won.\n',
     'Linked.md': 'See [[Second]] and Second again.\n',
-    'Inside.md': 'Seconds later, nothing.\n'
+    'Inside.md': 'Seconds later, nothing.\n',
+    'Hidden.md': '---\nsummary: Second\n---\nGo [[Alias Second|x]], `Second`, https://e.org/Second.\n```\nSecond\n```\n'
   }
   for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(root, rel), text)
   vault = new Vault()
@@ -35,5 +36,10 @@ describe('unlinked mentions', () => {
       ['ByHeading.md', 0, '- about two, mostly'],
       ['ByName.md', 1, 'See Second for the rest.']
     ])
+  })
+
+  it('passes over a name in the frontmatter, code, a web address or another link (decision 217)', async () => {
+    const found = await vault.unlinkedMentions('Second.md')
+    expect(found.map((m) => m.relPath)).not.toContain('Hidden.md')
   })
 })

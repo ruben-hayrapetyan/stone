@@ -1,4 +1,4 @@
-import { visibleText } from './visible-text'
+import { frontmatterBlock, proseLines, visibleText } from './visible-text'
 
 /**
  * The tags a note's frontmatter gives, and renaming a tag in a note (decision 215). A rename touches only what
@@ -7,9 +7,6 @@ import { visibleText } from './visible-text'
  * `summary: plan the garden`, and `#garden` inside code.
  */
 
-const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
-const FENCE = /^\s*(```|~~~)/
-const COMMENT_FENCE = /^\s*%%\s*$/
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 
@@ -24,7 +21,7 @@ export function renameTagIn(raw: string, from: string, to: string): string {
   const name = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const inText = new RegExp(`(^|\\s)#${name}(?![\\p{L}\\p{N}_\\-])`, 'gu')
   const inList = new RegExp(`(^|[\\s,\\[])(["']?)(#?)${name}(?=/|["']?[ \\t\\r]*(?:,|\\]|$))`, 'gu')
-  const front = FRONTMATTER.exec(raw)?.[0] ?? ''
+  const front = frontmatterBlock(raw)
   return renameInFrontmatter(front, inList, to) + renameInText(raw.slice(front.length), inText, to)
 }
 
@@ -47,17 +44,9 @@ function renameInFrontmatter(block: string, entry: RegExp, to: string): string {
 
 /** Line by line, passing over what the note's parser passes over, so the rename and the tag count agree. */
 function renameInText(text: string, tag: RegExp, to: string): string {
-  let inFence = false
-  let inComment = false
-  return text
-    .split('\n')
-    .map((line) => {
-      if (FENCE.test(line)) inFence = !inFence
-      else if (!inFence && COMMENT_FENCE.test(line)) inComment = !inComment
-      else if (!inFence && !inComment) return renameVisible(line, tag, to)
-      return line
-    })
-    .join('\n')
+  const lines = text.split('\n')
+  const prose = proseLines(lines)
+  return lines.map((line, index) => (prose[index] ? renameVisible(line, tag, to) : line)).join('\n')
 }
 
 /** Found in the line as the parser sees it, asides and inline code blanked, and renamed at the same columns. */

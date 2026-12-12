@@ -69,7 +69,7 @@ import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
 import { lineEndingOf, withEnding, withLf } from '@shared/line-endings'
-import { mentionNames, mentionPattern } from '@shared/mention-link'
+import { mentionLines, mentionNames } from '@shared/mention-link'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -586,7 +586,6 @@ export class Vault extends EventEmitter {
     if (names.length === 0) return []
 
     const linked = this.backlinkMap.get(relPath) ?? new Set<string>()
-    const pattern = mentionPattern(names)
 
     const out: Mention[] = []
     for (const [candidate, candidateMeta] of this.notes) {
@@ -598,19 +597,15 @@ export class Vault extends EventEmitter {
       } catch {
         continue
       }
-      const lines = raw.split('\n')
-      for (let i = 0; i < lines.length; i++) {
-        if (!pattern.test(lines[i])) continue
-        // A line that already carries the wikilink is a link, not a mention.
-        if (names.some((n) => lines[i].includes(`[[${n}`))) continue
-        out.push({
-          relPath: candidate,
-          title: candidateMeta.title,
-          line: i,
-          text: lines[i].trim().slice(0, 200)
-        })
-        break
-      }
+      // Prose only: a name in the frontmatter, code or another link is not a mention to link (decision 217).
+      const line = mentionLines(raw, names)[0]
+      if (line === undefined) continue
+      out.push({
+        relPath: candidate,
+        title: candidateMeta.title,
+        line,
+        text: raw.split('\n')[line].trim().slice(0, 200)
+      })
     }
     return out
   }
