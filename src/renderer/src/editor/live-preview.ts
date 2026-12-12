@@ -86,6 +86,7 @@ import {
   lineFactsField,
   markedFences
 } from './line-facts'
+import { onlyClaimed } from './claimed-lines'
 import { inlineMathPattern } from '@shared/inline-math'
 import { headingText } from '@shared/sections'
 
@@ -1159,7 +1160,7 @@ function buildDecorations(
       from,
       to,
       enter: (node) => {
-        if (claimed.has(doc.lineAt(node.from).number)) return false
+        if (onlyClaimed(doc, claimed, node.from, node.to)) return false
         const name = node.name
 
         // An indented code block has no fence to announce it, so the line

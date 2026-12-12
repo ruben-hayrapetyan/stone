@@ -48,6 +48,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/prose-tab.ts',
   'src/renderer/src/editor/fence-index.ts',
   'src/renderer/src/editor/fence-ids.ts',
+  'src/renderer/src/editor/claimed-lines.ts',
   'src/renderer/src/editor/line-facts.ts',
   'src/renderer/src/editor/conflict-markers.ts',
   'src/renderer/src/editor/diff-turns.ts',

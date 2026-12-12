@@ -202,6 +202,7 @@
 | Words over === or --- are no heading, as the editor shows them; 290 undone (294) | Done 2026-12-12 |
 | The file-stamp property holds in the hour the clock repeats (295) | Done 2026-12-12 |
 | A heading indented by up to three spaces is a heading, as the editor draws it (296) | Done 2026-12-12 |
+| A note that begins with a table, math or a contents block is drawn whole with focus elsewhere (297) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3848,6 +3849,20 @@
     reference rule and lines in `tests/unit/block-handles.test.ts`, and `tests/ui/indented-headings.test.ts`: the
     Outline, a contents block and the heading lines, failing first.
     Gates: GATES296
+
+297. **A note that begins with a table, math or a contents block is drawn whole with focus elsewhere** (2026-12-12).
+    Found while writing 296's scenario. A note that opened with a block drawn in its place showed every line below
+    it as markdown, `**strong**` and `## Plain`, whenever focus was elsewhere. That happens on opening it from the
+    tree or quick open, and on clicking into the sidebar. Clicking into the note put it right. The editor's inline
+    pass skips what a block covers, and it tested only the line a markdown node begins on. The note's root node
+    begins on line 1, so the whole note was skipped. With focus in the note, the caret's line shows its markdown and is
+    not covered, which is why a click mended it. A node is now skipped only when every line it touches is covered
+    (`onlyClaimed` in `src/renderer/src/editor/claimed-lines.ts`). The check stops at the first line that isn't, so
+    the root costs a line or two.
+    Tests: `tests/unit/claimed-lines.test.ts` (failing first against the old rule, with a random suite) and
+    `tests/ui/block-at-top.test.ts`: a note beginning with a table, one with a contents block, and one beginning
+    and ending with math, each opened with focus in the tree and each failing first.
+    Gates: GATES297
 
 ## Friction log
 
