@@ -143,3 +143,49 @@ describe('an ordered list taken from HTML, for any number of items (decision 334
     )
   })
 })
+
+describe('a table taken from HTML (decision 335)', () => {
+  it('of words becomes a markdown table, its first row the header', () => {
+    const table = '<table><tr><th>Name</th><th>Qty</th></tr><tr><td>Egg</td><td>2</td></tr></table>'
+    const html = `<p>Before</p>${table}<p>After</p>`
+    expect(htmlToMarkdown(html)).toBe('Before\n\n| Name | Qty |\n| --- | --- |\n| Egg | 2 |\n\nAfter')
+  })
+
+  it('keeps each cell on one line, with its marks, and a pipe in it escaped', () => {
+    const head = '<tr><td><div>Item</div></td><td><div>Note</div></td></tr>'
+    const cells = `${head}<tr><td><b>Tea</b></td><td>a | b<br>c</td></tr>`
+    expect(htmlToMarkdown(`<table><tbody>${cells}</tbody></table>`)).toBe(
+      '| Item | Note |\n| --- | --- |\n| **Tea** | a \\| b c |'
+    )
+  })
+
+  it('fills a short row, and keeps its caption above it', () => {
+    const html = '<table><caption>Prices</caption><tr><td>a</td><td>1</td></tr><tr><td>b</td></tr></table>'
+    expect(htmlToMarkdown(html)).toBe('Prices\n\n| a | 1 |\n| --- | --- |\n| b |  |')
+  })
+
+  it('of one column, or holding blocks or a table, keeps its cells apart as paragraphs', () => {
+    expect(htmlToMarkdown('<table><tr><td>Header</td></tr><tr><td>Body</td></tr></table>')).toBe('Header\n\nBody')
+    expect(htmlToMarkdown('<table><tr><td><ul><li>x</li></ul></td><td>Side</td></tr></table>')).toBe('- x\n\nSide')
+    const nested = '<table><tr><td><table><tr><td>a</td><td>b</td></tr></table></td><td>Side</td></tr></table>'
+    expect(htmlToMarkdown(nested)).toBe('| a | b |\n| --- | --- |\n\nSide')
+  })
+})
+
+describe('a table taken from HTML, for any words (decision 335)', () => {
+  it('keeps every cell in its place', () => {
+    const word = fc.stringMatching(/^[a-z]{1,6}$/)
+    const grid = fc.integer({ min: 2, max: 4 }).chain((width) =>
+      fc.array(fc.array(word, { minLength: width, maxLength: width }), { minLength: 1, maxLength: 5 })
+    )
+    fc.assert(
+      fc.property(grid, (rows) => {
+        const tr = (row: string[]): string => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
+        const html = `<table>${rows.map(tr).join('')}</table>`
+        const lines = htmlToMarkdown(html).split('\n')
+        expect(lines[1]).toBe(`| ${rows[0].map(() => '---').join(' | ')} |`)
+        expect([lines[0], ...lines.slice(2)]).toEqual(rows.map((row) => `| ${row.join(' | ')} |`))
+      })
+    )
+  })
+})

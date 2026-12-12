@@ -64,6 +64,46 @@ function fenceFor(code: string): string {
   return '`'.repeat(Math.max(3, longest + 1))
 }
 
+// Where a table of words was, its rows and its cells, marked so that the rules below convert only what the cells hold.
+const TABLE_START = '\u{E010}'
+const TABLE_END = '\u{E011}'
+const ROW = '\u{E012}'
+const CELL_END = '\u{E013}'
+
+// Blocks in its cells make a table a layout rather than a grid of words. A `<div>` or `<p>` does not, as Evernote
+// puts one in every cell.
+const BLOCK_IN_CELL_RE = /<(?:ul|ol|li|pre|h[1-6]|blockquote|hr)\b/i
+
+/**
+ * Each table of words, innermost first, marked for `writeTables`: two columns or more, and no blocks in its cells.
+ * Its cells had run together, "Name" and "Qty" read "NameQty" (decision 335).
+ */
+function markTables(html: string): string {
+  return html.replace(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi, (whole: string, inner: string) => {
+    const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
+      [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => cell[1])
+    )
+    if (Math.max(0, ...rows.map((cells) => cells.length)) < 2 || BLOCK_IN_CELL_RE.test(inner)) return whole
+    const caption = /<caption\b[^>]*>([\s\S]*?)<\/caption>/i.exec(inner)?.[1]
+    const grid = rows.map((cells) => ROW + cells.map((cell) => cell + CELL_END).join('')).join('')
+    return `${caption ? `\n\n${caption}\n\n` : ''}${TABLE_START}${grid}${TABLE_END}`
+  })
+}
+
+const cellText = (cell: string): string => cell.replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')
+
+/** Each marked table as a markdown table, its first row the header and each cell on one line. */
+function writeTables(text: string): string {
+  return text.replace(/\u{E010}([^\u{E011}]*)\u{E011}/gu, (_m, grid: string) => {
+    const rows = grid.split(ROW).slice(1).map((row) => row.split(CELL_END).slice(0, -1).map(cellText))
+    const width = Math.max(...rows.map((cells) => cells.length))
+    const line = (cells: string[]): string =>
+      `| ${Array.from({ length: width }, (_, i) => cells[i] ?? '').join(' | ')} |`
+    const rule = line(Array<string>(width).fill('---'))
+    return `\n\n${[line(rows[0]), rule, ...rows.slice(1).map(line)].join('\n')}\n\n`
+  })
+}
+
 export interface HtmlToMarkdownOptions {
   /** Rewrite a resolved image or link URL, e.g. to a vault-relative path. */
   rewriteUrl?: (url: string, kind: 'image' | 'link') => string
@@ -78,6 +118,8 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(BLOCK_JUNK, '')
     .replace(/<head[\s\S]*?<\/head>/gi, '')
+
+  out = markTables(out)
 
   if (options.evernoteTodos) {
     out = out
@@ -151,9 +193,10 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       return text ? `~~${text}~~` : ''
     })
 
-  out = out
-    .replace(/<\/(p|div|section|article|h[1-6]|tr|table)>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
+  // The cells of a table that is no grid of words stand apart, as paragraphs.
+  out = writeTables(
+    out.replace(/<\/(p|div|section|article|h[1-6]|tr|td|th|table)>/gi, '\n\n').replace(/<[^>]+>/g, '')
+  )
 
   return decodeEntities(out)
     .split('\n')

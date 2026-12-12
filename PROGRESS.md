@@ -240,6 +240,7 @@
 | An address in angle brackets exports as the editor draws it (332) | Done 2026-12-12 |
 | Code taken from HTML keeps its text and its language (333) | Done 2026-12-12 |
 | An ordered list taken from HTML keeps its numbers (334) | Done 2026-12-12 |
+| A table taken from HTML becomes a markdown table (335) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4421,6 +4422,18 @@
     `tests/ui/evernote-lists.test.ts`: an Evernote recipe imports with its steps numbered and a list nested in
     one, failing first.
     Gates: GATES334
+
+335. **A table taken from HTML becomes a markdown table** (2026-12-12, follows 334). An imported or clipped table
+    lost its rows and columns: a page's cells ran together, "Name" and "Qty" read "NameQty", and Evernote's,
+    which hold a `<div>` each, came out one paragraph per cell. A table of two columns or more whose cells hold
+    words, marks, pictures and line breaks, with a `<div>` or `<p>` allowed, is now a markdown table, its first
+    row the header, each cell on one line with a pipe in it escaped, short rows filled, and its caption above it
+    as a paragraph. Any other table, of one column or with lists, code or headings in its cells, is a layout,
+    and its cells now stand apart as paragraphs instead of running together; a table of words inside one still
+    becomes a table.
+    Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over grids of words) and
+    `tests/ui/evernote-tables.test.ts`: an Evernote shopping list imports as a markdown table, failing first.
+    Gates: GATES335
 
 ## Friction log
 
