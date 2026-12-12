@@ -7,6 +7,12 @@ import { frontmatterBlock, proseLines, visibleText } from './visible-text'
  * `summary: plan the garden`, and `#garden` inside code.
  */
 
+/** What stands inside a tag's name in any alphabet. It took no marks, so `#हिन्दी` was the tag `#ह` (decision 277). */
+const TAG_LETTERS = String.raw`\p{L}\p{M}\p{N}_\-`
+
+/** What a tag is made of after its `#`, `/` nesting one tag in another; for the class of a pattern with the `u` flag. */
+export const TAG_CHARS = `${TAG_LETTERS}/`
+
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
 const LIST_ITEM = /^\s*-(\s|$)/
 
@@ -19,7 +25,7 @@ export function frontmatterTags(value: unknown): string[] {
 /** The note with tag `from`, and the tags nested under it, renamed to `to`. */
 export function renameTagIn(raw: string, from: string, to: string): string {
   const name = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const inText = new RegExp(`(^|\\s)#${name}(?![\\p{L}\\p{N}_\\-])`, 'gu')
+  const inText = new RegExp(`(^|\\s)#${name}(?![${TAG_LETTERS}])`, 'gu')
   const inList = new RegExp(`(^|[\\s,\\[])(["']?)(#?)${name}(?=/|["']?[ \\t\\r]*(?:,|\\]|$))`, 'gu')
   const front = frontmatterBlock(raw)
   return renameInFrontmatter(front, inList, to) + renameInText(raw.slice(front.length), inText, to)

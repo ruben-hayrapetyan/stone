@@ -87,6 +87,12 @@ describe('reading a task line', () => {
   })
 })
 
+describe('a task’s tag in a script with combining marks (decision 277)', () => {
+  it('is read whole', () => {
+    expect(task('- [ ] read #हिन्दी today').tags).toEqual(['हिन्दी'])
+  })
+})
+
 describe('repeating a task (decision 221)', () => {
   it('steps by each rule, keeping a time of day', () => {
     expect(['daily', 'every day', 'every 3 days', 'weekly', 'every week', 'every 2 weeks', 'fortnightly'].map((rule) => nextOccurrence('2026-01-15', rule))).toEqual([

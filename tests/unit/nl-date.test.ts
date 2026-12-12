@@ -236,6 +236,10 @@ describe('what it leaves alone', () => {
     for (const input of untouched) expect(read(`call ${input}`)).toMatchObject({ date: null, recurrence: null, text: `call ${input}`, spans: [] })
   })
 
+  it('reads nothing in a tag with combining marks in it (decision 277)', () => {
+    expect(read('call #हि-friday')).toMatchObject({ date: null, text: 'call #हि-friday', spans: [] })
+  })
+
   it('gives back the text trimmed when it reads nothing', () => {
     expect(read('  nothing here  ')).toEqual({ date: null, time: null, recurrence: null, text: 'nothing here', spans: [] })
   })

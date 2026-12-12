@@ -182,6 +182,7 @@
 | Whole-word search finds a word in any alphabet (274) | Done 2026-12-12 |
 | The vault search looks for its query as typed, spaces and all (275) | Done 2026-12-12 |
 | A mention of a note named in any alphabet is the name standing as a word (276) | Done 2026-12-12 |
+| A tag in a script with combining marks is one tag (277) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3550,6 +3551,17 @@
     search (274). Tests: `tests/unit/mention-link.test.ts` (failing first: the pattern, Link, and the lines
     listed) and `tests/ui/mentions-alphabet.test.ts`: the Links panel lists only the whole name, and links it.
     Gates: GATES276
+
+277. **A tag in a script with combining marks is one tag** (2026-12-12, follows 276). A tag's name took letters,
+    digits, `_`, `-` and `/`, but no combining marks, which Hindi, Bengali, Thai and Arabic with its vowel
+    marks write inside words, as can an accent typed apart from its letter. `#हिन्दी` was the tag `#ह`, in the
+    index, the tag list, a task's tags and the editor's tag mark; tag completion offered nothing once a vowel
+    sign was typed; and renaming the tag `ह` rewrote `#हिन्दी` to `#xिन्दी`. The six patterns now read one rule,
+    `TAG_CHARS` in `@shared/note-tags`, with marks in it. Tests: `tests/unit/note-tags.test.ts`,
+    `tests/unit/task-syntax.test.ts` and `tests/unit/nl-date.test.ts` (failing first: the index, a rename, a
+    task, and a date inside a tag) and `tests/ui/tag-marks.test.ts`: the tag list, the editor's tag mark, and
+    completion after a vowel sign.
+    Gates: GATES277
 
 ## Friction log
 

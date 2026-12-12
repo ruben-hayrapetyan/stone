@@ -14,6 +14,7 @@
 import { parseNaturalDate, toISODate, type NLDateOptions, type NLSpan } from './nl-date'
 import type { Priority, Task, TaskStatus } from './types'
 import { inlineCodePattern } from './visible-text'
+import { TAG_CHARS } from './note-tags'
 
 export { toISODate }
 
@@ -24,7 +25,7 @@ const DUE_RE = /@(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 const SCHED_RE = /~(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 const REL_DUE_RE = /@(today|tomorrow|yesterday)\b/i
 const PRIORITY_RE = /!(urgent|high|medium|med|low)\b/i
-const TAG_RE = /(?:^|\s)#([\p{L}\p{N}_\-/]+)/gu
+const TAG_RE = new RegExp(String.raw`(?:^|\s)#([${TAG_CHARS}]+)`, 'gu')
 const ESTIMATE_RE = /\+(\d+(?:\.\d+)?)(mins?|m|hrs?|h|d)\b/i
 
 /**

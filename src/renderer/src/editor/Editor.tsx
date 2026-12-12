@@ -49,6 +49,7 @@ import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { assetPathOf, isExternalUrl } from '@shared/attachments'
 import { linkNameFor } from '@shared/link-name'
+import { TAG_CHARS } from '@shared/note-tags'
 import { fenceInfo } from '@shared/code-langs'
 import { isFoldable, livePreview, toggleFold } from './live-preview'
 import { closeComments } from './close-comments'
@@ -536,7 +537,7 @@ export function Editor({
       // `#` opens a comment in half a dozen of the languages a fence can hold,
       // and a preprocessor directive in the rest.
       if (!inProse(context.state, context.pos)) return null
-      const match = context.matchBefore(/#[\p{L}\p{N}_\-/]*/u)
+      const match = context.matchBefore(new RegExp(`#[${TAG_CHARS}]*`, 'u'))
       if (!match || match.from === match.to) return null
       return {
         from: match.from + 1,
@@ -545,7 +546,7 @@ export function Editor({
           detail: String(t.count),
           type: 'keyword'
         })),
-        validFor: /^[\p{L}\p{N}_\-/]*$/u
+        validFor: new RegExp(`^[${TAG_CHARS}]*$`, 'u')
       }
     }
 

@@ -25,6 +25,7 @@ import type { TaskStatus } from '@shared/types'
 import { cycleStatus, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
 import { safeColour } from '@shared/text-colour'
+import { TAG_CHARS } from '@shared/note-tags'
 import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '../lib/latex'
@@ -128,7 +129,7 @@ const MARK_NODES = new Set([
 const WIKILINK_RE = /(!)?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const MD_IMAGE_RE = /!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g
-const TAG_RE = /(?:^|\s)(#[\p{L}\p{N}_\-/]+)/gu
+const TAG_RE = new RegExp(String.raw`(?:^|\s)(#[${TAG_CHARS}]+)`, 'gu')
 const DUE_RE = /(?:^|\s)(@\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
 const SCHED_RE = /(?:^|\s)(~\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2})?)/g
 const PRI_RE = /(?:^|\s)(![a-z]+)\b/gi

@@ -10,6 +10,8 @@
  * a note that says "we sat on it" must never sprout a Saturday due date.
  */
 
+import { TAG_CHARS } from './note-tags'
+
 export interface NLSpan {
   /** Index into the original input. */
   start: number
@@ -548,7 +550,7 @@ const PROTECTED: RegExp[] = [
   /\[\[[^\]]*\]\]/g,
   /\]\([^)]*\)/g,
   /https?:\/\/\S+/g,
-  /(?:^|\s)#[\p{L}\p{N}_\-/]+/gu,
+  new RegExp(String.raw`(?:^|\s)#[${TAG_CHARS}]+`, 'gu'),
   // A day token's time and an Obsidian repeat rule belong to the token, not to a phrase (decision 222).
   /(?:^|\s)[@~]\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/g,
   /🔁\s*(?:every\s+\d+\s+\w+|(?:every\s+)?\w+)/giu,

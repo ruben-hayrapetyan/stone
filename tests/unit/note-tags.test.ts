@@ -78,6 +78,18 @@ describe('renameTagIn: the frontmatter (decision 215)', () => {
   })
 })
 
+describe('a tag in a script with combining marks (decision 277)', () => {
+  it('is read whole, a vowel sign and all', () => {
+    expect(tagsOf('#हिन्दी and #ह\n')).toEqual(['ह', 'हिन्दी'])
+    expect(tagsOf('#cafe\u0301\n')).toEqual(['cafe\u0301'])
+  })
+
+  it('is renamed whole, and a shorter tag it begins with is not renamed inside it', () => {
+    expect(renameTagIn('#हिन्दी and #ह\n', 'हिन्दी', 'hindi')).toBe('#hindi and #ह\n')
+    expect(renameTagIn('#हिन्दी and #ह\n', 'ह', 'x')).toBe('#हिन्दी and #x\n')
+  })
+})
+
 describe('renameTagIn, for any note made of these pieces (decision 215)', () => {
   const pieces = fc.constantFrom(
     '#garden', '#garden/tools', '#gardening', 'garden', 'a#garden', 'Text.', '- [ ] water #garden',
