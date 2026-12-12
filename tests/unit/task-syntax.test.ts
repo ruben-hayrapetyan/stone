@@ -128,7 +128,7 @@ describe('repeating a task (decision 221)', () => {
       next: '- [ ] pay rent @2026-02-28 &monthly'
     })
     expect(rollRecurrence('- [/] stretch ~2026-01-15 &daily')?.next).toBe('- [ ] stretch ~2026-01-16 &daily')
-    expect(rollRecurrence('- [ ] water 🔁 every 2 weeks 📅 2026-01-05')?.next).toBe('- [ ] water 🔁 every 2 weeks @2026-01-19')
+    expect(rollRecurrence('- [ ] water 🔁 every 2 weeks 📅 2026-01-05')?.next).toBe('- [ ] water 🔁 every 2 weeks 📅 2026-01-19')
   })
 
   it('rolls nothing without a rule, a day to roll from, or a rule it can read', () => {
@@ -155,7 +155,7 @@ describe('changing a task line', () => {
   it('replaces a due day where it sits, in any form, adds one at the end, or clears it', () => {
     expect(setDueOnLine('- [ ] a @2026-01-01 b', '2026-02-02T08:00')).toBe('- [ ] a @2026-02-02 08:00 b')
     expect(setDueOnLine('- [ ] a @tomorrow', '2026-02-02')).toBe('- [ ] a @2026-02-02')
-    expect(setDueOnLine('- [ ] a 📅 2026-01-01', '2026-02-02')).toBe('- [ ] a @2026-02-02')
+    expect(setDueOnLine('- [ ] a 📅 2026-01-01', '2026-02-02')).toBe('- [ ] a 📅 2026-02-02')
     expect(setDueOnLine('- [ ] a  ', '2026-02-02')).toBe('- [ ] a @2026-02-02')
     expect(setDueOnLine('- [ ] a @2026-01-01 b', null)).toBe('- [ ] a b')
     expect(setDueOnLine('- [ ] a', null)).toBe('- [ ] a')

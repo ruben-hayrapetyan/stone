@@ -210,6 +210,7 @@
 | An HTML comment is hidden in the exported page (302) | Done 2026-12-12 |
 | A line that ends in two spaces or a backslash breaks in the exported page (303) | Done 2026-12-12 |
 | A link names a heading by its words, as the Outline shows them: `[[Meetings#Meeting with John]]` (304) | Done 2026-12-12 |
+| A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28` (305) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3974,6 +3975,19 @@
     `tests/ui/heading-link-words.test.ts`: following `[[Meetings#Meeting with John]]` puts the caret on the
     heading, failing first.
     Gates: GATES304
+
+305. **A date set on an Obsidian Tasks line keeps its syntax, `📅 2026-02-28`** (2026-12-12). Stone reads the
+    Obsidian Tasks marks so a vault kept with that plugin works in both. But a date Stone wrote replaced the mark
+    with its own: completing `- [ ] Pay the rent 🔁 every month 📅 2026-01-31` left a next one due `@2026-02-28`,
+    which Obsidian Tasks reads as no date at all. Setting a task's due day did the same. A date replacing a `📅`,
+    `⏳` or `🛫` is now written with that mark. A time cannot be written in that syntax, so a date with a time is
+    written Stone's way, `@2026-02-02 08:00`, rather than lose the time. Two examples in
+    `tests/unit/task-syntax.test.ts` had pinned the old rewrite as it stood, with no decision behind it; they now
+    expect the mark kept.
+    Tests: `tests/unit/task-emoji-dates.test.ts` (failing first, with a random suite) and
+    `tests/ui/task-emoji-dates.test.ts`: ticking a repeating task off the start page leaves the next one with `📅`,
+    failing first.
+    Gates: GATES305
 
 ## Friction log
 

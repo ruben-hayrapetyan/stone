@@ -327,8 +327,9 @@ function dueOnLine(raw: string, due: string | null): string {
   const m = TASK_LINE_RE.exec(raw)
   if (!m) return raw
 
-  const token = due ? `@${due.replace('T', ' ')}` : ''
-  const existing = DUE_RE.exec(raw) ?? REL_DUE_RE.exec(raw) ?? EMOJI_DUE_RE.exec(raw)
+  const emoji = EMOJI_DUE_RE.exec(raw)
+  const token = dateToken(due, '@', emoji && !DUE_RE.test(raw) && !REL_DUE_RE.test(raw) ? '📅' : null)
+  const existing = DUE_RE.exec(raw) ?? REL_DUE_RE.exec(raw) ?? emoji
 
   if (existing) {
     const replaced = raw.replace(existing[0], token)
@@ -338,6 +339,15 @@ function dueOnLine(raw: string, due: string | null): string {
   return `${raw.trimEnd()} ${token}`
 }
 
+/**
+ * A date in the syntax the line already uses: an Obsidian Tasks line keeps its `📅` or `⏳`, which Obsidian Tasks
+ * reads and Stone's `@` is not (decision 305). That syntax holds no time, so a time is written Stone's way.
+ */
+function dateToken(date: string | null, mark: '@' | '~', emoji: string | null): string {
+  if (!date) return ''
+  return emoji && !date.includes('T') ? `${emoji} ${date}` : `${mark}${date.replace('T', ' ')}`
+}
+
 /** Set or clear the `~scheduled` token, mirroring setDueOnLine. */
 export function setScheduledOnLine(raw: string, scheduled: string | null): string {
   return outsideCode(raw, (line) => scheduledOnLine(line, scheduled))
@@ -345,8 +355,9 @@ export function setScheduledOnLine(raw: string, scheduled: string | null): strin
 
 function scheduledOnLine(raw: string, scheduled: string | null): string {
   if (!TASK_LINE_RE.test(raw)) return raw
-  const token = scheduled ? `~${scheduled.replace('T', ' ')}` : ''
-  const existing = SCHED_RE.exec(raw) ?? EMOJI_SCHED_RE.exec(raw)
+  const emoji = EMOJI_SCHED_RE.exec(raw)
+  const token = dateToken(scheduled, '~', emoji && !SCHED_RE.test(raw) ? [...emoji[0]][0] : null)
+  const existing = SCHED_RE.exec(raw) ?? emoji
   if (existing) {
     return raw.replace(existing[0], token).replace(/[ \t]{2,}/g, ' ').trimEnd()
   }
