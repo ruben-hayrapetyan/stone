@@ -11,6 +11,7 @@
  * anything later that wants the same number.
  */
 
+import { valueToStrings } from './properties'
 import type { NoteMeta, RelationEdge, RollupFn, Task, ViewRollup } from './types'
 
 /** Relation lookups, built once per render rather than scanned per row. */
@@ -36,7 +37,10 @@ export function buildRelationIndex(edges: RelationEdge[]): RelationIndex {
       byProperty = new Map()
       index.set(key, byProperty)
     }
-    byProperty.set(property, [...(byProperty.get(property) ?? []), value])
+    const list = byProperty.get(property) ?? []
+    // A note naming the same note twice, as `[[A]]` and `[[A|the plan]]`, is one relation; it had been counted and
+    // summed twice (decision 227).
+    if (!list.includes(value)) byProperty.set(property, [...list, value])
   }
 
   for (const edge of edges) {
@@ -66,9 +70,10 @@ function numeric(value: unknown): number | null {
   return null
 }
 
+/** A present value's day; blank values are left out before this is asked. */
 function dateKey(value: unknown): string | null {
   if (value instanceof Date) return value.toISOString().slice(0, 10)
-  const text = String(value ?? '').trim()
+  const text = String(value).trim()
   return /^\d{4}-\d{2}-\d{2}/.test(text) ? text : null
 }
 
@@ -125,7 +130,8 @@ export function applyRollupFn(fn: RollupFn, values: unknown[]): string {
     }
 
     case 'list': {
-      const seen = [...new Set(present.map((v) => String(v)))]
+      // Read as cells show values: a date as its day, each item of a list on its own (decision 227).
+      const seen = [...new Set(present.flatMap(valueToStrings))]
       return seen.slice(0, 8).join(', ') + (seen.length > 8 ? ` +${seen.length - 8}` : '')
     }
 

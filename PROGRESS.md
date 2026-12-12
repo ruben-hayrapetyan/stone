@@ -132,6 +132,7 @@
 | A column's type does not hang on note order; relations and mappings show as written (224) | Done 2026-12-12 |
 | A view filters a frontmatter date by its day (225) | Done 2026-12-12 |
 | A query block reads a condition at its first operator, as a whole word (226) | Done 2026-12-12 |
+| A rollup counts a related note once, and lists days and list items (227) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2841,6 +2842,16 @@
     warning (five failing first), and a property that a condition reads back as written (failing first on `a is
     note`).
     Gates: GATES226
+
+227. **A rollup counts a related note once, and lists days and list items** (2026-12-12). `rollups.ts`, the
+    values the database view computes across a relation, had no tests. A note naming the same note twice in one
+    property, as `[[A]]` and `[[A|the plan]]`, made two relations, so a rollup on A counted that note twice and
+    summed its hours twice; the relation index now keeps each pair once. A `list` rollup showed a date in Date's
+    long form, on the wrong day where the clock is behind UTC, and ran list values together as `a,b, b`; it now
+    reads values as cells show them (224's `valueToStrings`). `rollups.ts` is now FULLY_COVERED. Tests:
+    `tests/unit/rollups.test.ts`, examples for the index, every function and every target (two failing first),
+    and a property that each pair is related once and the same either way round (failing first).
+    Gates: GATES227
 
 ## Friction log
 

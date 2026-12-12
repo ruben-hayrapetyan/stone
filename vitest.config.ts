@@ -150,6 +150,7 @@ export const FULLY_COVERED = [
   'src/shared/properties.ts',
   'src/shared/view-query.ts',
   'src/shared/query.ts',
+  'src/shared/rollups.ts',
   'src/shared/canvas-retarget.ts',
   'src/shared/link-preview.ts',
   'src/shared/display-protocol.ts',
