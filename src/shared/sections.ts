@@ -40,6 +40,15 @@ export function splitTarget(target: string): Target {
   }
 }
 
+/**
+ * The target of a link written in the note at `notePath`. `[[#Heading]]` and `[[^block]]` name no note, so they
+ * point into the one they are written in; given its name, they are followed and previewed like any other link.
+ * Without it, clicking one did nothing and its card waited for good (decision 255).
+ */
+export function targetFrom(target: string, notePath: string): string {
+  return splitTarget(target).name ? target : notePath.replace(/\.md$/i, '') + target
+}
+
 /** True when a target names part of a note rather than the whole of it. */
 export function isSectionTarget(target: string): boolean {
   const parts = splitTarget(target)

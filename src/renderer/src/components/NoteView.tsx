@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { readFrontmatterKey, setFrontmatterKey, yamlScalar } from '@shared/frontmatter'
 import { ancestorFolders, folderDefinedBy, folderName } from '@shared/folder-note'
 import { previewOf } from '@shared/link-preview'
+import { targetFrom } from '@shared/sections'
 import { useStone } from '../store'
 import { Editor } from '../editor/Editor'
 import { activeEditor } from '../editor/insert'
@@ -409,7 +410,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           onChange={(next) => setDoc(relPath, next)}
           notes={notes}
           tags={tags}
-          onOpenWikilink={(target, how) => void openTarget(target, how)}
+          onOpenWikilink={(target, how) => void openTarget(targetFrom(target, relPath), how)}
           onSelectTag={showTag}
           loadEmbed={loadEmbed}
           attachmentsFolder={settings?.attachmentsFolder ?? 'Attachments'}
@@ -421,7 +422,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           revealLine={doc.revealLine}
           revealMatch={doc.revealMatch}
           onRevealed={() => consumeReveal(relPath)}
-          onHoverLink={(target, rect) => setHover({ target, rect })}
+          onHoverLink={(target, rect) => setHover({ target: targetFrom(target, relPath), rect })}
           onHoverEnd={() => setHover(null)}
         />
       </div>

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { isSectionTarget, sectionLabel, sliceSection, splitTarget } from '../../src/shared/sections'
+import { isSectionTarget, sectionLabel, sliceSection, splitTarget, targetFrom } from '../../src/shared/sections'
 
 /** Naming part of a note and cutting it out, for embeds, previews and the exporter (PROGRESS.md decision 230). */
 
@@ -83,6 +83,19 @@ describe('the heading a link names (decision 253)', () => {
     const note = '## **Bold** part\nbody\n## Next'
     expect(sliceSection(note, 'Bold part', null)).toBe('## **Bold** part\nbody')
     expect(sliceSection(note, '**Bold** part', null)).toBe('## **Bold** part\nbody')
+  })
+})
+
+describe('the target of a link to part of the note it is in (decision 255)', () => {
+  it('names that note, so the link is followed and previewed like any other', () => {
+    expect(targetFrom('#Far', 'Notes/Own.md')).toBe('Notes/Own#Far')
+    expect(targetFrom('^spot', 'Own.md')).toBe('Own^spot')
+    expect(targetFrom('#^spot', 'Own.md')).toBe('Own#^spot')
+  })
+
+  it('leaves a link that names its note as written', () => {
+    expect(targetFrom('Plan#Goals', 'Own.md')).toBe('Plan#Goals')
+    expect(targetFrom('Plan', 'Own.md')).toBe('Plan')
   })
 })
 

@@ -160,6 +160,7 @@
 | A link within a note is checked as the index reads it (252) | Done 2026-12-12 |
 | A link to a heading is matched one way everywhere (253) | Done 2026-12-12 |
 | The contents list names a heading as the page shows it (254) | Done 2026-12-12 |
+| A link into the same note is followed and previewed (255) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3236,6 +3237,15 @@
     reach them. Tests: `tests/unit/markdown-html.test.ts` (an example failing first) and
     `tests/ui/export-contents.test.ts`, a real HTML export.
     Gates: GATES254
+
+255. **A link into the same note is followed and previewed** (2026-12-12, follows 252). `[[#Heading]]`,
+    `[[#^block]]` and `[[^block]]` name no note, and Problems checks them against the note they are in. The
+    editor passed them on as written, so following one resolved no note and did nothing, without a word, and
+    its hover card said "Loading…" for good. NoteView now gives such a link its own note's name before following
+    or previewing it (`targetFrom` in `sections.ts`), so the caret goes to the heading or block in the same tab,
+    and the card shows the section. Tests: `tests/unit/sections.test.ts` (examples failing first) and
+    `tests/ui/own-links.test.ts`, hovering and clicking the link.
+    Gates: GATES255
 
 ## Friction log
 
