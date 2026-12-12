@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { markdownToHtml, escapeHtml, stripFrontmatter } from '@shared/markdown-html'
 import { MARKER_RE } from '@shared/print-markers'
+import { withoutTitleHeading } from '@shared/note-excerpt'
 import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
 import { toISODate } from '@shared/nl-date'
 import { pathToFileURL } from 'node:url'
@@ -122,12 +123,13 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
   // Embedded notes are read in as the PDF export reads them; without them an embed printed as a bare link
   // with its `!` left in front (decision 207).
   const embeds = await resolveEmbeds(note)
+  const markdown = withoutTitleHeading(note.content, note.title)
 
   // Two passes, because reading a file is asynchronous and `resolveUrl` is not.
   // The first learns which assets the note refers to; the second renders with
   // them already read. Rendering twice costs nothing next to the file reads.
   const wanted = new Set<string>()
-  markdownToHtml(note.content, {
+  markdownToHtml(markdown, {
     attachmentsFolder,
     embeds,
     resolveUrl: (relPath) => {
@@ -143,7 +145,7 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
     }
   }
 
-  const { html } = markdownToHtml(note.content, {
+  const { html } = markdownToHtml(markdown, {
     attachmentsFolder,
     embeds,
     resolveUrl: (relPath) => resolved.get(relPath) ?? relPath
@@ -338,7 +340,8 @@ async function buildPayload(note: Note, options: PdfExportOptions): Promise<Prin
     title: note.title,
     icon: note.icon,
     relPath: note.relPath,
-    markdown: note.content,
+    // The page prints the title above the note, or on its cover (decision 208).
+    markdown: withoutTitleHeading(note.content, note.title),
     embeds: await resolveEmbeds(note),
     attachmentsFolder: (await loadSettings()).attachmentsFolder,
     subtitle: typeof subtitle === 'string' && subtitle.trim() ? subtitle.trim() : null,

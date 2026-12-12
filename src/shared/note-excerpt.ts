@@ -20,13 +20,24 @@ function fileName(relPath: string): string {
   return relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, '')
 }
 
-function withoutRepeatedTitle(text: string, relPath: string): string {
+function withoutHeadingNaming(text: string, name: string): string {
   const lines = text.split('\n')
   let first = 0
   while (first < lines.length && lines[first].trim() === '') first++
   const heading = HEADING.exec(lines[first] ?? '')
-  if (!heading || !headingNamesNote(heading[1], fileName(relPath))) return text
+  if (!heading || !headingNamesNote(heading[1], name)) return text
   return lines.slice(first + 1).join('\n')
+}
+
+const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
+
+/**
+ * A note's markdown without a first heading that only says its title, for an export that prints the title
+ * above the note: most notes begin with `# Their name`, and the page printed it twice (decision 208).
+ */
+export function withoutTitleHeading(markdown: string, title: string): string {
+  const frontmatter = FRONTMATTER.exec(markdown)?.[0] ?? ''
+  return frontmatter + withoutHeadingNaming(markdown.slice(frontmatter.length), title)
 }
 
 /**
@@ -35,7 +46,7 @@ function withoutRepeatedTitle(text: string, relPath: string): string {
  * "my_var" came out changed, and a comment's words showed as text (decision 180).
  */
 export function noteExcerpt(body: string, relPath: string): string {
-  const cleaned = withoutRepeatedTitle(body.replace(/^---[\s\S]*?---/, ''), relPath)
+  const cleaned = withoutHeadingNaming(body.replace(/^---[\s\S]*?---/, ''), fileName(relPath))
     .replace(/```[\s\S]*?```/g, '')
     .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
     .replace(/%%[\s\S]*?(?:%%|$)/g, '')

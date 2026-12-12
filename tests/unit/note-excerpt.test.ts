@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { headingNamesNote, noteExcerpt } from '../../src/shared/note-excerpt'
+import { headingNamesNote, noteExcerpt, withoutTitleHeading } from '../../src/shared/note-excerpt'
 
 const excerpt = (body: string, relPath = 'Projects/Launch plan.md'): string => noteExcerpt(body, relPath)
 
@@ -67,6 +67,30 @@ describe('headingNamesNote', () => {
   })
 })
 
+describe('withoutTitleHeading, for a page that prints the title above the note (decision 208)', () => {
+  it('leaves out a first heading that only says the title', () => {
+    expect(withoutTitleHeading('# Long\n\n## Part 1\n\nText.\n', 'Long')).toBe('\n## Part 1\n\nText.\n')
+  })
+
+  it('looks past blank lines and keeps the frontmatter', () => {
+    expect(withoutTitleHeading('---\ntags: [a]\n---\n\n#  long  #\nText.\n', 'Long')).toBe('---\ntags: [a]\n---\nText.\n')
+  })
+
+  it('keeps a first heading that says something else', () => {
+    const note = '# Launch plan\n\nText.\n'
+    expect(withoutTitleHeading(note, 'Q3 roadmap')).toBe(note)
+  })
+
+  it('keeps a heading with the title that is not the first line, or not a top heading', () => {
+    expect(withoutTitleHeading('Intro.\n\n# Long\n', 'Long')).toBe('Intro.\n\n# Long\n')
+    expect(withoutTitleHeading('## Long\n\nText.\n', 'Long')).toBe('## Long\n\nText.\n')
+  })
+
+  it('keeps a block that only looks like frontmatter further down', () => {
+    expect(withoutTitleHeading('Text.\n---\n# Long\n---\n', 'Long')).toBe('Text.\n---\n# Long\n---\n')
+  })
+})
+
 describe('noteExcerpt, for any note', () => {
   const word = fc.constantFrom('alpha', 'beta', 'Gamma', 'd3lta')
   const words = fc.array(word, { minLength: 1, maxLength: 6 }).map((w) => w.join(' '))
@@ -75,6 +99,15 @@ describe('noteExcerpt, for any note', () => {
     fc.assert(
       fc.property(words, words, (name, body) => {
         expect(noteExcerpt(`# ${name}\n\n${body}\n`, `Folder/${name}.md`)).toBe(body)
+      })
+    )
+  })
+
+  it('prints a note that begins with its title as a heading without that line, and keeps the rest', () => {
+    fc.assert(
+      fc.property(words, words, (title, body) => {
+        expect(withoutTitleHeading(`# ${title}\n${body}\n`, title)).toBe(`${body}\n`)
+        expect(withoutTitleHeading(`${body}\n`, title)).toBe(`${body}\n`)
       })
     )
   })

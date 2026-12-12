@@ -113,6 +113,7 @@
 | A link written for a picked note reaches that note (205) | Done 2026-12-11 |
 | The card for a link to a heading shows that section (206) | Done 2026-12-11 |
 | A note exported as HTML shows the notes it embeds (207) | Done 2026-12-11 |
+| An exported note prints its title once (208) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2574,6 +2575,16 @@
     now reads them the same way. Tests: `tests/ui/html-export.test.ts` (new), which exports through the
     app with the save dialog answered, and failed first with the section missing, run on the Linux box.
     Gates: GATES207
+
+208. **An exported note prints its title once** (2026-12-11, found exploring with stone-ctl). The HTML and PDF
+    exports print a note's title above it, or on the cover, and then the note, and most notes begin with
+    `# Their name`, so the title printed twice, one heading over the other. The editor hides that heading by
+    the rule the palette's excerpt uses; the exports now leave out a first heading that only says the title
+    printed above it (`withoutTitleHeading` in `@shared/note-excerpt`, FULLY_COVERED). A heading that says
+    something else, or comes later, stays. Tests: `tests/unit/note-excerpt.test.ts`, with a property;
+    a scenario in `tests/ui/html-export.test.ts`, which found two title headings before the fix, run on the
+    Linux box. A PDF of the same note was read back by hand with `pdftotext`.
+    Gates: GATES208
 
 ## Friction log
 

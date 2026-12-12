@@ -1,6 +1,8 @@
 /**
  * A note exported as HTML shows the notes it embeds (PROGRESS.md decision 207). The PDF export read them in
- * and the HTML export did not, so an embed came out as a bare link with its `!` left in front.
+ * and the HTML export did not, so an embed came out as a bare link with its `!` left in front. And a note that
+ * begins with its title as a heading printed that title twice, once above the note and once as its first line
+ * (decision 208).
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -34,5 +36,14 @@ describe('a note exported as HTML (decision 207)', () => {
     expect(body).not.toContain('First part.')
     expect(body).toContain('No such section.')
     expect(body).not.toContain('!<span')
+  })
+
+  it('prints a note’s title once, when the note begins with it as a heading (decision 208)', () => {
+    const file = path.join(out, 'Long.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Long.md')").value).toBe(file)
+    const body = fs.readFileSync(file, 'utf8').split('<body>')[1]
+    expect(body.match(/>Long<\/h1>/g)).toHaveLength(1)
+    expect(body).toContain('Part 1</h2>')
   })
 })
