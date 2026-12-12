@@ -87,7 +87,8 @@ import {
   markedFences
 } from './line-facts'
 import { onlyClaimed } from './claimed-lines'
-import { addressPart } from './link-marks'
+import { addressPart, typedAsIs } from './link-marks'
+import type { SyntaxNode } from '@lezer/common'
 import { inlineMathPattern } from '@shared/inline-math'
 import { headingText } from '@shared/sections'
 
@@ -1156,6 +1157,11 @@ function buildDecorations(
 
   // ------------------- pass 2: the markdown tree from lezer -------------------
 
+  // What pass 1 drew over, wikilinks above all, keeps its brackets hidden; pass 2's own hiding does not count here.
+  const drawnFirst = [...state.replaced]
+  const asTyped = (node: SyntaxNode): boolean =>
+    typedAsIs(node, doc) && !drawnFirst.some((range) => node.from < range.to && node.to > range.from)
+
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(view.state).iterate({
       from,
@@ -1200,7 +1206,7 @@ function buildDecorations(
         }
 
         if (name === 'URL' || name === 'Link') {
-          if (name === 'Link') {
+          if (name === 'Link' && !asTyped(node.node)) {
             // Its address, for a click to follow, as a wikilink's is; with none, clicking did nothing (decision 194).
             const address = node.node.getChild('URL')
             const attributes = address ? { 'data-href': doc.sliceString(address.from, address.to) } : undefined
@@ -1212,6 +1218,7 @@ function buildDecorations(
         }
 
         if (MARK_NODES.has(name)) {
+          if (name === 'LinkMark' && node.node.parent && asTyped(node.node.parent)) return
           // Quote marks keep their gutter feel via the line decoration instead.
           const line = doc.lineAt(node.from)
           if (isLive(node.from) && name === 'HeaderMark' && node.from === line.from) {

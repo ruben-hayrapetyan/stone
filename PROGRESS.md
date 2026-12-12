@@ -205,6 +205,7 @@
 | A note that begins with a table, math or a contents block is drawn whole with focus elsewhere (297) | Done 2026-12-12 |
 | A task's box is followed by a space or the line's end; `- [x]done` is a list item (298) | Done 2026-12-12 |
 | A markdown link reads as its words in the editor, not its words and address (299) | Done 2026-12-12 |
+| Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]` (300) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3888,6 +3889,20 @@
     stub, with a random suite), and `tests/ui/link-words.test.ts`: a web link, a titled one and one in angle
     brackets read as their words with focus elsewhere, failing first, and as typed with the caret on the line.
     Gates: GATES299
+
+300. **Brackets with no address read as typed in the editor: `[1]`, `[TODO]`, `[a][ref]`** (2026-12-12). The editor's
+    parser cannot know whether a definition elsewhere names `[1]`, so it reads every bracketed word as a link.
+    Stone drew each one as a link with its brackets hidden, so "See [1]" read "See 1", underlined, and a click
+    did nothing. The same went for `[TODO]`, a reference link `[a note][ref]` and a picture `![pic]` with no
+    address. `- [x]done` (298) read "xdone", and a `[ref]: Other.md` line lost its colon. Stone follows none of these,
+    and GitHub shows them as typed unless a definition names them. They now read as typed, without the link's
+    underline (`typedAsIs` in `src/renderer/src/editor/link-marks.ts`). A footnote's `[^1]` is still drawn as one.
+    A wikilink is still drawn by its own pass, so it is left alone. Reading reference links and their definitions
+    would be new, and is not done.
+    Tests: `tests/unit/bare-brackets.test.ts`, read from the editor's own markdown parse (failing first against a
+    stub, with a random suite), and `tests/ui/bare-brackets.test.ts`: the lines as drawn with focus elsewhere,
+    beside a footnote, a wikilink and a link that stay drawn, failing first.
+    Gates: GATES300
 
 ## Friction log
 
