@@ -6,6 +6,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { htmlToMarkdown } from '../../src/main/html-markdown'
 import { markdownToHtml } from '../../src/shared/markdown-html'
+import { parser as editorParser } from '@lezer/markdown'
 
 describe('html to markdown', () => {
   it('turns headings and paragraphs into blocks, and drops an empty heading', () => {
@@ -238,9 +239,9 @@ describe('a quote taken from HTML (decision 337)', () => {
     )
   })
 
-  it('keeps a list’s own count apart from one around it', () => {
+  it('keeps a list’s own count apart from one around it, the quote in its item (decision 360)', () => {
     const html = '<ol><li>x</li><li><blockquote><ol><li>q</li></ol></blockquote></li><li>y</li></ol>'
-    expect(htmlToMarkdown(html)).toBe('1. x\n2.\n\n> 1. q\n\n3. y')
+    expect(htmlToMarkdown(html)).toBe('1. x\n2. > 1. q\n\n3. y')
   })
 })
 
@@ -526,6 +527,57 @@ describe('a linked picture, for any description (decision 359)', () => {
         const html = `<p><a href="/big"><img src="s.png" alt="${pieces.join('')}"></a></p>`
         const shown = markdownToHtml(htmlToMarkdown(html)).html
         expect(shown).toMatch(/<a href="\/big"><img [^>]*src="s\.png"[^>]*><\/a>/)
+      })
+    )
+  })
+})
+
+describe('a list item’s later blocks taken from HTML (decision 360)', () => {
+  it('stay in the item, set past its marker', () => {
+    expect(htmlToMarkdown('<ul><li><p>Pack</p><p>The tent first.</p></li><li>Go</li></ul>')).toBe(
+      '- Pack\n\n  The tent first.\n\n- Go'
+    )
+    expect(htmlToMarkdown('<ul><li>Trip<div>notes</div><ul><li>tent</li></ul></li></ul>')).toBe(
+      '- Trip\n\n  notes\n\n  - tent'
+    )
+  })
+
+  it('keep a step’s code in the step, numbered on', () => {
+    const steps = '<ol><li><p>Install</p><pre>npm i</pre></li><li><p>Run</p></li></ol>'
+    expect(htmlToMarkdown(steps)).toBe('1. Install\n\n   ```\n   npm i\n   ```\n\n2. Run')
+  })
+
+  it('start on the marker when the item opens with one: a picture, a heading or code', () => {
+    expect(htmlToMarkdown('<ul><li><img src="a.png"></li></ul>')).toBe('- ![](a.png)')
+    expect(htmlToMarkdown('<ul><li><h3>Day one</h3>Walk</li></ul>')).toBe('- ### Day one\n\n  Walk')
+    expect(htmlToMarkdown('<ul><li><pre>x</pre></li></ul>')).toBe('- ```\n  x\n  ```')
+  })
+
+  it('end where the next item begins when an item is left open, as old pages leave them', () => {
+    expect(htmlToMarkdown('<ul><li>a<li>b</ul>')).toBe('- a\n- b')
+    expect(htmlToMarkdown('<li>stray')).toBe('- stray')
+  })
+
+  it('end with the item, the words after the list standing apart', () => {
+    expect(htmlToMarkdown('<ul><li>a<br>b</li></ul><p>After</p>')).toBe('- a\n  b\n\nAfter')
+    expect(htmlToMarkdown('<ul><li>Trip<ul><li>tent</li></ul>more</li></ul>')).toBe('- Trip\n  - tent\n\n  more')
+  })
+})
+
+describe('a list item’s later blocks, for any blocks (decision 360)', () => {
+  it('are each in the item as the editor reads the note, and the words after the list are not', () => {
+    const block = fc.constantFrom('<p>w</p>', '<div>w</div>', 'w<br>', '<pre>w</pre>', '<h3>w</h3>')
+    fc.assert(
+      fc.property(fc.array(block, { minLength: 1, maxLength: 4 }), (blocks) => {
+        const markdown = htmlToMarkdown(`<ul><li><p>first</p>${blocks.join('')}</li></ul><p>after</p>`)
+        let item = { from: 0, to: 0 }
+        editorParser.parse(markdown).iterate({
+          enter: (node) => {
+            if (node.name === 'ListItem' && item.to === 0) item = { from: node.from, to: node.to }
+          }
+        })
+        expect(markdown.slice(item.from, item.to).match(/\bw\b/g)?.length).toBe(blocks.length)
+        expect(markdown.indexOf('after')).toBeGreaterThanOrEqual(item.to)
       })
     )
   })

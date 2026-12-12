@@ -265,6 +265,7 @@
 | An Evernote checklist comes in as tasks (357) | Done 2026-12-12 |
 | The words of blocks side by side, taken from HTML, stay apart (358) | Done 2026-12-12 |
 | A linked picture taken from HTML stays a picture in its link (359) | Done 2026-12-12 |
+| A list item's later blocks, taken from HTML, stay in the item (360) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4789,6 +4790,23 @@
     picture through Stone's own markdown) and `tests/ui/clip-linked-pictures.test.ts`: a clipped page's
     thumbnail, a picture in its link, failing first.
     Gates: GATES359
+
+360. **A list item's later blocks, taken from HTML, stay in the item** (2026-12-12, follows 334 and 358). Only an
+    item's first line was set past its marker. Its second paragraph, a step's code, or a list after its words
+    came in at the margin, so they left the list: a page of install steps lost each step's code from the step,
+    and an item that opened with a picture, a heading or code came in as an empty marker with the block after
+    it. Every later line of an item is now set past its marker, and a block that opens the item starts on the
+    marker. Paragraph breaks are now made before lists are written, so an item's lines are known; 337's list
+    in a quote in a list now comes in as `2. > 1. q`, the quote in its item, where it was an empty item and a
+    quote at the margin. An item left open, as old pages leave them, ends where the next begins. The block and
+    list rules moved to `src/main/html-blocks.ts` (FULLY_COVERED), as `html-markdown.ts` neared 400 lines.
+    Stone's own renderer, which prints and exports a note, does not read an indented paragraph as part of an
+    item, for any note: it closes every list at a blank line, so the paragraph or code prints at the margin
+    after the item, its words and order kept. The editor reads it as CommonMark does.
+    Tests: five in `tests/unit/html-markdown.test.ts` (failing first, one a random suite reading the result
+    with the editor's markdown parser) and `tests/ui/clip-list-steps.test.ts`: a clipped page of steps keeping
+    each step's code in the step, failing first.
+    Gates: GATES360
 
 ## Friction log
 
