@@ -211,8 +211,8 @@ describe('building a task line, and quick-add', () => {
     expect(task('- [ ] pay rent 🔁').recurrence).toBeNull()
   })
 
-  it('keeps text that runs over two lines whole', () => {
-    expect(parseQuickAdd('first\nsecond', TODAY)).toMatchObject({ text: 'first\nsecond', due: null, priority: 'none', tags: [] })
+  it('reads text that runs over two lines as one line (decision 351)', () => {
+    expect(parseQuickAdd('first\nsecond', TODAY)).toMatchObject({ text: 'first second', due: null, priority: 'none', tags: [] })
   })
 })
 
@@ -324,6 +324,28 @@ describe('task lines, for any parts (decision 221)', () => {
         const [ny, nm, nd] = next.split('-').map(Number)
         expect(ny * 12 + nm - (y * 12 + m)).toBe(count)
         expect(nd).toBe(Math.min(d, new Date(ny, nm, 0).getDate()))
+      })
+    )
+  })
+})
+
+describe('quick-add text with line breaks, as a clipped selection brings (decision 351)', () => {
+  it('is one task, its lines joined by spaces, and its tokens and days are read', () => {
+    const parsed = parseQuickAdd('Read the\nreport tomorrow !high\r\n  #work', TODAY)
+    expect(parsed).toMatchObject({ text: 'Read the report', due: '2026-01-16', priority: 'high', tags: ['work'] })
+    expect(buildTaskLine(parsed)).toBe('- [ ] Read the report @2026-01-16 !high #work')
+  })
+})
+
+// Words, tokens and every kind of line break, which random characters alone almost never give.
+const QUICK_ADD_PIECES = ['read', 'the report', ' ', '\n', '\r\n', '\r', '\u2028', '!high', '#work', 'tomorrow', '+30m']
+
+describe('quick-add text, for any text (decision 351)', () => {
+  it('makes one line', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...QUICK_ADD_PIECES), { maxLength: 8 }), (pieces) => {
+        const text = pieces.join('')
+        expect(buildTaskLine(parseQuickAdd(text, TODAY))).not.toMatch(/[\r\n\u2028\u2029]/)
       })
     )
   })

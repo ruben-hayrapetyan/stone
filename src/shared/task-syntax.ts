@@ -462,18 +462,12 @@ export function parseQuickAdd(
   today = new Date(),
   options: NLDateOptions = {}
 ): QuickAddResult {
-  const nl = parseNaturalDate(input, { now: today, ...options })
-  const parsed = parseTaskLine(`- [ ] ${nl.text}`, '', 0, today)
-
-  const base = parsed ?? {
-    text: nl.text.trim(),
-    due: null,
-    scheduled: null,
-    priority: 'none' as Priority,
-    tags: [] as string[],
-    estimate: null,
-    recurrence: null
-  }
+  // A task is one line. A clipped selection's line breaks left its tokens unread, and its other lines fell out of
+  // the list as loose text (decision 351).
+  const line = input.replace(/\s*[\r\n\u2028\u2029]\s*/g, ' ')
+  const nl = parseNaturalDate(line, { now: today, ...options })
+  // One line after `- [ ] ` is always a task line, so there is always a task to read.
+  const base = parseTaskLine(`- [ ] ${nl.text}`, '', 0, today)!
 
   let due = base.due ?? (nl.date && nl.time ? `${nl.date}T${nl.time}` : nl.date)
   // "@2026-08-12 at 4pm" — an explicit day with the time only spelt out.

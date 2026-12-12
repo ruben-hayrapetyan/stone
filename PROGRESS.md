@@ -256,6 +256,7 @@
 | An imported vault's embeds show the files that came with it (348) | Done 2026-12-12 |
 | A Notion page's links lead to the pages they did, when pages share a name (349) | Done 2026-12-12 |
 | An Evernote note's links to other notes lead to them (350) | Done 2026-12-12 |
+| A clipped task with line breaks is one task (351) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4646,6 +4647,18 @@
     `tests/ui/evernote-note-links.test.ts`: a note linking "Packing list", imported into a vault with its own
     note so named, leading to the imported one, failing first.
     Gates: GATES350
+
+351. **A clipped task with line breaks is one task** (2026-12-12). The clipper's task endpoint passes the
+    selection it is sent to quick-add's reader, and a selection often spans lines. The reader took the text for
+    one line, so it read no task in it: its `!high`, `#work` and days went unread, and the task line it wrote
+    kept the breaks, so every line after the first fell out of the list as loose text. Quick-add now reads each
+    line break, with the spaces around it, as one space: a task is one line. An earlier example had pinned the
+    text kept whole with its break, written to cover the reader's fallback for text that is no task; with the
+    breaks gone every text is a task, so the fallback is gone with it, and the example now says the new rule.
+    Tests: two in `tests/unit/task-syntax.test.ts` (failing first; the random suite draws words, tokens and every
+    kind of line break, as random characters almost never give one) and `tests/ui/clip-task-lines.test.ts`: a
+    task of three lines posted to the clipper, written as one task with its priority and tag, failing first.
+    Gates: GATES351
 
 ## Friction log
 
