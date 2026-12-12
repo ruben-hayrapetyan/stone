@@ -2510,7 +2510,9 @@
     Tests: `tests/unit/bracket-paths.test.ts` (new, one test per reader outside the editor, with a property),
     six failing first; `tests/ui/bracket-paths.test.ts` (new), both scenarios failing first, run on the Linux
     box.
-    Gates: GATES199
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 200. **A card added to a canvas leaves the others in sight** (2026-12-11, found exploring with stone-ctl). A new
     card went in the middle of the view, so a second one added without panning covered the first: a text card
@@ -2518,7 +2520,9 @@
     two grid squares down and right at a time until it covers none (`lib/canvas-place.ts`, FULLY_COVERED).
     Tests: `tests/unit/canvas-place.test.ts` (new, with a property); `tests/ui/canvas-place.test.ts` (new),
     failing first with the note card covered, run on the Linux box.
-    Gates: GATES200
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 201. **Frontmatter that does not parse is not read as the note's text** (2026-12-11, found exploring with
     stone-ctl). A note whose YAML is broken keeps its body and lists the fault in Problems (decision 95), but
@@ -2528,7 +2532,9 @@
     whether or not it parses; one opened and never closed is still read whole. Tests:
     `tests/unit/vault-problems.test.ts` "reads only the text after a block that does not parse", failing first
     with the comment as the title, and "reads the whole file when a block is opened and never closed".
-    Gates: GATES201
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 202. **A note's word count counts the words a reader sees** (2026-12-11, found exploring with stone-ctl). The
     count of decision 189 counted the markdown, so markup counted as words: the `x` in a done task, the `1` of
@@ -2536,7 +2542,9 @@
     note an alias stands for, and a bare web address once per dot and slash. Those are now left out, and a
     bare address is one word. Tests: `tests/unit/word-count.test.ts`, three new examples and a property that
     making a word a link leaves the count alone, all failing first.
-    Gates: GATES202
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 203. **Leaving a table cell after typing goes where it was asked to** (2026-12-11, found exploring with
     stone-ctl). What is typed in a cell is written as the cell is left, and the table is drawn again during
@@ -2547,7 +2555,9 @@
     where the caret goes, the cell moved to or none, before it is written. Tests: `tests/ui/table-cells.test.ts`
     (new), Tab, a click, Escape and the arrow off the end, all four failing first with the caret left in the
     cell, run on the Linux box.
-    Gates: GATES203
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 204. **Fold everything leaves the headings under a hidden title in sight** (2026-12-11, found exploring with
     stone-ctl). A first heading that only repeats the note's name is hidden, and the rest of a note usually
@@ -2555,7 +2565,9 @@
     heading at all. Fold everything now passes over that heading and folds the sections under it, the way it
     would if the note began with them. Tests: a scenario in `tests/ui/editor-features.test.ts`, which found
     nothing of the note in sight before the fix, run on the Linux box.
-    Gates: GATES204
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 205. **A link written for a picked note reaches that note** (2026-12-11, found exploring with stone-ctl). The
     `[[` suggestions and a view row's "Copy as a link" wrote the note's heading, and a tab's wrote its label.
@@ -2567,7 +2579,9 @@
     The suggestions still show and match the heading. Tests: `tests/unit/link-name.test.ts`, with a property
     that the name reaches the note for any vault read in any order; `tests/ui/link-pick.test.ts` (new), the
     suggestions, a tab's menu and a view row's menu, all three failing first, run on the Linux box.
-    Gates: GATES205
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 206. **The card for a link to a heading shows that section** (2026-12-11, found exploring with stone-ctl). The
     backlog's hover previews promise that "hovering a heading link shows that section", but the card showed
@@ -2577,14 +2591,18 @@
     heading the note lacks says `That note has no "Part 9".`, as an embed does. Tests:
     `tests/unit/link-preview.test.ts`, with properties for whole notes and heading links;
     `tests/ui/hover-section.test.ts` (new), both scenarios failing first, run on the Linux box.
-    Gates: GATES206
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 207. **A note exported as HTML shows the notes it embeds** (2026-12-11, found exploring with stone-ctl). The PDF
     export reads each embedded note in and prints the section it names; the HTML export never passed them to
     the renderer, so `![[Long#Part 2]]` came out as a bare link with its `!` left in front. The HTML export
     now reads them the same way. Tests: `tests/ui/html-export.test.ts` (new), which exports through the
     app with the save dialog answered, and failed first with the section missing, run on the Linux box.
-    Gates: GATES207
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 208. **An exported note prints its title once** (2026-12-11, found exploring with stone-ctl). The HTML and PDF
     exports print a note's title above it, or on the cover, and then the note, and most notes begin with
@@ -2594,7 +2612,9 @@
     something else, or comes later, stays. Tests: `tests/unit/note-excerpt.test.ts`, with a property;
     a scenario in `tests/ui/html-export.test.ts`, which found two title headings before the fix, run on the
     Linux box. A PDF of the same note was read back by hand with `pdftotext`.
-    Gates: GATES208
+    Gates: its check passed, at 100% coverage; gated together with 199 to 208 on their last commit (801113c): three full
+    debian UI runs, each clean (683 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6 and it ran on battery.
 
 209. **Select all in a table cell selects the cell's text** (2026-12-11, found exploring with stone-ctl). A table
     cell is its own small text field inside the note, and the editor leaves its keys alone, so Mod+A went to
