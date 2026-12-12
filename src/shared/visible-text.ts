@@ -6,15 +6,19 @@
  */
 
 const INLINE_COMMENT = /%%.*?%%/g
-const INLINE_CODE = /(`+)[^`]*?\1/g
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const FENCE = /^\s*(```|~~~)/
 const COMMENT_FENCE = /^\s*%%\s*$/
 
 const blank = (match: string): string => ' '.repeat(match.length)
 
+/** A `code span`, closed by as many ticks as opened it, so ``` ``a `b` c`` ``` is one span. A new one each time, as it is global. */
+export function inlineCodePattern(): RegExp {
+  return /(`+)(?:[^`]|(?!\1)`)+\1/g
+}
+
 export function visibleText(line: string): string {
-  return line.replace(INLINE_COMMENT, blank).replace(INLINE_CODE, blank)
+  return line.replace(INLINE_COMMENT, blank).replace(inlineCodePattern(), blank)
 }
 
 /** The frontmatter block a note starts with, closing line and all, or '' when it has none. */

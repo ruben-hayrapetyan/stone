@@ -1,3 +1,4 @@
+import { inlineCodePattern } from '@shared/visible-text'
 import { StateField, type ChangeSet, type Text } from '@codemirror/state'
 import { TABLE_ROW_RE, TABLE_RULE_RE } from '@shared/table-model'
 import { fencesOf } from './fence-index'
@@ -29,15 +30,10 @@ const QUOTE_PREFIX_RE = /^(\s*(?:>[ \t]*)+)/
  * directly, `First^[one]`, as the export and Pandoc read it (decision 219).
  */
 export const INLINE_FOOTNOTE_RE = /(?<!\\)\^\[([^\]\n]+)\]/g
-const INLINE_CODE_RE = /(`+)(?:[^`]|(?!\1)`)+\1/g
 
 /** Where each `code span` on a line starts and ends: what is inside one is drawn and counted as typed (decision 218). */
 export function inlineCodeSpans(text: string): Array<[number, number]> {
-  const spans: Array<[number, number]> = []
-  INLINE_CODE_RE.lastIndex = 0
-  let m: RegExpExecArray | null
-  while ((m = INLINE_CODE_RE.exec(text)) !== null) spans.push([m.index, m.index + m[0].length])
-  return spans
+  return [...text.matchAll(inlineCodePattern())].map((m) => [m.index, m.index + m[0].length])
 }
 
 /** Where each inline footnote on a line starts, leaving out any inside a code span, which the editor does not draw. */

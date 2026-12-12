@@ -13,6 +13,7 @@
 
 import { parseNaturalDate, toISODate, type NLDateOptions, type NLSpan } from './nl-date'
 import type { Priority, Task, TaskStatus } from './types'
+import { inlineCodePattern } from './visible-text'
 
 export { toISODate }
 
@@ -88,6 +89,21 @@ function minutesFrom(value: string, unit: string): number {
 }
 
 /**
+ * Inline code is set aside while a task line is read or changed, so a `#word` or a date in it stays code and a
+ * change never lands inside it (decision 220). Each span becomes a stand-in no token pattern takes.
+ */
+const CODE_PLACE = /\u0000(\d+)\u0000/g
+
+function setCodeAside(text: string, code: string[]): string {
+  return text.replace(inlineCodePattern(), (span) => `\u0000${code.push(span) - 1}\u0000`)
+}
+
+function outsideCode(raw: string, change: (line: string) => string): string {
+  const code: string[] = []
+  return change(setCodeAside(raw, code)).replace(CODE_PLACE, (_, index: string) => code[Number(index)])
+}
+
+/**
  * Parse one line into a Task. Returns null when the line is not a checkbox.
  * `relPath` and `line` only build the id; parsing itself is position-free.
  */
@@ -101,7 +117,8 @@ export function parseTaskLine(
   if (!m) return null
 
   const [, indent, , statusChar, body] = m
-  let rest = body
+  const code: string[] = []
+  let rest = setCodeAside(body, code)
   let due: string | null = null
   let scheduled: string | null = null
   let priority: Priority = 'none'
@@ -183,7 +200,10 @@ export function parseTaskLine(
     id: `${relPath}:${line}`,
     relPath,
     line,
-    text: rest.replace(/\s{2,}/g, ' ').trim(),
+    text: rest
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .replace(CODE_PLACE, (_, index: string) => code[Number(index)]),
     raw,
     status: STATUS_BY_CHAR[statusChar] ?? 'todo',
     priority,
@@ -281,6 +301,10 @@ export function cycleStatus(status: TaskStatus): TaskStatus {
  * An existing token is replaced where it sits so word order is preserved.
  */
 export function setDueOnLine(raw: string, due: string | null): string {
+  return outsideCode(raw, (line) => dueOnLine(line, due))
+}
+
+function dueOnLine(raw: string, due: string | null): string {
   const m = TASK_LINE_RE.exec(raw)
   if (!m) return raw
 
@@ -297,6 +321,10 @@ export function setDueOnLine(raw: string, due: string | null): string {
 
 /** Set or clear the `~scheduled` token, mirroring setDueOnLine. */
 export function setScheduledOnLine(raw: string, scheduled: string | null): string {
+  return outsideCode(raw, (line) => scheduledOnLine(line, scheduled))
+}
+
+function scheduledOnLine(raw: string, scheduled: string | null): string {
   if (!TASK_LINE_RE.test(raw)) return raw
   const token = scheduled ? `~${scheduled.replace('T', ' ')}` : ''
   const existing = SCHED_RE.exec(raw) ?? EMOJI_SCHED_RE.exec(raw)
@@ -308,6 +336,10 @@ export function setScheduledOnLine(raw: string, scheduled: string | null): strin
 }
 
 export function setPriorityOnLine(raw: string, priority: Priority): string {
+  return outsideCode(raw, (line) => priorityOnLine(line, priority))
+}
+
+function priorityOnLine(raw: string, priority: Priority): string {
   if (!TASK_LINE_RE.test(raw)) return raw
   const token = priority === 'none' ? '' : `!${priority}`
   const existing = PRIORITY_RE.exec(raw)

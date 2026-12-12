@@ -125,6 +125,7 @@
 | An unlinked mention is a name in plain prose (217) | Done 2026-12-12 |
 | Inline code shows what was typed (218) | Done 2026-12-12 |
 | An inline footnote may follow a word directly (219) | Done 2026-12-12 |
+| A task's inline code stays code (220) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2746,6 +2747,20 @@
     with footnotes after words and in code, failing first; `tests/ui/inline-footnotes.test.ts` (new), failing
     first; `code-spans` and `large-notes` on the Linux box.
     Gates: GATES219
+
+220. **A task's inline code stays code** (2026-12-12, found with stone-ctl after 216). The Tasks view showed
+    `` - [ ] style `div #main` today `` as "style `div ` today", with `main` among the task's tags, and
+    `` - [ ] run `ls @2026-01-01` now @2026-02-03 `` took the date inside the code as its due date and left the
+    real one in the text; spaces inside code were squeezed too. Setting a due day, a scheduled day or a
+    priority from the Tasks view replaced a date or `!high` inside the code, leaving the task without one. The
+    task parser and those three line editors now set inline code aside while they read or change the line, and
+    put it back whole (`task-syntax.ts`). One code
+    span pattern, which closes a span with as many ticks as opened it, now serves the index, the problem marks,
+    the tag rename, the mentions and the editor (`@shared/visible-text` `inlineCodePattern`); the index's
+    copy ended a double-ticked span at its first inner tick. `task-syntax.ts` had no unit tests at all; it has
+    a file now, for this. Tests: `tests/unit/task-syntax.test.ts` (new), six examples and two properties,
+    all failing first; the task scenarios on the Linux box.
+    Gates: GATES220
 
 ## Friction log
 
