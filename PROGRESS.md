@@ -227,6 +227,7 @@
 | A canvas arrow has a head at each end its file asks for (319) | Done 2026-12-12 |
 | Saving a canvas keeps every key its file holds beside its cards and arrows (320) | Done 2026-12-12 |
 | A canvas card for another canvas opens it in the canvas view (321) | Done 2026-12-12 |
+| A canvas card for a web page opens it in the browser on a double-click (322) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4202,6 +4203,16 @@
     `tests/ui/canvas-board-cards.test.ts`: a double-click opens the other canvas with nothing handed to the system,
     failing first.
     Gates: GATES321
+
+322. **A canvas card for a web page opens it in the browser on a double-click** (2026-12-12, follows 321). A link
+    card shows its address as a link that a click is kept from following, so the window is not sent to the page.
+    Nothing else opened it, and a card can't be selected to copy, so its page could not be reached at all, while
+    a double-click opens a note's, a file's and another canvas's card. A double-click on a link card now opens its
+    address in the browser through the opener that notes' web links use, which takes web addresses only; any
+    other is refused in an error toast.
+    Tests: `tests/ui/canvas-link-cards.test.ts`: a double-click hands the address to the browser with no toast,
+    failing first. There is no new logic for a unit test to reach.
+    Gates: GATES322
 
 ## Friction log
 

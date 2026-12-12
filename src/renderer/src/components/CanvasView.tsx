@@ -582,6 +582,10 @@ export function CanvasView() {
                   else if (node.type === 'file' && card?.kind === 'canvas' && files.some((f) => f.relPath === node.file))
                     setRelPath(node.file)
                   else if (node.type === 'file') void openFile(node.file)
+                  // The address is a link a click is kept from following, so the window is not sent to the page;
+                  // nothing opened it (decision 322).
+                  else if (node.type === 'link')
+                    void window.stone.shell.openExternal(node.url).catch((err: Error) => toast(err.message, 'error'))
                 }}
               >
                 {node.type === 'text' &&
