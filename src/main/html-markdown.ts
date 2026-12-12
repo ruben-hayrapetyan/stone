@@ -104,6 +104,22 @@ function writeTables(text: string): string {
   })
 }
 
+// Evernote's code block: a `<div>` styled `-en-codeblock:true` holding a `<div>` for each line, a line's text never
+// crossing another `<div>` tag so that a block left open cannot set the pattern backtracking.
+const EVERNOTE_LINE = String.raw`<div\b[^>]*>((?:(?!<\/?div\b)[\s\S])*)<\/div>`
+const EVERNOTE_CODE_RE = new RegExp(
+  String.raw`<div\b[^>]*-en-codeblock\s*:\s*true[^>]*>((?:\s*${EVERNOTE_LINE})*)\s*<\/div>`,
+  'gi'
+)
+
+/** Each Evernote code block as a `<pre>`; its lines came in as paragraphs, `# a comment` a heading (decision 336). */
+function evernoteCode(html: string): string {
+  return html.replace(EVERNOTE_CODE_RE, (_m, lines: string) => {
+    const texts = [...lines.matchAll(new RegExp(EVERNOTE_LINE, 'gi'))].map((line) => line[1])
+    return `<pre>${texts.join('\n').replace(/<br\s*\/?>/gi, '')}</pre>`
+  })
+}
+
 export interface HtmlToMarkdownOptions {
   /** Rewrite a resolved image or link URL, e.g. to a vault-relative path. */
   rewriteUrl?: (url: string, kind: 'image' | 'link') => string
@@ -126,6 +142,8 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       .replace(/<en-todo[^>]*checked="true"[^>]*\/?>/gi, '- [x] ')
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }
+
+  out = evernoteCode(out)
 
   // Fenced code first: everything below would otherwise chew up the markup
   // that happens to be *inside* a code sample. Its entities stay encoded until

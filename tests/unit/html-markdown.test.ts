@@ -189,3 +189,39 @@ describe('a table taken from HTML, for any words (decision 335)', () => {
     )
   })
 })
+
+describe('an Evernote code block (decision 336)', () => {
+  const block = (style: string, lines: string): string => `<div style="font-family: Monaco;${style}">${lines}</div>`
+
+  it('becomes fenced code, a line for each of its lines', () => {
+    const lines = '<div># the answer</div><div>def answer():</div><div>&nbsp;&nbsp;&nbsp;&nbsp;return *42*</div>'
+    expect(htmlToMarkdown(`<p>Code:</p>${block('-en-codeblock:true;', lines)}<p>After</p>`)).toBe(
+      'Code:\n\n```\n# the answer\ndef answer():\n    return *42*\n```\n\nAfter'
+    )
+  })
+
+  it('keeps a blank line, written as a break', () => {
+    expect(htmlToMarkdown(block('--en-codeblock: true', '<div>a</div><div><br/></div><div>b</div>'))).toBe(
+      '```\na\n\nb\n```'
+    )
+  })
+
+  it('is told by its style, so a plain block of lines stays paragraphs', () => {
+    expect(htmlToMarkdown(block('color: red', '<div>a</div><div>b</div>'))).toBe('a\n\nb')
+  })
+})
+
+describe('an Evernote code block, for any lines (decision 336)', () => {
+  it('comes back line for line', () => {
+    const encode = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const pieces = ['#', '*', '-', '1.', '<b>', '&', 'x', 'if', '(', ')', ':', '=']
+    const line = fc.array(fc.constantFrom(...pieces), { minLength: 1, maxLength: 6 }).map((parts) => parts.join(' '))
+    fc.assert(
+      fc.property(fc.array(line, { minLength: 1, maxLength: 6 }), (lines) => {
+        const divs = lines.map((text) => `<div>${encode(text)}</div>`).join('')
+        const html = `<div style="-en-codeblock:true">${divs}</div>`
+        expect(htmlToMarkdown(html)).toBe(`\`\`\`\n${lines.join('\n')}\n\`\`\``)
+      })
+    )
+  })
+})

@@ -241,6 +241,7 @@
 | Code taken from HTML keeps its text and its language (333) | Done 2026-12-12 |
 | An ordered list taken from HTML keeps its numbers (334) | Done 2026-12-12 |
 | A table taken from HTML becomes a markdown table (335) | Done 2026-12-12 |
+| An Evernote code block imports as fenced code (336) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4434,6 +4435,17 @@
     Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over grids of words) and
     `tests/ui/evernote-tables.test.ts`: an Evernote shopping list imports as a markdown table, failing first.
     Gates: GATES335
+
+336. **An Evernote code block imports as fenced code** (2026-12-12, follows 333). Evernote writes a code block as
+    a `<div>` styled `-en-codeblock:true`, or `--en-codeblock:true` in its newer exports, holding a `<div>` for
+    each line. The lines came in as paragraphs, so `# greet` in a Python sample became a heading, `*42*` an
+    emphasis, and the indentation Evernote keeps as `&nbsp;` read as prose. Such a block is now read as a
+    `<pre>`, a line for each of its lines and a `<br>` alone for a blank one, and fenced as 333 fences one. A
+    block of lines without the style stays paragraphs.
+    Tests: `tests/unit/html-markdown.test.ts` (failing first, with a random suite over lines of markdown's marks)
+    and `tests/ui/evernote-codeblocks.test.ts`: an Evernote export with a Python sample imports as fenced code
+    with its indentation, failing first.
+    Gates: GATES336
 
 ## Friction log
 
