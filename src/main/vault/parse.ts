@@ -10,7 +10,7 @@ import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText, LINK_NAME } from '@shared/sections'
 import { setextAsAtx } from '@shared/setext'
-import { decodePath } from '@shared/markdown-link'
+import { decodePath, LINK_INSIDE, linkDestination } from '@shared/markdown-link'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -21,7 +21,7 @@ const WIKILINK_RE = new RegExp(String.raw`(!)?\[\[(${LINK_NAME})(?:[#^][^\]|]+)?
 const UNPARSED_BLOCK = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 // A `#heading` after the path still links to the note.
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const MD_LINK_RE = /\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+\.md)(?:#[^)\s]*)?\)/g
+const MD_LINK_RE = new RegExp(String.raw`\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const INLINE_TAG_RE = new RegExp(String.raw`(?:^|\s)#([${TAG_CHARS}]+)`, 'gu')
 /** A heading has words; a `# ` alone is listed nowhere and names nothing (decision 246). */
 const HEADING_RE = /^(#{1,6})\s+(.*\S)\s*$/
@@ -179,7 +179,8 @@ export function parseNote(
     while ((ml = MD_LINK_RE.exec(visible)) !== null) {
       // A path that does not decode goes nowhere when followed. Decoding it threw here, and the whole note
       // left the index (decision 264).
-      const linked = decodePath(ml[1])
+      const path = linkDestination(ml[1]).href.split('#')[0]
+      const linked = path.endsWith('.md') ? decodePath(path) : null
       if (linked !== null) links.add(linked.replace(/\.md$/, ''))
     }
 

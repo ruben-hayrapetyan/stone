@@ -7,6 +7,7 @@
 
 import { proseLines, visibleText } from './visible-text'
 import { LINK_NAME } from './sections'
+import { LINK_INSIDE, linkDestination } from './markdown-link'
 
 export interface LinkLine {
   /** From 0. */
@@ -16,14 +17,16 @@ export interface LinkLine {
 
 /** Wikilinks and embeds, then markdown links. */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
-const TOKEN = new RegExp(String.raw`!?\[\[(${LINK_NAME})[^\]]*\]\]|\[[^\]]*\]\(((?:[^()\s#]|\([^()\s#]*\))+)(?:#[^)\s]*)?\)`, 'g')
+const TOKEN = new RegExp(String.raw`!?\[\[(${LINK_NAME})[^\]]*\]\]|\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 /** Room for a line in the panel; longer ones are cut around the link. */
 const SHOWN = 160
 
-function linkName(wikiName: string | undefined, path: string | undefined): string | null {
+/** The name a token links to: a wikilink's, or a markdown link's note path without `.md`; null for anything else. */
+function linkName([, wikiName, inside]: RegExpMatchArray): string | null {
   if (wikiName !== undefined) return wikiName.trim()
-  if (path === undefined || SCHEME.test(path) || !/\.md$/i.test(path)) return null
+  const path = linkDestination(inside).href.split('#')[0]
+  if (SCHEME.test(path) || !/\.md$/i.test(path)) return null
   try {
     return decodeURIComponent(path).replace(/\.md$/i, '')
   } catch {
@@ -50,7 +53,7 @@ export function linkLines(content: string, pointsHere: (name: string) => boolean
   lines.forEach((line, index) => {
     if (!prose[index]) return
     for (const match of visibleText(line).matchAll(TOKEN)) {
-      const name = linkName(match[1], match[2])
+      const name = linkName(match)
       if (name !== null && pointsHere(name)) {
         found.push({ line: index, text: excerpt(line, match.index) })
         return

@@ -14,6 +14,7 @@ import { closesFence, fenceOpening, type FenceOpening } from './fences'
 import { nameKey } from './link-index'
 import { inlineCodePattern } from './visible-text'
 import { LINK_NAME } from './sections'
+import { LINK_INSIDE, linkDestination } from './markdown-link'
 
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
@@ -30,7 +31,7 @@ export interface RewriteContext {
  */
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const TOKEN = new RegExp(
-  String.raw`${inlineCodePattern().source}|(!?)\[\[(${LINK_NAME})([^\]]*)\]\]|\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)`,
+  String.raw`${inlineCodePattern().source}|(!?)\[\[(${LINK_NAME})([^\]]*)\]\]|\[([^\]]*)\]\((${LINK_INSIDE})\)`,
   'g'
 )
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
@@ -105,7 +106,8 @@ function rewriteMarkdownPath(written: string, ctx: RewriteContext): string | nul
   return `${fileName(after)}${written.slice(-3)}`
 }
 
-function rewriteMarkdownLink(label: string, target: string, ctx: RewriteContext): string | null {
+function rewriteMarkdownLink(label: string, inside: string, ctx: RewriteContext): string | null {
+  const { href: target, angled, title } = linkDestination(inside)
   if (SCHEME.test(target) || target.startsWith('/')) return null
   const anchorAt = target.indexOf('#')
   const rawPath = anchorAt === -1 ? target : target.slice(0, anchorAt)
@@ -114,17 +116,20 @@ function rewriteMarkdownLink(label: string, target: string, ctx: RewriteContext)
   if (written === null) return null
   const next = rewriteMarkdownPath(written, ctx)
   if (next === null) return null
-  return `[${label}](${encodePath(next)}${anchorAt === -1 ? '' : target.slice(anchorAt)})`
+  const fragment = anchorAt === -1 ? '' : target.slice(anchorAt)
+  // In angle brackets a space needs no escape, and only the brackets themselves would end the path.
+  const destination = angled ? `<${next.replace(/[<>]/g, encodeURIComponent)}${fragment}>` : `${encodePath(next)}${fragment}`
+  return `[${label}](${destination}${title})`
 }
 
 function rewriteLine(line: string, ctx: RewriteContext): string {
-  return line.replace(TOKEN, (whole, code, bang, name, rest, label, target) => {
+  return line.replace(TOKEN, (whole, code, bang, name, rest, label, inside) => {
     if (code !== undefined) return whole
     if (name !== undefined) {
       const next = rewriteWikilink(name, ctx)
       return next === null ? whole : `${bang}[[${next}${rest}]]`
     }
-    return rewriteMarkdownLink(label, target, ctx) ?? whole
+    return rewriteMarkdownLink(label, inside, ctx) ?? whole
   })
 }
 

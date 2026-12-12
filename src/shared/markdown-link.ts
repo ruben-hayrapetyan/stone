@@ -76,3 +76,19 @@ export function filePathOf(url: string): string {
   const written = url.slice('file://'.length)
   return decodePath(written) ?? written
 }
+
+/**
+ * What a markdown link holds between its brackets, as CommonMark writes it: a destination, in angle brackets where a
+ * space needs no escape or bare with balanced brackets (decision 199), then an optional title. The bare form alone
+ * was read, so a link VS Code wrote for a path with spaces, `[plan](<My Plan.md>)`, or one with a title, was no
+ * backlink and a rename left it on the old name, though following it worked (decision 291).
+ */
+export const LINK_INSIDE = String.raw`(?:<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?`
+
+/** What `LINK_INSIDE` matched, read: the destination without its angle brackets, whether it had them, and the title as written. */
+export function linkDestination(inside: string): { href: string; angled: boolean; title: string } {
+  const angled = /^<([^<>\n]*)>/.exec(inside)
+  if (angled) return { href: angled[1], angled: true, title: inside.slice(angled[0].length) }
+  const end = inside.search(/\s/)
+  return end === -1 ? { href: inside, angled: false, title: '' } : { href: inside.slice(0, end), angled: false, title: inside.slice(end) }
+}

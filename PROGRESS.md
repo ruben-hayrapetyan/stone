@@ -196,6 +196,7 @@
 | Keys an input method is composing with are left to it (288) | Done 2026-12-12 |
 | A heading that ends in hashes is named by its words (289) | Done 2026-12-12 |
 | A setext heading is a heading wherever the editor draws one (290) | Done 2026-12-12 |
+| A markdown link in angle brackets or with a title is a link (291) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3745,6 +3746,18 @@
     Tests: `tests/unit/setext.test.ts` (failing first, with a random suite) and
     `tests/ui/setext-headings.test.ts`: the contents block, the Outline and following the link, failing first.
     Gates: GATES290
+
+291. **A markdown link in angle brackets or with a title is a link** (2026-12-12). CommonMark lets a link's path
+    sit in angle brackets, where a space needs no escape, `[plan](<My Plan.md>)`, which is how VS Code writes a
+    path with spaces, and lets a title follow it, `[plan](Plan.md "The plan")`. Following either opened the note,
+    but the index, the Links panel and renames read the bare form alone: the note listed no backlink from the
+    link, the panel left its line out, and renaming the note left the link on the old name, broken. One reading of
+    what a link holds now serves all three (`LINK_INSIDE` and `linkDestination` in `src/shared/markdown-link.ts`),
+    and a rename writes the link back in the form it had, keeping its title; in angle brackets only `<` and `>`
+    are escaped. Pictures in angle brackets, and the export's rendering of such links, are the next decision.
+    Tests: `tests/unit/link-destinations.test.ts` (failing first, with a vault in a temporary folder and a random
+    suite) and `tests/ui/link-destinations.test.ts`: the backlink and the rename, failing first.
+    Gates: GATES291
 
 ## Friction log
 
