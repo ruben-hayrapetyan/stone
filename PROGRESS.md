@@ -141,6 +141,7 @@
 | A fence named `constructor` no longer blanks the window (233) | Done 2026-12-12 |
 | Figures read `constructor` as any other word (234) | Done 2026-12-12 |
 | A `%%` inside inline code is code (235) | Done 2026-12-12 |
+| The editor dims an aside after code holding `%%` (236) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -2985,6 +2986,16 @@
     `tests/unit/visible-text.test.ts` (two, failing first), `tests/unit/mention-link.test.ts` (the three
     counterexamples as examples, and the suite's links counted through `visibleText`).
     Gates: GATES235
+
+236. **The editor dims an aside after code holding `%%`** (2026-12-12, noticed in 235). The editor found asides
+    with one regular expression over the raw line and skipped any match that started inside code, but the skipped
+    match had already consumed the text after it: in "Use `` `a%%` `` then %%hidden%% here" the match ran from the
+    `%%` inside the code to the first `%%` of the aside, and "hidden" showed as prose. A match could also close on
+    a `%%` inside a later code span. `inlineCommentSpans` (`line-facts.ts`) now reads asides once the line's code
+    spans are blanked, as `visibleText` does since 235, and the editor draws those. Tests:
+    `tests/unit/line-facts.test.ts` (failing first), and `tests/ui/inline-asides.test.ts`, which found no dimmed
+    aside before the fix.
+    Gates: GATES236
 
 ## Friction log
 

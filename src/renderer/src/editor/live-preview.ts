@@ -71,6 +71,7 @@ import {
   HEADING,
   INLINE_FOOTNOTE_RE,
   inlineCodeSpans,
+  inlineCommentSpans,
   MATH_ALONE,
   MATH_ALONE_RE,
   QUOTE,
@@ -197,17 +198,6 @@ const ARROW_GLYPH: Record<string, string> = {
   '^|': '↑',
   'v|': '↓'
 }
-
-/**
- * `%%a note to yourself%%`.
- *
- * Obsidian's comment syntax, and the one piece of markdown whose entire purpose
- * is to be in the file and not in the output. Stone dims it rather than hiding
- * it: this is an editor, and text that vanishes the moment the caret leaves the
- * line is text you will eventually be surprised by. What it does not do is
- * print — see `markdownToHtml`, which drops comments on the way to HTML.
- */
-const COMMENT_RE = /%%([\s\S]*?)%%/g
 
 /**
  * Whether an `algo` block is waiting on a request that is actually running.
@@ -1036,16 +1026,13 @@ function buildDecorations(
       /*
        * `%%comment%%`. Dimmed rather than hidden, and the `%%` themselves go
        * when the caret is elsewhere so the aside reads as an aside instead of
-       * as punctuation. A `%%` inside a code span is not a comment.
+       * as punctuation. A `%%` inside a code span is not a comment. It does
+       * not print: `markdownToHtml` drops asides on the way to HTML.
        */
       if (!commentLines.has(line.number)) {
-        COMMENT_RE.lastIndex = 0
-        let comment: RegExpExecArray | null
-        while ((comment = COMMENT_RE.exec(text)) !== null) {
-          const at = comment.index
-          if (inCode(at)) continue
-          const start = base + at
-          const end = start + comment[0].length
+        for (const [from, until] of inlineCommentSpans(text)) {
+          const start = base + from
+          const end = base + until
           pushMark(state, start + 2, end - 2, Decoration.mark({ class: 'tok-comment' }))
           if (live) {
             pushMark(state, start, start + 2, Decoration.mark({ class: 'tok-mark' }))

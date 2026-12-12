@@ -17,6 +17,7 @@ import {
   factsOf,
   footnoteNumbers,
   inlineCodeSpans,
+  inlineCommentSpans,
   lineFactsField,
   markedFences,
   scanLineFacts,
@@ -203,6 +204,15 @@ describe('the lines Git writes around a conflict (decision 172)', () => {
   it('leaves alone lines with more or fewer marks, or no space before the name', () => {
     for (const n of [2, 4, 6, 9, 10, 11, 12]) expect(facts.is(n, CONFLICT)).toBe(false)
     expect(facts.is(10, QUOTE)).toBe(true)
+  })
+})
+
+describe('the asides on a line (decision 236)', () => {
+  it('reads code spans first, so a %% inside code neither opens an aside nor closes one', () => {
+    expect(inlineCommentSpans('x %%one%% y %%two%%')).toEqual([[2, 9], [12, 19]])
+    expect(inlineCommentSpans('`a%%` b %%c%% d')).toEqual([[8, 13]])
+    expect(inlineCommentSpans('%%a `b%%` c%%')).toEqual([[0, 13]])
+    expect(inlineCommentSpans('`Second%%`a Second`%%')).toEqual([])
   })
 })
 

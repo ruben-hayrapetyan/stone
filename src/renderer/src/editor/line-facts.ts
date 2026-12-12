@@ -36,6 +36,15 @@ export function inlineCodeSpans(text: string): Array<[number, number]> {
   return [...text.matchAll(inlineCodePattern())].map((m) => [m.index, m.index + m[0].length])
 }
 
+/**
+ * Where each `%%aside%%` on a line sits, read once its code spans are blanked, so a `%%` inside code neither opens an
+ * aside nor closes one. Skipping a match that merely started in code lost the aside after it (decision 236).
+ */
+export function inlineCommentSpans(text: string): Array<[number, number]> {
+  const prose = text.replace(inlineCodePattern(), (span) => ' '.repeat(span.length))
+  return [...prose.matchAll(/%%[\s\S]*?%%/g)].map((m) => [m.index, m.index + m[0].length])
+}
+
 /** Where each inline footnote on a line starts, leaving out any inside a code span, which the editor does not draw. */
 function inlineFootnoteStarts(text: string): number[] {
   if (!text.includes('^[')) return []
