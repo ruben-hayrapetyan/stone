@@ -248,6 +248,7 @@
 | An imported folder's pictures come in with the notes that show them (340) | Done 2026-12-12 |
 | An Evernote note's pictures and files come in with it (341) | Done 2026-12-12 |
 | An imported folder keeps its folders, and leaves its hidden ones out (342) | Done 2026-12-12 |
+| Evernote's encrypted text comes in as a callout that says so (343) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4528,6 +4529,17 @@
     a random suite over names) and `tests/ui/import-folders.test.ts`: a vault with two `Website.md` notes, a
     `.trash` and an `.obsidian`, imported with its folders and without the hidden ones, failing first.
     Gates: GATES342
+
+343. **Evernote's encrypted text comes in as a callout that says so** (2026-12-12, follows 341). Evernote keeps
+    text its user encrypted as an `<en-crypt>` holding the cipher in base64, with an optional hint. Its tags were
+    stripped and the cipher came in as a paragraph of gibberish, without a word. It now comes in as a warning
+    callout, "Encrypted in Evernote" with the hint when there is one, and the cipher whole in code below it, since
+    nothing else can open it; Stone does not decrypt it. A table holding one is left as paragraphs, as one
+    holding any block is (decision 335). The import's warnings name each note that held encrypted text.
+    Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over ciphers) and
+    `tests/ui/evernote-crypt.test.ts`: a note holding encrypted text imports as the callout, and the import
+    names the note, failing first.
+    Gates: GATES343
 
 ## Friction log
 

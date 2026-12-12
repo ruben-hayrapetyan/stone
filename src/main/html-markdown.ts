@@ -72,7 +72,7 @@ const CELL_END = '\u{E013}'
 
 // Blocks in its cells make a table a layout rather than a grid of words. A `<div>` or `<p>` does not, as Evernote
 // puts one in every cell.
-const BLOCK_IN_CELL_RE = /<(?:ul|ol|li|pre|h[1-6]|blockquote|hr)\b/i
+const BLOCK_IN_CELL_RE = /<(?:ul|ol|li|pre|h[1-6]|blockquote|hr|en-crypt)\b/i
 
 /**
  * Each table of words, innermost first, marked for `writeTables`: two columns or more, and no blocks in its cells.
@@ -164,6 +164,18 @@ export interface HtmlToMarkdownOptions {
   evernoteTodos?: boolean
 }
 
+const EN_CRYPT_RE = /<en-crypt\b([^>]*)>([\s\S]*?)<\/en-crypt>/gi
+
+/**
+ * Evernote's encrypted text, as a callout that says what it is. Its tags were stripped and the cipher came in as a
+ * line of gibberish (decision 343); the cipher is kept, as nothing else can open it.
+ */
+function encryptedBlock(_match: string, attributes: string, cipher: string): string {
+  const hint = /\bhint=["']([^"']*)["']/i.exec(attributes)?.[1].trim()
+  const title = hint ? `Encrypted in Evernote, hint: ${hint}` : 'Encrypted in Evernote'
+  return `\n\n> [!warning] ${title}\n>\n> \`${cipher.replace(/\s+/g, '')}\`\n\n`
+}
+
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
@@ -180,7 +192,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }
 
-  out = collapseSpaces(evernoteCode(out))
+  out = collapseSpaces(evernoteCode(out)).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
   // that happens to be *inside* a code sample. Its entities stay encoded until

@@ -217,6 +217,9 @@ export async function runImport(
     for (const note of parseEnex(xml)) {
       const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
       const markdown = htmlToMarkdown(withMedia(note.content, placed))
+      if (/<en-crypt\b/i.test(note.content)) {
+        warnings.push(`"${note.title}" holds encrypted text, which came in still encrypted.`)
+      }
       const front: string[] = []
       if (note.created) front.push(`date: ${note.created}`)
       if (note.tags.length > 0) front.push(`tags: [${note.tags.join(', ')}]`)

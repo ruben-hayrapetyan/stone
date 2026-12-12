@@ -298,3 +298,35 @@ describe('the spaces of HTML’s source, for any runs of them (decision 338)', (
     )
   })
 })
+
+describe('Evernote’s encrypted text (decision 343)', () => {
+  const crypt = (attributes: string, cipher: string): string => `<en-crypt ${attributes}>${cipher}</en-crypt>`
+
+  it('comes as a callout that says so, with its hint, and its cipher kept', () => {
+    const block = crypt('hint="my dog" cipher="AES" length="128"', 'RU5DMHVS+DvbI4/aU5qE1Tt0x8kQ==')
+    const html = `<div>Before</div><div>${block}</div><div>After</div>`
+    expect(htmlToMarkdown(html)).toBe(
+      'Before\n\n> [!warning] Encrypted in Evernote, hint: my dog\n>\n> `RU5DMHVS+DvbI4/aU5qE1Tt0x8kQ==`\n\nAfter'
+    )
+  })
+
+  it('says only what it is when it has no hint', () => {
+    expect(htmlToMarkdown(crypt('cipher="RC2"', 'abc='))).toBe('> [!warning] Encrypted in Evernote\n>\n> `abc=`')
+  })
+
+  it('leaves a table that holds it as paragraphs, as a table that holds any block', () => {
+    const html = `<table><tr><td>Bank</td><td>${crypt('', 'abc=')}</td></tr></table>`
+    expect(htmlToMarkdown(html)).toBe('Bank\n\n> [!warning] Encrypted in Evernote\n>\n> `abc=`')
+  })
+})
+
+describe('Evernote’s encrypted text, for any cipher (decision 343)', () => {
+  it('keeps the cipher whole', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ minLength: 1, maxLength: 48 }), (bytes) => {
+        const cipher = Buffer.from(bytes).toString('base64')
+        expect(htmlToMarkdown(`<en-crypt hint="h">${cipher}</en-crypt>`).split('\n').at(-1)).toBe(`> \`${cipher}\``)
+      })
+    )
+  })
+})
