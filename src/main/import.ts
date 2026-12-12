@@ -6,7 +6,14 @@ import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
-import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from './import-paths'
+import {
+  NOTE_FILE_RE,
+  importedFolders,
+  isImportedFile,
+  notionLinks,
+  relinkNotePaths,
+  stripNotionHash
+} from './import-paths'
 import { notionProperty } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
@@ -224,9 +231,7 @@ export async function runImport(
     return { imported, skipped, folder: destination, warnings }
   }
 
-  const files = await walk(source, (name) =>
-    /\.(md|markdown|txt|html?|csv)$/i.test(name)
-  )
+  const files = await walk(source, (name) => NOTE_FILE_RE.test(name))
   if (files.length === 0) {
     return {
       imported: 0,
@@ -242,13 +247,6 @@ export async function runImport(
 
   for (const file of files) {
     const ext = path.extname(file).toLowerCase()
-    // Notion ships a CSV beside every database; the pages themselves carry the
-    // same rows, so importing both would duplicate everything.
-    if (ext === '.csv') {
-      skipped++
-      continue
-    }
-
     let raw: string
     try {
       raw = await fs.readFile(file, 'utf8')
@@ -284,7 +282,6 @@ const noteTitle = (file: string): string =>
 function notePlaces(source: string, destination: string, files: string[]): Map<string, string> {
   const places = new Map<string, string>()
   for (const file of files) {
-    if (path.extname(file).toLowerCase() === '.csv') continue
     const exportDir = toPosix(path.relative(source, path.dirname(file)))
     const exportPath = toPosix(path.relative(source, file)).replace(/\.[^./]+$/, '')
     const folders = [...destination.split('/').filter(Boolean), ...importedFolders(exportDir)]
@@ -335,7 +332,7 @@ async function placeAssets(
   warnings: string[]
 ): Promise<Map<string, string>> {
   const placed = new Map<string, string>()
-  const assets = await walk(source, (name) => /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(name))
+  const assets = await walk(source, isImportedFile)
   if (assets.length === 0) return placed
   const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
   await ensureDir(assetDir)

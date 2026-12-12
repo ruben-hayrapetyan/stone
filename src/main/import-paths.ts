@@ -61,3 +61,17 @@ export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<s
     return label === name ? `[[${name}]]` : `[[${name}|${label}]]`
   })
 }
+
+/** The files a folder import reads as notes. */
+export const NOTE_FILE_RE = /\.(md|markdown|txt|html?)$/i
+// A canvas names its notes by path, and Windows keeps these two in any folder it has shown.
+const NOT_BROUGHT_RE = /\.canvas$|^(?:thumbs\.db|desktop\.ini)$/i
+
+/**
+ * Whether a folder import brings a file beside its notes. It brought pictures and PDFs alone, so a vault's voice
+ * recordings and films, the documents a Notion page links and a Notion database's table were left behind without a
+ * word (decision 356).
+ */
+export function isImportedFile(name: string): boolean {
+  return !NOTE_FILE_RE.test(name) && !NOT_BROUGHT_RE.test(name)
+}

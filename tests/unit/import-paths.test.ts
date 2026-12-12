@@ -5,7 +5,13 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { importedFolders, notionLinks, relinkNotePaths, stripNotionHash } from '../../src/main/import-paths'
+import {
+  importedFolders,
+  isImportedFile,
+  notionLinks,
+  relinkNotePaths,
+  stripNotionHash
+} from '../../src/main/import-paths'
 
 const hash = '0123456789abcdef0123456789abcdef'
 
@@ -122,6 +128,37 @@ describe('a Notion page’s links, for any page (decision 349)', () => {
         const href = `${encodeURIComponent(`${folder} ${hash}`)}/${encodeURIComponent(`${page} ${hash}`)}.md`
         const placedAt = new Map([[`${folder} ${hash}/${page} ${hash}`.toLowerCase(), `Imported/${folder}/${page}`]])
         expect(notionLinks(`[x](${href})`, '', placedAt)).toBe(`[[Imported/${folder}/${page}|x]]`)
+      })
+    )
+  })
+})
+
+describe('the files an imported folder brings beside its notes (decision 356)', () => {
+  it('are every file that is no note: sounds, films, and files only another app opens', () => {
+    const names = ['Recording.m4a', 'clip.mp4', 'Report.docx', 'photo.avif', 'Archive.zip', 'paper.PDF', 'a.png']
+    names.push('db.csv')
+    for (const name of names) {
+      expect(isImportedFile(name)).toBe(true)
+    }
+  })
+
+  it('are not the notes, a canvas, or the files Windows keeps in a folder', () => {
+    for (const name of ['Note.md', 'Page.html', 'Old.htm', 'Plain.txt', 'Read.markdown', 'Board.canvas']) {
+      expect(isImportedFile(name)).toBe(false)
+    }
+    expect(isImportedFile('Thumbs.db')).toBe(false)
+    expect(isImportedFile('desktop.ini')).toBe(false)
+  })
+})
+
+describe('the files an imported folder brings, for any name (decision 356)', () => {
+  it('take every kind but a note’s', () => {
+    const name = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ]{0,10}$/)
+    const kind = fc.constantFrom('m4a', 'mp4', 'docx', 'xlsx', 'zip', 'mov', 'flac', 'key', 'csv')
+    fc.assert(
+      fc.property(name, kind, (base, extension) => {
+        expect(isImportedFile(`${base}.${extension}`)).toBe(true)
+        expect(isImportedFile(`${base}.md`)).toBe(false)
       })
     )
   })

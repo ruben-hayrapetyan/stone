@@ -261,6 +261,7 @@
 | A picture or link with a space in its address, taken from HTML, stays one (353) | Done 2026-12-12 |
 | A clipped page's citations stay links to the page (354) | Done 2026-12-12 |
 | A Notion callout comes in as a callout (355) | Done 2026-12-12 |
+| An imported folder brings every file beside its notes (356) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4737,6 +4738,19 @@
     Tests: `tests/unit/notion-blocks.test.ts` (failing first against a stub, with a random suite over lines)
     and `tests/ui/notion-callouts.test.ts`: a page with a callout imported as one, failing first.
     Gates: GATES355
+
+356. **An imported folder brings every file beside its notes** (2026-12-12, follows 340). A folder import, of
+    markdown or of a Notion export, copied pictures and PDFs alone, so a vault's voice recordings and films, and
+    the documents a Notion page links, were left behind without a word, and their links led nowhere. A CSV was
+    passed over as a duplicate of a Notion database's pages, but it is the table the parent page links, and in
+    a markdown folder a file like any other, which Stone opens. It now brings every file that is no note, as 340
+    placed them, a CSV among them, and leaves a canvas, whose cards name notes by paths the import has moved,
+    and the `Thumbs.db` and `desktop.ini` Windows keeps in a folder. The notes' pattern and this rule are now
+    one place (`src/main/import-paths.ts`).
+    Tests: three in `tests/unit/import-paths.test.ts` (failing first against today's rule, one a random suite
+    over kinds) and `tests/ui/import-files.test.ts`: a folder with a recording, a document and a database's
+    table imported, each link leading to its file, failing first.
+    Gates: GATES356
 
 ## Friction log
 
