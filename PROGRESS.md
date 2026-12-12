@@ -266,6 +266,7 @@
 | The words of blocks side by side, taken from HTML, stay apart (358) | Done 2026-12-12 |
 | A linked picture taken from HTML stays a picture in its link (359) | Done 2026-12-12 |
 | A list item's later blocks, taken from HTML, stay in the item (360) | Done 2026-12-12 |
+| A highlight taken from HTML stays a highlight (361) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4807,6 +4808,17 @@
     with the editor's markdown parser) and `tests/ui/clip-list-steps.test.ts`: a clipped page of steps keeping
     each step's code in the step, failing first.
     Gates: GATES360
+
+361. **A highlight taken from HTML stays a highlight** (2026-12-12). Evernote 10 writes a highlight as a span
+    styled `--en-highlight`, older notes as one styled `-evernote-highlight:true`, and a page as `<mark>`; the
+    converter knew none of them, so every highlight in an imported note or a clip came in as plain text. Stone
+    shows `==text==` as a highlight, and each now comes in so, its spaces outside it as 352 has a mark's, and a
+    bold word in it kept. A span of any other colour stays plain text, and one holding another span is passed
+    over, as its end could not be told from the inner one's.
+    Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite rendering the result
+    through Stone's own markdown), 352's empty marks with an empty highlight among them, and
+    `tests/ui/evernote-highlights.test.ts`: an Evernote 10 highlight imported as one, failing first.
+    Gates: GATES361
 
 ## Friction log
 

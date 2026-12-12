@@ -350,7 +350,8 @@ describe('the words beside bold, italics, strikes and links taken from HTML (dec
   })
 
   it('go when they hold only an element with nothing in it', () => {
-    const empty = '<b><span></span></b><em><span></span></em><s><span></span></s><a href="/x"><span></span></a>'
+    const empty = ['b', 'em', 's', 'mark'].map((tag) => `<${tag}><span></span></${tag}>`).join('') +
+      '<a href="/x"><span></span></a>'
     expect(htmlToMarkdown(`<p>a${empty}b</p>`)).toBe('ab')
   })
 })
@@ -578,6 +579,42 @@ describe('a list item’s later blocks, for any blocks (decision 360)', () => {
         })
         expect(markdown.slice(item.from, item.to).match(/\bw\b/g)?.length).toBe(blocks.length)
         expect(markdown.indexOf('after')).toBeGreaterThanOrEqual(item.to)
+      })
+    )
+  })
+})
+
+describe('a highlight taken from HTML (decision 361)', () => {
+  it('is a highlight, from a page’s mark', () => {
+    expect(htmlToMarkdown('<p>Read <mark>this part</mark> first</p>')).toBe('Read ==this part== first')
+  })
+
+  it('is a highlight, as Evernote 10 and older notes write one', () => {
+    const style = '--en-highlight:yellow;background-color: rgb(255, 239, 158);'
+    expect(htmlToMarkdown(`<div>Keep <span style="${style}">the receipt</span>.</div>`)).toBe('Keep ==the receipt==.')
+    const older = '<div><span style="background-color: rgb(255, 250, 165); -evernote-highlight:true;">old</span></div>'
+    expect(htmlToMarkdown(older)).toBe('==old==')
+  })
+
+  it('keeps its spaces outside, holds a bold word, and goes when it holds nothing', () => {
+    expect(htmlToMarkdown('<p>a<mark> b </mark>c</p>')).toBe('a ==b== c')
+    expect(htmlToMarkdown('<p><mark><b>x</b> y</mark></p>')).toBe('==**x** y==')
+    expect(htmlToMarkdown('<p>a <mark></mark> b</p>')).toBe('a b')
+    expect(htmlToMarkdown('<p>a <mark><img src="p.png"></mark> b</p>')).toBe('a ==![](p.png)== b')
+  })
+
+  it('is not a span of any other colour', () => {
+    expect(htmlToMarkdown('<p><span style="color:red">red</span> text</p>')).toBe('red text')
+  })
+})
+
+describe('a highlight, for any words (decision 361)', () => {
+  it('is a highlight once Stone shows the note', () => {
+    const word = fc.stringMatching(/^[A-Za-z]{1,6}(?: [A-Za-z]{1,6}){0,2}$/)
+    fc.assert(
+      fc.property(word, (words) => {
+        const html = `<p>See <span style="--en-highlight:green;">${words}</span> here</p>`
+        expect(markdownToHtml(htmlToMarkdown(html)).html).toContain(`<mark>${words}</mark>`)
       })
     )
   })

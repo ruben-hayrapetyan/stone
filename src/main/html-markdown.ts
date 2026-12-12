@@ -146,9 +146,14 @@ export interface HtmlToMarkdownOptions {
 }
 
 // The inline marks markdown writes around their text, trimmed: bold, italics, strikes and links.
-const MARK_OPEN_SPACE_RE = /(<(?:b|strong|i|em|s|del|strike|a)\b[^>]*>)(\s+)/gi
-const MARK_CLOSE_SPACE_RE = /(\s+)(<\/(?:b|strong|i|em|s|del|strike|a)>)/gi
-const EMPTY_MARK_RE = /<(b|strong|i|em|s|del|strike|a)\b[^>]*><\/\1>/gi
+const MARK_OPEN_SPACE_RE = /(<(?:b|strong|i|em|s|del|strike|mark|a)\b[^>]*>)(\s+)/gi
+const MARK_CLOSE_SPACE_RE = /(\s+)(<\/(?:b|strong|i|em|s|del|strike|mark|a)>)/gi
+const EMPTY_MARK_RE = /<(b|strong|i|em|s|del|strike|mark|a)\b[^>]*><\/\1>/gi
+
+// Evernote's highlight: a span styled `--en-highlight` in Evernote 10, `-evernote-highlight:true` before it. One
+// holding another span is passed over, as its end could not be told from the inner one's.
+const EVERNOTE_HIGHLIGHT_RE =
+  /<span\b[^>]*(?:--en-highlight|-evernote-highlight\s*:\s*true)[^>]*>((?:(?!<\/?span\b)[\s\S])*)<\/span>/gi
 
 /**
  * The spaces at a mark's edges, stood outside it, where the space step merges them with any beside them. A mark is
@@ -214,6 +219,8 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
       .replace(/<en-todo[^>]*\/?>/gi, '- [ ] ')
   }
 
+  // A highlight came in as plain text; Stone shows `==text==` as one (decision 361).
+  out = out.replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>')
   out = collapseSpaces(edgeSpacesOutside(evernoteCode(out))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
@@ -272,6 +279,10 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .replace(/<(s|del|strike)[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, inner: string) => {
       const text = inner.replace(/<[^>]+>/g, '').trim()
       return text ? `~~${text}~~` : ''
+    })
+    .replace(/<mark\b[^>]*>([\s\S]*?)<\/mark>/gi, (_m, inner: string) => {
+      const text = inner.replace(/<[^>]+>/g, '').trim()
+      return text ? `==${text}==` : ''
     })
 
   // The cells of a table that is no grid of words stand apart, as paragraphs.
