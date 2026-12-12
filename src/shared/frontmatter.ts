@@ -11,8 +11,12 @@ import type { PropertyType } from './types'
 
 const BLOCK_RE = /^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*\r?\n?)/
 
+/**
+ * A key at the block's top level, at the margin, as `listFrontmatterKeys` lists them. Found at any indent, a nested
+ * `  status:` or a line of a `|` block was taken for the property, and writing it broke the YAML (decision 312).
+ */
 function keyLineRe(key: string): RegExp {
-  return new RegExp(`^\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`)
+  return new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`)
 }
 
 /**

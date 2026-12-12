@@ -217,6 +217,7 @@
 | A priority set on an Obsidian Tasks line replaces its mark; `⏬` reads as low (309) | Done 2026-12-12 |
 | A task's words leave out the Obsidian Tasks fields Stone does not use (310) | Done 2026-12-12 |
 | A markdown link to a heading as Obsidian writes it, `#Meeting%20with%20John`, opens at it (311) | Done 2026-12-12 |
+| A property is read and written at the frontmatter's top level only (312) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4062,6 +4063,19 @@
     Tests: `tests/unit/markdown-link-heading.test.ts` (failing first, with a random suite) and
     `tests/ui/markdown-link-heading.test.ts`: following such a link puts the caret on the heading, failing first.
     Gates: GATES311
+
+312. **A property is read and written at the frontmatter's top level only** (2026-12-12). The Properties panel
+    lists the keys at the margin, but read and wrote a key found at any indent. With `project:` holding
+    `  status: draft` above `status: active`, the panel showed "draft". Typing a status then rewrote the nested
+    line at the margin, which left two `status` keys that YAML refuses, and the project lost its own. A line
+    inside a `|` block of text that read `  title: x` was taken for the title the same way. The page icon and
+    cover read through the same helper. A key is now found at the margin only, as the panel lists them and as a
+    tag rename finds `tags:`. A frontmatter whose keys are all indented, which YAML allows, is not read as having
+    them; Stone and Obsidian both write them at the margin.
+    Tests: `tests/unit/frontmatter-top-keys.test.ts` (failing first, with a random suite read back through
+    js-yaml) and `tests/ui/frontmatter-top-keys.test.ts`: the panel shows and changes the top-level status alone,
+    failing first.
+    Gates: GATES312
 
 ## Friction log
 
