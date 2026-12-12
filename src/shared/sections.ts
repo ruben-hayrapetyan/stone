@@ -14,7 +14,6 @@
  */
 
 import { frontmatterLines, proseLines, withoutAsides } from './visible-text'
-import { setextAsAtx } from './setext'
 
 export interface Target {
   /** The note, without any fragment. */
@@ -113,7 +112,7 @@ interface HeadingLine {
 function headingsOf(lines: string[]): HeadingLine[] {
   const prose = proseLines(lines)
   const firstBodyLine = frontmatterLines(lines.join('\n'))
-  return setextAsAtx(lines).flatMap((line, index) => {
+  return lines.flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
     return heading ? [{ index, level: heading[1].length, key: headingKey(headingText(heading[2])) }] : []
   })

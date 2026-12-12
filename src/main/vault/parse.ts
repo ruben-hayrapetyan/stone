@@ -10,7 +10,6 @@ import { frontmatterTags, TAG_CHARS } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText, LINK_NAME } from '@shared/sections'
-import { setextAsAtx } from '@shared/setext'
 import { decodePath, LINK_INSIDE, linkDestination } from '@shared/markdown-link'
 
 /**
@@ -126,7 +125,6 @@ export function parseNote(
     body === raw ? 0 : raw.slice(0, raw.length - body.length).split('\n').length - 1
 
   const lines = body.split('\n')
-  const headingLines = setextAsAtx(lines)
   const tasks: Task[] = []
   const headings: Heading[] = []
   const blocks: BlockAnchor[] = []
@@ -198,7 +196,7 @@ export function parseNote(
     if (task) {
       tasks.push(task)
     } else {
-      const h = HEADING_RE.exec(withoutAsides(headingLines[i]))
+      const h = HEADING_RE.exec(line)
       const text = h ? headingText(h[2]) : ''
       if (h && text) headings.push({ level: h[1].length, text, line: absLine })
     }

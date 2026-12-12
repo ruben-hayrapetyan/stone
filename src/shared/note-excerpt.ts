@@ -9,7 +9,6 @@
 import { codeSpanText, frontmatterBlock, inlineCodePattern, proseLines, withoutAsides } from './visible-text'
 import { headingWords, UNDERSCORE_EMPHASIS } from './without-formatting'
 import { headingText } from './sections'
-import { setextAsAtx } from './setext'
 
 const HEADING = /^#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
@@ -41,15 +40,11 @@ function fileName(relPath: string): string {
 
 function withoutHeadingNaming(text: string, name: string, says = headingNamesNote): string {
   const lines = text.split('\n')
-  const headingLines = setextAsAtx(lines)
   let first = 0
   while (first < lines.length && lines[first].trim() === '') first++
-  const heading = HEADING.exec(headingLines[first] ?? '')
+  const heading = HEADING.exec(lines[first] ?? '')
   if (!heading || !says(heading[1], name)) return text
-  // A setext heading goes with the rest of its words and its underline, which the rewrite left blank.
-  let next = first + 1
-  while (next < lines.length && headingLines[next] === '' && lines[next] !== '') next++
-  return lines.slice(next).join('\n')
+  return lines.slice(first + 1).join('\n')
 }
 
 
@@ -75,7 +70,7 @@ const HELD_CODE = /\u0000(\d+)\u0000/g
  */
 export function noteExcerpt(note: string, relPath: string): string {
   const text = withoutHeadingNaming(note.slice(frontmatterBlock(note).length), fileName(relPath))
-  const lines = setextAsAtx(text.replaceAll('\u0000', '').split('\n'))
+  const lines = text.replaceAll('\u0000', '').split('\n')
   const prose = proseLines(lines)
   const code: string[] = []
   const hold = (span: string, ticks: string): string => `\u0000${code.push(codeSpanText(span, ticks)) - 1}\u0000`

@@ -1,110 +1,54 @@
 /**
- * A setext heading, words underlined with `===` or `---`, is a heading everywhere the editor draws one (PROGRESS.md
- * decision 290). CommonMark reads it so and the editor shows it as one, but every other reader looked for `#` alone:
- * a README that began "Stone" over "=====" was titled by its file name, the Outline left it out, a link to its
- * "Install" section was reported missing and opened the note at its top, and the export printed "Stone =====".
+ * Words over a line of `===` or `---` are no heading in Stone, as its editor shows them (PROGRESS.md decision 294,
+ * which undoes 290). CommonMark reads them as a setext heading, but the editor turns that reading off, since a `-`
+ * typed under a paragraph made the paragraph flicker to heading size, and shows the words as a paragraph and `---`
+ * as a rule. Decision 290 read them as headings everywhere else, on the belief that the editor drew them so: a
+ * paragraph followed by a rule then showed in the Outline as a heading, and the export printed it as one.
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { parseNote } from '../../src/main/vault/parse'
 import { markdownToHtml } from '../../src/shared/markdown-html'
-import { noteExcerpt, withoutTitleHeading } from '../../src/shared/note-excerpt'
+import { withoutTitleHeading } from '../../src/shared/note-excerpt'
 import { noteProblems, problemLookup } from '../../src/shared/problems'
 import { sliceSection } from '../../src/shared/sections'
-import { setextAsAtx } from '../../src/shared/setext'
 import { stickyLines } from '../../src/renderer/src/lib/md-structure'
 import { headingsOf } from '../../src/renderer/src/lib/quick-query'
 
 const stat = { mtimeMs: 0, birthtimeMs: 0, size: 0 }
 const NOTE = 'Stone\n=====\n\nIntro.\n\nInstall\n-------\n\nSteps.\n'
 const meta = (content: string) => parseNote('Readme.md', '/v/Readme.md', content, stat).meta
+const html = (markdown: string): string => markdownToHtml(markdown).html
 
-describe('a setext heading (decision 290)', () => {
-  it('is written as a # heading on its words’ line, the lines under it left blank so every line keeps its number', () => {
-    expect(setextAsAtx(['Stone', '=====', '', 'Intro.'])).toEqual(['# Stone #', '', '', 'Intro.'])
-    expect(setextAsAtx(['Install', '  ---  '])).toEqual(['## Install ##', ''])
-    expect(setextAsAtx(['Two lines', 'of words', '==='])).toEqual(['# Two lines of words #', '', ''])
-    expect(setextAsAtx(['Para', '    indented on', '---'])).toEqual(['## Para indented on ##', '', ''])
-    expect(setextAsAtx(['## Above', 'Under it', '==='])).toEqual(['## Above', '# Under it #', ''])
-  })
-
-  it('keeps a hash its words end in, as words', () => {
-    expect(setextAsAtx(['Issue #', '---'])).toEqual(['## Issue # ##', ''])
-    expect(meta('Issue #\n---\n').headings.map((h) => h.text)).toEqual(['Issue #'])
-  })
-
-  it('is no heading under a list, a quote, a table, code, a comment or nothing, nor in frontmatter', () => {
-    const unchanged = [
-      ['- item', '---'],
-      ['- item', 'lazy words', '---'],
-      ['1. item', '==='],
-      ['> quoted', '==='],
-      ['| a |', '---'],
-      ['    code', '---'],
-      ['```', 'code', '```', '---'],
-      ['%%', 'Parked', '%%', '---'],
-      ['Words', '', '---'],
-      ['', '==='],
-      ['# Heading', '---'],
-      ['***', '---'],
-      ['---', 'title: Readme', '---', '', 'Body']
-    ]
-    for (const lines of unchanged) expect(setextAsAtx(lines)).toEqual(lines)
-  })
-
-  it('titles the note and is in the index, where a link finds it', () => {
-    expect(meta(NOTE).title).toBe('Stone')
-    expect(meta(NOTE).headings).toEqual([
-      { level: 1, text: 'Stone', line: 0 },
-      { level: 2, text: 'Install', line: 5 }
-    ])
-    expect(meta('---\ntitle: Kept\n---\nBody\n').headings).toEqual([])
+describe('words over === or --- (decision 294)', () => {
+  it('are no heading in the index, so the note keeps its file name and a link to them finds nothing', () => {
+    expect(meta(NOTE).title).toBe('Readme')
+    expect(meta(NOTE).headings).toEqual([])
     const lookup = problemLookup([meta(NOTE)], [])
-    expect(noteProblems('[[Readme#Install]]', lookup, null)).toEqual([])
-    expect(noteProblems(`${NOTE}\n[[#Install]]\n`, lookup, null)).toEqual([])
+    expect(noteProblems('[[Readme#Install]]', lookup, null).map((problem) => problem.code)).toEqual(['missing-heading'])
+    expect(sliceSection(NOTE, 'Install', null)).toBeNull()
   })
 
-  it('heads a section, from its words down to the next heading', () => {
-    expect(sliceSection(NOTE, 'Stone', null)).toBe(NOTE.trimEnd())
-    expect(sliceSection(NOTE, 'Install', null)).toBe('Install\n-------\n\nSteps.')
+  it('are no heading in the Outline or the pinned headings', () => {
+    expect(headingsOf(NOTE)).toEqual([])
+    expect(stickyLines(NOTE.split('\n'), 8)).toEqual([])
   })
 
-  it('is listed in the Outline and pinned above the lines under it', () => {
-    expect(headingsOf(NOTE)).toEqual([
-      { level: 1, text: 'Stone', line: 0 },
-      { level: 2, text: 'Install', line: 5 }
-    ])
-    expect(stickyLines(NOTE.split('\n'), 8)).toEqual([
-      { line: 0, text: 'Stone', level: 1 },
-      { line: 5, text: 'Install', level: 2 }
-    ])
-    expect(stickyLines(['---', 'title: Kept', '---', 'Body', 'more'], 4)).toEqual([])
-  })
-
-  it('is exported as a heading, and left out under the title it gives', () => {
-    expect(markdownToHtml('Stone\n=====\n\nText.').html).toBe('<h1 id="stone">Stone</h1>\n<p>Text.</p>')
-    expect(markdownToHtml('Words\n---\n\nMore.').html).toBe('<h2 id="words">Words</h2>\n<p>More.</p>')
-    expect(withoutTitleHeading(NOTE, 'Stone')).toBe('\nIntro.\n\nInstall\n-------\n\nSteps.\n')
-  })
-
-  it('reads as its words in the excerpt, and is left out of it when it names the note', () => {
-    expect(noteExcerpt('Intro.\n\nInstall\n---\n\nSteps.\n', 'Readme.md')).toBe('Intro. Install Steps.')
-    expect(noteExcerpt('Readme\n======\n\nSteps.\n', 'Readme.md')).toBe('Steps.')
+  it('are a paragraph and a rule in the export, as the editor shows them', () => {
+    expect(html('Words\n---\n\nMore.')).toBe(html('Words\n\n---\n\nMore.'))
+    expect(html('Stone\n=====\n\nText.')).not.toContain('<h1')
+    expect(withoutTitleHeading(NOTE, 'Stone')).toBe(NOTE)
   })
 })
 
-describe('a setext heading, for any lines (decision 290)', () => {
-  const line = fc.string({ unit: fc.constantFrom('a', ' ', '=', '-', '#', '>', '`', '|', '%', '1', '.'), maxLength: 8 })
+describe('a heading, for any lines (decision 294)', () => {
+  const line = fc.string({ unit: fc.constantFrom('a', ' ', '=', '-', '>', '`', '|', '%', '1', '.'), maxLength: 8 })
 
-  it('keeps every line’s number', () => {
-    fc.assert(fc.property(fc.array(line, { maxLength: 12 }), (lines) => setextAsAtx(lines).length === lines.length))
-  })
-
-  it('changes nothing where no line is an underline', () => {
-    const plain = fc.array(line.filter((text) => !/^ {0,3}(?:=+|-+)[ \t]*$/.test(text)), { maxLength: 12 })
+  it('is only ever a line that starts with #', () => {
     fc.assert(
-      fc.property(plain, (lines) => {
-        expect(setextAsAtx(lines)).toEqual(lines)
+      fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+        expect(headingsOf(lines.join('\n'))).toEqual([])
+        expect(meta(lines.join('\n')).headings).toEqual([])
       })
     )
   })

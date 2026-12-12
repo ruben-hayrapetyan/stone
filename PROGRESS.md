@@ -195,10 +195,11 @@
 | Quick open highlights the letters typed, whatever they are (287) | Done 2026-12-12 |
 | Keys an input method is composing with are left to it (288) | Done 2026-12-12 |
 | A heading that ends in hashes is named by its words (289) | Done 2026-12-12 |
-| A setext heading is a heading wherever the editor draws one (290) | Done 2026-12-12 |
+| A setext heading is a heading wherever the editor draws one (290) | Undone by 294 |
 | A markdown link in angle brackets or with a title is a link (291) | Done 2026-12-12 |
 | A picture or link in angle brackets is drawn and printed (292) | Done 2026-12-12 |
 | A note named README.MD is named, linked, renamed and restored as any other (293) | Done 2026-12-12 |
+| Words over === or --- are no heading, as the editor shows them; 290 undone (294) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3745,6 +3746,7 @@
     blank so every line keeps its number (`setextAsAtx` in `src/shared/setext.ts`). As in CommonMark, words that
     follow a list item or a quote are never a heading of the note's own, and `---` under nothing is a rule.
     Folding in the editor is left as it was: it folds `#` headings alone.
+    Undone by decision 294: the editor does not draw setext headings, so this made the other readers disagree with it.
     Tests: `tests/unit/setext.test.ts` (failing first, with a random suite) and
     `tests/ui/setext-headings.test.ts`: the contents block, the Outline and following the link, failing first.
     Gates: GATES290
@@ -3784,6 +3786,19 @@
     folder and a random suite), the conflict copy in `tests/unit/stamped-names.test.ts`, and
     `tests/ui/upper-case-extension.test.ts`: the title field, a search hit and a rename from the title, failing first.
     Gates: GATES293
+
+294. **Words over `===` or `---` are no heading, as the editor shows them; decision 290 is undone** (2026-12-12).
+    Decision 290 rested on a wrong reading: that the editor draws a setext heading. It does not. `Editor.tsx`
+    turns CommonMark's setext reading off, because a `-` typed under a paragraph made the paragraph flicker to
+    heading size until the next key. So the editor shows `Title` over `=====` as a paragraph, and `Text` over `---`
+    as a paragraph and a rule. A stone-ctl probe confirmed it. After 290, the Outline, a contents block and the
+    export turned such a paragraph into a heading. That is common in notes, where `---` is a rule. 290's reading is
+    taken out of every reader, and `src/shared/setext.ts` with it. Whether Stone should read setext headings at all
+    is an open question below. The same probe confirmed decision 289: the editor hides a heading's closing hashes.
+    Tests: `tests/unit/setext.test.ts`, rewritten (failing first against 290, with a random suite), and
+    `tests/ui/setext-headings.test.ts`, rewritten: a paragraph and a rule in the editor, and only `#` headings in
+    the Outline and a contents block, failing first against 290.
+    Gates: GATES294
 
 ## Friction log
 
@@ -4090,6 +4105,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Obsidian asks for at least one character that is not a digit, so `#2024` is text there and `#y2024` a tag.
   Following it changes what an existing vault counts as tags, so it is left until decided; the three copies of
   the pattern would become one shared rule either way.
+
+- **Should Stone read setext headings?** (2026-12-12, decision 294) CommonMark, GitHub and VS Code read words
+  underlined with `===` or `---` as a heading, and READMEs are often written so. Stone's editor turns that reading
+  off, so that a `-` typed under a paragraph does not flicker it to heading size, and every other reader now agrees
+  with the editor. Reading them would mean drawing them in the editor too, without the flicker, and a paragraph
+  followed by `---` would no longer be followed by a rule. So it is left until decided.
 
 - **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
   Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next
