@@ -251,6 +251,7 @@
 | Evernote's encrypted text comes in as a callout that says so (343) | Done 2026-12-12 |
 | The tags an import or a clip writes read back as they were given (344) | Done 2026-12-12 |
 | A Notion page's properties come in as Notion had them (345) | Done 2026-12-12 |
+| An imported vault's links by path lead to the notes they did (346) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4569,6 +4570,19 @@
     `tests/ui/notion-properties.test.ts`: a page with `Owner: @ann`, a path with a backslash and the tags
     `Big idea, Work`, imported with all three as Notion had them, failing first.
     Gates: GATES345
+
+346. **An imported vault's links by path lead to the notes they did** (2026-12-12, follows 342). Obsidian links
+    by path, `[[Projects/Website]]`, when two notes share a name, and Stone reads such a link from the vault's
+    root. Imported into a folder, as 342 keeps an export's folders under the destination, the link named a path
+    its note no longer had: it led nowhere, or to the vault's own `Projects/Website.md`. The importer now works
+    out where every note goes before writing any, and points each link by path at its note's new path; a link
+    without text of its own takes the path it was written with as its text, so it reads as it did. A link by
+    name is left as it is (`relinkNotePaths` in `src/main/import-paths.ts`, FULLY_COVERED). Like 340's links to
+    pictures, a link inside a code block is rewritten too.
+    Tests: four in `tests/unit/import-paths.test.ts` (failing first against a stub, one a random suite over
+    paths) and `tests/ui/import-path-links.test.ts`: a vault whose home note links two `Website` notes by path,
+    imported into one with its own `Projects/Website.md`, its links leading to the imported notes, failing first.
+    Gates: GATES346
 
 ## Friction log
 

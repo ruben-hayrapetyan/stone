@@ -1,4 +1,5 @@
 import { sanitizeFilename } from '@shared/file-names'
+import { nameKey } from '@shared/link-index'
 
 // Notion appends a 32-character hash to every file and folder name of an export.
 const NOTION_HASH_RE = /\s+[0-9a-f]{32}(?=$|\.)/i
@@ -19,4 +20,22 @@ export function importedFolders(exportDir: string): string[] {
     .split('/')
     .filter((part) => part !== '' && part !== '.')
     .map((part) => sanitizeFilename(stripNotionHash(part)))
+}
+
+const WIKILINK_RE = /(!?)\[\[([^\]|#^\n]+)([#^|][^\]\n]*)?\]\]/g
+
+/**
+ * An imported note's `[[links]]` by path, from the export's root, led to where those notes went; `placed` gives
+ * each note's path in the vault by its path in the export, keyed as the link index keys a name. Obsidian links by
+ * path when two notes share a name, and imported into a folder, `[[Projects/Website]]` named a path its note no
+ * longer had and found the vault's own note there (decision 346). A link without text of its own reads as it did.
+ */
+export function relinkNotePaths(body: string, placed: ReadonlyMap<string, string>): string {
+  return body.replace(WIKILINK_RE, (whole, bang: string, target: string, rest: string | undefined) => {
+    const key = nameKey(target.replace(/\.md$/i, ''))
+    const put = target.includes('/') ? placed.get(key) : undefined
+    if (put === undefined || nameKey(put) === key) return whole
+    const text = bang || rest?.includes('|') ? '' : `|${target}${rest ?? ''}`
+    return `${bang}[[${put}${rest ?? ''}${text}]]`
+  })
 }

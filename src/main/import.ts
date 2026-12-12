@@ -5,11 +5,12 @@ import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets } from './import-assets'
-import { importedFolders, stripNotionHash } from './import-paths'
+import { importedFolders, relinkNotePaths, stripNotionHash } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { decodePath } from '@shared/markdown-link'
 import { flowList } from '@shared/frontmatter'
+import { nameKey } from '@shared/link-index'
 
 /**
  * Importers.
@@ -240,6 +241,7 @@ export async function runImport(
 
   // The files that came with the notes are placed first, so that each note's links to them can follow.
   const placed = await placeAssets(source, vaultPath, attachmentsFolder, warnings)
+  const notesAt = notePlaces(source, destination, files)
 
   for (const file of files) {
     const ext = path.extname(file).toLowerCase()
@@ -259,20 +261,39 @@ export async function runImport(
       continue
     }
 
-    const title = stripNotionHash(path.basename(file, ext)).trim() || 'Untitled'
+    const title = noteTitle(file)
     let body: string
     if (ext === '.html' || ext === '.htm') body = `${htmlToMarkdown(raw)}\n`
     else if (kind === 'notion') body = convertNotionNote(raw, title)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
     const exportDir = toPosix(path.relative(source, path.dirname(file)))
-    await write(title, relinkAssets(body, exportDir, placed), importedFolders(exportDir))
+    await write(title, relinkNotePaths(relinkAssets(body, exportDir, placed), notesAt), importedFolders(exportDir))
   }
 
   return { imported, skipped, folder: destination, warnings }
 }
 
 const toPosix = (relPath: string): string => relPath.split(path.sep).join('/')
+
+const noteTitle = (file: string): string =>
+  stripNotionHash(path.basename(file, path.extname(file))).trim() || 'Untitled'
+
+/**
+ * Where each note of a folder import goes in the vault, by its path in the export as the link index keys a name, so
+ * a link by path can follow it there (decision 346).
+ */
+function notePlaces(source: string, destination: string, files: string[]): Map<string, string> {
+  const places = new Map<string, string>()
+  for (const file of files) {
+    if (path.extname(file).toLowerCase() === '.csv') continue
+    const exportDir = toPosix(path.relative(source, path.dirname(file)))
+    const exportPath = toPosix(path.relative(source, file)).replace(/\.[^./]+$/, '')
+    const folders = [...destination.split('/').filter(Boolean), ...importedFolders(exportDir)]
+    places.set(nameKey(exportPath), [...folders, sanitizeFilename(noteTitle(file))].join('/'))
+  }
+  return places
+}
 
 /**
  * Writes an Evernote note's resources into the attachments folder, each under a name no file there has yet, and
