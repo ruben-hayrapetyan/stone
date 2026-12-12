@@ -3,7 +3,8 @@
  * (PROGRESS.md decision 191). The Properties panel quoted what needed it, but
  * a table cell and a card dragged to a board's column wrote the text as it
  * was, so `Talk: part 2 #3` broke the note's frontmatter, and a column named
- * `Done: yes` did the same to every card dropped in it.
+ * `Done: yes` did the same to every card dropped in it. A list edited in a
+ * cell was written back as one string of its items (decision 192).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -17,7 +18,8 @@ beforeAll(() => {
   writeVault(vault, {
     'Talks/Talk.md': '---\nsource: plain\n---\n\nBody.\n',
     'Tasks/Done.md': "---\nstatus: 'Done: yes'\n---\n\nFinished.\n",
-    'Tasks/Todo.md': '---\nstatus: todo\n---\n\nOpen.\n'
+    'Tasks/Todo.md': '---\nstatus: todo\n---\n\nOpen.\n',
+    'Topics/Topic.md': '---\ntopics:\n  - alpha\n  - beta\n---\n\nBody.\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -49,6 +51,18 @@ describe('a value set from a view (decision 191)', () => {
     ok(dir, 'press', 'Enter')
     await until(() => fs.readFileSync(path.join(vault, 'Talks/Talk.md'), 'utf8'), (text) => !text.includes('source: plain'), 10_000)
     expect(frontmatterOf('Talks/Talk.md')).toEqual({ source: 'Talk: part 2 #3' })
+  })
+
+  it('keeps a list a list when its cell is edited (decision 192)', async () => {
+    ok(dir, 'call', 'saveView', view({ id: 'topics', name: 'Topics', kind: 'table', folder: 'Topics', columns: ['topics'] }))
+    await until(() => ok(dir, 'eval', "document.querySelector('td.dbtable__cell--editable')?.textContent ?? ''").value as string, (text) => text.includes('alpha'))
+    ok(dir, 'click', 'css=td.dbtable__cell--editable')
+    expect(ok(dir, 'eval', "document.querySelector('.field--cell').value").value).toBe('alpha, beta')
+    ok(dir, 'press', 'End')
+    ok(dir, 'type', ', gamma')
+    ok(dir, 'press', 'Enter')
+    await until(() => fs.readFileSync(path.join(vault, 'Topics/Topic.md'), 'utf8'), (text) => text.includes('gamma'), 10_000)
+    expect(frontmatterOf('Topics/Topic.md')).toEqual({ topics: ['alpha', 'beta', 'gamma'] })
   })
 
   it('is quoted when a card is dropped in a column whose name needs it', async () => {

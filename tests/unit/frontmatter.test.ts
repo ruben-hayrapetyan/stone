@@ -9,6 +9,7 @@ import {
   readFrontmatterList,
   setFrontmatterKey,
   setFrontmatterList,
+  setProperty,
   yamlScalar
 } from '@shared/frontmatter'
 
@@ -135,6 +136,26 @@ describe('readFrontmatterList', () => {
     expect(readFrontmatterList('---\npeople: []\n---\n', 'people')).toEqual([])
     expect(readFrontmatterList(NOTE, 'missing')).toEqual([])
     expect(readFrontmatterList('# Title\n', 'people')).toEqual([])
+  })
+})
+
+describe('setProperty, a value typed in a view (decisions 191 and 192)', () => {
+  const NOTE = '---\ntopics: [alpha, beta]\nsource: plain\n---\n\nBody.\n'
+  const read = (raw: string): Record<string, unknown> => matter(raw, { cache: false } as never).data
+
+  it('writes a list from the text between its commas', () => {
+    expect(read(setProperty(NOTE, 'topics', 'alpha, beta, gamma', 'multi')).topics).toEqual(['alpha', 'beta', 'gamma'])
+    expect(read(setProperty(NOTE, 'topics', ' one ,, two: x ', 'multi')).topics).toEqual(['one', 'two: x'])
+  })
+
+  it('writes any other value as the YAML that reads back as it', () => {
+    expect(read(setProperty(NOTE, 'source', 'Talk: part 2 #3', 'text')).source).toBe('Talk: part 2 #3')
+    expect(read(setProperty(NOTE, 'count', '42', 'number')).count).toBe(42)
+    expect(read(setProperty(NOTE, 'done', 'true', 'checkbox')).done).toBe(true)
+  })
+
+  it('removes the key for no value', () => {
+    expect(read(setProperty(NOTE, 'topics', null, 'multi'))).toEqual({ source: 'plain' })
   })
 })
 

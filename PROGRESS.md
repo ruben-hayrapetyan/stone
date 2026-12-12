@@ -97,6 +97,7 @@
 | A note's word count is the same under its name and in the status bar (189) | Done 2026-12-11 |
 | Renaming from the title checks the name as the tree does (190) | Done 2026-12-11 |
 | A value set from a view is quoted where YAML needs it (191) | Done 2026-12-11 |
+| A list edited in a view's cell stays a list (192) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2341,6 +2342,15 @@
     "leaves a checkbox bare", failing first; `tests/ui/view-values.test.ts` (new), both failing first with
     frontmatter that no longer parsed, run on the Linux box.
     Gates: GATES191
+
+192. **A list edited in a view's cell stays a list** (2026-12-11, found exploring with stone-ctl). A cell shows a
+    list as its items between commas, and wrote that text back as one string, so `topics: [alpha, beta]`
+    edited to add `gamma` became `topics: alpha, beta, gamma`, no longer a list. A view knows a column is a
+    list only from a schema, so the cell now says `multi` when the value it holds is a list. `setProperty`
+    (`shared/frontmatter.ts`) writes a list from the text between commas and any other value as decision 191
+    does, and `setNoteProperty` uses it. Tests: `tests/unit/frontmatter.test.ts` "setProperty";
+    `tests/ui/view-values.test.ts` "keeps a list a list", failing first with the string, run on the Linux box.
+    Gates: GATES192
 
 ## Friction log
 

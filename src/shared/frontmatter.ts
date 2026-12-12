@@ -144,6 +144,25 @@ export function setFrontmatterList(raw: string, key: string, values: string[]): 
   return setFrontmatterKey(raw, key, `[${items.join(', ')}]`)
 }
 
+/** The items of a list typed as text, between its commas. */
+export function listItems(text: string): string[] {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+/**
+ * A note's text with a property set from what was typed for it, as a view sets one: a list from the text
+ * between its commas, anything else as `propertyScalar` writes it, and no value removes the key. A list
+ * written as one string of its items stopped being a list (decision 192).
+ */
+export function setProperty(raw: string, key: string, value: string | null, type: PropertyType): string {
+  if (value === null) return setFrontmatterKey(raw, key, null)
+  if (type === 'multi') return setFrontmatterList(raw, key, listItems(value))
+  return setFrontmatterKey(raw, key, propertyScalar(type, value))
+}
+
 /** A list item as `yamlScalar` writes it, quoted too when it holds what ends or opens a list. */
 function flowScalar(value: string): string {
   return /[[\]{}]/.test(value) ? `'${value.replace(/'/g, "''")}'` : yamlScalar(value)

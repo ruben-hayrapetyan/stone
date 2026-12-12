@@ -25,7 +25,7 @@ import type {
   VaultStats,
   ReplaceCount
 } from '@shared/types'
-import { propertyScalar, setFrontmatterKey } from '@shared/frontmatter'
+import { listItems, setProperty } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
@@ -1571,7 +1571,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
       // Quoted where YAML would misread it, as the Properties panel does: written as typed, `Talk: part 2`
       // broke the note's frontmatter (decision 191).
-      const next = setFrontmatterKey(content, key, value === null ? null : propertyScalar(type, value))
+      const next = setProperty(content, key, value, type)
       if (next === content) return
 
       if (open) {
@@ -1585,12 +1585,9 @@ export const useStone = create<StoneState>((set, get) => ({
       }
       // Optimistic, so a dragged card lands in its new column on the same frame
       // rather than after the watcher has caught up.
+      const shown = value === null ? undefined : type === 'multi' ? listItems(value) : value
       set((state) => ({
-        notes: state.notes.map((n) =>
-          n.relPath === relPath
-            ? { ...n, frontmatter: { ...n.frontmatter, [key]: value ?? undefined } }
-            : n
-        )
+        notes: state.notes.map((n) => (n.relPath === relPath ? { ...n, frontmatter: { ...n.frontmatter, [key]: shown } } : n))
       }))
       await get().refreshVault()
     } catch (err) {

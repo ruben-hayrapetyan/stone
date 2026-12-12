@@ -473,7 +473,8 @@ function Cell({
   column: string
   type: PropertyType
   editable: boolean
-  onCommit: (value: string | null) => void
+  /** With the type to write it as: a list, when the value is one, whatever the column's type says. */
+  onCommit: (value: string | null, type: PropertyType) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -512,7 +513,7 @@ function Cell({
   const commit = (): void => {
     setEditing(false)
     const trimmed = draft.trim()
-    onCommit(trimmed === '' ? null : trimmed)
+    onCommit(trimmed === '' ? null : trimmed, Array.isArray(raw) ? 'multi' : type)
   }
 
   if (type === 'checkbox') {
@@ -524,7 +525,7 @@ function Cell({
           checked={draft === 'true' || draft === 'Yes'}
           onChange={(e) => {
             setEditing(false)
-            onCommit(e.target.checked ? 'true' : 'false')
+            onCommit(e.target.checked ? 'true' : 'false', type)
           }}
           onBlur={() => setEditing(false)}
         />
@@ -569,7 +570,7 @@ function TableShape({
   typeOf: (k: string) => PropertyType
   rollups: ViewRollup[]
   rollupValue: (rollup: ViewRollup, relPath: string) => string
-  onEdit: (relPath: string, key: string, value: string | null) => void
+  onEdit: (relPath: string, key: string, value: string | null, type: PropertyType) => void
 }) {
   const openNote = useStone((s) => s.openNote)
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
@@ -630,7 +631,7 @@ function TableShape({
                   column={column}
                   type={typeOf(column)}
                   editable={!READ_ONLY_COLUMNS.has(column) && column !== 'title'}
-                  onCommit={(value) => onEdit(note.relPath, column, value)}
+                  onCommit={(value, type) => onEdit(note.relPath, column, value, type)}
                 />
               ))}
               {rollups.map((rollup) => (
@@ -1107,7 +1108,7 @@ export function DatabaseView() {
               typeOf={typeOf}
               rollups={view.rollups ?? []}
               rollupValue={rollupValue}
-              onEdit={(relPath, key, value) => void setNoteProperty(relPath, key, value, typeOf(key))}
+              onEdit={(relPath, key, value, type) => void setNoteProperty(relPath, key, value, type)}
             />
           ) : view.kind === 'board' ? (
             <BoardShape groups={groups} groupBy={view.groupBy} onMove={moveCard} />
