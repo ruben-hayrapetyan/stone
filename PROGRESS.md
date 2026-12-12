@@ -222,6 +222,7 @@
 | A view's "is before" and "is after" compare numbers as numbers (314) | Done 2026-12-12 |
 | A word count counts each Chinese or Japanese character, and 1,000 or 3.14 once (315) | Done 2026-12-12 |
 | A canvas card for a picture shows it, and one for another file names it and opens it (316) | Done 2026-12-12 |
+| A canvas card for part of a note shows that part and opens at it (317) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4123,6 +4124,17 @@
     random suite) and `tests/ui/canvas-file-cards.test.ts`: the picture drawn, the PDF named and opened, failing
     first.
     Gates: GATES316
+
+317. **A canvas card for part of a note shows that part and opens at it** (2026-12-12, follows 316). An Obsidian
+    canvas card can name a heading or a block of its note, `"subpath": "#Part two"`. Stone ignored it: the card
+    showed the note's opening words under its title, and a double-click opened the note at its top. The card now
+    stands for the link `Plan#Part two` (`cardTarget` in `lib/canvas-card.ts`). It is titled "Plan › Part two"
+    and shows that part, read as a hover card reads a link to it, and a double-click follows the link to the
+    heading. The card's drawing moved to `CanvasNoteCard.tsx`, so `CanvasView.tsx` grew no longer.
+    Tests: `tests/unit/canvas-section-cards.test.ts` (failing first against a stub that ignored the part, with a
+    random suite) and `tests/ui/canvas-section-cards.test.ts`: the card shows the part and opens at it, both
+    failing first.
+    Gates: GATES317
 
 ## Friction log
 

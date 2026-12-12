@@ -15,3 +15,12 @@ export function fileCard(file: string): FileCard {
   const name = file.slice(file.lastIndexOf('/') + 1)
   return kind === 'image' ? { kind: 'picture', name, src: toProtocolUrl(file) } : { kind: 'file', name }
 }
+
+/**
+ * The link a card for part of a note stands for, `Plan#Part two`, or null for a card of the whole note. The part was
+ * ignored, so such a card showed the note's opening words and opened it at its top (decision 317).
+ */
+export function cardTarget(file: string, subpath: string | undefined): string | null {
+  if (!subpath || !subpath.replace(/^#/, '')) return null
+  return `${file.replace(/\.md$/i, '')}${subpath}`
+}

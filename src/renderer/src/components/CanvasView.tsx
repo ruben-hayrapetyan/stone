@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
-import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
 import { freeSpot } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
-import { PageIcon } from './PageDressing'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
-import { fileCard } from '../lib/canvas-card'
+import { cardTarget, fileCard } from '../lib/canvas-card'
+import { CanvasNoteCard } from './CanvasNoteCard'
 
 /**
  * The canvas.
@@ -101,6 +100,7 @@ const SIDES: CanvasSide[] = ['top', 'right', 'bottom', 'left']
 export function CanvasView() {
   const notes = useStone((s) => s.notes)
   const openNote = useStone((s) => s.openNote)
+  const openTarget = useStone((s) => s.openTarget)
   const toast = useStone((s) => s.toast)
   // A file that is not a note opens in the system's app, as an embed's own card opens it.
   const openFile = (file: string): Promise<void> =>
@@ -572,7 +572,8 @@ export function CanvasView() {
           {data.nodes.map((node) => {
             const accent = colorOf(node)
             const card = node.type === 'file' ? fileCard(node.file) : null
-            const note = node.type === 'file' && card?.kind === 'note' ? notes.find((n) => n.relPath === node.file) : null
+            const note = node.type === 'file' && card?.kind === 'note' ? notes.find((n) => n.relPath === node.file) : undefined
+            const part = node.type === 'file' && card?.kind === 'note' ? cardTarget(node.file, node.subpath) : null
 
             return (
               <div
@@ -611,7 +612,8 @@ export function CanvasView() {
                 }}
                 onDoubleClick={() => {
                   if (node.type === 'text') setEditing(node.id)
-                  if (node.type === 'file' && card?.kind === 'note') void openNote(node.file)
+                  if (part) void openTarget(part)
+                  else if (node.type === 'file' && card?.kind === 'note') void openNote(node.file)
                   else if (node.type === 'file') void openFile(node.file)
                 }}
               >
@@ -642,17 +644,7 @@ export function CanvasView() {
                   </>
                 )}
 
-                {node.type === 'file' && card?.kind === 'note' && (
-                  <>
-                    <div className="cnode__title truncate">
-                      {note?.icon && <PageIcon icon={note.icon} />}
-                      {note?.title ?? noteStem(node.file)}
-                    </div>
-                    <div className="cnode__excerpt">
-                      {note?.excerpt ?? 'This note is no longer in the vault.'}
-                    </div>
-                  </>
-                )}
+                {node.type === 'file' && card?.kind === 'note' && <CanvasNoteCard file={node.file} target={part} note={note} />}
 
                 {node.type === 'link' && (
                   <div className="cnode__text">
