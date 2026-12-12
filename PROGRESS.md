@@ -2334,7 +2334,10 @@
     Each match now shows its folder after its name, dimmed, and past 100 the list ends "100 of 340 notes
     shown. Type more to narrow them down." Tests: `tests/ui/tree-filter.test.ts` (new), both scenarios failing
     first, run on the Linux box; the four other scenario files that filter the tree pass, 87 of 87.
-    Gates: GATES187
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 188. **A comment quotes the text selected in the note** (2026-12-11, found exploring with stone-ctl). The
     Comments panel says to select text in the note and then comment on it, and quotes the selection above the
@@ -2342,7 +2345,10 @@
     had moved that selection there, so a comment made as the panel says was saved quoting nothing. It now reads
     the note's editor, which keeps its selection while the comment is typed. Tests: `tests/ui/comments.test.ts`
     (new), failing first with an empty anchor, run on the Linux box.
-    Gates: GATES188
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 189. **A note's word count is the same under its name and in the status bar** (2026-12-11, found exploring with
     stone-ctl). The line under a note's name and the status bar counted words by different rules: one split
@@ -2353,7 +2359,10 @@
     line endings is left out too. Tests: `tests/unit/word-count.test.ts` (moved from the status-line tests,
     with code blocks, CRLF frontmatter and a property that adding a code block changes nothing), failing
     first; `tests/ui/word-count.test.ts` (new), failing first with "7 words" against 6, run on the Linux box.
-    Gates: GATES189
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 190. **Renaming from the title checks the name as the tree does** (2026-12-11, found exploring with stone-ctl).
     The title passed what was typed straight to the rename, and main made it fit: `Q3/Q4: plans?` became
@@ -2363,7 +2372,10 @@
     leaving the title drop it, and changing only the letter case of its own name still renames. Tests:
     `tests/ui/title-name.test.ts` (new), three of its four failing first with no reason shown, run on the
     Linux box.
-    Gates: GATES190
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 191. **A value set from a view is quoted where YAML needs it** (2026-12-11, found exploring with stone-ctl).
     The Properties panel quotes a value YAML would misread (decision 177), but a view's table cell and a card
@@ -2373,7 +2385,10 @@
     `true` and `false` stay bare, which `propertyScalar` now does itself. Tests: `tests/unit/frontmatter.test.ts`
     "leaves a checkbox bare", failing first; `tests/ui/view-values.test.ts` (new), both failing first with
     frontmatter that no longer parsed, run on the Linux box.
-    Gates: GATES191
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 192. **A list edited in a view's cell stays a list** (2026-12-11, found exploring with stone-ctl). A cell shows a
     list as its items between commas, and wrote that text back as one string, so `topics: [alpha, beta]`
@@ -2382,7 +2397,10 @@
     (`shared/frontmatter.ts`) writes a list from the text between commas and any other value as decision 191
     does, and `setNoteProperty` uses it. Tests: `tests/unit/frontmatter.test.ts` "setProperty";
     `tests/ui/view-values.test.ts` "keeps a list a list", failing first with the string, run on the Linux box.
-    Gates: GATES192
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 193. **Days named by the local clock** (2026-12-11, found exploring with stone-ctl at 19:03 in New York, already
     12 December in UTC). A vault's export folder was named with the date in UTC, and so was the day a view
@@ -2393,7 +2411,10 @@
     run in New York time), failing first; `tests/ui/local-dates.test.ts` (new), which runs Stone in a zone
     whose date differs from UTC's at that moment, since the Linux box keeps UTC, both failing first, run on
     the Linux box.
-    Gates: GATES193
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 194. **Clicking a markdown link follows it** (2026-12-11, found exploring with stone-ctl). A click follows a
     wikilink and a bare web address (decision 67), but a markdown link `[text](href)` was drawn with no
@@ -2406,7 +2427,10 @@
     `[x](./Fresh.md)`, made the note with the slashes dropped from its name (`Plans/ArchiveLater.md`); it is
     now made in its folder. Tests: `tests/unit/markdown-link.test.ts` (new, with a property);
     `tests/ui/markdown-links.test.ts` (new), all four failing first, run on the Linux box.
-    Gates: GATES194
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 195. **Switching notes no longer flashes a name problem under the title** (2026-12-11, caught by the gate for
     187 to 193, which was stopped). Decision 190 checked the title as it was typed. On the first render after
@@ -2416,7 +2440,10 @@
     for. Tests: `tests/ui/batch-three.test.ts` "goes back to a note where it was left" and "shows each tab
     where it was left", which failed in that gate's first run (1537 for 1500, 1237 for 1200), passing with
     `tests/ui/title-name.test.ts`, run on the Linux box.
-    Gates: GATES195
+    Gates: its check passed, at 100% coverage; gated together with 187 to 195 on their last commit (c354b9c): three full
+    debian UI runs, each clean (666 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load stayed
+    over 6. A first run that went silent for 15 minutes at its start was stopped and run again; a gate for 187 to 193
+    before it was stopped when its first run found the regression decision 195 fixes.
 
 196. **The tag dialogs show their suggestions** (2026-12-11, found exploring with stone-ctl). Show tag and Rename
     tag list the vault's tags under their field, dropping down as a list does anywhere else, but the dialog
