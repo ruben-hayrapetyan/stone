@@ -111,6 +111,7 @@
 | Leaving a table cell after typing goes where it was asked to (203) | Done 2026-12-11 |
 | Fold everything leaves the headings under a hidden title in sight (204) | Done 2026-12-11 |
 | A link written for a picked note reaches that note (205) | Done 2026-12-11 |
+| The card for a link to a heading shows that section (206) | Done 2026-12-11 |
 
 ## Decisions
 
@@ -2549,6 +2550,16 @@
     that the name reaches the note for any vault read in any order; `tests/ui/link-pick.test.ts` (new), the
     suggestions, a tab's menu and a view row's menu, all three failing first, run on the Linux box.
     Gates: GATES205
+
+206. **The card for a link to a heading shows that section** (2026-12-11, found exploring with stone-ctl). The
+    backlog's hover previews promise that "hovering a heading link shows that section", but the card showed
+    the first 600 characters of the note whatever the link named. An embed already cut out the section; that
+    code moved to `@shared/link-preview` (FULLY_COVERED), and the card and the embed both use it: the card for
+    `[[Long#Part 2]]` is titled "Long › Part 2" and shows that section, a block link shows the block, and a
+    heading the note lacks says `That note has no "Part 9".`, as an embed does. Tests:
+    `tests/unit/link-preview.test.ts`, with properties for whole notes and heading links;
+    `tests/ui/hover-section.test.ts` (new), both scenarios failing first, run on the Linux box.
+    Gates: GATES206
 
 ## Friction log
 

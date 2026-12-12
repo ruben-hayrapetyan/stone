@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
+import { missingPart, previewOf } from '@shared/link-preview'
 import { treeLabel } from '../lib/tree-label'
 import { editorFor } from '../editor/insert'
 import { isListValue, listFrontmatterKeys, setFrontmatterKey, setFrontmatterList } from '@shared/frontmatter'
@@ -753,8 +754,10 @@ export function HoverPreview({
       if (!hit || !live) return
       const note = await window.stone.notes.get(hit.relPath)
       if (!note || !live) return
-      setTitle(note.title)
-      setBody(note.content.replace(/^---[\s\S]*?---\n?/, '').trim().slice(0, 600))
+      // A link to a heading or block shows that part, as an embed of it does (decision 206).
+      const preview = previewOf(note.content, note.title, target)
+      setTitle(preview.title)
+      setBody(preview.missing ? missingPart(target) : preview.body.slice(0, 600))
     })
     return () => {
       live = false

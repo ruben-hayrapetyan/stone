@@ -10,7 +10,7 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { TaskStatus } from '@shared/types'
 import { embedKind, resolveAssetUrl, withEmbedWidth, type EmbedSpec } from '@shared/attachments'
-import { splitTarget } from '@shared/sections'
+import { missingPart } from '@shared/link-preview'
 import { languageFor } from '@shared/code-langs'
 import { enqueueRender, openPdf } from '../lib/pdfjs'
 import { EmbeddedQuery } from '../components/EmbeddedQuery'
@@ -711,7 +711,7 @@ export class NoteEmbedWidget extends WidgetType {
       // embedding the whole page, which is what this used to do.
       if (note.missing) {
         wrap.classList.add('cm-embed--missing')
-        body.textContent = `That note has no "${splitTarget(this.target).heading ?? `^${splitTarget(this.target).block}`}".`
+        body.textContent = missingPart(this.target)
         return
       }
       body.textContent = ''
