@@ -145,6 +145,17 @@ describe('contents lists', () => {
     expect(body('```contents\nlevel: 3\n```\n## B\n### C')).toContain('<a href="#c">C</a></li></ol>')
     expect(body('```toc\n```\n# Only a title')).toBe('<h1 id="only-a-title">Only a title</h1>')
   })
+
+  it('lists a heading by the words the page shows for it (decision 254)', () => {
+    const texts = (heading: string): string => markdownToHtml(`## ${heading}`).headings[0].text
+    expect(texts('snake_case_name')).toBe('snake_case_name')
+    expect(texts('Use `a*b` here')).toBe('Use a*b here')
+    expect(texts('See [[Plan|the plan]] and [[Notes#Part]]')).toBe('See the plan and Notes › Part')
+    expect(texts('Read [the docs](https://example.com/a_b)')).toBe('Read the docs')
+    expect(texts('The **plan** & _you_')).toBe('The plan & you')
+    expect(texts('Results^[measured twice] $x^2$')).toBe('Results x^2')
+    expect(body('```toc\nlevels: 2\n```\n## A & B\n## snake_case')).toContain('<a href="#a-b">A &amp; B</a></li><li class="md-toc__row" style="--toc-depth:0"><a href="#snakecase">snake_case</a>')
+  })
 })
 
 describe('blocks', () => {

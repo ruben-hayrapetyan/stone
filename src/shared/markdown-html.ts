@@ -108,6 +108,15 @@ export function stripFrontmatter(markdown: string): string {
   return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
 }
 
+/**
+ * The words printed HTML shows: no tags, no footnote marks. A heading is listed in the contents and the print outline
+ * by these; taken from the source with every `* _ ~` dropped, "snake_case" was listed as "snakecase", code lost its
+ * stars and a link showed its brackets (decision 254).
+ */
+function shownText(html: string): string {
+  return unescapeHtml(html.replace(/<sup class="md-fn">.*?<\/sup>/g, '').replace(/<[^>]*>/g, '')).trim()
+}
+
 /** A stable, readable anchor for a heading, unique within one document. */
 function slugify(text: string, taken: Set<string>): string {
   const base =
@@ -627,7 +636,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       closeBlocks()
       const level = heading[1].length
       const html = inline(heading[2].trim(), options)
-      const text = heading[2].replace(/[`*_~]/g, '').trim()
+      const text = shownText(html)
       const id = slugify(text, slugs)
       if (depth === 0) headings.push({ level, text, id })
       out.push(`<h${level} id="${id}">${html}</h${level}>`)

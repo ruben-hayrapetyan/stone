@@ -159,6 +159,7 @@
 | A link finds a heading as the index lists it (251) | Done 2026-12-12 |
 | A link within a note is checked as the index reads it (252) | Done 2026-12-12 |
 | A link to a heading is matched one way everywhere (253) | Done 2026-12-12 |
+| The contents list names a heading as the page shows it (254) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3226,6 +3227,15 @@
     and `tests/unit/sections.test.ts` (examples failing first) and `tests/ui/follow-heading-marks.test.ts`,
     clicking the link.
     Gates: GATES253
+
+254. **The contents list names a heading as the page shows it** (2026-12-12). An export's contents list and the
+    print outline named each heading by its source with every `` ` * _ ~ `` dropped. "## snake_case_name" was
+    listed as "snakecasename", "## Use `a*b`" as "Use ab", and "## See [[Plan|the plan]]" kept its brackets,
+    while the heading itself printed right. The list now takes the words of the printed heading: its HTML
+    without tags or footnote marks. Heading ids still come from those words, so a link's brackets no longer
+    reach them. Tests: `tests/unit/markdown-html.test.ts` (an example failing first) and
+    `tests/ui/export-contents.test.ts`, a real HTML export.
+    Gates: GATES254
 
 ## Friction log
 
