@@ -169,6 +169,7 @@
 | Every reader finds the frontmatter as the index does (261) | Done 2026-12-12 |
 | A link in a table reaches its note through the escaped pipe (262) | Done 2026-12-12 |
 | A caret in the text is not a block id (263) | Done 2026-12-12 |
+| A link that does not decode keeps its note in the index (264) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -3370,6 +3371,17 @@
     failing first) and `tests/ui/block-carets.test.ts`, an embed in the editor.
     Gates: GATES263
 
+264. **A link that does not decode keeps its note in the index** (2026-12-12, follows 194). A markdown link
+    whose path holds a `%` that starts no escape, `[the sale](50%off.md)`, goes nowhere when it is followed,
+    and backlinks and renaming pass it by. The index decoded the path with nothing to catch the error, so
+    the whole note was left out of the index: missing from the sidebar, search and tasks from the start, and
+    typing such a link into an open note took the note away on its next save, as if it had been deleted.
+    The index now reads the path by the click's rule, `decodePath` in `markdown-link.ts`: no link, and the
+    rest of the note as usual. Whether a stray `%` should instead be taken as written, as embedded
+    attachments take it, is an open question. Tests: `tests/unit/parse-links.test.ts` (an example failing
+    first) and `tests/ui/percent-links.test.ts`: the note at launch, and after typing the link and saving.
+    Gates: GATES264
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -3659,6 +3671,12 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   counts the words of `%%` comments and `<!-- -->`, while the excerpt leaves comments out (decision 180) and
   decision 202 counts only "the words a reader sees". Leaving them out would lower the count of every note with
   comments, so it is left until decided.
+
+- **Is a stray `%` in a link's path taken as written?** (2026-12-12, decision 264) `[the sale](50%off.md)`
+  holds a `%` that starts no escape. Following it, backlinks, renaming and now the index read it as no link
+  (decision 194); an embedded attachment, `![](50%off.png)`, takes the path as written and shows the file.
+  Taking it as written would make the link reach a note named `50%off`, as a browser reads such an address;
+  it is left until decided, since it changes four readers.
 
 - **Is `#123` a tag?** (2026-12-12) The index, the editor and task lines all read `#` followed by any letters or
   digits as a tag, so "fixed in #123" or "ranked #1" adds `123` and `1` to the tag list and colours them as tags.

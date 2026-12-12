@@ -9,6 +9,7 @@ import { frontmatterTags } from '@shared/note-tags'
 import { visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { LINK_NAME } from '@shared/sections'
+import { decodePath } from '@shared/markdown-link'
 
 /**
  * A leading `!` makes the link an embed rather than a reference. Both are
@@ -174,7 +175,10 @@ export function parseNote(
     MD_LINK_RE.lastIndex = 0
     let ml: RegExpExecArray | null
     while ((ml = MD_LINK_RE.exec(visible)) !== null) {
-      links.add(decodeURIComponent(ml[1]).replace(/\.md$/, ''))
+      // A path that does not decode goes nowhere when followed. Decoding it threw here, and the whole note
+      // left the index (decision 264).
+      const linked = decodePath(ml[1])
+      if (linked !== null) links.add(linked.replace(/\.md$/, ''))
     }
 
     const block = BLOCK_ID_RE.exec(line)

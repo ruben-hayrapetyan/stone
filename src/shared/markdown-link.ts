@@ -25,7 +25,8 @@ function joinPath(folder: string, rel: string): string | null {
   return parts.join('/')
 }
 
-function decodePath(raw: string): string | null {
+/** A link's path, unescaped; null when a `%` starts no escape, as in `50%off.md`, so the link goes nowhere. */
+export function decodePath(raw: string): string | null {
   try {
     return decodeURIComponent(raw)
   } catch {
