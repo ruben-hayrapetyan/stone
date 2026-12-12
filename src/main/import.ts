@@ -17,6 +17,7 @@ import {
 import { notionProperty } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
 import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
+import { enexTasks, withTasks, type EnexTask } from './enex-tasks'
 import { flowList } from '@shared/frontmatter'
 import { nameKey } from '@shared/link-index'
 
@@ -120,6 +121,8 @@ interface EnexNote {
   resources: EnexResource[]
   created: string | null
   tags: string[]
+  /** Evernote 10's tasks, kept beside the content (decision 363). */
+  tasks: EnexTask[]
 }
 
 function parseEnex(xml: string): EnexNote[] {
@@ -129,16 +132,19 @@ function parseEnex(xml: string): EnexNote[] {
 
   while ((m = noteRe.exec(xml)) !== null) {
     const block = m[1]
-    const title = /<title>([\s\S]*?)<\/title>/.exec(block)?.[1]?.trim() ?? 'Untitled'
     const content = /<content>([\s\S]*?)<\/content>/.exec(block)?.[1] ?? ''
-    const created = /<created>(\d{8})T/.exec(block)?.[1] ?? null
-    const tags = [...block.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((t) => t[1].trim())
+    // The note's own fields, read past its content and its tasks: a note with no date took its first task's.
+    const own = block.replace(/<content>[\s\S]*?<\/content>/, '').replace(/<task>[\s\S]*?<\/task>/g, '')
+    const title = /<title>([\s\S]*?)<\/title>/.exec(own)?.[1]?.trim() ?? 'Untitled'
+    const created = /<created>(\d{8})T/.exec(own)?.[1] ?? null
+    const tags = [...own.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((t) => t[1].trim())
 
     const inner = content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')
     notes.push({
       title: decodeEntities(title),
       content: inner,
       resources: enexResources(block),
+      tasks: enexTasks(block),
       created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
       tags: tags.map((t) => decodeEntities(t).replace(/\s+/g, '-'))
     })
@@ -218,7 +224,8 @@ export async function runImport(
     const notesAt = notePlacesByTitle(notes.map((note) => note.title), destination)
     for (const note of notes) {
       const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
-      const markdown = evernoteNoteLinks(htmlToMarkdown(withMedia(note.content, placed)), notesAt)
+      const content = withTasks(withMedia(note.content, placed), note.tasks)
+      const markdown = evernoteNoteLinks(htmlToMarkdown(content), notesAt)
       if (/<en-crypt\b/i.test(note.content)) {
         warnings.push(`"${note.title}" holds encrypted text, which came in still encrypted.`)
       }

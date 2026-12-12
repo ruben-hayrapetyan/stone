@@ -268,6 +268,7 @@
 | A list item's later blocks, taken from HTML, stay in the item (360) | Done 2026-12-12 |
 | A highlight taken from HTML stays a highlight (361) | Done 2026-12-12 |
 | A clipped picture that loads late comes in as the picture (362) | Done 2026-12-12 |
+| An Evernote note's tasks come in where the note shows them (363) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4832,6 +4833,22 @@
     the attributes) and `tests/ui/clip-lazy-pictures.test.ts`: a clipped article's picture below the fold,
     failing first with the placeholder.
     Gates: GATES362
+
+363. **An Evernote note's tasks come in where the note shows them** (2026-12-12, follows 357). Evernote 10 keeps
+    a note's tasks beside its content, each a `<task>` naming its group, and marks each group's place in the
+    content with a `<div>` styled `--en-task-group:true` and `--en-id`. The import read only the content, so
+    every task was lost. Each group now comes in as a checklist at its place, in Evernote's `sortWeight` order,
+    done or open; a group with no place comes at the end, and a place with no tasks goes. A due date is written
+    `@YYYY-MM-DD`, with the time when Evernote gave one, on the day of the task's own time zone or UTC. A task
+    flagged as important is written `!high`: Evernote has one flag, and important reads as high. Reminders are
+    not kept, as Stone has none. The format is Evernote's export DTD (`evernote-export4.dtd`), checked against
+    yarle, an open converter, which also reads `closed` as done. Reading the note's own fields with its tasks
+    in place, a note with no date of its own took its first task's; they are now read past its content and its
+    tasks (`src/main/enex-tasks.ts`, FULLY_COVERED).
+    Tests: `tests/unit/enex-tasks.test.ts` (failing first against a stub, with a random suite over groups and
+    orders) and `tests/ui/evernote-tasks.test.ts`: a note with a done and an open task imported, Stone listing
+    each and its due date, and the note taking no task's date, failing first.
+    Gates: GATES363
 
 ## Friction log
 

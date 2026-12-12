@@ -16,6 +16,7 @@ export const FULLY_COVERED = [
   'src/main/enex-links.ts',
   'src/main/notion-blocks.ts',
   'src/main/html-blocks.ts',
+  'src/main/enex-tasks.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
   'src/renderer/src/control/format.ts',
