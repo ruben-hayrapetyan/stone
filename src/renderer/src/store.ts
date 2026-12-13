@@ -32,7 +32,7 @@ import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movedFavorites, movedUnsaved, retargetOpenNotes } from './lib/retarget'
+import { movedClosedTabs, movedFavorites, movedUnsaved, retargetOpenNotes } from './lib/retarget'
 import { movePath, type Move } from '@shared/path-move'
 import { notesMoved } from './lib/doc-moves'
 import { createSaveQueue } from './lib/save-queue'
@@ -661,7 +661,11 @@ async function followMove(move: Move): Promise<void> {
   const moved = movePath(move)
   notesMoved(move, Object.keys(useStone.getState().docs))
   const unsaved = movedUnsaved(useStone.getState().docs, moved)
-  useStone.setState((state) => retargetOpenNotes(state, moved))
+  useStone.setState((state) => ({
+    ...retargetOpenNotes(state, moved),
+    // A closed tab follows too, so it reopens (decision 461).
+    closedTabs: movedClosedTabs(state.closedTabs, moved)
+  }))
   for (const relPath of unsaved) saves.schedule(relPath)
   // Favourites follow too, as tabs do (decision 162), and the recent notes (decision 448).
   recentNotesMoved(moved)

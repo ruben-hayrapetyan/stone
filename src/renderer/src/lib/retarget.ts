@@ -7,6 +7,7 @@
  * kept.
  */
 import type { Doc, Pane } from '../store'
+import type { ClosedTab } from './tab-moves'
 
 export interface OpenNotes {
   panes: Pane[]
@@ -37,6 +38,20 @@ export function movedUnsaved(docs: Record<string, Pick<Doc, 'dirty'>>, move: (re
   return Object.keys(docs)
     .filter((relPath) => docs[relPath].dirty && move(relPath) !== relPath)
     .map(move)
+}
+
+/**
+ * The closed tabs after a move, each with its history where it went, so Reopen closed tab finds the note under its new
+ * name rather than taking it for gone (decision 461). The same list when none of them moved.
+ */
+export function movedClosedTabs(closed: ClosedTab[], move: (relPath: string) => string): ClosedTab[] {
+  const moved = closed.map((entry) => {
+    const relPath = move(entry.relPath)
+    const history = entry.history.map((place) => ({ ...place, relPath: move(place.relPath) }))
+    const changed = relPath !== entry.relPath || history.some((place, i) => place.relPath !== entry.history[i].relPath)
+    return changed ? { ...entry, relPath, history } : entry
+  })
+  return moved.some((entry, i) => entry !== closed[i]) ? moved : closed
 }
 
 /** The favourites after a move, each where it went (decision 162), or null when none of them moved. */

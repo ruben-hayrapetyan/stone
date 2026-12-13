@@ -366,6 +366,7 @@
 | A text file deleted outside Stone while open is not made again by typing in it (458) | Done 2026-12-13 |
 | The canvas view's list of boards follows the disk (459) | Done 2026-12-13 |
 | A picture replaced on disk is shown anew (460) | Done 2026-12-13 |
+| Reopen closed tab finds a note renamed after its tab closed (461) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6233,6 +6234,18 @@
     `tests/ui/picture-replaced.test.ts`, a picture replaced in an open note, in one named with an escaped space and
     on an open canvas, each failing first on the Mac.
     Gates: GATES460
+
+461. **Reopen closed tab finds a note renamed after its tab closed** (2026-12-13). Found by hand after 460. A closed
+    tab kept its note's old path, so after the note or its folder was renamed or moved, Reopen closed tab took the
+    note for gone, dropped the tab and opened nothing, where VS Code reopens the file under its new name. Closed
+    tabs, with their histories, now follow a move as open tabs do (`movedClosedTabs` in
+    `src/renderer/src/lib/retarget.ts`), for every move Stone follows: those made in Stone and a rename by case
+    alone outside it (decision 450). A rename outside Stone reaches it as a deletion and a new note, so neither an
+    open tab nor a closed one follows it, as in VS Code.
+    Tests: `tests/unit/closed-tab-moves.test.ts`, examples and a random suite, failing first;
+    `tests/ui/reopen-after-rename.test.ts`, a note renamed and a folder renamed after the tab closed, each failing
+    first on the Mac.
+    Gates: GATES461
 
 ## Friction log
 
