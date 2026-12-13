@@ -57,20 +57,23 @@ function tokenMatches(expected: string, given: string | undefined): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
+/**
+ * The request's body, refused past the cap only once it has all arrived: a connection closed while the page was
+ * still sending reached the browser as a failed request, without the reason (decision 409). What is past the cap
+ * is read and dropped, so it holds no memory.
+ */
 function readBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => {
       size += chunk.length
-      if (size > MAX_BODY) {
-        reject(new Error('That page is too large to clip.'))
-        req.destroy()
-        return
-      }
-      chunks.push(chunk)
+      if (size <= MAX_BODY) chunks.push(chunk)
     })
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('end', () => {
+      if (size > MAX_BODY) reject(new Error('That page is too large to clip.'))
+      else resolve(Buffer.concat(chunks).toString('utf8'))
+    })
     req.on('error', reject)
   })
 }

@@ -314,6 +314,7 @@
 | A clipped selection keeps its table or list (406) | Done 2026-12-12 |
 | A clipped selection of code keeps its lines (407) | Done 2026-12-12 |
 | An Evernote export larger than 512 MB comes in (408) | Done 2026-12-12 |
+| A clip too large is told why (409) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5500,6 +5501,16 @@
     `tests/ui/evernote-large.test.ts`, failing first against the commit before: six notes, each holding a 68 MB
     file, make an export of 540 MB, and all six come in with their files.
     Gates: GATES408
+
+409. **A clip too large is told why** (2026-12-12). The clipper refuses a body over 8 MB, and it closed the
+    connection as soon as one passed that, while the page was still sending, so the browser saw only a failed
+    request: the bookmarklet said "Stone could not clip this page: Failed to fetch", and the reason, "That page is
+    too large to clip.", never reached it. The clipper now reads the rest without keeping it and then answers
+    with the reason; the token is checked before the body is read, so only the user's own bookmarklet is read to
+    its end.
+    Tests: `tests/unit/clip-too-large.test.ts`, failing first: a 9 MB clip posted to the clipper on this machine
+    is answered with the reason and saves nothing, and the clipper takes the next clip.
+    Gates: GATES409
 
 ## Friction log
 
