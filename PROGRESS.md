@@ -322,6 +322,7 @@
 | A picture selected alone is clipped as that picture (414) | Done 2026-12-13 |
 | A clipped page's addresses are read against its base (415) | Done 2026-12-13 |
 | Code given no language comes in with none, from Notion and Prism (416) | Done 2026-12-13 |
+| A link between imported notes leads to the note written, where a name is taken (417) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5611,6 +5612,20 @@
     Tests: `tests/unit/html-code-plain.test.ts`, failing first; and a case in `tests/ui/notion-html.test.ts`,
     failing first against the commit before.
     Gates: GATES416
+
+417. **A link between imported notes leads to the note written, where a name is taken** (2026-12-13, follows 346 and
+    350). An import writes a note under its title, or the title and ` 2` where its folder already holds that name,
+    but planned each link between the imported notes to the title alone. Settings imports every Evernote notebook
+    into `Imported/Evernote`, so a second notebook's links led to the first notebook's notes of the same titles,
+    "Meeting notes" or "Untitled"; two Notion pages of one title in one folder had the links to the second lead to
+    the first; and a note the vault already held under an imported note's title drew that note's links. Every
+    note's name is now worked out before any is written, from the folder's notes and the notes before it, by the
+    rule `uniquePath` names a file by, and the links are planned to those names. Names that differ only in case are
+    the same name, as a Mac's disk reads them, so on Linux too "Note" and "note" come in as "Note" and "note 2".
+    Tests: `tests/unit/import-free-names.test.ts`, failing first, with a random suite, and a case in
+    `tests/unit/enex-links.test.ts`; and `tests/ui/import-taken-names.test.ts`, failing first: a second Evernote
+    notebook's link, and two Notion pages of one title.
+    Gates: GATES417
 
 ## Friction log
 

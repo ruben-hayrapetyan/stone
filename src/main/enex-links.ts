@@ -1,4 +1,3 @@
-import { sanitizeFilename } from '@shared/file-names'
 import { nameKey } from '@shared/link-index'
 
 /**
@@ -20,15 +19,16 @@ export function evernoteNoteLinks(markdown: string, notes: ReadonlyMap<string, s
 }
 
 /**
- * Where each note of the export goes, by its title as the link index keys a name: the destination, and the title as
- * the import names its file. The first note of a title keeps it, as the import writes it first.
+ * Where each note of the export goes, by its title as the link index keys a name: the destination, and `names`, the
+ * name each note is written under, its title's unless that is taken (decision 417). The first note of a title keeps
+ * it, as the import writes it first.
  */
-export function notePlacesByTitle(titles: string[], destination: string): Map<string, string> {
+export function notePlacesByTitle(titles: string[], names: string[], destination: string): Map<string, string> {
   const folders = destination.split('/').filter(Boolean)
   const places = new Map<string, string>()
-  for (const title of titles) {
+  titles.forEach((title, index) => {
     const key = nameKey(title)
-    if (!places.has(key)) places.set(key, [...folders, sanitizeFilename(title)].join('/'))
-  }
+    if (!places.has(key)) places.set(key, [...folders, names[index]].join('/'))
+  })
   return places
 }

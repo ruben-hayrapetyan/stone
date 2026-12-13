@@ -8,6 +8,7 @@ import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import {
   NOTE_FILE_RE,
+  freeNames,
   importedFolders,
   isImportedFile,
   notionLinks,
@@ -159,10 +160,11 @@ export async function runImport(
   let imported = 0
   let skipped = 0
 
-  const write = async (title: string, body: string, folders: string[] = []): Promise<void> => {
+  // `name` is the one `writtenNames` gave the note, which its links were planned to.
+  const write = async (name: string, body: string, folders: string[] = []): Promise<void> => {
     const dir = path.join(targetDir, ...folders)
     await ensureDir(dir)
-    const absPath = await uniquePath(dir, sanitizeFilename(title))
+    const absPath = await uniquePath(dir, name)
     await fs.writeFile(absPath, body, 'utf8')
     imported++
   }
@@ -178,7 +180,9 @@ export async function runImport(
     } catch {
       return { imported: 0, skipped: 0, folder: destination, warnings: ['That export could not be read.'] }
     }
-    const notesAt = notePlacesByTitle(titles, destination)
+    const names = await writtenNames(targetDir, titles.map((title) => ({ folders: [], base: sanitizeFilename(title) })))
+    const notesAt = notePlacesByTitle(titles, names, destination)
+    let written = 0
     for await (const block of blocks()) {
       const note = enexNote(block)
       const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
@@ -191,7 +195,7 @@ export async function runImport(
       if (note.created) front.push(`date: ${note.created}`)
       if (note.tags.length > 0) front.push(`tags: ${flowList(note.tags)}`)
       const body = front.length > 0 ? `---\n${front.join('\n')}\n---\n\n${markdown}\n` : `${markdown}\n`
-      await write(note.title, body)
+      await write(names[written++], body)
     }
     return { imported, skipped, folder: destination, warnings }
   }
@@ -208,9 +212,14 @@ export async function runImport(
 
   // The files that came with the notes are placed first, so that each note's links to them can follow.
   const placed = await placeAssets(source, vaultPath, attachmentsFolder, warnings)
-  const notesAt = notePlaces(source, destination, files)
+  const planned = files.map((file) => ({
+    folders: importedFolders(exportDirOf(source, file)),
+    base: sanitizeFilename(noteTitle(file))
+  }))
+  const names = await writtenNames(targetDir, planned)
+  const notesAt = notePlaces(source, destination, files, names)
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     const ext = path.extname(file).toLowerCase()
     let raw: string
     try {
@@ -222,7 +231,7 @@ export async function runImport(
     }
 
     const title = noteTitle(file)
-    const exportDir = toPosix(path.relative(source, path.dirname(file)))
+    const exportDir = exportDirOf(source, file)
     let body: string
     if (ext === '.html' || ext === '.htm') {
       const markdown = htmlToMarkdown(raw)
@@ -232,7 +241,7 @@ export async function runImport(
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
     const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
-    await write(title, relinkNotePaths(withFiles, notesAt), importedFolders(exportDir))
+    await write(names[index], relinkNotePaths(withFiles, notesAt), importedFolders(exportDir))
   }
 
   return { imported, skipped, folder: destination, warnings }
@@ -243,18 +252,46 @@ const toPosix = (relPath: string): string => relPath.split(path.sep).join('/')
 const noteTitle = (file: string): string =>
   stripNotionHash(path.basename(file, path.extname(file))).trim() || 'Untitled'
 
+/** The folder a file of the export is in, from the export's top, as a link in the export names it. */
+const exportDirOf = (source: string, file: string): string => toPosix(path.relative(source, path.dirname(file)))
+
+/** The names of the notes a folder holds, none where there is no such folder yet. */
+async function noteNamesIn(dir: string): Promise<string[]> {
+  const entries = await fs.readdir(dir).catch(() => [] as string[])
+  return entries.filter((name) => /\.md$/i.test(name)).map((name) => name.replace(/\.md$/i, ''))
+}
+
+/**
+ * The name each note is written under, in the folder it goes to: its own, or with ` 2`, ` 3` and on where the
+ * folder or a note before it has it. Worked out before any is written, so the links between them can be planned to
+ * where they go (decision 417).
+ */
+async function writtenNames(targetDir: string, notes: { folders: string[]; base: string }[]): Promise<string[]> {
+  const byFolder = new Map<string, number[]>()
+  notes.forEach((note, index) => {
+    const key = note.folders.join('/').toLowerCase()
+    byFolder.set(key, [...(byFolder.get(key) ?? []), index])
+  })
+  const names: string[] = []
+  for (const indexes of byFolder.values()) {
+    const taken = await noteNamesIn(path.join(targetDir, ...notes[indexes[0]].folders))
+    const free = freeNames(indexes.map((index) => notes[index].base), taken)
+    indexes.forEach((index, at) => (names[index] = free[at]))
+  }
+  return names
+}
+
 /**
  * Where each note of a folder import goes in the vault, by its path in the export as the link index keys a name, so
  * a link by path can follow it there (decision 346).
  */
-function notePlaces(source: string, destination: string, files: string[]): Map<string, string> {
+function notePlaces(source: string, destination: string, files: string[], names: string[]): Map<string, string> {
   const places = new Map<string, string>()
-  for (const file of files) {
-    const exportDir = toPosix(path.relative(source, path.dirname(file)))
+  files.forEach((file, index) => {
     const exportPath = toPosix(path.relative(source, file)).replace(/\.[^./]+$/, '')
-    const folders = [...destination.split('/').filter(Boolean), ...importedFolders(exportDir)]
-    places.set(nameKey(exportPath), [...folders, sanitizeFilename(noteTitle(file))].join('/'))
-  }
+    const folders = [...destination.split('/').filter(Boolean), ...importedFolders(exportDirOf(source, file))]
+    places.set(nameKey(exportPath), [...folders, names[index]].join('/'))
+  })
   return places
 }
 

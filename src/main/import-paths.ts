@@ -64,6 +64,23 @@ export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<s
   })
 }
 
+/**
+ * The name each note is written under in one folder, from the names it would have: its own, or its own and ` 2`,
+ * ` 3` and on where `taken`, the folder's notes, or a note before it has it, as `uniquePath` names a file. Names
+ * that differ in case alone are the same name, as a Mac's disk reads them. The links between imported notes were
+ * planned to the names alone, so a note written as "Ideas 2" had its links lead to the folder's own "Ideas"
+ * (decision 417).
+ */
+export function freeNames(bases: string[], taken: string[]): string[] {
+  const used = new Set(taken.map((name) => name.toLowerCase()))
+  return bases.map((base) => {
+    let name = base
+    for (let next = 2; used.has(name.toLowerCase()); next++) name = `${base} ${next}`
+    used.add(name.toLowerCase())
+    return name
+  })
+}
+
 /** The files a folder import reads as notes. */
 export const NOTE_FILE_RE = /\.(md|markdown|txt|html?)$/i
 // A canvas names its notes by path, and Windows keeps these two in any folder it has shown.

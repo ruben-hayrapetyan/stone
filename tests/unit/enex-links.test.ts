@@ -31,7 +31,8 @@ describe('an Evernote note’s links to other notes (decision 350)', () => {
 
 describe('where each note of an Evernote export goes, by its title (decision 350)', () => {
   it('is the destination and the title as a file name, the first note of a title keeping it', () => {
-    expect(notePlacesByTitle(['Trip', 'Plans: 2026', 'trip'], '/Imported/Evernote/')).toEqual(
+    const names = ['Trip', 'Plans 2026', 'trip 2']
+    expect(notePlacesByTitle(['Trip', 'Plans: 2026', 'trip'], names, '/Imported/Evernote/')).toEqual(
       new Map([
         ['trip', 'Imported/Evernote/Trip'],
         ['plans: 2026', 'Imported/Evernote/Plans 2026']
@@ -40,7 +41,11 @@ describe('where each note of an Evernote export goes, by its title (decision 350
   })
 
   it('is the title alone when the destination is the vault’s root', () => {
-    expect(notePlacesByTitle(['Trip'], '')).toEqual(new Map([['trip', 'Trip']]))
+    expect(notePlacesByTitle(['Trip'], ['Trip'], '')).toEqual(new Map([['trip', 'Trip']]))
+  })
+
+  it('is the name the note is written under, where its title is taken (decision 417)', () => {
+    expect(notePlacesByTitle(['Ideas'], ['Ideas 2'], 'Imported')).toEqual(new Map([['ideas', 'Imported/Ideas 2']]))
   })
 })
 
