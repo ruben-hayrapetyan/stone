@@ -6,8 +6,8 @@ import { MARKER_RE } from '@shared/print-markers'
 import { withoutTitleHeading } from '@shared/note-excerpt'
 import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
 import { toISODate } from '@shared/nl-date'
-import { pathToFileURL } from 'node:url'
 import { pageTexts } from './lib/pdf-pages'
+import { filesFolderOf, hrefBeside, namesBeside } from './page-files'
 import { renderToPdf } from './print'
 import { loadSettings } from './settings'
 import { copyVault } from './vault/copy'
@@ -83,13 +83,11 @@ const HTML_CSS = `
 `
 
 /**
- * An exported HTML file is one file, so the pictures have to travel inside it.
- *
- * A `src` pointing at the vault would work on this machine until the note was
- * moved or sent to anyone, which is the only reason to export HTML in the first
- * place. Images are inlined as data URIs; anything larger than the cap, and
- * anything that is not an image, keeps a `file://` URL that at least opens
- * locally rather than bloating the document to no purpose.
+ * An exported HTML page has to carry its pictures, since a `src` pointing at the vault works on this machine until
+ * the note is moved or sent to anyone, which is the only reason to export HTML in the first place. Images are taken
+ * in as data URIs; anything larger than the cap, and anything that is not an image, is copied into a folder beside
+ * the page rather than bloating it (decision 479), where it was a `file://` address that named this computer's
+ * folders to anyone the page was sent to.
  */
 const MAX_INLINE_BYTES = 8 * 1024 * 1024
 
@@ -104,25 +102,32 @@ const MIME: Record<string, string> = {
   '.bmp': 'image/bmp'
 }
 
-async function inlineAsset(vaultPath: string, relPath: string): Promise<string> {
+/** A file taken into the page at an address, or one to copy beside it. */
+type Asset = { url: string } | { beside: string }
+
+async function inlineAsset(vaultPath: string, relPath: string): Promise<Asset> {
   const absolute = path.resolve(vaultPath, ...relPath.split('/'))
   // Nothing from outside the vault is read into a page meant to be shared, as the app shows nothing from there
   // either: `../../Private/scan.png` in someone else's note was (decision 439).
-  if (!isInsideVault(vaultPath, absolute)) return relPath
-  const local = pathToFileURL(absolute).toString()
-  const mime = MIME[path.extname(absolute).toLowerCase()]
-  if (!mime) return local
+  if (!isInsideVault(vaultPath, absolute)) return { url: relPath }
   try {
     const stat = await fs.stat(absolute)
-    if (stat.size > MAX_INLINE_BYTES) return local
+    const mime = MIME[path.extname(absolute).toLowerCase()]
+    if (!mime || stat.size > MAX_INLINE_BYTES) return { beside: absolute }
     const data = await fs.readFile(absolute)
-    return `data:${mime};base64,${data.toString('base64')}`
+    return { url: `data:${mime};base64,${data.toString('base64')}` }
   } catch {
-    return local
+    // A file that is not there is left as the note wrote it, as no address on this computer would reach it.
+    return { url: relPath }
   }
 }
 
-export async function noteToHtmlDocument(note: Note, vaultPath: string | null): Promise<string> {
+/** The page, and the files to copy into `filesFolder` beside it, each by the name the page links it by. */
+export async function noteToHtmlDocument(
+  note: Note,
+  vaultPath: string | null,
+  filesFolder: string
+): Promise<{ html: string; files: Map<string, string> }> {
   const edited = new Date(note.mtime).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'long',
@@ -152,18 +157,23 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
   })
 
   const resolved = new Map<string, string>()
+  const beside = new Map<string, string>()
   if (vaultPath) {
     for (const [asked, { relPath, byName }] of wanted) {
-      resolved.set(asked, await inlineAsset(vaultPath, await fileFinder(relPath, byName, attachmentsFolder)))
+      const asset = await inlineAsset(vaultPath, await fileFinder(relPath, byName, attachmentsFolder))
+      if ('url' in asset) resolved.set(asked, asset.url)
+      else beside.set(asked, asset.beside)
     }
   }
+  const files = namesBeside([...beside.values()])
+  for (const [asked, file] of beside) resolved.set(asked, hrefBeside(filesFolder, files.get(file)!))
 
   const { html } = markdownToHtml(markdown, {
     attachmentsFolder,
     embeds,
     resolveUrl: (relPath, byName) => resolved.get(key(relPath, byName)) ?? relPath
   })
-  return `<!doctype html>
+  const page = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -176,6 +186,7 @@ export async function noteToHtmlDocument(note: Note, vaultPath: string | null): 
 ${html}
 </body>
 </html>`
+  return { html: page, files }
 }
 
 async function askWhereToSave(
@@ -208,7 +219,11 @@ export async function exportHtml(note: Note, vaultPath: string | null): Promise<
     { name: 'HTML', extensions: ['html'] }
   ])
   if (!target) return null
-  await fs.writeFile(target, await noteToHtmlDocument(note, vaultPath), 'utf8')
+  const folder = filesFolderOf(target)
+  const page = await noteToHtmlDocument(note, vaultPath, path.basename(folder))
+  await fs.writeFile(target, page.html, 'utf8')
+  if (page.files.size > 0) await fs.mkdir(folder, { recursive: true })
+  for (const [from, name] of page.files) await fs.copyFile(from, path.join(folder, name))
   return target
 }
 

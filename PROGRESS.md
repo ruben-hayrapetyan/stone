@@ -384,6 +384,7 @@
 | An open code file goes with its folder to the trash (476) | Done 2026-12-13 |
 | Exporting the whole vault names the files it could not copy (477) | Done 2026-12-13 |
 | A vault's own settings cannot name library folders (478) | Done 2026-12-13 |
+| A note exported as HTML keeps the files it cannot take in beside the page (479) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6537,6 +6538,19 @@
     `tests/ui/vault-library-folders.test.ts`, a vault naming a folder in copy mode scanned, failing first on the Mac
     with the folder's PDF copied into `Attachments/`.
     Gates: GATES478
+
+479. **A note exported as HTML keeps the files it cannot take in beside the page** (2026-12-13, the user's answer
+    to the open question; follows 439). A picture too large to take into the page, over 8 MB, and any other file the
+    note shows, such as `![[paper.pdf]]`, was written as a `file:///Users/…` address: it opened on this computer
+    only, and showed its folders, the user's name among them, to anyone the page was sent to. They are now copied
+    into a folder beside the page named for it, `Plan files` beside `Plan.html`, as a browser saves a complete page,
+    and linked there relatively, a second file of one name numbered (`src/main/page-files.ts`, used by `exportHtml`
+    in `src/main/export.ts`). Smaller pictures are still taken into the page, so a note without such files is still
+    one file. A file the note names that is not there is left as written.
+    Tests: `tests/unit/page-files.test.ts`, the folder, the names and the links, with a random suite, failing first
+    against a stub; `tests/ui/export-files-beside.test.ts`, a note showing a PDF, a 9 MB picture and a small one
+    exported, failing first on the Mac with `file://` addresses in the page.
+    Gates: GATES479
 
 ## Friction log
 
