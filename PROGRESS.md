@@ -379,6 +379,7 @@
 | Files picked to embed are embedded when one of them cannot be (471) | Done 2026-12-13 |
 | An open Comments panel shows comments written by a sync or another window (472) | Done 2026-12-13 |
 | Notes of one title made at once are all kept (473) | Done 2026-12-13 |
+| Renaming in a dialog refuses a taken name (474) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6415,6 +6416,20 @@
     Tests: `tests/unit/vault-create-at-once.test.ts`, three notes titled "Home" made at once in one folder, failing
     first.
     Gates: GATES473
+
+474. **Renaming in a dialog refuses a taken name** (2026-12-13). Found trying renames onto taken names by hand after
+    473. A rename asks in the tree's name box when the tree shows the row, and in a dialog when it does not: from
+    the palette with the tree hidden, or from the palette or a menu with a filter typed over the tree. The box and
+    the note's title refuse a taken name with the reason and keep asking (decision 44); both dialogs renamed at
+    once, and main, finding the name taken, gave the note that name with " 2" after it, without a word: renaming
+    "Gamma" to "Delta" beside a "Delta" left a "Delta 2". The tree's dialog did the same for a folder. Both dialogs
+    now ask as the new-note dialog does, refusing a taken name or a broken one with the reason under the field and
+    the answer kept (`askName` and `renameInDialog` in `src/renderer/src/rename-in-dialog.ts`, and the tree's dialog
+    in `src/renderer/src/components/tree-rename.tsx`); keeping the note's own name, or changing only its case, is
+    still allowed.
+    Tests: `tests/ui/rename-dialog-taken.test.ts`, a taken name refused and a free one taken with the tree hidden,
+    and a taken name refused with a filter typed, each failing first on the Mac; the note's own name kept.
+    Gates: GATES474
 
 ## Friction log
 

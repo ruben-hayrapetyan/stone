@@ -8,6 +8,7 @@ import { onTreeRequest } from '../lib/tree-requests'
 import { parentFolder } from '../lib/tree-folders'
 import { focusRowInPlace, rowIndex, type RowAction } from '../lib/tree-keys'
 import { InlineName } from './InlineName'
+import { askName } from '../rename-in-dialog'
 
 /**
  * Renaming a note or folder in its own row of the tree, as F2 does in VS Code,
@@ -37,7 +38,6 @@ function focusRowAt(path: string): void {
 export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (folder: string) => void }) {
   const notes = useStone((s) => s.notes)
   const folders = useStone((s) => s.folders)
-  const askText = useStone((s) => s.askText)
   const [renaming, setRenaming] = useState<RenameTarget | null>(null)
 
   const rename = async (target: RenameTarget, name: string): Promise<string> => {
@@ -50,13 +50,12 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
     return join(parentFolder(target.path), name.trim())
   }
 
+  // Checked as the name box is, which a dialog was not (decision 474).
   const askInstead = async (target: RenameTarget): Promise<void> => {
-    const name = await askText({
-      title: target.kind === 'note' ? 'Rename note' : 'Rename folder',
-      value: nameOf(target),
-      confirmLabel: 'Rename'
-    })
-    if (name) await rename(target, name)
+    const title = target.kind === 'note' ? 'Rename note' : 'Rename folder'
+    const request = { title, value: nameOf(target), confirmLabel: 'Rename' }
+    const name = await askName(request, (raw) => problemFor(target, raw))
+    if (name !== null) await rename(target, name)
   }
 
   const startRenaming = (target: RenameTarget): void => {

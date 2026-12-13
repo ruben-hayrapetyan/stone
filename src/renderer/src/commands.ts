@@ -46,7 +46,7 @@ import { PROBLEM_COMMANDS } from './problem-commands'
 import { COMPARE_COMMANDS } from './compare-commands'
 import { GIT_COMMANDS } from './git-commands'
 import { saveAgain } from './deleted-notes'
-import { cleanNoteName } from './lib/note-name'
+import { renameInDialog } from './rename-in-dialog'
 import {
   IconBoard,
   IconBook,
@@ -439,10 +439,7 @@ export const COMMANDS: CommandDef[] = [
       const relPath = noteInFront()
       // In its row of the tree when the tree is there to show it, else in a dialog.
       if (!relPath || requestTree({ kind: 'rename', relPath })) return
-      void (async () => {
-        const name = await s().askText({ title: 'Rename note', value: relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.md$/i, ''), confirmLabel: 'Rename' })
-        if (name) await s().renameNote(relPath, cleanNoteName(name))
-      })()
+      void renameInDialog(relPath)
     }
   },
   {
