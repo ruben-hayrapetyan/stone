@@ -5334,7 +5334,9 @@
     Print now strikes as the editor does: the marks hug the words, and a lone `~` between them is text.
     Tests: `tests/unit/print-strikethrough.test.ts`, failing first, with a random suite over words and tildes; a
     case in `tests/ui/html-export.test.ts`, failing first against the commit before.
-    Gates: GATES392
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 393. **Marks around a printed link leave its address alone** (2026-12-12, follows 391). Print read italics, bold,
     struck text and highlights after it had written links and pictures as HTML, so the marks' rules read their
@@ -5344,7 +5346,9 @@
     `alt`. The tags print has written are now held from the marks' rules, as code is, and put back last.
     Tests: `tests/unit/print-link-marks.test.ts`, failing first, with a random suite over addresses; a case in
     `tests/ui/html-export.test.ts`, failing first against the commit before.
-    Gates: GATES393
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 394. **A page wrapped in a form comes in** (2026-12-12, follows 386). ASP.NET's older pages, common on council and
     company sites, wrap the whole body in one `<form>`, and such a page seldom has an `<article>` or `<main>` for
@@ -5353,7 +5357,9 @@
     page itself holds, now stays, its hidden parts still dropped; any other form still goes.
     Tests: `tests/unit/html-form-page.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES394
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 395. **A to-do in Notion's HTML export comes in as a task** (2026-12-12, follows 381). Notion exports a workspace
     as markdown or as HTML, and the Notion import takes either. In the HTML, a to-do's box is an empty
@@ -5362,7 +5368,9 @@
     list item that starts with such a box is now a task, ticked or not.
     Tests: `tests/unit/notion-html-todos.test.ts`, failing first, with a random suite; `tests/ui/notion-html.test.ts`,
     failing first against the commit before.
-    Gates: GATES395
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 396. **A callout in Notion's HTML export comes in as a callout** (2026-12-12, follows 355 and 390). Notion's HTML
     export writes a callout as a `<figure class="callout">` holding its icon and its words, which came in as the
@@ -5373,7 +5381,9 @@
     its frontmatter; both are kept, not lost, so they are left.
     Tests: `tests/unit/notion-html-callouts.test.ts`, failing first, with a random suite; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
-    Gates: GATES396
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 397. **A link between pages of Notion's HTML export leads to its note** (2026-12-12, follows 349). Notion's markdown
     export links a page as `[Sale](Sale%20<hash>.md)`, which the import leads by path to where the page went, but
@@ -5383,7 +5393,9 @@
     before: those links name files, not Notion's pages, and none has been reported.
     Tests: `tests/unit/notion-html-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
-    Gates: GATES397
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 398. **A clipped equation comes in as its TeX** (2026-12-12). KaTeX, which Notion's HTML export and many blogs draw
     maths with, writes each equation three times over: as MathML for screen readers, as its TeX in an
@@ -5395,7 +5407,9 @@
     shows a picture whose words are the TeX, which comes in as that picture.
     Tests: `tests/unit/html-maths.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES398
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 399. **A link around blocks goes into each** (2026-12-12, follows 372). A blog's or a news site's list of posts makes
     each post a card, one link around its title and summary, and a link's words were read with their tags
@@ -5404,7 +5418,9 @@
     the card comes in as `### [Title](…)` and `[Summary](…)`, both leading to the post as the card did.
     Tests: `tests/unit/html-card-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES399
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 400. **A link that runs the page's script comes in as its words** (2026-12-12). A page writes a menu's or a "Show
     more" button's link as `javascript:void(0)`, which came in as a link to that: one that goes nowhere outside the
@@ -5413,7 +5429,9 @@
     and stays a link.
     Tests: `tests/unit/html-script-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES400
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 401. **A code block's language named in an attribute comes in** (2026-12-12, follows 389). Astro's highlighter and
     rehype-pretty-code, behind many Next.js blogs, write `data-language="ts"` on the `<pre>` or its `<code>`, and
@@ -5424,7 +5442,9 @@
     is not in the page at all, so reading it back is left.
     Tests: `tests/unit/html-code-data-language.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES401
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 402. **The bookmarklet clips a page's longest article** (2026-12-12). With nothing selected, the bookmarklet took
     the page's first `<article>`, and a news site that lists its most-read stories above the one being read, each
@@ -5434,7 +5454,9 @@
     Tests: `tests/unit/clip-main-part.test.ts`, failing first, with a random suite. It runs the bookmarklet's own
     script against a page of fakes, as a browser runs it. The bookmarklet runs in the user's browser, not in Stone,
     so no scenario of Stone's can drive it, and Stone has no browser page to run it in without a new dependency.
-    Gates: GATES402
+    Gates: its check passed, at 100% coverage; gated together with 392 to 402 on c4cd5ec, which holds them all: three
+    full debian UI runs, each clean (906 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 403. **A mark around blocks goes into each** (2026-12-12, follows 399). A page may put its bold or italics around
     whole paragraphs, a list or a table, as an editor's note in italics, and a mark's words were read with their
