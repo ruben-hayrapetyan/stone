@@ -1648,7 +1648,9 @@ export const useStone = create<StoneState>((set, get) => ({
       tasks: state.tasks.map((t) => (t.id === task.id ? { ...t, status: next } : t))
     }))
     try {
-      const result = await window.stone.tasks.setStatus(task.relPath, task.line, next)
+      // Typing in the note goes first, or its save took the tick for a change made outside Stone (decision 466).
+      await get().flushSaves()
+      const result = await window.stone.tasks.setStatus(task.relPath, task.line, next, task.raw)
       if (result?.repeated) get().toast('Repeated — the next one is scheduled.', 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')

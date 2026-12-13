@@ -177,6 +177,7 @@ export const FULLY_COVERED = [
   'src/shared/visible-text.ts',
   'src/shared/without-formatting.ts',
   'src/shared/task-syntax.ts',
+  'src/shared/task-line.ts',
   'src/shared/nl-date.ts',
   'src/shared/properties.ts',
   'src/shared/view-query.ts',

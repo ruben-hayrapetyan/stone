@@ -234,8 +234,9 @@ const api = {
 
   tasks: {
     all: () => call<Task[]>('tasks:all'),
-    setStatus: (relPath: string, line: number, status: TaskStatus) =>
-      call<{ repeated: boolean }>('tasks:setStatus', relPath, line, status),
+    /** `raw` is the task's line as indexed, by which it is found if typing has moved it (decision 466). */
+    setStatus: (relPath: string, line: number, status: TaskStatus, raw?: string) =>
+      call<{ repeated: boolean }>('tasks:setStatus', relPath, line, status, raw),
     setDue: (relPath: string, line: number, due: string | null) =>
       call<boolean>('tasks:setDue', relPath, line, due),
     setPriority: (relPath: string, line: number, priority: Priority) =>

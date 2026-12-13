@@ -371,6 +371,7 @@
 | A copy of a note holds what was just typed in it (463) | Done 2026-12-13 |
 | A change made on disk to a text file while it was typed in is kept (464) | Done 2026-12-13 |
 | A change made on disk to a board while a change to it waited is kept (465) | Done 2026-12-13 |
+| A task ticked from the list straight after typing in its note is ticked (466) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6302,6 +6303,19 @@
     the copy kept and named, none made for keys in another order or with no board given, all failing first;
     `tests/ui/canvas-conflict.test.ts`, a card moved while one is added on disk, failing first on the Mac.
     Gates: GATES465
+
+466. **A task ticked from the list straight after typing in its note is ticked** (2026-12-13). Found by hand after
+    465, looking at what else writes a note from outside its editor. The task list's tick was written over the note
+    on disk while typing in it waited to be saved, so the typing's save took the tick for a change made outside
+    Stone: the note kept the typing, the tick went to a conflict copy, and the notice blamed something outside. The
+    typing is now saved first (`flushSaves`, as Replace All does), and since typing above the task moves it, main
+    finds the task by its text, the nearest line holding it as it was indexed (`taskLineIn` in
+    `src/shared/task-line.ts`, on the fully covered list); before, the line it was indexed at was ticked whatever it
+    held. A task no longer in the note is refused, as one past the note's end was.
+    Tests: `tests/unit/task-line.test.ts`, examples and a random suite, failing first;
+    `tests/ui/task-tick-typing.test.ts`, a tick straight after typing below the task and after typing a line above
+    it, each failing first on the Mac.
+    Gates: GATES466
 
 ## Friction log
 

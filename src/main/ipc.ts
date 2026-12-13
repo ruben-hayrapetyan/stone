@@ -30,6 +30,7 @@ import {
   setStatusOnLine,
   toISODate
 } from '@shared/task-syntax'
+import { taskLineIn } from '@shared/task-line'
 import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -1153,10 +1154,12 @@ export function registerIpc(): void {
    * Completing a repeating task leaves the next one behind rather than ending
    * the series — the whole point of a repeat is that it comes back.
    */
-  handle('tasks:setStatus', async (relPath: string, line: number, status: TaskStatus) => {
+  handle('tasks:setStatus', async (relPath: string, indexed: number, status: TaskStatus, raw?: string) => {
     const note = await vault.getNote(relPath)
     if (!note) throw new Error('That note is no longer in the vault.')
     const lines = note.content.split('\n')
+    // Found by its text near where it was indexed, since typing saved just before can move it (decision 466).
+    const line = raw === undefined ? indexed : (taskLineIn(lines, indexed, raw) ?? -1)
     if (line < 0 || line >= lines.length) throw new Error('That task has moved. Reload the note.')
 
     const rolled = status === 'done' ? rollRecurrence(lines[line]) : null
