@@ -294,7 +294,9 @@ function inline(text: string, options: MarkdownOptions): string {
       (_, label: string, inside: string) => `<a href="${escapeHtml(destinationOf(inside))}">${label}</a>`
     )
     // Emphasis only where the marks hug the words, as the editor reads it: `2 * 3 * 4` is arithmetic (decision 231).
-    .replace(/\*\*(?!\s)([^*]+?)(?<!\s)\*\*/g, '<strong>$1</strong>')
+    // Bold may hold italics, and be written with underscores around whole words, as the editor draws it (decision 378).
+    .replace(BOLD_STARS_RE, '<strong>$1</strong>')
+    .replace(BOLD_UNDERSCORES_RE, '$1<strong>$2</strong>')
     .replace(/(^|[^*])\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '$1<em>$2</em>')
     .replace(/(^|\W)_(?!\s)([^_\n]+?)(?<!\s)_(?=\W|$)/g, '$1<em>$2</em>')
     .replace(/~~([^~]+)~~/g, '<del>$1</del>')
@@ -441,6 +443,10 @@ function footnoteSection(sink: FootnoteSink, options: MarkdownOptions): string {
   }
   return `<section class="md-notes"><ol class="md-notes__list">${rows.join('')}</ol></section>`
 }
+
+// Bold's inside: anything but its own mark, or italics written with it, hugging their words.
+const BOLD_STARS_RE = /\*\*(?!\s)((?:[^*]|\*(?!\s)[^*\n]+?(?<!\s)\*)+?)(?<!\s)\*\*/g
+const BOLD_UNDERSCORES_RE = /(^|\W)__(?!\s)((?:[^_]|_(?!\s)[^_\n]+?(?<!\s)_)+?)(?<!\s)__(?=\W|$)/g
 
 const LIST_ITEM_RE = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/
 // A line indented under a list item, which belongs to it.

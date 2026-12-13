@@ -283,6 +283,7 @@
 | A code block's line breaks survive HTML import (375) | Done 2026-12-12 |
 | Entities in imported HTML read as a browser reads them (376) | Done 2026-12-12 |
 | A mail link writes a mail, and a www. link reaches its page (377) | Done 2026-12-12 |
+| Bold holding italics, or written with underscores, prints as bold (378) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5091,6 +5092,15 @@
     suite over web addresses; `tests/ui/link-schemes.test.ts`: a mail link handed out, an `ftp://` link refused
     in a toast, and Make link on `www.example.com`, each failing first.
     Gates: GATES377
+
+378. **Bold holding italics, or written with underscores, prints as bold** (2026-12-12). Print and HTML export
+    took bold only around text with no star in it, so `**bold *it* bold**` printed its stars round the italics,
+    and bold written with underscores, `__bold__`, which the editor draws bold, printed as typed. Bold may now hold
+    italics written with either mark, and be written with underscores around whole words, so `snake__case__name`
+    stays as it is. Its marks still have to hug the words.
+    Tests: `tests/unit/print-bold.test.ts`, failing first, with a random suite over bold holding italics written
+    either way; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
+    Gates: GATES378
 
 ## Friction log
 
