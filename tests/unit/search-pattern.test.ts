@@ -59,11 +59,17 @@ describe('a whole-word searchPattern (decision 274)', () => {
 
 describe('extractOperators (decision 275)', () => {
   it('leaves a query with none as typed, spaces and all', () => {
-    expect(extractOperators('^    - ')).toEqual({ text: '^    - ', path: null, file: null, tag: null })
+    expect(extractOperators('^    - ')).toEqual({ text: '^    - ', path: null, file: null, tag: null, without: [] })
   })
 
   it('takes out a path, a file and a tag, in lower case, a quoted one with its spaces', () => {
-    expect(extractOperators('path:"My Projects" plan file:Road tag:#Work')).toEqual({ text: 'plan', path: 'my projects', file: 'road', tag: 'work' })
+    expect(extractOperators('path:"My Projects" plan file:Road tag:#Work')).toEqual({
+      text: 'plan',
+      path: 'my projects',
+      file: 'road',
+      tag: 'work',
+      without: []
+    })
   })
 
   it('takes the spaces around an operator with it, keeping one between the parts it stood between', () => {
@@ -74,7 +80,7 @@ describe('extractOperators (decision 275)', () => {
   })
 
   it('leaves a word with a colon inside it to the text', () => {
-    expect(extractOperators('xpath:a')).toEqual({ text: 'xpath:a', path: null, file: null, tag: null })
+    expect(extractOperators('xpath:a')).toEqual({ text: 'xpath:a', path: null, file: null, tag: null, without: [] })
   })
 })
 

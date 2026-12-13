@@ -80,7 +80,7 @@ import { editKeepingEndings, withLf, writtenLike } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
-import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
+import { extractOperators, holdsNoneOf, inSearchScope, searchPattern } from './search-pattern'
 import { compareNames } from '@shared/name-order'
 import { oneAtATime } from '@shared/one-at-a-time'
 
@@ -709,8 +709,10 @@ export class Vault extends EventEmitter {
     const limit = options.limit ?? 40
     if (!query.trim()) return []
 
-    const scope = extractOperators(query)
-    const inScope = (meta: NoteMeta): boolean => inSearchScope(meta, scope)
+    const scope = extractOperators(query, Boolean(options.regex))
+    // A `-word` leaves out the notes holding it, by the text as last read (decision 495).
+    const inScope = (meta: NoteMeta): boolean =>
+      inSearchScope(meta, scope) && holdsNoneOf(this.contents.get(meta.relPath) ?? '', scope, options)
 
     if (options.regex || !scope.text) {
       const matcher = scope.text ? searchPattern(scope.text, options) : null
@@ -854,7 +856,7 @@ export class Vault extends EventEmitter {
 
   /** What each matched text becomes, for the search view to show before anything is written. */
   previewReplace(query: string, replacement: string, options: SearchOptions, matched: string[]): string[] {
-    const matcher = searchPattern(extractOperators(query).text, options, true)
+    const matcher = searchPattern(extractOperators(query, Boolean(options.regex)).text, options, true)
     return matched.map((text) => (matcher ? replacementFor(text, matcher, replacement, Boolean(options.regex)) : text))
   }
 
@@ -886,7 +888,7 @@ export class Vault extends EventEmitter {
     replacement: string,
     options: SearchOptions
   ): Promise<{ meta: NoteMeta; before: string; after: string; count: number }[]> {
-    const scope = extractOperators(query)
+    const scope = extractOperators(query, Boolean(options.regex))
     const matcher = searchPattern(scope.text, options, true)
     if (!matcher) return []
     const out: { meta: NoteMeta; before: string; after: string; count: number }[] = []
@@ -898,6 +900,7 @@ export class Vault extends EventEmitter {
       } catch {
         continue
       }
+      if (!holdsNoneOf(before, scope, options)) continue
       // Replaced with plain line breaks, since a line's `^` also falls between a `\r` and its `\n` (decision 272).
       const replaced = replaceIn(withLf(before), matcher, replacement, Boolean(options.regex))
       const after = writtenLike(replaced.after, before)

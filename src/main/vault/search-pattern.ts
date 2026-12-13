@@ -41,34 +41,58 @@ function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** What a query searches for, and the `path:`, `file:` and `tag:` that narrow where. */
+/** What a query searches for, the `path:`, `file:` and `tag:` that narrow where, and the words a note must not hold. */
 export interface SearchScope {
   text: string
   path: string | null
   file: string | null
   tag: string | null
+  without: string[]
 }
+
+/** `-word`: a dash after a space or the start, then a word; a dash inside a word, alone or doubled is text. */
+const WITHOUT = /(^|\s+)-([^\s"-]\S*)(\s+|$)/
+/** `"-word"`, which searches the text -word. */
+const QUOTED_DASH = /(^|\s)"(-[^"]*)"(?=\s|$)/g
 
 /**
  * The query with its `path:`, `file:` and `tag:` taken out, with the spaces around each; the rest is searched as
  * typed. It made every run of spaces one and trimmed the ends, so `^    - ` looked for `^ -` (decision 275). A word
  * with a colon inside it stays part of the text, so a stray colon never swallows half the search.
+ *
+ * Outside a regular expression `-word` is taken out too, as a word a note must not hold, as in Obsidian; it was
+ * searched as one more word, so `café -résumé` ranked a note with both first. A regular expression is searched as
+ * typed, since a dash in one is part of the pattern (decision 495).
  */
-export function extractOperators(query: string): SearchScope {
+export function extractOperators(query: string, regex = false): SearchScope {
   let text = query
-  const take = (name: string): string | null => {
-    const match = new RegExp(String.raw`(^|\s+)${name}:("[^"]+"|\S+)(\s+|$)`, 'i').exec(text)
-    if (!match) return null
+  const cut = (match: RegExpExecArray): void => {
     const before = text.slice(0, match.index)
     const after = text.slice(match.index + match[0].length)
     // One space keeps apart the parts the operator stood between.
     text = before && after ? `${before} ${after}` : before + after
+  }
+  const take = (name: string): string | null => {
+    const match = new RegExp(String.raw`(^|\s+)${name}:("[^"]+"|\S+)(\s+|$)`, 'i').exec(text)
+    if (!match) return null
+    cut(match)
     return match[2].replace(/^"|"$/g, '').toLowerCase()
   }
   const pathScope = take('path')
   const fileScope = take('file')
   const tagScope = take('tag')
-  return { text, path: pathScope, file: fileScope, tag: tagScope ? tagScope.replace(/^#/, '') : null }
+  const without: string[] = []
+  for (let match = WITHOUT.exec(text); !regex && match; match = WITHOUT.exec(text)) {
+    cut(match)
+    without.push(match[2])
+  }
+  if (!regex) text = text.replace(QUOTED_DASH, '$1$2')
+  return { text, path: pathScope, file: fileScope, tag: tagScope ? tagScope.replace(/^#/, '') : null, without }
+}
+
+/** Whether a note's text holds none of the words its query leaves out, by the search's case and whole-word options. */
+export function holdsNoneOf(text: string, scope: SearchScope, options: SearchOptions): boolean {
+  return scope.without.every((word) => !searchPattern(word, { ...options, regex: false })!.test(text))
 }
 
 /** Whether a note is inside a query's `path:`, `file:` and `tag:` filters. Search and replace share it. */

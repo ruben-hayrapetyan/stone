@@ -400,6 +400,7 @@
 | A cancelled task is left out of a note's whole (492) | Done 2026-12-13 |
 | Obsidian Tasks repeat rules are scheduled as it schedules them (493) | Done 2026-12-13 |
 | A repeating task ticked done in the note leaves the next one (494) | Done 2026-12-13 |
+| A search leaves out the notes holding a `-word` (495) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6786,6 +6787,19 @@
     Tests: `tests/unit/tick-repeats.test.ts`, the lines a task becomes, with a random suite;
     `tests/ui/tick-repeats.test.ts`, the box and Mod+Enter on a repeating task, each failing first on the Mac.
     Gates: GATES494
+
+495. **A search leaves out the notes holding a `-word`** (2026-12-13, the user's answer to the open question). Stone
+    searched `-word` as one more word, so `café -résumé` listed the note holding both, first; Obsidian takes it as
+    "without". `extractOperators` now takes each `-word` out of the query, with the spaces around it as it takes a
+    `path:`, and a note whose text holds one of them is left out of the rows, the count and Replace all, by the
+    search's case and whole-word options (`holdsNoneOf`). A query of `-word` alone lists every note without it.
+    `"-word"` in quotes searches the text -word; a dash inside a word, alone or doubled, is text. A regular
+    expression is searched as typed, since a dash in one is part of the pattern. Decision 275's tests compared the
+    whole scope and now hold its empty list of words.
+    Tests: `tests/unit/search-without.test.ts`, the operator, the leaving out, a temporary vault's search and Replace
+    all, with a random suite, failing first; `tests/ui/search-without.test.ts`, `tea -toast` in the search view,
+    failing first on the Mac.
+    Gates: GATES495
 
 ## Friction log
 
