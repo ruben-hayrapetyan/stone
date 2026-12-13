@@ -395,6 +395,7 @@
 | A task with an aside in it is ticked from the task list (487) | Done 2026-12-13 |
 | Problems checks a markdown link as it checks a wikilink (488) | Done 2026-12-13 |
 | `#Home` and `#home` are one tag (489) | Done 2026-12-13 |
+| A setext heading is read, and drawn once its underline is finished (490) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6703,6 +6704,23 @@
     failing first; `tests/ui/tag-case.test.ts`, main's tag list and rename, failing first on the Mac, where the
     list said `home · 2` and the rename reached two notes.
     Gates: GATES489
+
+490. **A setext heading is read, and drawn once its underline is finished** (2026-12-13, the user's answer to the
+    open question; undoes 294, and brings back 290's reading). CommonMark, GitHub and VS Code read words underlined
+    with `===` or `---` as a heading, and READMEs are often written so; Stone read them as a paragraph, and `---` as a
+    rule, because the editor turned that reading off: a `-` typed under a paragraph flickered the paragraph to
+    heading size until the next key. Every reader now finds setext headings again (`setextHeadings` and `setextAsAtx`
+    in `src/shared/setext.ts`, back on the fully covered list): the index and the note's title, Problems, links and
+    section embeds, the Outline, pinned headings, Go to heading, a contents block, the excerpt and the export. The
+    editor keeps CommonMark's setext reading off and draws them itself: words over a finished underline, one the
+    caret has left, are drawn at their level, the underline hidden unless the caret is in the heading, and a `---`
+    under words is no rule. While the caret is on the underline the words stay a paragraph, so typing one does not
+    flicker. The underline is hidden before the syntax tree is drawn, since `=====` also reads as `==` highlight
+    marks. Folding still folds `#` headings alone.
+    Tests: `tests/unit/setext.test.ts`, 290's tests back with `setextHeadings`, failing first against 294's rule;
+    `tests/ui/setext-headings.test.ts`, the Outline and a contents block, the drawing, a link, and a `---` typed
+    under a paragraph drawn only once the caret leaves it, each failing first on the Mac.
+    Gates: GATES490
 
 ## Friction log
 

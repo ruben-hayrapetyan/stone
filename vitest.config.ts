@@ -194,6 +194,7 @@ export const FULLY_COVERED = [
   'src/shared/attachments.ts',
   'src/shared/board-links.ts',
   'src/shared/sections.ts',
+  'src/shared/setext.ts',
   'src/shared/markdown-html.ts',
   'src/shared/own-entry.ts',
   'src/shared/viz-langs.ts',

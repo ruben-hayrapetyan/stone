@@ -7,6 +7,7 @@
  */
 import { fuzzyWords } from './fuzzy'
 import { blankHtmlComments, frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
+import { setextAsAtx } from '@shared/setext'
 import { headingWords } from '@shared/without-formatting'
 import { headingText } from '@shared/sections'
 
@@ -51,7 +52,8 @@ export function headingsOf(content: string): Heading[] {
   const lines = blankHtmlComments(content.split('\n'))
   const firstBodyLine = frontmatterLines(content)
   const prose = proseLines(lines)
-  return lines.flatMap((line, index) => {
+  // A setext heading is listed as a `#` one is (decision 490).
+  return setextAsAtx(lines).flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING.exec(withoutAsides(line)) : null
     const text = heading ? headingText(heading[2]) : ''
     return heading && text ? [{ level: heading[1].length, text, line: index }] : []

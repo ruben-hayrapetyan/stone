@@ -14,6 +14,7 @@
  */
 
 import { blankHtmlComments, frontmatterLines, proseLines, withoutAsides } from './visible-text'
+import { setextAsAtx } from './setext'
 import { headingWords } from './without-formatting'
 
 export interface Target {
@@ -163,8 +164,8 @@ interface HeadingLine extends NamedHeading {
 function headingsOf(lines: string[]): HeadingLine[] {
   const prose = proseLines(lines)
   const firstBodyLine = frontmatterLines(lines.join('\n'))
-  // A heading in an HTML comment is no heading (decision 486).
-  const found = blankHtmlComments(lines).flatMap((line, index) => {
+  // A heading in an HTML comment is no heading (decision 486); a setext heading is one (decision 490).
+  const found = setextAsAtx(blankHtmlComments(lines)).flatMap((line, index) => {
     const heading = index >= firstBodyLine && prose[index] ? HEADING_RE.exec(withoutAsides(line)) : null
     return heading ? [{ index, level: heading[1].length, text: headingText(heading[2]) }] : []
   })

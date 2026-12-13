@@ -4,6 +4,7 @@ import { blankHtmlComments, proseLines, visibleText, withoutAsides } from './vis
 import { parseQuery } from './query'
 import { headingIndex, headingText, linkTarget, splitTarget, type Target } from './sections'
 import { decodePath, LINK_INSIDE, linkDestination, markdownLinkGoal } from './markdown-link'
+import { setextAsAtx } from './setext'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -159,12 +160,14 @@ type Add = (line: number, from: number, to: number, severity: ProblemSeverity, c
 function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; blocks: string[] } {
   const body = lines.slice(fmEnd + 1)
   const prose = proseLines(body)
+  // A setext heading answers a link as a `#` one does (decision 490).
+  const headingLines = setextAsAtx(body)
   const headings: string[] = []
   const blocks: string[] = []
   body.forEach((line, i) => {
     if (!prose[i]) return
     const text = withoutAsides(line)
-    const heading = HEADING.exec(text)
+    const heading = HEADING.exec(withoutAsides(headingLines[i]))
     if (heading) headings.push(headingText(heading[2]))
     const block = BLOCK_ID.exec(text)
     if (block) blocks.push(block[1])

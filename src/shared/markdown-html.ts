@@ -36,6 +36,7 @@ import {
   withoutAsides,
   withoutHtmlComments
 } from './visible-text'
+import { setextAsAtx } from './setext'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
@@ -490,7 +491,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   // down from there, so a footnote inside a callout numbers with the rest.
   const footnotes: FootnoteSink = options.footnotes ?? { order: [], text: new Map(), inline: 0 }
   options = { ...options, footnotes }
-  const lines = withoutHtmlComments(stripFrontmatter(markdown).split(/\r?\n/))
+  // A setext heading is printed as a `#` one (decision 490).
+  const lines = setextAsAtx(withoutHtmlComments(stripFrontmatter(markdown).split(/\r?\n/)))
   const out: string[] = []
   const headings: Heading[] = []
   const slugs = new Set<string>()

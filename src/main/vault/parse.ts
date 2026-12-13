@@ -8,6 +8,7 @@ import { headingWords } from '@shared/without-formatting'
 import { noteStem } from '@shared/file-names'
 import { frontmatterTags, TAG_NAME } from '@shared/note-tags'
 import { blankHtmlComments, visibleText, withoutAsides } from '@shared/visible-text'
+import { setextAsAtx } from '@shared/setext'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText, LINK_NAME } from '@shared/sections'
 import { decodePath, LINK_INSIDE, linkDestination } from '@shared/markdown-link'
@@ -133,6 +134,8 @@ export function parseNote(
   const lines = body.split('\n')
   // An HTML comment is an aside: what is in one does not count (decision 486).
   const shownLines = blankHtmlComments(lines)
+  // A setext heading is read as a `#` one on the line its words start (decision 490).
+  const headingLines = setextAsAtx(shownLines)
   const tasks: Task[] = []
   const headings: Heading[] = []
   const blocks: BlockAnchor[] = []
@@ -205,7 +208,7 @@ export function parseNote(
       // Its line as written, asides and comments kept, so ticking it finds the line again (decisions 466 and 487).
       tasks.push({ ...task, raw: source })
     } else {
-      const h = HEADING_RE.exec(line)
+      const h = HEADING_RE.exec(withoutAsides(headingLines[i]))
       const text = h ? headingText(h[2]) : ''
       if (h && text) headings.push({ level: h[1].length, text, line: absLine })
     }

@@ -86,13 +86,15 @@ import {
   factsOf,
   footnoteNumbers,
   lineFactsField,
-  markedFences
+  markedFences,
+  setextOf
 } from './line-facts'
 import { onlyClaimed } from './claimed-lines'
 import { addressPart, typedAsIs } from './link-marks'
 import type { SyntaxNode } from '@lezer/common'
 import { inlineMathPattern } from '@shared/inline-math'
 import { headingText } from '@shared/sections'
+import { setextAsAtx, type SetextHeading } from '@shared/setext'
 
 /**
  * Live preview.
@@ -483,10 +485,12 @@ function tocEntries(
   const [min, max] = tocRange(body).split('-').map(Number)
   const entries: Array<{ level: number; text: string; line: number }> = []
   const frontmatter = frontmatterEnd(doc)
+  // A setext heading is listed as a `#` one is (decision 490).
+  const headingLines = setextAsAtx(doc.toJSON())
 
   for (let n = frontmatter + 1; n <= doc.lines; n++) {
     if (fences.has(n)) continue
-    const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(doc.line(n).text)
+    const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(headingLines[n - 1])
     if (!heading) continue
     const level = heading[1].length
     if (level < min || level > max) continue
@@ -743,11 +747,14 @@ function buildDecorations(
   const liveLines = caretLines(view.state)
 
   const isLive = (pos: number): boolean => liveLines.has(doc.lineAt(pos).number)
+  const underlines = new Set(setextOf(doc).map((heading) => heading.underline + 1))
 
   const fenceInfo = fencesOf(doc)
   const commentLines = commentRanges(doc)
   // Only the lines on screen are read, numbered and laid out (decision 128).
   const onScreen = linesIn(doc, view.visibleRanges)
+  // First, so a setext underline is hidden whole: `=====` was read as `==` highlight marks around a `=`.
+  setextMarks(doc, liveLines, onScreen, state)
   const noteNumbers = footnoteNumbers(doc, onScreen.from, onScreen.to)
   const frontmatter = frontmatterEnd(doc)
   const lists = listGeometry(
@@ -1204,7 +1211,8 @@ function buildDecorations(
           return
         }
 
-        if (name === 'HorizontalRule' && !isLive(node.from)) {
+        // A `---` under words is a setext heading's underline, not a rule (decision 490).
+        if (name === 'HorizontalRule' && !isLive(node.from) && !underlines.has(doc.lineAt(node.from).number)) {
           pushReplace(state, node.from, node.to, Decoration.replace({ widget: new RuleWidget() }))
           return
         }
@@ -1248,6 +1256,30 @@ function buildDecorations(
   }
 
   return Decoration.set(state.ranges, true)
+}
+
+/**
+ * The setext headings drawn as headings: those whose underline is finished, the caret off its line. While the caret
+ * is on it, a `-` just typed under a paragraph would flicker the paragraph to heading size and back (decision 490).
+ */
+function drawnSetext(doc: Text, live: Set<number>): SetextHeading[] {
+  return setextOf(doc).filter((heading) => !live.has(heading.underline + 1))
+}
+
+/** A drawn setext heading's words at its level, and its underline hidden unless the caret is in the heading. */
+function setextMarks(doc: Text, live: Set<number>, shown: { from: number; to: number }, state: Collected): void {
+  for (const { start, underline, level } of drawnSetext(doc, live)) {
+    // Line numbers from 1: the words take start + 1 to underline, and the underline is underline + 1.
+    if (underline + 1 < shown.from || start + 1 > shown.to) continue
+    for (let n = start + 1; n <= underline; n++) {
+      const line = doc.line(n)
+      pushMark(state, line.from, line.to, Decoration.mark({ class: `tok-h${level}` }))
+    }
+    let editing = false
+    for (let n = start + 1; n <= underline + 1; n++) editing ||= live.has(n)
+    const rule = doc.line(underline + 1)
+    if (!editing) pushReplace(state, rule.from, rule.to)
+  }
 }
 
 /** Line-level decorations: quote bars, fenced-code plates, and fold twisties. */
@@ -1302,6 +1334,10 @@ function buildLineDecorations(view: EditorView): DecorationSet {
     if (facts.is(n, HEADING)) add(n, 'tok-line-heading')
     if (facts.is(n, CONFLICT)) add(n, 'tok-line-conflict')
     if (folded.has(n)) add(n, 'tok-line-folded')
+  }
+
+  for (const { start, underline } of drawnSetext(doc, caretLines(view.state))) {
+    for (let n = Math.max(start + 1, drawn.from); n <= Math.min(underline, drawn.to); n++) add(n, 'tok-line-heading')
   }
 
   // A `%%` block: a run of lines that are in the file and not in the export.

@@ -3,6 +3,7 @@ import { StateField, type ChangeSet, type Text } from '@codemirror/state'
 import { TABLE_ROW_RE, TABLE_RULE_RE } from '@shared/table-model'
 import { fencesOf } from './fence-index'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+import { setextHeadings, type SetextHeading } from '@shared/setext'
 
 /**
  * What kind of line each line of a note is, for the passes that read every
@@ -293,6 +294,9 @@ function fencePairs(doc: Text, facts: LineFacts): LineRange[] {
  * opens and closes nothing. An unclosed block runs to the end of the note,
  * which is what the writer sees in Obsidian and what the exporter drops.
  */
+/** The note's setext headings, their lines from 0 (decision 490). */
+export const setextOf = perVersion((doc): SetextHeading[] => setextHeadings(doc.toJSON()))
+
 export const commentRanges = perVersion((doc) => {
   const fences = fencesOf(doc)
   const ranges = pairs(factsOf(doc), COMMENT_FENCE, (n) => fences.has(n)).map((range) => ({
