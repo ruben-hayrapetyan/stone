@@ -148,6 +148,68 @@
   color: var(--text-ghost);
 }
 
+/* A text card's drawn markdown, set close as a card's few lines need (decision 510). */
+.cnode__markdown {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cnode__markdown > :first-child {
+  margin-top: 0;
+}
+
+.cnode__markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.cnode__markdown :is(p, ul, ol, blockquote, pre, table, figure) {
+  margin: 0 0 var(--sp-2);
+}
+
+.cnode__markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--sp-2) 0 var(--sp-1);
+  color: var(--text-strong);
+  line-height: 1.3;
+}
+
+.cnode__markdown h1 {
+  font-size: var(--t-lg);
+}
+
+.cnode__markdown h2 {
+  font-size: var(--t-md);
+}
+
+.cnode__markdown :is(h3, h4, h5, h6) {
+  font-size: var(--t-sm);
+}
+
+.cnode__markdown :is(ul, ol) {
+  padding-left: var(--sp-4);
+}
+
+.cnode__markdown blockquote {
+  padding-left: var(--sp-2);
+  border-left: 2px solid var(--border);
+  color: var(--text-muted);
+}
+
+.cnode__markdown code {
+  font-family: var(--font-mono);
+}
+
+.cnode__markdown pre {
+  white-space: pre-wrap;
+}
+
+.cnode__markdown img {
+  max-width: 100%;
+}
+
+.cnode__markdown a {
+  color: var(--accent);
+}
+
 .cnode__editor {
   flex: 1;
   width: 100%;

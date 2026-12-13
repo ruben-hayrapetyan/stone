@@ -5,12 +5,12 @@ import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal
 import { freeSpot, MIN_ZOOM, openingView } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { CanvasNotePicker } from './CanvasNotePicker'
-import { composing } from '../lib/composing'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
+import { CanvasTextCard } from './CanvasTextCard'
 import { boardFromDisk, canvasSaves } from '../canvas-saves'
 import { fileVersions, onFileChanged } from '../file-changes'
 import { isShownKind } from '@shared/attachments'
@@ -635,25 +635,17 @@ export function CanvasView() {
                     void window.stone.shell.openExternal(node.url).catch((err: Error) => toast(err.message, 'error'))
                 }}
               >
-                {node.type === 'text' &&
-                  (editing === node.id ? (
-                    <textarea
-                      className="cnode__editor"
-                      autoFocus
-                      defaultValue={node.text}
-                      onBlur={(e) => {
-                        setEditing(null)
-                        patchNode(node.id, { text: e.target.value } as Partial<CanvasNode>)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape' && !composing(e.nativeEvent)) e.currentTarget.blur()
-                      }}
-                    />
-                  ) : (
-                    <div className="cnode__text">
-                      {node.text || <span className="cnode__hint">Double-click to write</span>}
-                    </div>
-                  ))}
+                {node.type === 'text' && (
+                  <CanvasTextCard
+                    text={node.text}
+                    editing={editing === node.id}
+                    canvasPath={relPath}
+                    onDone={(text) => {
+                      setEditing(null)
+                      patchNode(node.id, { text } as Partial<CanvasNode>)
+                    }}
+                  />
+                )}
 
                 {card && card.kind !== 'note' && (
                   <>

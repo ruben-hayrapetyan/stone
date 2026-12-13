@@ -57,6 +57,11 @@ export interface MarkdownOptions {
   /** The note rendered, whose folder a markdown picture's path is read from (decision 484). */
   notePath?: string
   /**
+   * Break a paragraph's lines where they were typed, as a canvas text card does in Obsidian; print and export join
+   * them, as CommonMark has it (decision 510).
+   */
+  keepLineBreaks?: boolean
+  /**
    * Where a bare filename lives. `![[shot.png]]` is not a path — paste and drop
    * put the file in this folder, and without it the export looks for the image
    * at the vault root and finds nothing.
@@ -528,7 +533,11 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   const flushParagraph = (): void => {
     if (paragraph.length === 0) return
     const last = paragraph.length - 1
-    const text = paragraph.map((line, n) => (n < last ? line.replace(BREAKS_LINE, `$1${HARD_BREAK}`) : line).trim()).join(' ')
+    const breaking = (line: string): string => {
+      const marked = line.replace(BREAKS_LINE, `$1${HARD_BREAK}`)
+      return options.keepLineBreaks && marked === line ? `${line.trimEnd()}${HARD_BREAK}` : marked
+    }
+    const text = paragraph.map((line, n) => (n < last ? breaking(line) : line).trim()).join(' ')
     out.push(`<p>${inline(text, options).replaceAll(`${HARD_BREAK} `, '<br />\n')}</p>`)
     paragraph = []
   }

@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '../../src/renderer/src')
 /** Where text is typed, and Enter or Escape does something there. */
 const GUARDED = [
   'components/CanvasNotePicker.tsx',
-  'components/CanvasView.tsx',
+  'components/CanvasTextCard.tsx',
   'components/ClaudeDialog.tsx',
   'components/CommandPalette.tsx',
   'components/DatabaseView.tsx',
@@ -37,6 +37,7 @@ const GUARDED = [
 
 /** Where no text is typed, or CodeMirror already holds the key back. */
 const EXEMPT: Record<string, string> = {
+  'components/CanvasView.tsx': 'clears the selection, and leaves a key typed in a field alone (decision 510)',
   'components/CaptureSettings.tsx': 'records a shortcut, keys and all',
   'components/ColumnResizer.tsx': 'a splitter moved by keys',
   'components/KeybindingSettings.tsx': 'records a shortcut, keys and all',

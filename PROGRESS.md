@@ -415,6 +415,7 @@
 | A page's text keeps its look: markdown characters escaped where they would be markup (507) | Done 2026-12-13 |
 | Views name notes by file (508) | Done 2026-12-13 |
 | A timeline places notes by the date property it is set to (509) | Done 2026-12-13 |
+| A canvas text card is drawn as markdown (510) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6986,6 +6987,21 @@
     `tests/ui/timeline-dates-from.test.ts`, a view saved with `due` and one set from the builder, failing first on
     the Mac (no notes placed by `due:`, and no "Dates from" in the builder).
     Gates: GATES509
+
+510. **A canvas text card is drawn as markdown** (2026-12-13, the user's answer to the open question). A text card
+    showed what was typed as it was typed, `# Goals` and `**Ship**` included, where Obsidian draws it. It is now drawn
+    by `markdownToHtml`, which print and export use, so HTML written in a card is text, as in a note; double-clicking
+    shows the source, as before. Two choices the answer left open: a card keeps the lines it was typed on, as it did
+    and as Obsidian's canvas does, where print joins a paragraph's lines (a `keepLineBreaks` option); and a click on
+    a link in a card is kept from taking the window to the page, as a web page's card is (decision 322), so a card is
+    still moved and opened by the card. Maths shows its TeX, as print's page does before it is set. The card's text
+    and its editor moved out of `CanvasView.tsx` into `CanvasTextCard.tsx`.
+    Tests: `tests/unit/kept-line-breaks.test.ts`, lines kept in a paragraph, a quote and emphasis, once where a line
+    already breaks, and still joined for print, with a random suite of lines; `tests/ui/canvas-text-markdown.test.ts`,
+    a card's heading, bold, code, list and link, its lines, HTML in it as text, a click on its link, and its source
+    while edited, failing first on the Mac (the card drew none of them); `tests/unit/ime-guards.test.ts` lists the
+    card's editor, where its Escape moved, and the canvas, whose own Escape leaves a field's keys alone.
+    Gates: GATES510
 
 ## Friction log
 
