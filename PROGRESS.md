@@ -307,6 +307,7 @@
 | A link around blocks goes into each (399) | Done 2026-12-12 |
 | A link that runs the page's script comes in as its words (400) | Done 2026-12-12 |
 | A code block's language named in an attribute comes in (401) | Done 2026-12-12 |
+| The bookmarklet clips a page's longest article (402) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5412,6 +5413,16 @@
     Tests: `tests/unit/html-code-data-language.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES401
+
+402. **The bookmarklet clips a page's longest article** (2026-12-12). With nothing selected, the bookmarklet took
+    the page's first `<article>`, and a news site that lists its most-read stories above the one being read, each
+    an `<article>` of its own, gave a clip of a headline from that list. It now takes the article with the most
+    text, which holds the story, and a story's comments, written as articles inside it, come with it as before; a
+    page with no article still gives its `<main>`, then its body.
+    Tests: `tests/unit/clip-main-part.test.ts`, failing first, with a random suite. It runs the bookmarklet's own
+    script against a page of fakes, as a browser runs it. The bookmarklet runs in the user's browser, not in Stone,
+    so no scenario of Stone's can drive it, and Stone has no browser page to run it in without a new dependency.
+    Gates: GATES402
 
 ## Friction log
 

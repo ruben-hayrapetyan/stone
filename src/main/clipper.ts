@@ -218,7 +218,9 @@ export async function startClipper(
  *
  * It prefers the user's selection and falls back to the article body, which is
  * the behaviour people expect from every other clipper: highlight something and
- * you get that, highlight nothing and you get the page.
+ * you get that, highlight nothing and you get the page. The longest article is
+ * the body: a news site lists its most-read stories above the one being read,
+ * each an article of its own, and the first gave a headline (decision 402).
  */
 export function bookmarkletSource(port: number, token: string): string {
   const script = `
@@ -230,7 +232,12 @@ export function bookmarkletSource(port: number, token: string): string {
     for (var i = 0; i < sel.rangeCount; i++) box.appendChild(sel.getRangeAt(i).cloneContents());
     html = box.innerHTML;
   } else {
-    var main = document.querySelector('article') || document.querySelector('main') || document.body;
+    var articles = document.querySelectorAll('article');
+    var main = null;
+    for (var j = 0; j < articles.length; j++) {
+      if (!main || articles[j].textContent.length > main.textContent.length) main = articles[j];
+    }
+    main = main || document.querySelector('main') || document.body;
     html = main.innerHTML;
   }
   fetch('http://127.0.0.1:${port}/clip', {
