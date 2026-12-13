@@ -94,6 +94,21 @@ export function applySorts(
   })
 }
 
+/** A board's columns: the rows by each value of `groupBy`, a row in every column a list puts it in. */
+export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: string; notes: NoteMeta[] }[] {
+  if (!groupBy) return [{ key: '', notes: rows }]
+  const map = new Map<string, NoteMeta[]>()
+  for (const note of rows) {
+    // As the cells show them: String() named a date's column "Thu Jan 15 2026 …" and a mapping's "[object Object]"
+    // (decision 422).
+    const keys = valueToStrings(builtInValue(note, groupBy))
+    for (const key of keys.length > 0 ? keys : ['']) map.set(key, [...(map.get(key) ?? []), note])
+  }
+  return [...map.entries()]
+    .map(([key, notes]) => ({ key, notes }))
+    .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))
+}
+
 /** Filter, then sort — the rows a view resolves to. */
 export function runView(
   view: SavedView,

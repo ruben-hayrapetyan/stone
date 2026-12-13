@@ -327,6 +327,7 @@
 | A task repeating by none, or by more than a date holds, is ticked off (419) | Done 2026-12-13 |
 | A view's tag filter takes a tag typed with its `#` (420) | Done 2026-12-13 |
 | A view sorted by when notes were edited puts them in that order (421) | Done 2026-12-13 |
+| A board grouped by a date names its columns by the day (422) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5695,6 +5696,18 @@
     `tests/ui/view-edited-sort.test.ts`, a query block of three notes edited on one day, sorted ascending, failing
     first against the commit before.
     Gates: GATES421
+
+422. **A board grouped by a date names its columns by the day** (2026-12-13, follows 224). YAML reads `due:
+    2026-01-15` as a date, and a board grouped by it named the column as String() gives a date. On a clock behind
+    UTC that is the day before, "Wed Jan 14 2026 19:00:00 GMT-0500 (Eastern Standard Time)", and the columns came
+    in the order of their weekday names; a card dragged into one wrote that text into the note. A mapping made a
+    column "[object Object]" and a list's blank item one named "null". The board's columns now take the values as
+    the table's cells and the filters do (224, 225): a date as its day, a mapping as its data, blank items left
+    out. The grouping moved out of `DatabaseView.tsx` to `groupRows` in `src/shared/view-query.ts`.
+    Tests: `tests/unit/view-group-values.test.ts`, failing first against the grouping as it was, with a random
+    suite over days from 1900 to 2999; `tests/ui/view-group-values.test.ts`, a board of jobs grouped by their due
+    day, failing first against the commit before.
+    Gates: GATES422
 
 ## Friction log
 

@@ -12,7 +12,7 @@ import type {
 import { formatProperty } from '@shared/properties'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
-import { BUILT_IN, builtInValue, runView } from '@shared/view-query'
+import { BUILT_IN, builtInValue, groupRows, runView } from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
@@ -902,22 +902,7 @@ export function DatabaseView() {
       .sort((a, b) => (dueDay(a.due) ?? '9999').localeCompare(dueDay(b.due) ?? '9999'))
   }, [tasks, rows, view])
 
-  const groups = useMemo(() => {
-    if (!view?.groupBy) return [{ key: '', notes: rows }]
-    const map = new Map<string, NoteMeta[]>()
-    for (const note of rows) {
-      const raw = builtInValue(note, view.groupBy)
-      const keys = Array.isArray(raw) ? raw.map(String) : [raw == null ? '' : String(raw)]
-      for (const key of keys.length > 0 ? keys : ['']) {
-        const list = map.get(key) ?? []
-        list.push(note)
-        map.set(key, list)
-      }
-    }
-    return [...map.entries()]
-      .map(([key, list]) => ({ key, notes: list }))
-      .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))
-  }, [rows, view])
+  const groups = useMemo(() => groupRows(rows, view?.groupBy ?? null), [rows, view])
 
   // Rollups walk the relation graph, so the indexes are built once per change
   // rather than per cell — a table of 200 rows would otherwise rescan every edge
