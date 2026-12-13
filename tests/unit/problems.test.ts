@@ -10,7 +10,8 @@ const NOTES: Record<string, { headings: string[]; blocks: string[] }> = {
 
 const lookup: ProblemLookup = {
   note: (name) => NOTES[name.toLowerCase()] ?? null,
-  view: (name) => name.toLowerCase() === 'open tasks'
+  view: (name) => name.toLowerCase() === 'open tasks',
+  isNote: () => false
 }
 
 /** The problems as `line:from-to severity code`, which reads at a glance. */

@@ -66,7 +66,7 @@ describe('the index (decision 486)', () => {
 })
 
 describe('Problems (decision 486)', () => {
-  const lookup: ProblemLookup = { note: () => null, view: () => false }
+  const lookup: ProblemLookup = { note: () => null, view: () => false, isNote: () => false }
 
   it('marks no link inside a comment, and no heading in one answers', () => {
     const note = '<!-- [[Gone]] -->\n<!--\n## Goals\n-->\n[[Missing]] and [[#Goals]]'

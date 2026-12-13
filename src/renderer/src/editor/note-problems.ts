@@ -140,7 +140,7 @@ const checker = ViewPlugin.fromClass(
       const state = this.view.state
       if (!this.relPath || !this.view.dom.isConnected) return
       const meta = useStone.getState().notes.find((note) => note.relPath === this.relPath)
-      const problems = noteProblems(state.doc.toString(), currentLookup(), meta?.frontmatterError ?? null)
+      const problems = noteProblems(state.doc.toString(), currentLookup(), meta?.frontmatterError ?? null, this.relPath)
       setLiveProblems(this.relPath, problems)
       const key = JSON.stringify(problems)
       if (key === this.drawn) return

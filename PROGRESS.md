@@ -393,6 +393,7 @@
 | A link to a canvas opens the board; Go to file lists boards (485) | Done 2026-12-13 |
 | An HTML comment is an aside: what is in one does not count (486) | Done 2026-12-13 |
 | A task with an aside in it is ticked from the task list (487) | Done 2026-12-13 |
+| Problems checks a markdown link as it checks a wikilink (488) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6675,6 +6676,20 @@
     frontmatter too, with a random suite, failing first; `tests/ui/task-aside-tick.test.ts`, the tick, failing
     first on the Mac with that message.
     Gates: GATES487
+
+488. **Problems checks a markdown link as it checks a wikilink** (2026-12-13, the user's answer to the open
+    question; follows 95 and 367). `[[Plan#Nope]]` was marked when Plan has no heading "Nope" and `[[Missing]]`
+    listed as a note not written yet, while `[t](Plan.md#nope)` and `[t](Missing.md)` were not checked at all. A
+    markdown link to a note is now read as following it reads it (`markdownLinkGoal`): its path from the note's
+    folder first, then from the root or by name, and its fragment unescaped, so `#Set%20up` and the slug `#set-up`
+    both find "Set up". A missing note is marked over the whole link and a missing heading or block at its fragment,
+    with the messages a wikilink gets; `[t](#Top)` is checked against the note as it is now, as `[[#Top]]` is. A
+    link to a file or an address is not checked, as a wikilink to a file is not, nor one in code or an aside.
+    `noteProblems` is given the note's path, and the vault's lookup says whether a path is a note.
+    Tests: `tests/unit/markdown-link-problems.test.ts`, missing notes, headings and blocks, slugs and escapes, the
+    note's folder, its own headings and what is passed over, with a random suite, failing first;
+    `tests/ui/markdown-link-problems.test.ts`, the Problems panel, failing first on the Mac, where it listed nothing.
+    Gates: GATES488
 
 ## Friction log
 

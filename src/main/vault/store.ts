@@ -279,7 +279,7 @@ export class Vault extends EventEmitter {
     const lookup = problemLookup(this.notes.values(), savedViews)
     const found: NoteProblems[] = []
     for (const [relPath, raw] of [...this.contents].sort(([a], [b]) => a.localeCompare(b))) {
-      const problems = noteProblems(raw, lookup, this.notes.get(relPath)?.frontmatterError ?? null)
+      const problems = noteProblems(raw, lookup, this.notes.get(relPath)?.frontmatterError ?? null, relPath)
       if (problems.length > 0) found.push({ relPath, problems })
     }
     return found

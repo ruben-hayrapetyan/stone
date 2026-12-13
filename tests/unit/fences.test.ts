@@ -49,7 +49,7 @@ describe('the readers of a note, with a fence inside a fence', () => {
   })
 
   it('mark no problem in the code', () => {
-    const lookup: ProblemLookup = { note: () => null, view: () => false }
+    const lookup: ProblemLookup = { note: () => null, view: () => false, isNote: () => false }
     expect(noteProblems(NESTED.join('\n'), lookup)).toEqual([])
   })
 

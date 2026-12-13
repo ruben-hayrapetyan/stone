@@ -2,7 +2,8 @@ import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
 import { blankHtmlComments, proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
-import { headingIndex, headingText, linkTarget, splitTarget } from './sections'
+import { headingIndex, headingText, linkTarget, splitTarget, type Target } from './sections'
+import { decodePath, LINK_INSIDE, linkDestination, markdownLinkGoal } from './markdown-link'
 import type { LspDiagnostic } from './lsp-docs'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
 
@@ -44,10 +45,14 @@ export interface ProblemLookup {
   note(name: string): { headings: string[]; blocks: string[] } | null
   /** Whether a saved view has this name or id. */
   view(name: string): boolean
+  /** Whether a vault path, `.md` and all, is a note, as following a markdown link asks (decision 488). */
+  isNote(relPath: string): boolean
 }
 
 const COMMENT_FENCE = /^\s*%%\s*$/
 const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
+/** A markdown link, not a picture; its destination may hold balanced brackets (decision 199). */
+const MARKDOWN_LINK = new RegExp(String.raw`(?<!!)\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
 const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\](?=[ \t]|$)/
@@ -87,10 +92,12 @@ function faultLineIn(lines: string[], fault: { line: number }): number {
   return fmEnd > 0 && fault.line > 0 ? Math.min(fault.line, fmEnd - 1) : 0
 }
 
+/** `notePath` is where the note is in the vault, as a markdown link's path is read from its folder (decision 488). */
 export function noteProblems(
   content: string,
   lookup: ProblemLookup,
-  frontmatterError: { message: string; line: number } | null = null
+  frontmatterError: { message: string; line: number } | null = null,
+  notePath = ''
 ): Problem[] {
   // An HTML comment is an aside, read as blank at the same columns (decision 486).
   const lines = blankHtmlComments(content.split('\n'))
@@ -132,7 +139,9 @@ export function noteProblems(
     }
     if (inComment) continue
     const visible = visibleText(text)
-    linkProblems(visible, i, own, lookup, add)
+    const check = { line: i, own, lookup, add }
+    linkProblems(visible, check)
+    markdownLinkProblems(visible, notePath, check)
     if (TASK.test(visible)) dateProblems(visible, i, add)
   }
   if (fence?.query) queryProblems(lines, fence.line, queryLines, lookup, add)
@@ -163,7 +172,17 @@ function ownAnchors(lines: string[], fmEnd: number): { headings: string[]; block
   return { headings, blocks }
 }
 
-function linkProblems(visible: string, line: number, own: { headings: string[]; blocks: string[] }, lookup: ProblemLookup, add: Add): void {
+type Span = { from: number; to: number }
+
+/** A line's links are checked against the note's own anchors and the vault's notes. */
+interface LinkCheck {
+  line: number
+  own: { headings: string[]; blocks: string[] }
+  lookup: ProblemLookup
+  add: Add
+}
+
+function linkProblems(visible: string, check: LinkCheck): void {
   WIKILINK.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = WIKILINK.exec(visible)) !== null) {
@@ -171,21 +190,49 @@ function linkProblems(visible: string, line: number, own: { headings: string[]; 
     const target = splitTarget(raw)
     if (!raw.trim() || embedKind(target.name || 'x') !== 'note') continue
     const start = match.index + match[1].length + 2
-    const self = target.name === ''
-    const note = self ? own : lookup.note(target.name)
-    if (!note) {
-      add(line, match.index, match.index + match[0].length, 'info', 'missing-note', `No note named "${target.name}" yet. Following the link creates it.`)
-      continue
+    const whole = { from: match.index, to: match.index + match[0].length }
+    targetProblems(target, whole, { from: start + raw.search(/[#^]/), to: start + raw.length }, check)
+  }
+}
+
+/**
+ * A markdown link to a note, read as following it reads it: its path from the note's folder, then by name, and its
+ * fragment unescaped (decision 488). A link to a file or an address is not checked, as a wikilink to a file is not.
+ */
+function markdownLinkProblems(visible: string, notePath: string, check: LinkCheck): void {
+  for (const match of visible.matchAll(MARKDOWN_LINK)) {
+    const inside = match[1]
+    const { href } = linkDestination(inside)
+    const goal = markdownLinkGoal(href, notePath, (relPath) => check.lookup.isNote(relPath))
+    if (goal?.kind !== 'note') continue
+    const hash = href.indexOf('#')
+    // A link to its own note's heading, `[t](#Top)`, is checked against the note as it is now, as `[[#Top]]` is.
+    const self = hash !== -1 && href.slice(0, hash).trim() === ''
+    const target = splitTarget(self ? `#${decodePath(href.slice(hash + 1))}` : goal.target)
+    const at = match.index! + match[0].length - 1 - inside.length + inside.indexOf(href)
+    const whole = { from: match.index!, to: match.index! + match[0].length }
+    targetProblems(target, whole, { from: at + hash, to: at + href.length }, check)
+  }
+}
+
+/** What a link's target lacks: its note, marked over the whole link, or its heading or block, at its fragment. */
+function targetProblems(target: Target, whole: Span, fragment: Span, { line, own, lookup, add }: LinkCheck): void {
+  const self = target.name === ''
+  const note = self ? own : lookup.note(target.name)
+  if (!note) {
+    const message = `No note named "${target.name}" yet. Following the link creates it.`
+    add(line, whole.from, whole.to, 'info', 'missing-note', message)
+    return
+  }
+  const whose = self ? 'This note has' : `"${target.name}" has`
+  if (target.block !== null) {
+    if (!note.blocks.includes(target.block)) {
+      add(line, fragment.from, fragment.to, 'warning', 'missing-block', `${whose} no block ^${target.block}.`)
     }
-    const fragment = { from: start + raw.search(/[#^]/), to: start + raw.length }
-    const whose = self ? 'This note has' : `"${target.name}" has`
-    if (target.block !== null) {
-      if (!note.blocks.includes(target.block)) add(line, fragment.from, fragment.to, 'warning', 'missing-block', `${whose} no block ^${target.block}.`)
-    } else if (target.heading !== null) {
-      const wanted = target.heading.split('#').pop() as string
-      if (headingIndex(note.headings, wanted) === -1) {
-        add(line, fragment.from, fragment.to, 'warning', 'missing-heading', `${whose} no heading "${wanted.trim()}".`)
-      }
+  } else if (target.heading !== null) {
+    const wanted = target.heading.split('#').pop() as string
+    if (headingIndex(note.headings, wanted) === -1) {
+      add(line, fragment.from, fragment.to, 'warning', 'missing-heading', `${whose} no heading "${wanted.trim()}".`)
     }
   }
 }
@@ -317,6 +364,7 @@ export function problemLookup(notes: Iterable<Anchored>, savedViews: string[]): 
   const all = [...notes]
   const index = buildLinkIndex(all)
   const byPath = new Map(all.map((note) => [note.relPath, note]))
+  const paths = new Set(all.map((note) => note.relPath.toLowerCase()))
   const views = new Set(savedViews.map((name) => name.toLowerCase()))
   return {
     note: (name) => {
@@ -324,7 +372,8 @@ export function problemLookup(notes: Iterable<Anchored>, savedViews: string[]): 
       const note = relPath ? byPath.get(relPath) : undefined
       return note ? { headings: note.headings.map((h) => h.text), blocks: note.blocks.map((b) => b.id) } : null
     },
-    view: (name) => views.has(name.toLowerCase())
+    view: (name) => views.has(name.toLowerCase()),
+    isNote: (relPath) => paths.has(relPath.toLowerCase())
   }
 }
 
