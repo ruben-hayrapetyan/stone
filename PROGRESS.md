@@ -5140,7 +5140,9 @@
     Tests: `tests/unit/link-schemes.test.ts`, failing first against stubs that did what Stone did, with a random
     suite over web addresses; `tests/ui/link-schemes.test.ts`: a mail link handed out, an `ftp://` link refused
     in a toast, and Make link on `www.example.com`, each failing first.
-    Gates: GATES377
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 378. **Bold holding italics, or written with underscores, prints as bold** (2026-12-12). Print and HTML export
     took bold only around text with no star in it, so `**bold *it* bold**` printed its stars round the italics,
@@ -5149,14 +5151,18 @@
     stays as it is. Its marks still have to hug the words.
     Tests: `tests/unit/print-bold.test.ts`, failing first, with a random suite over bold holding italics written
     either way; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
-    Gates: GATES378
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 379. **A rule written `* * *` or `----` prints as a rule** (2026-12-12). Print and HTML export knew only `---`,
     `***` and `___` as a rule, so `----` printed as words, and `* * *` and `- - -` as a list holding stars or
     dashes, where the editor, as CommonMark, draws a rule for three or more of one mark with spaces between.
     Tests: `tests/unit/print-rules.test.ts`, failing first, with a random suite over marks and the spaces between
     them; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
-    Gates: GATES379
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 380. **A code block, quote or table under a list item prints in the item** (2026-12-12, found while checking
     decision 373). Print and HTML export closed every open list at a code block, a quote or a table, so a
@@ -5168,7 +5174,9 @@
     Tests: `tests/unit/print-list-blocks.test.ts`, failing first, with a random suite over items that hold code
     or not, with blank lines between or not; a case in `tests/ui/html-export.test.ts`, failing first against the
     commit before.
-    Gates: GATES380
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 381. **A clipped task list keeps its checkboxes** (2026-12-12). GitHub and most sites draw a task list as list items
     that start with `<input type="checkbox">`, which the clipper and the importers dropped with the other tags, so
@@ -5178,7 +5186,9 @@
     space it left.
     Tests: `tests/unit/html-checkboxes.test.ts`, failing first; a case in `tests/ui/clip-formatting.test.ts`: the
     clip holds the two tasks and the index counts one done, failing first against the commit before.
-    Gates: GATES381
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 382. **A note's excerpt leaves out the markup the editor hides** (2026-12-12, follows 180). The line under a note's
     name in the palette, the link panels and canvas cards showed the tags Stone itself writes for underline,
@@ -5189,7 +5199,9 @@
     has it. Tables, footnotes and display maths still show their marks; they are more than a mark around words.
     Tests: `tests/unit/excerpt-markup.test.ts`, failing first, with a random suite over words in Stone's tags;
     a case in `tests/ui/excerpt-code.test.ts`, the palette's line, failing first against the commit before.
-    Gates: GATES382
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 383. **A quote inside a quote survives HTML import** (2026-12-12). A forum reply or a mail quotes the message it
     answers inside its own quote. The clipper and the importers ended the outer quote at the inner one's end, so
@@ -5197,7 +5209,9 @@
     innermost first, so each line is quoted once for every quote around it.
     Tests: `tests/unit/html-quotes.test.ts`, failing first, with a random suite over depths; a case in
     `tests/ui/clip-formatting.test.ts`, failing first.
-    Gates: GATES383
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 384. **A heading holding a picture, a line break or sitting in a quote survives HTML import** (2026-12-12). The
     clipper and the importers set a picture on a line of its own, so a README's title holding its logo, `<h1><img>
@@ -5208,7 +5222,9 @@
     and its own step.
     Tests: `tests/unit/html-headings.test.ts`, failing first, with a random suite over headings with breaks; a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES384
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 385. **An Evernote note's title, tags and file names read their entities as XML does** (2026-12-12, follows 376).
     An export is XML, and its names were read by two decoders of their own. The one for titles and tags read
@@ -5218,7 +5234,9 @@
     once.
     Tests: `tests/unit/enex-names.test.ts`, the file name, failing first; `tests/ui/evernote-names.test.ts`, the
     title, failing first.
-    Gates: GATES385
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 386. **What a page does not show stays out of a clip or an import** (2026-12-12). The clipper takes a page's
     article as it stands, hidden parts and all, so a notice marked `hidden`, a `<template>`, a `<dialog>` that is
@@ -5232,7 +5250,9 @@
     left open takes the rest of the page, as in a browser.
     Tests: `tests/unit/html-unseen.test.ts`, failing first, with a random suite over nesting; a case in
     `tests/ui/clip-formatting.test.ts`, failing first.
-    Gates: GATES386
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 387. **A code block taken from HTML keeps its blank lines and its first line's indent** (2026-12-12). The clipper
     and the importers squeezed the note's runs of blank lines to one at the end, code blocks' included, so the two
@@ -5241,7 +5261,9 @@
     blank line in it is held as a character till the end, in a list item or a quote too.
     Tests: `tests/unit/html-code-lines.test.ts`, failing first, with a random suite over indented and blank lines;
     a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES387
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 388. **Code set beside its line numbers comes in as the code alone** (2026-12-12). Hexo, Pygments and Jekyll's
     Rouge lay a numbered code block out as a table of two cells, the numbers in one `<pre>` and the code in the
@@ -5251,7 +5273,9 @@
     as it was.
     Tests: `tests/unit/html-line-numbers.test.ts`, failing first, with a random suite over starts and lengths; a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES388
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 389. **A code block keeps the language a page names on a wrapper around it** (2026-12-12). Stone runs a block by
     its fence's language. Most highlighters name it on the `<pre>` or its `<code>`, but GitHub
@@ -5263,7 +5287,9 @@
     Decision 388's Hexo example now comes in as `js`.
     Tests: `tests/unit/html-code-wrappers.test.ts`, failing first, with a random suite over languages and depths;
     a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES389
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 390. **A GitHub alert comes in as a callout of its kind** (2026-12-12). A README's `> [!NOTE]` reaches the clipper
     as a `<div class="markdown-alert markdown-alert-note">` whose first paragraph is the kind's name beside an
@@ -5273,7 +5299,9 @@
     that never closes is left as it was.
     Tests: `tests/unit/html-alerts.test.ts`, failing first, with a random suite over the five kinds; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES390
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 391. **A printed highlight is read as the editor reads it** (2026-12-12). Print took a highlight to hold no `=` at
     all, so one holding a link or a wikilink, whose HTML carries `href=` or `class=` by the time marks are read, or
@@ -5283,7 +5311,9 @@
     the editor draws none, since print reads a paragraph's lines as one.
     Tests: `tests/unit/print-highlights.test.ts`, failing first, with a random suite over words and equals signs;
     a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
-    Gates: GATES391
+    Gates: its check passed, at 100% coverage; gated together with 377 to 391 on c97dc7c, which holds them all: three
+    full debian UI runs, each clean (896 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 392. **Printed struck text is read as the editor reads it** (2026-12-12, follows 391). Print took struck text to
     hold no `~`, so "~~about ~5 minutes~~" came out of print, PDF and HTML export with its marks and nothing struck;
