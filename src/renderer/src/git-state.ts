@@ -53,6 +53,15 @@ export async function allowGit(): Promise<void> {
   await refreshGit()
 }
 
+/** Takes the repository out of the app's settings: Stone runs no git there until it is shown again (decision 513). */
+export async function stopGit(): Promise<void> {
+  const repository = current.repository
+  if (!repository || !current.allowed) return
+  const allowed = useStone.getState().settings?.gitRepositories ?? []
+  await useStone.getState().updateSettings({ gitRepositories: allowed.filter((each) => each !== repository) })
+  await refreshGit()
+}
+
 export function followGit(): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null
   const soon = (): void => {

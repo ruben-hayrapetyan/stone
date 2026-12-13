@@ -2,7 +2,7 @@ import type { CommandDef } from './commands'
 import { useStone } from './store'
 import { editorFor } from './editor/insert'
 import { startComparing } from './editor/compare'
-import { allowGit, gitSnapshot, refreshGit } from './git-state'
+import { allowGit, gitSnapshot, refreshGit, stopGit } from './git-state'
 import { IconHistory, IconRefresh } from './ui/icons'
 
 async function compareWithLastCommit(): Promise<void> {
@@ -36,6 +36,17 @@ function allowGitCommand(): void {
   void allowGit()
 }
 
+// Once allowed, only editing `gitRepositories` by hand took a repository out; VS Code has `git.enabled` per
+// workspace (decision 513).
+async function stopGitCommand(): Promise<void> {
+  const { toast } = useStone.getState()
+  const git = gitSnapshot()
+  if (!git.repository) return toast(NOT_A_REPOSITORY, 'info')
+  if (!git.allowed) return toast('Git is not shown for this vault.', 'info')
+  await stopGit()
+  toast('Git is no longer shown for this vault.', 'success')
+}
+
 /** Reading Git, as decision 98 allows: no command here changes the repository. */
 export const GIT_COMMANDS: CommandDef[] = [
   {
@@ -61,5 +72,13 @@ export const GIT_COMMANDS: CommandDef[] = [
     icon: IconHistory,
     defaultKeys: [],
     run: allowGitCommand
+  },
+  {
+    id: 'stop-git',
+    label: 'Stop showing Git for this vault',
+    group: 'App',
+    icon: IconHistory,
+    defaultKeys: [],
+    run: () => void stopGitCommand()
   }
 ]

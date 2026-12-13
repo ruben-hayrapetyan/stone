@@ -418,6 +418,7 @@
 | A canvas text card is drawn as markdown (510) | Done 2026-12-13 |
 | The trash shows the folder each entry came from (511) | Done 2026-12-13 |
 | Renaming from the title renames a first heading that was the old name (512) | Done 2026-12-13 |
+| A command stops showing Git for a vault (513) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7056,6 +7057,18 @@
     stayed `# Old`).
     Gates: GATES512
 
+513. **A command stops showing Git for a vault** (2026-12-13, the user's answer to the open question; follows 98
+    and 168). "Show Git for this vault" adds the repository to the app's settings, and only editing
+    `gitRepositories` by hand took it out, where VS Code has `git.enabled` per workspace. "Stop showing Git for this
+    vault", in the palette, takes the repository out: the branch goes back to the status bar's Git button, the
+    changed-line marks go, and Stone runs no git there until it is shown again, which asks again. Run where Git is
+    not shown, it says so. The answer also puts the command in "the Source Control panel's menu"; Stone has no such
+    panel, its Git being the status bar's item and the editor's marks, so where else it goes is asked (open
+    questions).
+    Tests: `tests/ui/git-stop.test.ts`, the command where Git is not shown, stopping it with the branch, the marks
+    and the setting gone, and showing it again, failing first on the Mac (no such command).
+    Gates: GATES513
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7330,6 +7343,11 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Where else does "Stop showing Git for this vault" go?** (2026-12-13, decision 513) The answer to the question
+  before put it in the palette and "the Source Control panel's menu", and Stone has no Source Control panel: Git
+  shows as the status bar's branch item and the editor's changed-line marks. It is in the palette; a right-click
+  menu on the status bar's branch item would be the nearest place.
 
 - **Should a link to a canvas open the board?** (2026-12-13, decision 323) `[[Board.canvas]]` followed says
   "is a canvas, not a note: open it from the canvas view", while links to pictures, PDFs, sounds and films open them.
