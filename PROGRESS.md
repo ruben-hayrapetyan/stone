@@ -340,6 +340,7 @@
 | The Links panel counts the linked mentions it lists (432) | Done 2026-12-13 |
 | An exported or printed note draws a cancelled task as cancelled, and one under way as under way (433) | Done 2026-12-13 |
 | A note or folder renamed by its case alone is listed once, on a disk that ignores case (434) | Done 2026-12-13 |
+| A note moved or made in a folder typed in another case takes the folder's spelling (435) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5854,6 +5855,17 @@
     case and their old paths reported, failing first; `tests/unit/case-alias.test.ts`, the rule, with a random
     suite.
     Gates: GATES434
+
+435. **A note moved or made in a folder typed in another case takes the folder's spelling** (2026-12-13, follows
+    434). Found by hand with stone-ctl on the Mac, checking 434. On a disk that ignores case a folder typed in
+    another case is the same folder, but a note moved there with Move to… (`work` for `Work`) or made there took the
+    case typed, so its tab pointed at a path the vault didn't list; once 434 left such paths out, saving the note
+    said it was deleted on disk, though it was saved. A move and a new note now take the path as the disk spells it
+    (`spelledOnDisk` in `src/main/vault/fs.ts`, used by `movePath` and `createNote`), the vault reads a note in by
+    that spelling, and a path it never listed is not reported gone. Checked by hand in the app on the Mac.
+    Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a note moved into `work` and one
+    made there, and a listed note saved through another case of its path, failing first on the Mac.
+    Gates: GATES435
 
 ## Friction log
 

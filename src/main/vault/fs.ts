@@ -6,6 +6,7 @@ import { noteStem, sanitizeFilename } from '../../shared/file-names'
 import { fileStamp } from '../../shared/file-stamp'
 import { lineEndingOf } from '../../shared/line-endings'
 import { isIgnored } from './skip-list'
+import { isCaseAlias } from './case-alias'
 
 export function toRelPath(vaultPath: string, absPath: string): string {
   return path.relative(vaultPath, absPath).split(path.sep).join('/')
@@ -491,7 +492,16 @@ export async function movePath(
     throw new Error(`"${path.basename(toRel)}" already exists there.`)
   }
   await fs.rename(from, to)
-  return toRelPath(vaultPath, to)
+  return toRelPath(vaultPath, await spelledOnDisk(vaultPath, to))
+}
+
+/**
+ * A path inside the vault as the disk spells it. A disk that ignores case reads a note by any case of its path, and a
+ * folder typed in another case is the same folder there (decisions 434, 435).
+ */
+export async function spelledOnDisk(vaultPath: string, absPath: string): Promise<string> {
+  const onDisk = toRelPath(await fs.realpath(vaultPath), await fs.realpath(absPath))
+  return isCaseAlias(toRelPath(vaultPath, absPath), onDisk) ? toAbsPath(vaultPath, onDisk) : absPath
 }
 
 export async function readBinary(absPath: string): Promise<Buffer> {

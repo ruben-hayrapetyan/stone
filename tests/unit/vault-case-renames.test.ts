@@ -63,3 +63,39 @@ describe.runIf(diskIgnoresCase())('a rename by case alone, on a disk that ignore
     expect(listed()).toEqual(['New.md'])
   })
 })
+
+/**
+ * A folder named in another case is the same folder there (decision 435). A note moved or made in it took the case
+ * typed, so its tab pointed at a path the vault didn't list, and once 434 left such paths out, saving the note said
+ * it was deleted on disk.
+ */
+describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk that ignores case (decision 435)', () => {
+  beforeEach(() => {
+    fs.mkdirSync(path.join(root, 'Work'))
+  })
+
+  it('takes a note moved into it by the folder’s own spelling', async () => {
+    fs.writeFileSync(path.join(root, 'Tags.md'), '# Tags\n')
+    await vault.open(root)
+    expect(await vault.moveNote('Tags.md', 'work')).toEqual({ relPath: 'Work/Tags.md' })
+    expect(listed()).toEqual(['Work/Tags.md'])
+  })
+
+  it('takes a note made in it by the folder’s own spelling', async () => {
+    await vault.open(root)
+    expect(await vault.createNote('work', 'Plan')).toEqual({ relPath: 'Work/Plan.md' })
+    expect(listed()).toEqual(['Work/Plan.md'])
+  })
+
+  it('does not report a listed note gone when it is saved through another case of its path', async () => {
+    fs.writeFileSync(path.join(root, 'Work', 'Tags.md'), '# Tags\n')
+    await vault.open(root)
+    const removed: string[] = []
+    vault.on('vault-event', (event: { type: string; relPath?: string }) => {
+      if (event.type === 'note-removed' && event.relPath) removed.push(event.relPath)
+    })
+    await reported('work/Tags.md')
+    expect(removed).toEqual([])
+    expect(listed()).toEqual(['Work/Tags.md'])
+  })
+})

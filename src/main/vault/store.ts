@@ -56,6 +56,7 @@ import {
   readSnapshot,
   sanitizeFilename,
   saveAttachment,
+  spelledOnDisk,
   toAbsPath,
   toRelPath,
   uniquePath,
@@ -76,7 +77,6 @@ import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
 import { compareNames } from '@shared/name-order'
-import { isCaseAlias } from './case-alias'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -361,16 +361,22 @@ export class Vault extends EventEmitter {
     return this.relationEdges
   }
 
-  private async reloadFile(absPath: string): Promise<void> {
+  private async reloadFile(asked: string): Promise<void> {
     if (!this.vaultPath) return
-    const relPath = toRelPath(this.vaultPath, absPath)
+    let absPath = asked
+    let relPath = toRelPath(this.vaultPath, asked)
     try {
-      // On a disk that ignores case a note renamed by case alone still reads by its old name, and the watcher's
-      // report of that name listed the note twice (decision 434).
-      if (isCaseAlias(relPath, await this.onDiskRelPath(absPath))) {
-        this.forget(relPath)
-        this.emitEvent({ type: 'note-removed', relPath })
-        return
+      // A disk that ignores case reads a note by any case of its path: by its old name after a rename by case, or
+      // through a folder typed in another case. It is listed once, as the disk spells it, and a path never listed is
+      // not reported gone (decisions 434, 435).
+      const spelled = await spelledOnDisk(this.vaultPath, asked)
+      if (spelled !== asked) {
+        if (this.notes.has(relPath)) {
+          this.forget(relPath)
+          this.emitEvent({ type: 'note-removed', relPath })
+        }
+        absPath = spelled
+        relPath = toRelPath(this.vaultPath, spelled)
       }
       const st = await fs.stat(absPath)
       const raw = await readNote(absPath)
@@ -391,12 +397,6 @@ export class Vault extends EventEmitter {
       this.forget(relPath)
       this.emitEvent({ type: 'note-removed', relPath })
     }
-  }
-
-  /** A note's path in the vault as the disk spells it, which may differ from the path asked for in case. */
-  private async onDiskRelPath(absPath: string): Promise<string> {
-    const [vault, file] = await Promise.all([fs.realpath(this.vaultPath!), fs.realpath(absPath)])
-    return toRelPath(vault, file)
   }
 
   /**
@@ -1019,9 +1019,11 @@ export class Vault extends EventEmitter {
     assertInsideVault(this.vaultPath, dir)
     await ensureDir(dir)
 
-    const absPath = await uniquePath(dir, sanitizeFilename(title))
+    const asked = await uniquePath(dir, sanitizeFilename(title))
     const body = content ?? `# ${title}\n\n`
-    await writeNoteAtomic(absPath, body)
+    await writeNoteAtomic(asked, body)
+    // By the folder's own spelling, which a disk that ignores case lets be typed in any case (decision 435).
+    const absPath = await spelledOnDisk(this.vaultPath, asked)
     await this.reloadFile(absPath)
     return { relPath: toRelPath(this.vaultPath, absPath) }
   }
