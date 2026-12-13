@@ -300,6 +300,7 @@
 | Printed struck text is read as the editor reads it (392) | Done 2026-12-12 |
 | Marks around a printed link leave its address alone (393) | Done 2026-12-12 |
 | A page wrapped in a form comes in (394) | Done 2026-12-12 |
+| A to-do in Notion's HTML export comes in as a task (395) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5304,6 +5305,15 @@
     Tests: `tests/unit/html-form-page.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES394
+
+395. **A to-do in Notion's HTML export comes in as a task** (2026-12-12, follows 381). Notion exports a workspace
+    as markdown or as HTML, and the Notion import takes either. In the HTML, a to-do's box is an empty
+    `<div class="checkbox checkbox-on">`, which came in as nothing, so each to-do came in as a plain list item:
+    whether it was done was lost, and the note's task count, the tree's badge and the task views left it out. A
+    list item that starts with such a box is now a task, ticked or not.
+    Tests: `tests/unit/notion-html-todos.test.ts`, failing first, with a random suite; `tests/ui/notion-html.test.ts`,
+    failing first against the commit before.
+    Gates: GATES395
 
 ## Friction log
 

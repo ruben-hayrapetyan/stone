@@ -24,6 +24,10 @@ const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([
 // A box at the start of a list item, past the paragraph or label a page wraps the item's words in.
 const ITEM_BOX_RE = /(<li\b[^>]*>)((?:\s|<(?:div|p|span|label)\b[^>]*>)*)<input\b([^>]*)>/gi
 
+// Notion's HTML export draws a to-do's box as an empty `<div>`, which came in as nothing, so whether a to-do was done
+// was lost (decision 395).
+const NOTION_BOX_RE = /(<li\b[^>]*>)\s*<div\b[^>]*\bcheckbox-(on|off)\b[^>]*>\s*<\/div>\s*/gi
+
 /**
  * A list item that starts with a checkbox, as a task, ticked or not. GitHub and most sites draw a task list so, and
  * the box was dropped with the other tags, so whether a task was done was lost (decision 381). Any other box at an
@@ -285,7 +289,10 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   }
 
   // A highlight came in as plain text; Stone shows `==text==` as one (decision 361).
-  out = out.replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>').replace(ITEM_BOX_RE, boxedItem)
+  out = out
+    .replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>')
+    .replace(ITEM_BOX_RE, boxedItem)
+    .replace(NOTION_BOX_RE, (_m, item: string, state: string) => `${item}${state === 'on' ? '[x]' : '[ ]'} `)
   out = collapseSpaces(edgeSpacesOutside(evernoteCode(out))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
