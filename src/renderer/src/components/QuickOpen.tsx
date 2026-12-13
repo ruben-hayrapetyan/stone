@@ -7,7 +7,8 @@ import { headingsOf, matchHeadings, matchVaultHeadings, parseQuickQuery } from '
 import { byRecent } from '../lib/recent-list'
 import { recentNotes, rememberOpenedNotes } from '../recents'
 import { takeInitialQuery } from '../quick-open-request'
-import { IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
+import { IconBoard, IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
+import { showBoard } from '../open-board'
 import { useFocusTrap } from '../lib/focus-trap'
 import { useOnePicker } from '../lib/one-picker'
 import { focusPaneEditor, focusPaneEditorAt } from '../lib/pane-focus'
@@ -36,7 +37,7 @@ interface Row {
   ranges: [number, number][]
   /** Where it lives, shown small. */
   where: string
-  icon: 'note' | 'doc' | 'heading' | 'file'
+  icon: 'note' | 'doc' | 'heading' | 'file' | 'board'
   open: (mode: Mode) => void
 }
 
@@ -74,6 +75,7 @@ export function QuickOpen() {
   const [front, setFront] = useState<string | null>(null)
   /** The vault's code and data files, read as it opens. */
   const [files, setFiles] = useState<string[]>([])
+  const [boards, setBoards] = useState<string[]>([])
 
   useFocusTrap(dialog, open)
   useOnePicker(open, () => setQuickOpen(null))
@@ -90,6 +92,7 @@ export function QuickOpen() {
     setFront(target && (state.docs[target] || (isDocTarget(target) && editorFor(target))) ? target : null)
     setRecent(recentNotes())
     void window.stone.files.list().then(setFiles, () => setFiles([]))
+    void window.stone.canvas.list().then((list) => setBoards(list.map((board) => board.relPath)), () => setBoards([]))
     setQuery(takeInitialQuery())
     setCursor(0)
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -224,10 +227,32 @@ export function QuickOpen() {
       }
     })
 
-    const all = [...noteRows, ...docRows, ...fileRows].filter((row): row is NonNullable<typeof row> => row !== null)
+    // A board opens in the canvas view (decision 485).
+    const boardRows = (q ? boards : []).map((relPath) => {
+      const name = relPath.split('/').pop()!
+      const hit = fuzzyWords(q, name) ?? fuzzyWords(q, relPath)
+      if (!hit) return null
+      return {
+        key: `board:${relPath}`,
+        name,
+        ranges: fuzzyWords(q, name)?.ranges ?? [],
+        where: folderOf(relPath) || 'Vault root',
+        icon: 'board' as const,
+        score: hit.score,
+        recency: 0,
+        open: () => {
+          setQuickOpen(null)
+          showBoard(relPath)
+        }
+      }
+    })
+
+    const all = [...noteRows, ...docRows, ...fileRows, ...boardRows].filter(
+      (row): row is NonNullable<typeof row> => row !== null
+    )
     all.sort((a, b) => b.score - a.score || b.recency - a.recency)
     return all.slice(0, LIMIT)
-  }, [paneIndex, query, notes, documents, files, openNote, openDocument, recent, front])
+  }, [paneIndex, query, notes, documents, files, boards, openNote, openDocument, recent, front])
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(rows.length - 1, 0)))
@@ -298,6 +323,8 @@ export function QuickOpen() {
                   <IconHash size={15} />
                 ) : row.icon === 'file' ? (
                   <IconBraces size={15} />
+                ) : row.icon === 'board' ? (
+                  <IconBoard size={15} />
                 ) : (
                   <IconNote size={15} />
                 )}

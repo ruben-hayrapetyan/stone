@@ -48,6 +48,8 @@ import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { assetPlace, isExternalUrl } from '@shared/attachments'
+import { isBoardName } from '@shared/board-links'
+import { openBoardNamed } from '../open-board'
 import { openVaultFile } from '../open-file'
 import { linkNameFor } from '@shared/link-name'
 import { TAG_CHARS } from '@shared/note-tags'
@@ -760,6 +762,7 @@ export function Editor({
           const fail = (message: string): void => useStone.getState().toast(message, 'error')
           const folder = handlers.current.attachmentsFolder ?? 'Attachments'
           if (goal?.kind === 'web') openUrl(goal.url)
+          else if (goal?.kind === 'file' && isBoardName(goal.path)) void openBoardNamed(goal.path, fail)
           else if (goal?.kind === 'file') void openVaultFile(goal.path, folder, fail)
           else if (goal) handlers.current.onOpenWikilink(goal.target, how)
         },

@@ -390,6 +390,7 @@
 | A heading with a `#` or `:` in it is linked as Obsidian writes it (482) | Done 2026-12-13 |
 | A stray `%` in a link's path is taken as written (483) | Done 2026-12-13 |
 | A markdown picture's path is read from its note's folder (484) | Done 2026-12-13 |
+| A link to a canvas opens the board; Go to file lists boards (485) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6631,6 +6632,22 @@
     lookup, with a random suite, failing first against the old source; `tests/ui/picture-paths.test.ts`, three
     pictures in a note two folders deep, failing first on the Mac, where only the root's showed.
     Gates: GATES484
+
+485. **A link to a canvas opens the board; Go to file lists boards** (2026-12-13, the user's answers to the open
+    questions; follows 323). `[[Plan.canvas]]` only said "is a canvas, not a note: open it from the canvas view", a
+    markdown link to one said Stone does not open that kind of file, and Go to file found no board, though Obsidian
+    opens a board from a link and its quick switcher lists boards. A link to a `.canvas` now opens the canvas view on
+    that board, found as a note is, by its path from the root or by the end of its path, the one nearest the root
+    first (`boardFor` in `src/shared/board-links.ts`), and still never makes a note of its name; a name no board has
+    says "No board named …". Go to file lists boards once something is typed, beside notes and files, and Enter
+    opens the board. The canvas view kept the board it showed to itself, so a link or Go to file asks for one through
+    `src/renderer/src/open-board.ts`, which the view takes when it is drawn. `fileNotNote` and its unit test went
+    with the message.
+    Tests: `tests/unit/board-links.test.ts`, the board a name finds and which names are boards, with a random suite,
+    failing first, and decision 323's examples moved into it; `tests/ui/board-links.test.ts`, a wikilink, a markdown
+    link, a missing board and Go to file, each failing first on the Mac, where the view stayed on the note;
+    `tests/ui/link-to-file.test.ts` (323) now expects the canvas view.
+    Gates: GATES485
 
 ## Friction log
 

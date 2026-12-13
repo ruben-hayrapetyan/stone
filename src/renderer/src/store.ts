@@ -27,7 +27,9 @@ import type {
 } from '@shared/types'
 import { listItems, setProperty } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
-import { fileNotNote, isShownKind } from '@shared/attachments'
+import { isShownKind } from '@shared/attachments'
+import { isBoardName } from '@shared/board-links'
+import { openBoardNamed } from './open-board'
 import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
 import { READ_ONLY_NOTE } from './lib/not-utf8-note'
@@ -1040,9 +1042,9 @@ export const useStone = create<StoneState>((set, get) => ({
       return
     }
 
-    const notNote = fileNotNote(name)
-    if (notNote) {
-      get().toast(notNote, 'info')
+    // A link to a canvas opens the board, and never makes a note of its name (decisions 323 and 485).
+    if (isBoardName(name)) {
+      await openBoardNamed(name, (message) => get().toast(message, 'error'))
       return
     }
 

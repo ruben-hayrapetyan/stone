@@ -14,6 +14,7 @@ import { CanvasNoteCard } from './CanvasNoteCard'
 import { boardFromDisk, canvasSaves } from '../canvas-saves'
 import { fileVersions, onFileChanged } from '../file-changes'
 import { isShownKind } from '@shared/attachments'
+import { onBoardAsked } from '../open-board'
 
 /**
  * The canvas.
@@ -101,6 +102,9 @@ export function CanvasView() {
       })
       .catch(() => setFiles([]))
   }, [])
+
+  // A link or Go to file asks for a board (decision 485).
+  useEffect(() => onBoardAsked(setRelPath), [])
 
   // A picture saved over on disk is drawn anew, by an address that counts its changes (decision 460).
   const [, setFilesSeen] = useState(0)

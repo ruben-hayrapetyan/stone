@@ -77,17 +77,6 @@ export function openRefusal(relPath: string): string | null {
 }
 
 /**
- * What following a link to no note says in place of making one, when the name is a canvas's: `[[Board.canvas]]` made
- * a note called "Board.canvas" (decision 323). A picture, a film, a sound or a PDF opens instead (decision 371). Null
- * for a name a note may have; `Node.js` or `report.docx` can't be told from one without asking the disk, so they
- * still make the note.
- */
-export function fileNotNote(name: string): string | null {
-  if (!/\.canvas$/i.test(name)) return null
-  return `"${name.slice(name.lastIndexOf('/') + 1)}" is a canvas, not a note: open it from the canvas view.`
-}
-
-/**
  * The vault-relative path an embed target names.
  *
  * A bare filename means the attachments folder — that is where paste and drop

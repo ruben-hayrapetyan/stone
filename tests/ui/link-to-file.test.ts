@@ -1,6 +1,7 @@
 /**
  * Following a link to a PDF or a canvas never makes a note named after it (PROGRESS.md decision 323). `[[paper.pdf]]`
- * said "Creating "paper.pdf"." and made a note of that name beside the PDF.
+ * said "Creating "paper.pdf"." and made a note of that name beside the PDF. A canvas opens in the canvas view since
+ * decision 485.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,16 +31,15 @@ const notesNamed = (name: string): string[] =>
   (fs.readdirSync(vault, { recursive: true }) as string[]).filter((file) => path.basename(file) === name)
 
 describe('following a link to a file that is not a note (decision 323)', () => {
-  it('says what the file is and makes no note of it', async () => {
+  it('opens the file and makes no note of it', async () => {
     await until(() => ok(dir, 'eval', 'window.stone.notes.list()').value as unknown[], (notes) => notes.length >= 1)
     const pdf = ok(dir, 'call', 'openTarget', JSON.stringify('paper.pdf')) as Report
     const canvas = ok(dir, 'call', 'openTarget', JSON.stringify('Board.canvas')) as Report
     // A PDF opens as its card does, since decision 371.
     expect(pdf.events.toasts).toEqual([])
     expect(pdf.events.external).toEqual([{ kind: 'openPath', target: expect.stringMatching(/[\\/]paper\.pdf$/) }])
-    expect(canvas.events.toasts.map((toast) => toast.message)).toEqual([
-      '"Board.canvas" is a canvas, not a note: open it from the canvas view.'
-    ])
+    expect(canvas.events.toasts).toEqual([])
+    expect(await until(() => ok(dir, 'state', 'view').view as string, (view) => view === 'canvas')).toBe('canvas')
     expect([...notesNamed('paper.pdf.md'), ...notesNamed('Board.canvas.md')]).toEqual([])
   })
 
