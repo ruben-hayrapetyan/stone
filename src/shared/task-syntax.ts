@@ -341,6 +341,15 @@ export function rollRecurrence(
   return { completed, next: setDueOnLine(scheduled, next) }
 }
 
+/**
+ * The lines a task becomes when given a status: a repeating task made done leaves the next one above it, wherever it
+ * is ticked. The note's box and Mod+Enter set the status alone, and ended the series (decision 494).
+ */
+export function linesWithStatus(raw: string, status: TaskStatus, today = toISODate(new Date())): string[] {
+  const rolled = status === 'done' ? rollRecurrence(raw, today) : null
+  return rolled ? [rolled.next, rolled.completed] : [setStatusOnLine(raw, status)]
+}
+
 const DAY_MS = 86_400_000
 const dayNumber = (iso: string): number => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS
 

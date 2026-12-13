@@ -24,7 +24,7 @@ import {
   type ViewUpdate
 } from '@codemirror/view'
 import type { TaskStatus } from '@shared/types'
-import { cycleStatus, isOverdue, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
+import { cycleStatus, isOverdue, linesWithStatus, parseTaskLine } from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
 import { folderOf, LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
@@ -1814,7 +1814,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
             ? 'todo'
             : 'done'
         view.dispatch({
-          changes: { from: line.from, to: line.to, insert: setStatusOnLine(line.text, next) }
+          changes: { from: line.from, to: line.to, insert: linesWithStatus(line.text, next).join('\n') }
         })
         return true
       }

@@ -399,6 +399,7 @@
 | A list or a task in a quote or a callout is drawn and counted (491) | Done 2026-12-13 |
 | A cancelled task is left out of a note's whole (492) | Done 2026-12-13 |
 | Obsidian Tasks repeat rules are scheduled as it schedules them (493) | Done 2026-12-13 |
+| A repeating task ticked done in the note leaves the next one (494) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6763,6 +6764,16 @@
     and "when done", with random suites, failing first; `tests/ui/task-repeat-rules.test.ts`, the task list's words,
     and ticking a task due on a Wednesday that repeats on Mondays, and one "when done", each failing first on the Mac.
     Gates: GATES493
+
+494. **A repeating task ticked done in the note leaves the next one** (2026-12-13, found while doing 493). Only the
+    task list's tick left the next one of a repeating task; the note's box and Mod+Enter set the status alone, so a
+    task ticked where it was written ended its series, without a word. Obsidian Tasks leaves the next one from the
+    note's box too. All three now give a task its status through `linesWithStatus` in `task-syntax.ts`, which leaves
+    the next one above a repeating task made done, as the task list did; one edit, so one undo takes back both.
+    491's entry said a quoted task was repeated from the editor too; until this it was only from the task list.
+    Tests: `tests/unit/tick-repeats.test.ts`, the lines a task becomes, with a random suite;
+    `tests/ui/tick-repeats.test.ts`, the box and Mod+Enter on a repeating task, each failing first on the Mac.
+    Gates: GATES494
 
 ## Friction log
 

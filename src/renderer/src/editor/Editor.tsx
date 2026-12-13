@@ -46,7 +46,7 @@ import {
 import { tags } from '@lezer/highlight'
 import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
-import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
+import { cycleStatus, isTaskLine, linesWithStatus, parseTaskLine } from '@shared/task-syntax'
 import { assetPlace, isExternalUrl } from '@shared/attachments'
 import { isBoardName } from '@shared/board-links'
 import { openBoardNamed } from '../open-board'
@@ -315,7 +315,7 @@ function toggleTaskAtCursor(view: EditorView): boolean {
     changes: {
       from: line.from,
       to: line.to,
-      insert: setStatusOnLine(line.text, cycleStatus(task.status))
+      insert: linesWithStatus(line.text, cycleStatus(task.status)).join('\n')
     },
     selection: { anchor: Math.min(head, line.from + line.text.length) }
   })

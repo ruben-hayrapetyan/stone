@@ -23,11 +23,10 @@ import type {
 } from '@shared/types'
 import {
   buildTaskLine,
+  linesWithStatus,
   parseQuickAdd,
-  rollRecurrence,
   setDueOnLine,
   setPriorityOnLine,
-  setStatusOnLine,
   toISODate
 } from '@shared/task-syntax'
 import { taskLineIn } from '@shared/task-line'
@@ -1180,13 +1179,12 @@ export function registerIpc(): void {
     const line = raw === undefined ? indexed : (taskLineIn(lines, indexed, raw) ?? -1)
     if (line < 0 || line >= lines.length) throw new Error('That task has moved. Reload the note.')
 
-    const rolled = status === 'done' ? rollRecurrence(lines[line]) : null
-    if (rolled) lines.splice(line, 1, rolled.next, rolled.completed)
-    else lines[line] = setStatusOnLine(lines[line], status)
+    const changed = linesWithStatus(lines[line], status)
+    lines.splice(line, 1, ...changed)
 
     const result = await vault.saveNote(relPath, lines.join('\n'))
     if (!result.ok) throw new Error(result.error)
-    return { repeated: Boolean(rolled) }
+    return { repeated: changed.length > 1 }
   })
 
   handle('tasks:setPriority', async (relPath: string, line: number, priority: Priority) => {
