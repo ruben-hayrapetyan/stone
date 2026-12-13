@@ -76,7 +76,8 @@ describe('reading a task line', () => {
     expect(task('- [ ] a &Weekly').recurrence).toBe('weekly')
     expect(task('- [ ] a &every 3 days').recurrence).toBe('every 3 days')
     expect(task('- [ ] water 🔁 every 2 weeks 📅 2026-01-05')).toMatchObject({ recurrence: 'every 2 weeks', text: 'water' })
-    expect(task('- [ ] a 🔁 every week when done').recurrence).toBe('every week')
+    // "When done" is part of the rule, counted from the day the task is ticked (decision 493).
+    expect(task('- [ ] a 🔁 every week when done').recurrence).toBe('every week when done')
     expect(task('- [ ] a 🔁 every weekday').recurrence).toBe('every weekday')
     expect(task('- [ ] a').recurrence).toBeNull()
   })

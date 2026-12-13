@@ -14,6 +14,7 @@
 import { parseNaturalDate, toISODate, type NLDateOptions, type NLSpan } from './nl-date'
 import type { Priority, Task, TaskStatus } from './types'
 import { inlineCodePattern } from './visible-text'
+import { isWhenDone, nextNamedDay, REPEAT_RULE, withoutWhenDone } from './repeat-rules'
 import { TAG_NAME } from './note-tags'
 
 export { toISODate }
@@ -52,7 +53,8 @@ const EMOJI_DONE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/
 const UNUSED_FIELDS_RE = /[➕❌]\s*\d{4}-\d{2}-\d{2}|🆔\s*[\w-]+|⛔\s*[\w-]+(?:\s*,\s*[\w-]+)*|🏁\s*(?:delete|keep)\b/gu
 // `every 2 weeks` is read whole first; the lazy form alone stopped at `every 2` (decision 221). A rule starts
 // with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
-const EMOJI_RECUR_RE = /🔁\s*(every\s+\d+\s+(?:day|week|month|year)s?\b|(?:every\s+)?\w[\w ]*?(?=\s|$))/i
+// An Obsidian Tasks rule is read whole, days and "when done" included (decision 493).
+const EMOJI_RECUR_RE = new RegExp(String.raw`🔁\s*(${REPEAT_RULE}\b|(?:every\s+)?\w[\w ]*?(?=\s|$))`, 'i')
 // Obsidian Tasks' lowest, `⏬`, is Stone's low, as Stone has no level below it (decision 309).
 const EMOJI_PRIORITY: Record<string, Priority> = {
   '🔺': 'urgent',
@@ -260,7 +262,9 @@ export function nextOccurrence(from: string, rule: string): string | null {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return null
   const date = new Date(y, m - 1, d)
-  const normalized = rule.trim().toLowerCase()
+  const normalized = withoutWhenDone(rule.trim().toLowerCase())
+  const named = nextNamedDay(date, normalized)
+  if (named !== undefined) return named && written(named, from)
 
   const every = /^every\s+(\d+)?\s*(day|week|month|year)s?$/.exec(normalized)
   const unit = every ? every[2] : null
@@ -287,6 +291,11 @@ export function nextOccurrence(from: string, rule: string): string | null {
     return null
   }
 
+  return written(date, from)
+}
+
+/** The next day as a task writes it, at the time `from` holds. */
+function written(date: Date, from: string): string | null {
   // Past the year 9999, or past what a Date holds, the copy was written due `NaN-NaN-NaN` (decision 419).
   if (!(date.getFullYear() <= 9999)) return null
   const next = toISODate(date)
@@ -311,12 +320,16 @@ function addMonths(date: Date, months: number): void {
  * this one off. Returns the line to keep and the line to insert above it, or
  * null when the task does not repeat.
  */
-export function rollRecurrence(raw: string): { completed: string; next: string } | null {
+export function rollRecurrence(
+  raw: string,
+  today = toISODate(new Date())
+): { completed: string; next: string } | null {
   const task = parseTaskLine(raw, '', 0)
   if (!task?.recurrence) return null
   const anchor = task.due ?? task.scheduled
   if (!anchor) return null
-  const next = nextOccurrence(anchor, task.recurrence)
+  // "When done" counts from the day the task is ticked, at the time it was due (decision 493).
+  const next = nextOccurrence(isWhenDone(task.recurrence) ? today + anchor.slice(10) : anchor, task.recurrence)
   if (!next) return null
 
   const completed = setStatusOnLine(raw, 'done')

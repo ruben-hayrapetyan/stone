@@ -398,6 +398,7 @@
 | A setext heading is read, and drawn once its underline is finished (490) | Done 2026-12-13 |
 | A list or a task in a quote or a callout is drawn and counted (491) | Done 2026-12-13 |
 | A cancelled task is left out of a note's whole (492) | Done 2026-12-13 |
+| Obsidian Tasks repeat rules are scheduled as it schedules them (493) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6746,6 +6747,22 @@
     Tests: `tests/unit/task-whole.test.ts`, the whole and the view column, with a random suite, failing first;
     `tests/ui/task-whole.test.ts`, the line under the title, failing first on the Mac.
     Gates: GATES492
+
+493. **Obsidian Tasks repeat rules are scheduled as it schedules them** (2026-12-13, the user's answer to the open
+    question; follows 221 and 419). Stone read only a plain interval after `🔁`: `every Monday` showed as repeating
+    but ticking it left no next one, `every week on Monday` and `every month on the 1st` moved on by a week or a
+    month with "on Monday" left in the task's words, and `every week when done` counted from the day it was due. A
+    rule is now read whole (`REPEAT_RULE` in the new, fully covered `src/shared/repeat-rules.ts`) and falls on the
+    next day it names after the day the task was due, as Obsidian Tasks' rrule library counts: days of the week, one
+    or a list, every so many weeks counted from the week it was due, weeks starting on Monday; a day of the month or
+    the month's last, every so many months, a month without the day skipped, as Obsidian Tasks skips it. "When done"
+    counts from the day the task is ticked, at the time it was due, and the scheduled day keeps its distance as
+    before (306). A rule whose days never come is no repeat (419). Stone's own `&` rules are unchanged. Decision
+    221's test read `every week when done` as `every week`, and now keeps the words.
+    Tests: `tests/unit/task-repeat-rules.test.ts`, reading, each kind of day, skipped months, rules that never come
+    and "when done", with random suites, failing first; `tests/ui/task-repeat-rules.test.ts`, the task list's words,
+    and ticking a task due on a Wednesday that repeats on Mondays, and one "when done", each failing first on the Mac.
+    Gates: GATES493
 
 ## Friction log
 
