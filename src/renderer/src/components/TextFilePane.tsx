@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
@@ -11,11 +11,16 @@ import { LanguageDescription, bracketMatching, indentOnInput, syntaxHighlighting
 import { languages } from '@codemirror/language-data'
 import { codeHighlight } from '../editor/Editor'
 import { fileGuides } from '../editor/code-guides'
-import { docTarget } from '../store'
+import { docTarget, useStone } from '../store'
 import { registerEditor, unregisterEditor } from '../editor/insert'
 import { publishCursor } from '../editor/status-feed'
 import { describeError } from '../lib/errors'
 import { textFileSaves } from '../text-file-saves'
+import { onFileChanged } from '../file-changes'
+import { changedSpan } from '../lib/changed-span'
+
+/** A change read in from disk: it is the file already, and writing it back would only echo it. */
+const fromDisk = Annotation.define<boolean>()
 
 /**
  * A code, data or plain-text file open in a pane, as VS Code opens one: line
@@ -29,6 +34,22 @@ export function TextFilePane({ absPath }: { absPath: string }) {
   useEffect(() => {
     let alive = true
     let view: EditorView | null = null
+
+    // A change made to the file outside Stone is shown: one a sync or a formatter made was not, and the next
+    // keystroke wrote over it (decision 457). Not while a write of Stone's is still to land, which the read would undo;
+    // the echo of Stone's own write reads back what is shown.
+    const offChange = onFileChanged((relPath) => {
+      if (`${useStone.getState().vaultPath}/${relPath}` !== absPath || textFileSaves.busy(absPath)) return
+      void window.stone.files
+        .read(absPath)
+        .then((text) => {
+          if (!alive || !view || textFileSaves.busy(absPath)) return
+          const span = changedSpan(view.state.doc.toString(), text)
+          const annotations = [fromDisk.of(true), Transaction.addToHistory.of(false)]
+          if (span) view.dispatch({ changes: span, annotations })
+        })
+        .catch(() => undefined)
+    })
 
     void window.stone.files
       .read(absPath)
@@ -59,7 +80,9 @@ export function TextFilePane({ absPath }: { absPath: string }) {
                 // The status bar's line and column (decision 164).
                 if (update.selectionSet || update.docChanged || update.focusChanged) publishCursor(docTarget(absPath), update.state)
                 // Saved 500 ms after the last keystroke, as a note is, and before a quit (decision 456).
-                if (update.docChanged) textFileSaves.hold(absPath, update.state.doc)
+                if (update.docChanged && !update.transactions.some((tr) => tr.annotation(fromDisk))) {
+                  textFileSaves.hold(absPath, update.state.doc)
+                }
               })
             ]
           })
@@ -78,6 +101,7 @@ export function TextFilePane({ absPath }: { absPath: string }) {
 
     return () => {
       alive = false
+      offChange()
       void textFileSaves.flush()
       if (view) unregisterEditor(docTarget(absPath), view)
       view?.destroy()

@@ -10,7 +10,8 @@ import { cardNote, cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
-import { canvasSaves, onCanvasChanged } from '../canvas-saves'
+import { canvasSaves } from '../canvas-saves'
+import { onFileChanged } from '../file-changes'
 
 /**
  * The canvas.
@@ -126,7 +127,7 @@ export function CanvasView() {
   // echo of Stone's own write reads back what is shown.
   useEffect(() => {
     if (!relPath) return
-    return onCanvasChanged((changed) => {
+    return onFileChanged((changed) => {
       if (changed !== relPath || canvasSaves.busy(relPath)) return
       void window.stone.canvas
         .read(relPath)

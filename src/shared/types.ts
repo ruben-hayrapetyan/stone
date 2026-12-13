@@ -786,8 +786,11 @@ export type VaultEvent =
    * Stone, for an open note to follow it rather than be taken for deleted (decision 450).
    */
   | { type: 'note-removed'; relPath: string; to?: string }
-  /** A canvas written or added on disk, for an open board to show a change made outside Stone (decision 453). */
-  | { type: 'canvas-changed'; relPath: string }
+  /**
+   * A file other than a note written or added on disk, for an open canvas or code file to show a change made outside
+   * Stone (decisions 453, 457).
+   */
+  | { type: 'file-changed'; relPath: string }
   | { type: 'folders-changed' }
   | { type: 'reindexed'; count: number }
   | { type: 'conflict'; relPath: string; backupPath: string }

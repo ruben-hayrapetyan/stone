@@ -362,6 +362,7 @@
 | A canvas card finds its note as a link does (454) | Done 2026-12-13 |
 | A canvas deleted outside Stone while open is not made again by a change to it (455) | Done 2026-12-13 |
 | A text file's typing is saved when Stone quits right after it (456) | Done 2026-12-13 |
+| An open text file shows a change made to it outside Stone, and keeps it (457) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6155,6 +6156,19 @@
     only when written, so a large file is not copied on every keystroke.
     Tests: `tests/ui/text-file-quit.test.ts`, a line typed and Stone quit at once, failing first on the Mac.
     Gates: GATES456
+
+457. **An open text file shows a change made to it outside Stone, and keeps it** (2026-12-13, as 453 for
+    canvases). Found reading the text-file pane after 456. A code or text file was read once, when its pane opened,
+    so a line added by a sync, a formatter or another editor did not appear, and the next keystroke wrote the file
+    as Stone had it over the change. The watcher's event of 453 now covers every file other than a note
+    (`file-changed`, heard through `src/renderer/src/file-changes.ts`), and an open text file reads itself again on
+    it, except while a write of its own is held or on its way; only the span that changed is put in
+    (`changedSpan` in `src/renderer/src/lib/changed-span.ts`), so the caret stays where it was, and it is neither
+    written back nor made a step to undo.
+    Tests: `tests/unit/changed-span.test.ts`, examples and a random suite, failing first;
+    `tests/ui/text-file-outside-change.test.ts`, a line added on disk shown and kept through typing after it,
+    failing first on the Mac.
+    Gates: GATES457
 
 ## Friction log
 

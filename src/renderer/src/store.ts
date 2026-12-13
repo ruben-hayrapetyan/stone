@@ -42,7 +42,8 @@ import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import { recentNotesMoved } from './recents'
-import { canvasChangedOnDisk, canvasSaves } from './canvas-saves'
+import { canvasSaves } from './canvas-saves'
+import { fileChangedOnDisk } from './file-changes'
 import { textFileSaves } from './text-file-saves'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
@@ -788,8 +789,8 @@ export const useStone = create<StoneState>((set, get) => ({
         get().toast(`${event.title} — ${event.body}`, 'info')
         return
       }
-      if (event.type === 'canvas-changed') {
-        canvasChangedOnDisk(event.relPath)
+      if (event.type === 'file-changed') {
+        fileChangedOnDisk(event.relPath)
         return
       }
       // A note the disk still holds under another spelling was renamed outside Stone, not deleted (decision 450).
