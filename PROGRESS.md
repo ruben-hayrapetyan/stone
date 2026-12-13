@@ -361,6 +361,7 @@
 | An open canvas shows a change made to its file outside Stone, and keeps it (453) | Done 2026-12-13 |
 | A canvas card finds its note as a link does (454) | Done 2026-12-13 |
 | A canvas deleted outside Stone while open is not made again by a change to it (455) | Done 2026-12-13 |
+| A text file's typing is saved when Stone quits right after it (456) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6145,6 +6146,15 @@
     first, and one written over and one made new; `tests/ui/canvas-deleted.test.ts`, an open board deleted on disk
     and a card moved after, failing first on the Mac; `tests/unit/unreadable-files.test.ts` changed as said.
     Gates: GATES455
+
+456. **A text file's typing is saved when Stone quits right after it** (2026-12-13, as 452 for canvases). Found
+    reading the text-file pane after 452. A code or text file open in a pane wrote 500 ms after the last keystroke,
+    and on closing its pane, but a quit in those 500 ms lost what was typed. Its writes are now held for the window
+    (`textFileSaves` in `src/renderer/src/text-file-saves.ts`, a `PendingWrites`) and flushed with the notes' and
+    canvases' saves before a quit and when the window hides, and when its pane closes; the document is made text
+    only when written, so a large file is not copied on every keystroke.
+    Tests: `tests/ui/text-file-quit.test.ts`, a line typed and Stone quit at once, failing first on the Mac.
+    Gates: GATES456
 
 ## Friction log
 

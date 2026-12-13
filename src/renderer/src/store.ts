@@ -43,6 +43,7 @@ import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import { recentNotesMoved } from './recents'
 import { canvasChangedOnDisk, canvasSaves } from './canvas-saves'
+import { textFileSaves } from './text-file-saves'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
@@ -1403,10 +1404,11 @@ export const useStone = create<StoneState>((set, get) => ({
    * `setDoc` waits 900ms before saving, which is right while the app is running
    * and wrong at the moment it stops: a sentence typed and then quit on was
    * simply lost. Called from `beforeunload`, and by main before it lets the
-   * quit proceed. A canvas's held write goes too (decision 452).
+   * quit proceed. A canvas's held write goes too (decision 452), and a text
+   * file's (decision 456).
    */
   async flushSaves() {
-    await Promise.all([saves.flush(), canvasSaves.flush()])
+    await Promise.all([saves.flush(), canvasSaves.flush(), textFileSaves.flush()])
   },
 
   consumeReveal(relPath) {
