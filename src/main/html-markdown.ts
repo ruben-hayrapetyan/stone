@@ -11,6 +11,7 @@
  * has to come after the rules that read attributes off those tags.
  */
 
+import { githubAlerts } from './html-alerts'
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
 import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
@@ -122,7 +123,14 @@ function evernoteCode(html: string): string {
  */
 function quoteBlock(inner: string): string {
   const text = blockStarts(convertLists(blockBreaks(inner)).replace(/<[^>]+>/g, ''))
-  const lines = text.split('\n').map((line) => line.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  const lines = text
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    // A callout's kind stands right above its body, as GitHub's alerts are written (decision 390).
+    .replace(/^(\[![\w-]+\])\n\n/, '$1\n')
   return `\n\n${lines.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`
 }
 
@@ -264,7 +272,7 @@ const escapeBrackets = (text: string): string =>
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
-  let out = markTables(withoutUnseen(html))
+  let out = githubAlerts(markTables(withoutUnseen(html)))
 
   if (options.evernoteTodos) {
     // A to-do that starts a list item makes the item a task, not a task in a list nested in it (decision 357).

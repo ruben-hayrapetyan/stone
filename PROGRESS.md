@@ -295,6 +295,7 @@
 | A code block taken from HTML keeps its blank lines and its first line's indent (387) | Done 2026-12-12 |
 | Code set beside its line numbers comes in as the code alone (388) | Done 2026-12-12 |
 | A code block keeps the language a page names on a wrapper around it (389) | Done 2026-12-12 |
+| A GitHub alert comes in as a callout of its kind (390) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5226,6 +5227,16 @@
     Tests: `tests/unit/html-code-wrappers.test.ts`, failing first, with a random suite over languages and depths;
     a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES389
+
+390. **A GitHub alert comes in as a callout of its kind** (2026-12-12). A README's `> [!NOTE]` reaches the clipper
+    as a `<div class="markdown-alert markdown-alert-note">` whose first paragraph is the kind's name beside an
+    icon, and it came in as the name and a paragraph, its box and kind lost. Stone draws the same `> [!note]` as
+    a callout, so each alert now comes in as one, holding all the alert held, its kind right above its body.
+    `src/main/html-alerts.ts` finds the alert's own close past the `<div>` it holds, as a code block's wrapper; one
+    that never closes is left as it was.
+    Tests: `tests/unit/html-alerts.test.ts`, failing first, with a random suite over the five kinds; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES390
 
 ## Friction log
 
