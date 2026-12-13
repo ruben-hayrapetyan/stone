@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
-import { freeSpot } from '../lib/canvas-place'
+import { freeSpot, MIN_ZOOM, openingView } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
@@ -33,7 +33,6 @@ import { CanvasNoteCard } from './CanvasNoteCard'
  */
 
 const GRID = 20
-const MIN_ZOOM = 0.2
 const MAX_ZOOM = 2.5
 
 /** JSON Canvas presets. Index is what the format stores; the hex is ours. */
@@ -108,6 +107,9 @@ export function CanvasView() {
       .then((next) => {
         setData(next)
         setSelected([])
+        // Each board opens on its own cards: one switched to kept the last one's pan (decision 431).
+        const surface = surfaceRef.current?.getBoundingClientRect()
+        setView(surface ? openingView(next.nodes, surface) : { x: 0, y: 0, zoom: 1 })
         dirty.current = false
       })
       .catch((err: Error) => toast(err.message, 'error'))

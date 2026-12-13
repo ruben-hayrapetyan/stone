@@ -336,6 +336,7 @@
 | The file tree's count of a note's open tasks leaves out the cancelled ones (428) | Done 2026-12-13 |
 | The editor doesn't mark a cancelled task's past day as overdue (429) | Done 2026-12-13 |
 | An arrow between cards in a canvas group shows over the group (430) | Done 2026-12-13 |
+| A canvas opens with its cards in view (431) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5795,6 +5796,16 @@
     passing under a card, failing first against the commit before.
     Gates: GATES430
 
+431. **A canvas opens with its cards in view** (2026-12-13). Found by hand with stone-ctl, with 430's board, whose
+    group began above and left of the origin and lost its label off the screen. Every board opened at the origin at
+    full size, so one from Obsidian whose cards lay above and left of it opened on an empty screen, and a board
+    switched to kept the last one's pan. A board that shows whole at the origin still opens there; any other opens
+    centred on its cards, zoomed out as far as they need (`openingView` in `lib/canvas-place.ts`).
+    Tests: `tests/unit/canvas-opening-view.test.ts`, failing first as the rule was missing, with a random suite over
+    boards and screens; `tests/ui/canvas-opening-view.test.ts`, a board above and left of the origin and a wide one
+    switched to, failing first against the commit before.
+    Gates: GATES431
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -6069,6 +6080,10 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should the trash say where a note came from?** (2026-12-13) The trash lists a deleted note by its name, so two
+  notes named "Bob" from different folders look alike there, though each is restored to its own folder. The folder
+  is recorded beside each note; showing it would be new, so it is left.
 
 - **Does a cancelled task count toward a note's whole?** (2026-12-13, decision 428) A note's line "1/5 tasks" and a
   view's tasks column count a cancelled task in the whole but never as done, so a note whose tasks are all done
