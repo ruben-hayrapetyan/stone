@@ -633,7 +633,12 @@ export const COMMANDS: CommandDef[] = [
           if (!result) return
           const notes = `${result.count} note${result.count === 1 ? '' : 's'}`
           const others = result.files ? ` and ${result.files} other file${result.files === 1 ? '' : 's'}` : ''
-          s().toast(`${notes}${others} exported to ${result.folder}.`, 'success')
+          // A file that could not be copied is named, as the export may be kept as a backup (decision 477).
+          const left = result.failed.length
+          const named = `${result.failed.slice(0, 3).join(', ')}${left > 3 ? `, and ${left - 3} more` : ''}`
+          const files = left === 1 ? 'One file' : `${left} files`
+          const leftOut = left === 0 ? '' : ` ${files} could not be copied: ${named}.`
+          s().toast(`${notes}${others} exported to ${result.folder}.${leftOut}`, left === 0 ? 'success' : 'error')
         })
         .catch((err) => s().toast(describeError(err), 'error'))
     }

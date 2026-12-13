@@ -398,7 +398,9 @@ async function resolveEmbeds(note: Note): Promise<Record<string, string>> {
 }
 
 /** Export the whole vault as a folder, preserving the tree: the notes and every file they show. */
-export async function exportVault(vaultPath: string): Promise<{ folder: string; count: number; files: number } | null> {
+export async function exportVault(
+  vaultPath: string
+): Promise<{ folder: string; count: number; files: number; failed: string[] } | null> {
   const win = BrowserWindow.getFocusedWindow()
   const result = win
     ? await dialog.showOpenDialog(win, {
@@ -414,8 +416,8 @@ export async function exportVault(vaultPath: string): Promise<{ folder: string; 
   const folder = path.join(result.filePaths[0], `${path.basename(vaultPath)} ${stamp}`)
   await fs.mkdir(folder, { recursive: true })
 
-  const { notes, files } = await copyVault(vaultPath, folder)
-  return { folder, count: notes, files }
+  const { notes, files, failed } = await copyVault(vaultPath, folder)
+  return { folder, count: notes, files, failed }
 }
 
 export async function revealExport(filePath: string): Promise<void> {

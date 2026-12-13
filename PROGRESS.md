@@ -382,6 +382,7 @@
 | Renaming in a dialog refuses a taken name (474) | Done 2026-12-13 |
 | A note exported as Markdown or HTML holds what was just typed (475) | Done 2026-12-13 |
 | An open code file goes with its folder to the trash (476) | Done 2026-12-13 |
+| Exporting the whole vault names the files it could not copy (477) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6489,6 +6490,15 @@
     `tests/ui/code-file-folder-trashed.test.ts`, a code file typed in and its folder trashed, the tab closed and the
     typing in the trash, failing first on the Mac.
     Gates: GATES476
+
+477. **Exporting the whole vault names the files it could not copy** (2026-12-13, as 471 for picked files). Found
+    reading the export after 476. A file the export could not copy, such as one Stone has no permission to read, is
+    passed over so the rest still go (decision 213), but the message after counted only what was copied, so an
+    export kept as a backup could lack a file with nothing said. The copy now lists what it left out (`copyVault` in
+    `src/main/vault/copy.ts`), and the message names up to three of them and counts the rest, as an error.
+    Tests: `tests/unit/vault-copy.test.ts`, the file left out named, failing first;
+    `tests/ui/vault-export-left-out.test.ts`, a vault with an unreadable picture exported, failing first on the Mac.
+    Gates: GATES477
 
 ## Friction log
 

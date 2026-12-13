@@ -44,7 +44,7 @@ afterEach(() => {
 
 describe('a copy of the vault for an export (decision 213)', () => {
   it('holds the notes and every other file beside them, as they were', async () => {
-    expect(await copyVault(vault, out)).toEqual({ notes: 2, files: 3 })
+    expect(await copyVault(vault, out)).toEqual({ notes: 2, files: 3, failed: [] })
     expect(filesIn(out)).toEqual(['Attachments/pic.png', 'Board.canvas', 'Library/Paper.pdf', 'Note.md', 'Projects/Plan.md'])
     expect(fs.readFileSync(path.join(out, 'Attachments/pic.png'), 'utf8')).toBe('png bytes')
   })
@@ -56,17 +56,17 @@ describe('a copy of the vault for an export (decision 213)', () => {
 
   it('does not copy itself when the export goes into a folder inside the vault', async () => {
     const inside = path.join(vault, 'Exports')
-    expect(await copyVault(vault, inside)).toEqual({ notes: 2, files: 3 })
+    expect(await copyVault(vault, inside)).toEqual({ notes: 2, files: 3, failed: [] })
     expect(filesIn(inside)).toHaveLength(5)
   })
 
-  it('passes over a file it cannot copy and copies the rest', async () => {
+  it('passes over a file it cannot copy, copies the rest, and names the one left out (decision 477)', async () => {
     // A file where the copy needs a folder stops that one copy, whoever runs the test.
     fs.writeFileSync(path.join(out, 'Projects'), 'in the way')
-    expect(await copyVault(vault, out)).toEqual({ notes: 1, files: 3 })
+    expect(await copyVault(vault, out)).toEqual({ notes: 1, files: 3, failed: ['Projects/Plan.md'] })
   })
 
   it('copies nothing from a vault that cannot be read', async () => {
-    expect(await copyVault(path.join(vault, 'missing'), out)).toEqual({ notes: 0, files: 0 })
+    expect(await copyVault(path.join(vault, 'missing'), out)).toEqual({ notes: 0, files: 0, failed: [] })
   })
 })

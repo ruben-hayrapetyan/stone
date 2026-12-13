@@ -24,23 +24,30 @@ async function filesUnder(dir: string, out: string[]): Promise<void> {
   }
 }
 
-export async function copyVault(vaultPath: string, folder: string): Promise<{ notes: number; files: number }> {
+export async function copyVault(
+  vaultPath: string,
+  folder: string
+): Promise<{ notes: number; files: number; failed: string[] }> {
   // Listed before anything is copied, so an export into a folder inside the vault is not copied into itself.
   const found: string[] = []
   await filesUnder(vaultPath, found)
 
   let notes = 0
   let files = 0
+  const failed: string[] = []
   for (const abs of found) {
-    const target = path.join(folder, path.relative(vaultPath, abs))
+    const relPath = path.relative(vaultPath, abs)
+    const target = path.join(folder, relPath)
     try {
       await fs.mkdir(path.dirname(target), { recursive: true })
       await fs.copyFile(abs, target)
       if (abs.toLowerCase().endsWith('.md')) notes++
       else files++
     } catch {
-      // One file that cannot be copied should not abandon the rest of the export.
+      // One file that cannot be copied should not abandon the rest of the export, but it is named after: the
+      // message counted only what was copied, so an export kept as a backup lacked it with nothing said (477).
+      failed.push(relPath.split(path.sep).join('/'))
     }
   }
-  return { notes, files }
+  return { notes, files, failed }
 }

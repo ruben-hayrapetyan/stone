@@ -230,7 +230,8 @@ const api = {
     markdown: (relPath: string) => call<string | null>('export:markdown', relPath),
     html: (relPath: string) => call<string | null>('export:html', relPath),
     pdf: (relPath: string) => call<string | null>('export:pdf', relPath),
-    vault: () => call<{ folder: string; count: number; files: number } | null>('export:vault'),
+    vault: () =>
+      call<{ folder: string; count: number; files: number; failed: string[] } | null>('export:vault'),
     reveal: (filePath: string) => call<boolean>('export:reveal', filePath)
   },
 
