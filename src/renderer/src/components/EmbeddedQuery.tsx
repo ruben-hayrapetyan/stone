@@ -99,7 +99,10 @@ export function EmbeddedQuery({ source }: { source: string }) {
 
       {view.source === 'tasks'
         ? taskRows.map((task) => (
-            <div key={task.id} className="embedq__task">
+            <div
+              key={task.id}
+              className={`embedq__task${task.status === 'cancelled' ? ' embedq__task--cancelled' : ''}`}
+            >
               <input
                 type="checkbox"
                 checked={task.status === 'done'}

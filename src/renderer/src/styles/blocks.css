@@ -325,6 +325,12 @@
   background: var(--bg-hover);
 }
 
+/* A cancelled task looked still to do beside its empty box (decision 427). */
+.embedq__task--cancelled .embedq__label {
+  color: var(--text-ghost);
+  text-decoration: line-through;
+}
+
 .embedq__label {
   display: flex;
   align-items: center;

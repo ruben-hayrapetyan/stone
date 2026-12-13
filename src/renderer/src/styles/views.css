@@ -210,6 +210,19 @@
   line-height: 1.45;
 }
 
+.task__box[data-status='cancelled']::after {
+  content: '';
+  width: 8px;
+  height: 1.4px;
+  background: var(--text-ghost);
+}
+
+/* Struck as the editor strikes it; drawn as an open task, a cancelled one looked still to do (decision 427). */
+.task--cancelled .task__text {
+  color: var(--text-ghost);
+  text-decoration: line-through;
+}
+
 .task--done .task__text {
   color: var(--text-faint);
   text-decoration: line-through;

@@ -511,3 +511,12 @@ export function compareTasks(a: Task, b: Task): number {
 export function dueDay(value: string | null): string | null {
   return value ? value.slice(0, 10) : null
 }
+
+/**
+ * Whether a task's day has passed while it is still to do, `today` as `YYYY-MM-DD`. A cancelled task was shown late
+ * in red, as any not done (decision 427).
+ */
+export function isOverdue(task: Pick<Task, 'status' | 'due'>, today: string): boolean {
+  const due = dueDay(task.due)
+  return Boolean(due && due < today && (task.status === 'todo' || task.status === 'doing'))
+}

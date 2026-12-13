@@ -1,5 +1,5 @@
 import type { Task } from '@shared/types'
-import { dueDay } from '@shared/task-syntax'
+import { dueDay, isOverdue } from '@shared/task-syntax'
 import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
 import { relativeDay, today } from '../lib/dates'
@@ -13,7 +13,7 @@ export function TaskRow({ task, showSource = true }: { task: Task; showSource?: 
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
 
   const due = dueDay(task.due)
-  const overdue = Boolean(due && due < today() && task.status !== 'done')
+  const overdue = isOverdue(task, today())
 
   const items = (): MenuItem[] => [
     {
@@ -44,7 +44,7 @@ export function TaskRow({ task, showSource = true }: { task: Task; showSource?: 
 
   return (
     <div
-      className={`task ${task.status === 'done' ? 'task--done' : ''}`}
+      className={`task ${task.status === 'done' ? 'task--done' : task.status === 'cancelled' ? 'task--cancelled' : ''}`}
       onContextMenu={(event) => openMenu(event, items())}
     >
       {menu && <ContextMenu state={menu} onClose={closeMenu} />}

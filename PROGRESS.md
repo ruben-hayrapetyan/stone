@@ -332,6 +332,7 @@
 | Clicking a table cell and clicking away leaves the note as it was (424) | Done 2026-12-13 |
 | A gallery card's cover spans the card (425) | Done 2026-12-13 |
 | A board with nothing to group by heads its column "All notes" (426) | Done 2026-12-13 |
+| A cancelled task shows as cancelled in views and query blocks, and is never overdue (427) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5753,6 +5754,17 @@
     Tests: `tests/ui/view-board-heading.test.ts`, a board before and after it is grouped by status, its first case
     failing first against the commit before.
     Gates: GATES426
+
+427. **A cancelled task shows as cancelled in views and query blocks, and is never overdue** (2026-12-13). Found by
+    hand with stone-ctl. The editor draws `- [-] Fix the gate` as cancelled, a dash in its box and its words
+    struck, but a view of tasks and a query block of tasks drew it as an open task, and the view marked its past
+    day in red as overdue, since a task was late whenever it wasn't done. A task is now overdue only while it is
+    to do or under way (`isOverdue` in `src/shared/task-syntax.ts`); a view draws a cancelled task as the editor
+    does, and a query block strikes its words.
+    Tests: `tests/unit/task-overdue.test.ts`, failing first against the rule as it was, with a random suite over
+    statuses and days; `tests/ui/task-cancelled-rows.test.ts`, a cancelled and an open task, both past their
+    day, in a view and a query block, failing first against the commit before.
+    Gates: GATES427
 
 ## Friction log
 
