@@ -325,6 +325,7 @@
 | A link between imported notes leads to the note written, where a name is taken (417) | Done 2026-12-13 |
 | An Evernote note is dated by the local clock (418) | Done 2026-12-13 |
 | A task repeating by none, or by more than a date holds, is ticked off (419) | Done 2026-12-13 |
+| A view's tag filter takes a tag typed with its `#` (420) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5672,6 +5673,17 @@
     Tests: `tests/unit/task-repeat-counts.test.ts`, failing first, with a random suite over counts of days,
     around the last day of 9999 too.
     Gates: GATES419
+
+420. **A view's tag filter takes a tag typed with its `#`** (2026-12-13, follows 366). Search reads `tag:#work` as
+    the tag work, but a query block's `where: tag is #work`, and the same filter in a database view, compared
+    `#work` with the tag's name, so it matched no note. The `#` is now dropped from a tag typed there too, as
+    search drops it; a property's own value that starts with `#`, such as `channel: "#general"`, is compared as
+    typed. Search also takes in the tags nested under a tag, and a view's `tag is` does not; that is part of the
+    open question on nested tags, and left.
+    Tests: `tests/unit/view-tag-filters.test.ts`, failing first, with a random suite over tags typed with and
+    without the `#`; `tests/ui/view-tag-filters.test.ts`, a query block of the notes tagged `#work`, failing
+    first against the commit before.
+    Gates: GATES420
 
 ## Friction log
 

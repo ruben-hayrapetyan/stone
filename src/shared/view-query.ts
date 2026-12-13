@@ -38,7 +38,9 @@ export function matches(note: NoteMeta, filter: ViewFilter): boolean {
   // which no typed day was ever equal to or after (decision 225). Blank items are left out.
   const values = valueToStrings(builtInValue(note, filter.property))
   const haystack = values.join(' ').toLowerCase()
-  const needle = filter.value.trim().toLowerCase()
+  // A tag is typed as a note writes it, `#work`, which search's `tag:#work` takes as the tag (decision 420).
+  const typed = filter.property === 'tag' ? filter.value.trim().replace(/^#/, '') : filter.value
+  const needle = typed.trim().toLowerCase()
 
   switch (filter.op) {
     case 'empty':
