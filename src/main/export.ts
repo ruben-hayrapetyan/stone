@@ -11,6 +11,7 @@ import { pageTexts } from './lib/pdf-pages'
 import { renderToPdf } from './print'
 import { loadSettings } from './settings'
 import { copyVault } from './vault/copy'
+import { isInsideVault } from './vault/fs'
 
 /**
  * Export.
@@ -105,6 +106,9 @@ const MIME: Record<string, string> = {
 
 async function inlineAsset(vaultPath: string, relPath: string): Promise<string> {
   const absolute = path.resolve(vaultPath, ...relPath.split('/'))
+  // Nothing from outside the vault is read into a page meant to be shared, as the app shows nothing from there
+  // either: `../../Private/scan.png` in someone else's note was (decision 439).
+  if (!isInsideVault(vaultPath, absolute)) return relPath
   const local = pathToFileURL(absolute).toString()
   const mime = MIME[path.extname(absolute).toLowerCase()]
   if (!mime) return local

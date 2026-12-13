@@ -17,12 +17,14 @@ export function toAbsPath(vaultPath: string, relPath: string): string {
 }
 
 /** Reject paths that would escape the vault via `..` or an absolute segment. */
-export function assertInsideVault(vaultPath: string, absPath: string): void {
+export function isInsideVault(vaultPath: string, absPath: string): boolean {
   const resolved = path.resolve(absPath)
   const root = path.resolve(vaultPath)
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
-    throw new Error(`Refusing to touch a path outside the vault: ${absPath}`)
-  }
+  return resolved === root || resolved.startsWith(root + path.sep)
+}
+
+export function assertInsideVault(vaultPath: string, absPath: string): void {
+  if (!isInsideVault(vaultPath, absPath)) throw new Error(`Refusing to touch a path outside the vault: ${absPath}`)
 }
 
 /** The write-once archive, relative to `.stone`. */

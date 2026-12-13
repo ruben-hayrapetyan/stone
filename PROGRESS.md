@@ -344,6 +344,7 @@
 | A task added to an inbox typed in another case keeps the tasks its list held (436) | Done 2026-12-13 |
 | A picture pasted into a note links to the attachments folder by the folder's own spelling (437) | Done 2026-12-13 |
 | A task added to the inbox stays inside the vault (438) | Done 2026-12-13 |
+| A note exported as HTML takes in no picture from outside the vault (439) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5899,6 +5900,16 @@
     failing first, and one for a nested inbox still added.
     Gates: GATES438
 
+439. **A note exported as HTML takes in no picture from outside the vault** (2026-12-13). Found reading the paths
+    the export reads, after 438. The HTML export reads each picture a note shows into the page, wherever its path
+    led, so a note from someone else's vault holding `![](../../Private/scan.png)` put a file from elsewhere on the
+    disk into an export meant to be shared, though the app itself refuses to show anything outside the vault. A
+    picture outside the vault is now left as the path the note wrote (`inlineAsset` in `src/main/export.ts`, with
+    `isInsideVault` beside `assertInsideVault` in `src/main/vault/fs.ts`).
+    Tests: `tests/ui/export-outside-pictures.test.ts`, a note showing a picture in the vault and one beside it,
+    exported, failing first against the commit before with the outside file's bytes in the page.
+    Gates: GATES439
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -6173,6 +6184,20 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should a vault's own settings stop naming library folders?** (2026-12-13, security) Decision 79 lets a vault's
+  `.stone/settings.json` set `libraryFolders`, and a library folder is trusted as the vault is: the app shows
+  pictures from it, and in `copy` mode a scan copies its documents into the vault. So a vault someone shares, say a
+  shared Dropbox folder, can name `/Users` in copy mode, and the first press of Scan in the Library copies the
+  user's PDFs and books into that vault, from where the sync carries them to its owner. Decision 79 took the code
+  runners and plugins out of a vault's reach for this reason; the recommendation is to do the same for library
+  folders, which are paths on one computer and mean little in a shared vault anyway. It changes where an existing
+  setting lives, so it waits for an answer.
+
+- **Should an exported page name files by the path on this computer?** (2026-12-13, decision 439) A picture too large
+  to take into an exported HTML page, and any other file it links, is written as a `file:///Users/…` address: it
+  opens on this computer, and shows the user's folders, their name among them, to anyone the page is sent to.
+  Writing the vault's own path instead would change what such links do on this computer, so it is left.
 
 - **Should search leave out notes with a word written `-word`?** (2026-12-13) Obsidian takes `-word` as "without
   this word"; Stone has no such operator and searches `-word` as one more word, so `café -résumé` ranks a note with
