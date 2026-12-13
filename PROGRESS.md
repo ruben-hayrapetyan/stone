@@ -354,6 +354,7 @@
 | A folder named in Settings is saved trimmed, part by part (446) | Done 2026-12-13 |
 | An import and the library's copies stay inside the vault (447) | Done 2026-12-13 |
 | A note keeps its place among the recent notes when it is renamed or moved (448) | Done 2026-12-13 |
+| A folder renamed by case outside Stone lists its notes once (449) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6052,6 +6053,17 @@
     Tests: `tests/ui/recent-moves.test.ts`, a note renamed and a folder renamed while another note is in front,
     the list keeping each in its place under its new path, failing first against the commit before.
     Gates: GATES448
+
+449. **A folder renamed by case outside Stone lists its notes once** (2026-12-13, follows 434). Found by hand on
+    the Mac, renaming a folder `trips` to `Trips` in a shell while Stone ran. Decision 434 cleared a ghost when the
+    watcher reported a note's old path, which it does for a note renamed by case; for a folder it reports the notes'
+    new paths alone, and each note stayed listed under its old path too, a ghost that trashing would have taken the
+    note with. A note found under a path new to the index now takes the place of any listed under another case of
+    that path that the disk reads as the same file (`forgetOtherSpellings` in `src/main/vault/store.ts`); on a disk
+    that keeps cases apart they are two files and both stay.
+    Tests: `tests/unit/vault-case-renames.test.ts` "lists a folder's notes once when it is renamed by case outside
+    Stone, by their new paths", on a disk that ignores case, failing first on the Mac.
+    Gates: GATES449
 
 ## Friction log
 

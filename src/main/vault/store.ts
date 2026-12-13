@@ -67,6 +67,7 @@ import {
   writeSnapshot
 } from './fs'
 import { FilesByName, walkFiles } from './files-by-name'
+import { isCaseAlias } from './case-alias'
 import { skippedInVault } from './skip-list'
 import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
@@ -379,6 +380,7 @@ export class Vault extends EventEmitter {
         absPath = spelled
         relPath = toRelPath(this.vaultPath, spelled)
       }
+      if (!this.notes.has(relPath)) await this.forgetOtherSpellings(relPath, absPath)
       const st = await fs.stat(absPath)
       const raw = await readNote(absPath)
       const parsed = parseNote(relPath, absPath, withLf(raw), {
@@ -397,6 +399,23 @@ export class Vault extends EventEmitter {
     } catch {
       this.forget(relPath)
       this.emitEvent({ type: 'note-removed', relPath })
+    }
+  }
+
+  /**
+   * Forget a note listed under another case of the path just found, which the disk reads as this same file. A folder
+   * renamed by case outside Stone is reported by its notes' new paths alone, and each stayed listed under its old one
+   * too, a ghost that trashing would have taken the note with (decision 449). On a disk that keeps cases apart they
+   * are two files.
+   */
+  private async forgetOtherSpellings(relPath: string, absPath: string): Promise<void> {
+    const vaultPath = this.vaultPath
+    if (!vaultPath) return
+    for (const other of [...this.notes.keys()].filter((listed) => isCaseAlias(listed, relPath))) {
+      const spelled = await spelledOnDisk(vaultPath, toAbsPath(vaultPath, other)).catch(() => null)
+      if (spelled !== absPath) continue
+      this.forget(other)
+      this.emitEvent({ type: 'note-removed', relPath: other })
     }
   }
 

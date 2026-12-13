@@ -56,6 +56,24 @@ describe.runIf(diskIgnoresCase())('a rename by case alone, on a disk that ignore
     expect(listed()).toEqual(['people/Bob.md'])
   })
 
+  // A folder renamed by case outside Stone, in Finder or a shell, is reported by its notes' new paths alone, and
+  // they stayed listed under the old ones too, a ghost of each that trashing would have taken the note with (449).
+  it('lists a folder’s notes once when it is renamed by case outside Stone, by their new paths', async () => {
+    fs.mkdirSync(path.join(root, 'trips'))
+    fs.writeFileSync(path.join(root, 'trips', 'Keep.md'), '# Keep\n')
+    fs.writeFileSync(path.join(root, 'trips', 'Rome.md'), '# Rome\n')
+    await vault.open(root)
+    const removed: string[] = []
+    vault.on('vault-event', (event: { type: string; relPath?: string }) => {
+      if (event.type === 'note-removed' && event.relPath) removed.push(event.relPath)
+    })
+    fs.renameSync(path.join(root, 'trips'), path.join(root, 'Trips'))
+    await reported('Trips/Keep.md')
+    await reported('Trips/Rome.md')
+    expect(listed()).toEqual(['Trips/Keep.md', 'Trips/Rome.md'])
+    expect(removed.sort()).toEqual(['trips/Keep.md', 'trips/Rome.md'])
+  })
+
   it('still takes in a note reported by the name the disk gives it', async () => {
     await vault.open(root)
     fs.writeFileSync(path.join(root, 'New.md'), '# New\n')
