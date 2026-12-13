@@ -15,6 +15,7 @@
  */
 
 import { ownEntry } from './own-entry'
+import { withRequire } from './js-require'
 
 export interface CodeLanguage {
   id: string
@@ -620,7 +621,9 @@ export const CODE_LANGUAGES: CodeLanguage[] = [
     // having to know what the nearest package.json says about them.
     ext: 'mjs',
     command: 'node {file}',
-    aliases: ['javascript', 'js', 'node', 'mjs']
+    aliases: ['javascript', 'js', 'node', 'mjs'],
+    // A module has no `require`; a block that uses one without declaring it is given one (decision 515).
+    plan: (code) => ({ name: 'main', text: withRequire(code), command: 'node {file}' })
   },
   {
     id: 'typescript',

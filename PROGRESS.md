@@ -420,6 +420,7 @@
 | Renaming from the title renames a first heading that was the old name (512) | Done 2026-12-13 |
 | A command stops showing Git for a vault (513) | Done 2026-12-13 |
 | A language with no notebook shows its server each block as its own document (514) | Done 2026-12-13 |
+| A JavaScript block run on its own that uses `require` gets one (515) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7089,6 +7090,21 @@
     failing first on the Mac (one C document held both `main`s; without emptying, the removed block's problem
     stayed).
     Gates: GATES514
+
+515. **A JavaScript block run on its own that uses `require` gets one** (2026-12-13, the user's answer to the open
+    question; follows 157). A block run on its own is written to an `.mjs` file, an ES module, where Node defines no
+    `require`, so a snippet that works in a notebook, whose driver has one, failed on its own with "require is not
+    defined in ES module scope". As the answer asked, only a block that uses `require` without declaring it is
+    changed: its file starts with `import { createRequire … } from 'node:module'; const require = …;`, on the
+    block's first line, so every line and every line number an error names stays where the reader sees it. A block
+    that declares its own (`const require = createRequire(…)`, a `let`, a `function`, a destructuring or an import
+    of that name) is written as it is, or Node would say `require` was declared twice. The text is the block's file
+    whatever command runs it, so a `bun` or `deno` line in Settings gets the same file.
+    Tests: `tests/unit/js-require.test.ts`, a block that calls `require` or reads `require.resolve`, each way of
+    declaring one, names that only look like it, a random suite checking every line stays in place, and real Node
+    runs: a block that requires and throws on line 3 (failing first: nothing printed, as Node had no `require`),
+    and one with its own `createRequire`.
+    Gates: GATES515
 
 ## Friction log
 

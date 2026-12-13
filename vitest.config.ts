@@ -169,6 +169,7 @@ export const FULLY_COVERED = [
   'src/shared/recent-vaults.ts',
   'src/shared/word-diff.ts',
   'src/shared/code-format.ts',
+  'src/shared/js-require.ts',
   'src/shared/variables.ts',
   'src/shared/text-files.ts',
   'src/shared/remote-run.ts',
