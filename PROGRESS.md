@@ -293,6 +293,7 @@
 | An Evernote note's title, tags and file names read their entities as XML does (385) | Done 2026-12-12 |
 | What a page does not show stays out of a clip or an import (386) | Done 2026-12-12 |
 | A code block taken from HTML keeps its blank lines and its first line's indent (387) | Done 2026-12-12 |
+| Code set beside its line numbers comes in as the code alone (388) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5202,6 +5203,16 @@
     Tests: `tests/unit/html-code-lines.test.ts`, failing first, with a random suite over indented and blank lines;
     a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES387
+
+388. **Code set beside its line numbers comes in as the code alone** (2026-12-12). Hexo, Pygments and Jekyll's
+    Rouge lay a numbered code block out as a table of two cells, the numbers in one `<pre>` and the code in the
+    other, and the clipper and the importers brought the numbers in as a code block of their own above the code.
+    A table holding just two `<pre>`, the first numbering the second's lines one by one from any start, now comes
+    in as the second, with its language. Numbers that skip, or count other lines than the code's, leave the table
+    as it was.
+    Tests: `tests/unit/html-line-numbers.test.ts`, failing first, with a random suite over starts and lengths; a
+    case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES388
 
 ## Friction log
 

@@ -56,8 +56,28 @@ const BLOCK_IN_CELL_RE = /<(?:ul|ol|li|pre|h[1-6]|blockquote|hr|en-crypt)\b/i
  * Each table of words, innermost first, marked for `writeTables`: two columns or more, and no blocks in its cells.
  * Its cells had run together, "Name" and "Qty" read "NameQty" (decision 335).
  */
+const PRE_BLOCK_RE = /<pre\b[^>]*>[\s\S]*?<\/pre>/gi
+
+const preLines = (block: string): string[] =>
+  block.replace(BREAK_RE, '\n').replace(/<[^>]+>/g, '').replace(/\s+$/, '').split('\n')
+
+/**
+ * The code of a table that sets it beside its line numbers, as Hexo, Pygments and Jekyll's Rouge do: two `<pre>`, the
+ * first numbering the second's lines one by one. The numbers came in as a code block of their own (decision 388).
+ */
+function numberedCode(table: string): string | null {
+  const blocks = table.match(PRE_BLOCK_RE)
+  if (blocks?.length !== 2) return null
+  const numbers = preLines(blocks[0]).map((line) => line.trim())
+  const first = Number(numbers[0])
+  const counted = numbers.every((number, index) => /^\d+$/.test(number) && Number(number) === first + index)
+  return counted && numbers.length === preLines(blocks[1]).length ? blocks[1] : null
+}
+
 function markTables(html: string): string {
   return html.replace(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi, (whole: string, inner: string) => {
+    const code = numberedCode(inner)
+    if (code) return code
     const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
       [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => cell[1])
     )

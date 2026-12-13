@@ -6,7 +6,8 @@
  * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), a task list lost its
  * checkboxes (decision 381), a reply's own words after the quote it answered fell out of its quote (decision
  * 383), a title holding a logo ended at the logo (decision 384), what the page hid came in as words (decision
- * 386), and code lost its blank lines and its first line's indent (decision 387).
+ * 386), code lost its blank lines and its first line's indent (decision 387), and code set beside its line
+ * numbers brought the numbers in as code of their own (decision 388).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -103,6 +104,16 @@ describe('a clipped page’s code (decision 387)', () => {
   it('keeps its blank lines and its first line’s indent', async () => {
     const code = '  def a():\n      pass\n\n\n  def b():\n      pass'
     expect(await clip('Code', `<pre>${code}</pre>`)).toContain(`\`\`\`\n${code}\n\`\`\``)
+  })
+})
+
+describe('a clipped page’s code beside its line numbers (decision 388)', () => {
+  it('comes in as the code alone', async () => {
+    const html =
+      '<table><tr><td class="gutter"><pre>1\n2</pre></td><td class="code"><pre>a()\nb()</pre></td></tr></table>'
+    const note = await clip('Numbered', html)
+    expect(note).toContain('```\na()\nb()\n```')
+    expect(note).not.toContain('1\n2')
   })
 })
 
