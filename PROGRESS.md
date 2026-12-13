@@ -297,6 +297,7 @@
 | A code block keeps the language a page names on a wrapper around it (389) | Done 2026-12-12 |
 | A GitHub alert comes in as a callout of its kind (390) | Done 2026-12-12 |
 | A printed highlight is read as the editor reads it (391) | Done 2026-12-12 |
+| Printed struck text is read as the editor reads it (392) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5274,6 +5275,14 @@
     Tests: `tests/unit/print-highlights.test.ts`, failing first, with a random suite over words and equals signs;
     a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
     Gates: GATES391
+
+392. **Printed struck text is read as the editor reads it** (2026-12-12, follows 391). Print took struck text to
+    hold no `~`, so "~~about ~5 minutes~~" came out of print, PDF and HTML export with its marks and nothing struck;
+    and it struck `~~ a ~~`, whose marks do not hug its words, which the editor's GFM reading leaves as written.
+    Print now strikes as the editor does: the marks hug the words, and a lone `~` between them is text.
+    Tests: `tests/unit/print-strikethrough.test.ts`, failing first, with a random suite over words and tildes; a
+    case in `tests/ui/html-export.test.ts`, failing first against the commit before.
+    Gates: GATES392
 
 ## Friction log
 

@@ -299,7 +299,8 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(BOLD_UNDERSCORES_RE, '$1<strong>$2</strong>')
     .replace(/(^|[^*])\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '$1<em>$2</em>')
     .replace(/(^|\W)_(?!\s)([^_\n]+?)(?<!\s)_(?=\W|$)/g, '$1<em>$2</em>')
-    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    // Struck text hugs its words and may hold a lone `~`, as the editor reads it (decision 392).
+    .replace(/~~(?!\s)((?:[^~]|~(?!~))+?)(?<!\s)~~/g, '<del>$1</del>')
     // A highlight as the editor reads it, on one line and hugging its words: it held no `=`, so one holding a link,
     // whose `href=` is written by now, printed with its marks (decision 391).
     .replace(/==(?=\S)([^\n]*?\S)==/g, '<mark>$1</mark>')

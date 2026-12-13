@@ -5,7 +5,8 @@
  * (decision 208). A list with blank lines between its items came out as one list per item (decision 373). Bold
  * holding italics, or written with underscores, came out with its marks (decision 378), and a rule written
  * `* * *` as a list (decision 379). A code block indented under a list item came out after the list (decision 380).
- * A highlight holding a link came out with its `==` around it (decision 391).
+ * A highlight holding a link came out with its `==` around it (decision 391), and struck text holding a `~` with
+ * its `~~` (decision 392).
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -24,7 +25,8 @@ beforeAll(() => {
     'Bold.md': 'A **bold *new* plan** and a __firm__ one.\n',
     'Rules.md': 'Above.\n\n* * *\n\nBetween.\n\n-----\n\nBelow.\n',
     'Install.md': '1. Install:\n\n   ```sh\n   npm i\n   ```\n2. Run.\n',
-    'Marked.md': 'Read ==the [[Long]] note== first.\n'
+    'Marked.md': 'Read ==the [[Long]] note== first.\n',
+    'Struck.md': 'Done in ~~about ~5 minutes~~ an hour.\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -95,5 +97,12 @@ describe('a note exported as HTML (decision 207)', () => {
     expect(ok(dir, 'eval', "window.stone.exporter.html('Marked.md')").value).toBe(file)
     const body = fs.readFileSync(file, 'utf8').split('<body>')[1]
     expect(body).toMatch(/Read <mark>the <(?:a|span)\b[^>]*>Long<\/(?:a|span)> note<\/mark> first\./)
+  })
+
+  it('strikes words that hold a tilde (decision 392)', () => {
+    const file = path.join(out, 'Struck.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Struck.md')").value).toBe(file)
+    expect(fs.readFileSync(file, 'utf8')).toContain('Done in <del>about ~5 minutes</del> an hour.')
   })
 })
