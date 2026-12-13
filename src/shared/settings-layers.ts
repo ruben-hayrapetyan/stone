@@ -9,6 +9,9 @@
  * that could set its own runner command, or switch on a plugin it ships in
  * `.stone/plugins`, would run its program when the folder was opened or the
  * next block was run, with nothing on screen to say so.
+ *
+ * Nor are library folders: they are paths on this computer, and a folder in copy mode has its files copied into the
+ * vault at each scan, so a shared vault naming one could have this computer's files synced to its owner (478).
  */
 
 export const VAULT_KEYS = [
@@ -19,7 +22,6 @@ export const VAULT_KEYS = [
   'themeFolder',
   'favorites',
   'savedViews',
-  'libraryFolders',
   'codeNotebook',
   'codeRunTimeout',
   'snippets'

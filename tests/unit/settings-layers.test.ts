@@ -17,6 +17,13 @@ describe('VAULT_KEYS', () => {
       expect(VAULT_KEYS).not.toContain(key)
     }
   })
+
+  it('leave out library folders, so a shared vault cannot have this computer’s files copied into it (decision 478)', () => {
+    const withShelf = { ...app, libraryFolders: [] as unknown[] }
+    const shelf = '{"libraryFolders": [{"id": "s", "path": "/Users", "label": "Users", "mode": "copy"}]}'
+    expect(VAULT_KEYS).not.toContain('libraryFolders')
+    expect(parseVaultSettings(shelf, withShelf)).toEqual({ values: {}, ignored: ['libraryFolders'] })
+  })
 })
 
 describe('parseVaultSettings', () => {

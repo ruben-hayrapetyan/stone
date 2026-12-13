@@ -383,6 +383,7 @@
 | A note exported as Markdown or HTML holds what was just typed (475) | Done 2026-12-13 |
 | An open code file goes with its folder to the trash (476) | Done 2026-12-13 |
 | Exporting the whole vault names the files it could not copy (477) | Done 2026-12-13 |
+| A vault's own settings cannot name library folders (478) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6523,6 +6524,19 @@
     Tests: `tests/unit/vault-copy.test.ts`, the file left out named, failing first;
     `tests/ui/vault-export-left-out.test.ts`, a vault with an unreadable picture exported, failing first on the Mac.
     Gates: GATES477
+
+478. **A vault's own settings cannot name library folders** (2026-12-13, the user's answer to the open question;
+    follows 79). A library folder in copy mode has its documents copied into the vault at each scan, and a vault's
+    `.stone/settings.json` could name one. So a shared vault, say a shared Dropbox folder, could name `/Users` in
+    copy mode, and the next Rescan copied this computer's PDFs and books into it, from where the sync carried them to
+    its owner. Library folders are paths on one computer, so, as code runners and plugins were in 79, they are now
+    named only in the app's settings: `libraryFolders` is no longer a vault key (`src/shared/settings-layers.ts`),
+    and a vault file that sets it is told as ignored. It is not moved into the app's settings, which would do the
+    copying the change exists to stop; a user who set it in their own vault adds the folder again.
+    Tests: `tests/unit/settings-layers.test.ts`, the key left out and ignored, failing first;
+    `tests/ui/vault-library-folders.test.ts`, a vault naming a folder in copy mode scanned, failing first on the Mac
+    with the folder's PDF copied into `Attachments/`.
+    Gates: GATES478
 
 ## Friction log
 
