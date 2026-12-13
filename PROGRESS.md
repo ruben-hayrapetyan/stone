@@ -299,6 +299,7 @@
 | A printed highlight is read as the editor reads it (391) | Done 2026-12-12 |
 | Printed struck text is read as the editor reads it (392) | Done 2026-12-12 |
 | Marks around a printed link leave its address alone (393) | Done 2026-12-12 |
+| A page wrapped in a form comes in (394) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5294,6 +5295,15 @@
     Tests: `tests/unit/print-link-marks.test.ts`, failing first, with a random suite over addresses; a case in
     `tests/ui/html-export.test.ts`, failing first against the commit before.
     Gates: GATES393
+
+394. **A page wrapped in a form comes in** (2026-12-12, follows 386). ASP.NET's older pages, common on council and
+    company sites, wrap the whole body in one `<form>`, and such a page seldom has an `<article>` or `<main>` for
+    the clipper to take instead, so it takes the body. A form was dropped with all it held, as a search box or a
+    signup is, and the clip came in empty. A form holding an `<h1>`, an `<article>` or a `<main>`, which only the
+    page itself holds, now stays, its hidden parts still dropped; any other form still goes.
+    Tests: `tests/unit/html-form-page.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES394
 
 ## Friction log
 

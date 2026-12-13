@@ -12,6 +12,12 @@ const RAW_TEXT = new Set(['script', 'style', 'noscript', 'textarea', 'title'])
 /** The parts of a page around what it says, and the parts that hold no words worth keeping. */
 const FURNITURE = new Set(['head', 'svg', 'iframe', 'form', 'nav', 'footer', 'aside', 'template'])
 
+/**
+ * What only a page itself holds. A form holding one wraps the page, as ASP.NET's older pages do, and is no search box
+ * or signup: dropped, it took the whole page with it, and the clip came in empty (decision 394).
+ */
+const PAGE_PARTS = new Set(['h1', 'article', 'main'])
+
 /** Elements that never hold anything, so a hidden one is its tag alone. */
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr'])
 
@@ -89,6 +95,10 @@ function closingIndex(all: Token[], at: number): number {
   return at
 }
 
+function wrapsPage(all: Token[], at: number, last: number): boolean {
+  return all[at].name === 'form' && all.slice(at + 1, last).some((token) => PAGE_PARTS.has(token.name))
+}
+
 export function withoutUnseen(html: string): string {
   const all = tokens(html)
   let out = ''
@@ -96,6 +106,7 @@ export function withoutUnseen(html: string): string {
   for (let index = 0; index < all.length; index++) {
     if (!unseen(all[index])) continue
     const last = closingIndex(all, index)
+    if (wrapsPage(all, index, last)) continue
     out += html.slice(copied, all[index].start)
     copied = all[last].end
     index = last
