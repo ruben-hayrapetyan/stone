@@ -197,7 +197,6 @@ function LinksPanel() {
   const openNote = useStone((s) => s.openNote)
   const activeRelPath = useStone((s) => s.activeRelPath)
   const notes = useStone((s) => s.notes)
-  const docs = useStone((s) => s.docs)
   const setDoc = useStone((s) => s.setDoc)
   const toast = useStone((s) => s.toast)
 
@@ -237,19 +236,24 @@ function LinksPanel() {
    * mention's text is cut for the panel, so the whole line is read here.
    */
   const link = async (relPath: string, line: number): Promise<void> => {
-    const content = docs[relPath]?.content ?? (await window.stone.notes.get(relPath))?.content ?? ''
+    const open = useStone.getState().docs[relPath]
+    const content = open?.content ?? (await window.stone.notes.get(relPath))?.content ?? ''
     const next = linkFirstMention(content.split('\n')[line] ?? '', names)
     if (next === null) {
       toast('That mention could not be rewritten automatically.', 'error')
       return
     }
     try {
-      await window.stone.notes.replaceLine(relPath, line, next)
-      // The buffer may be open in a pane; keep it in step with disk.
-      if (docs[relPath]) {
-        const lines = docs[relPath].content.split('\n')
+      if (open) {
+        // Changed in the open text and written by its own save, as a property set from a view is (decision 129).
+        // Written on disk as well, the save found the file changed and took this for a change made outside Stone,
+        // keeping a conflict copy and saying so (decision 468).
+        const lines = open.content.split('\n')
         lines[line] = next
         setDoc(relPath, lines.join('\n'))
+        await useStone.getState().saveDoc(relPath)
+      } else {
+        await window.stone.notes.replaceLine(relPath, line, next)
       }
       await useStone.getState().refreshVault()
       if (activeRelPath) await openNote(activeRelPath)

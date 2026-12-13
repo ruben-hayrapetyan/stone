@@ -373,6 +373,7 @@
 | A change made on disk to a board while a change to it waited is kept (465) | Done 2026-12-13 |
 | A task ticked from the list straight after typing in its note is ticked (466) | Done 2026-12-13 |
 | An open code file follows its folder when the folder is renamed in Stone (467) | Done 2026-12-13 |
+| Linking a mention in an open note makes no conflict copy (468) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6330,6 +6331,17 @@
     `tests/ui/code-file-folder-rename.test.ts`, an open code file's folder renamed and its typing saved after, failing
     first on the Mac.
     Gates: GATES467
+
+468. **Linking a mention in an open note makes no conflict copy** (2026-12-13). Found by hand after 467, looking at
+    what writes a note from outside its editor. The backlinks panel's Link wrote the mention's line on disk and in
+    the note's open text both, so the text's own save found the file changed and took Stone's own change for one
+    made outside: every such link made a copy of the note and an error saying something outside Stone had changed
+    it. An open note is now changed in its text alone and written by its own save, as a property set from a view is
+    (decision 129); one not open is written on disk as before. The panel no longer draws itself again on every
+    keystroke, which it did to keep that text at hand.
+    Tests: `tests/ui/mention-link-open.test.ts`, a mention linked in a note open in a tab, failing first on the Mac,
+    and in one not open.
+    Gates: GATES468
 
 ## Friction log
 
