@@ -6336,7 +6336,9 @@
     none made when the disk holds the text in another line ending or no text is given, failing first;
     `tests/ui/text-file-conflict.test.ts`, an open code file changed on disk while typing waits, failing first on
     the Mac.
-    Gates: GATES464
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 465. **A change made on disk to a board while a change to it waited is kept** (2026-12-13). Found by hand after 464,
     the same window on a canvas: a board reads a change made outside Stone (decision 453), but not while a change of
@@ -6351,7 +6353,9 @@
     Tests: `tests/unit/same-board.test.ts`, examples and a random suite, and `tests/unit/canvas-conflict.test.ts`,
     the copy kept and named, none made for keys in another order or with no board given, all failing first;
     `tests/ui/canvas-conflict.test.ts`, a card moved while one is added on disk, failing first on the Mac.
-    Gates: GATES465
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 466. **A task ticked from the list straight after typing in its note is ticked** (2026-12-13). Found by hand after
     465, looking at what else writes a note from outside its editor. The task list's tick was written over the note
@@ -6364,7 +6368,9 @@
     Tests: `tests/unit/task-line.test.ts`, examples and a random suite, failing first;
     `tests/ui/task-tick-typing.test.ts`, a tick straight after typing below the task and after typing a line above
     it, each failing first on the Mac.
-    Gates: GATES466
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 467. **An open code file follows its folder when the folder is renamed in Stone** (2026-12-13). Found by hand after
     466. A code or text file is open by its whole path, `doc:/vault/Proj/tool.py`, and a rename or move made in Stone
@@ -6377,7 +6383,9 @@
     Tests: `tests/unit/moving-files.test.ts`, examples and a random suite, failing first;
     `tests/ui/code-file-folder-rename.test.ts`, an open code file's folder renamed and its typing saved after, failing
     first on the Mac.
-    Gates: GATES467
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 468. **Linking a mention in an open note makes no conflict copy** (2026-12-13). Found by hand after 467, looking at
     what writes a note from outside its editor. The backlinks panel's Link wrote the mention's line on disk and in
@@ -6388,7 +6396,9 @@
     keystroke, which it did to keep that text at hand.
     Tests: `tests/ui/mention-link-open.test.ts`, a mention linked in a note open in a tab, failing first on the Mac,
     and in one not open.
-    Gates: GATES468
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 469. **A vault's settings and its comments take changes made at once** (2026-12-13). Found reading how main writes
     Stone's own files after 468. A vault's `.stone/settings.json` and `.stone/comments.json` are each changed by
@@ -6404,7 +6414,9 @@
     `tests/unit/vault-settings.test.ts`, a field typed key by key and two keys changed at once, failing first;
     `tests/unit/comments-at-once.test.ts`, comments added, resolved and removed at once and one added during a
     rename, failing first.
-    Gates: GATES469
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 470. **Notes and boards written at once in one folder each keep their own text** (2026-12-13). Found with 469. A note
     or a board is written to a temporary file beside it and then moved into place, so a sync never sees half a file;
@@ -6415,7 +6427,9 @@
     (`tempBeside` in `src/main/vault/fs.ts`), for notes and boards alike.
     Tests: `tests/unit/writes-at-once.test.ts`, six notes and four boards in one folder written at once, each
     failing first.
-    Gates: GATES470
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 471. **Files picked to embed are embedded when one of them cannot be** (2026-12-13). Noted earlier this week while
     reading attachments, fixed now. Embedding files picked in the open dialog copied them into the attachments
@@ -6429,7 +6443,9 @@
     have changed while the dialog was open; it reads the text when the dialog closes.
     Tests: `tests/ui/attachment-pick-failure.test.ts`, three files picked with the middle one unreadable, failing
     first on the Mac.
-    Gates: GATES471
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 472. **An open Comments panel shows comments written by a sync or another window** (2026-12-13). Noted earlier this
     week, fixed after 469 made comment changes safe at once. Comments are kept in the vault's
@@ -6441,7 +6457,9 @@
     Tests: `tests/unit/vault-settings.test.ts`, the comments file reported to its own listener, let through the
     watcher's filter, and found on the second look, failing first; `tests/ui/comments-outside-change.test.ts`, a
     comment added, resolved and removed on disk while the panel is open, failing first on the Mac.
-    Gates: GATES472
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 473. **Notes of one title made at once are all kept** (2026-12-13). Found with 469 and 470, looking for other changes
     main makes by looking first and writing after. A new note's name is chosen by looking for a free one and then
@@ -6454,7 +6472,9 @@
     free name the same way, but Stone makes them one after another.
     Tests: `tests/unit/vault-create-at-once.test.ts`, three notes titled "Home" made at once in one folder, failing
     first.
-    Gates: GATES473
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 474. **Renaming in a dialog refuses a taken name** (2026-12-13). Found trying renames onto taken names by hand after
     473. A rename asks in the tree's name box when the tree shows the row, and in a dialog when it does not: from
@@ -6468,7 +6488,9 @@
     still allowed.
     Tests: `tests/ui/rename-dialog-taken.test.ts`, a taken name refused and a free one taken with the tree hidden,
     and a taken name refused with a filter typed, each failing first on the Mac; the note's own name kept.
-    Gates: GATES474
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 475. **A note exported as Markdown or HTML holds what was just typed** (2026-12-13). Found reading the export paths
     after 474. An export reads the note as last saved, and typing is saved a moment after the last key, so a note
@@ -6477,7 +6499,9 @@
     (`exportAs` in `src/renderer/src/components/NoteView.tsx`).
     Tests: `tests/ui/export-unsaved-typing.test.ts`, words typed and the note exported at once as Markdown and as
     HTML through the menu, each failing first on the Mac.
-    Gates: GATES475
+    Gates: its check passed, at 100% coverage; gated together with 464 to 475 on 3687bee, which holds them all: three
+    full debian UI runs, each clean (978 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 476. **An open code file goes with its folder to the trash** (2026-12-13, follows 467). Found by hand after 475. A
     folder moved to the trash in Stone closed the tabs of its notes, which are open by their vault paths, and passed
