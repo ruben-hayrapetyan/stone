@@ -98,9 +98,11 @@ describe('a page’s text that would be markup (decision 507)', () => {
 })
 
 describe('a long page’s text that would be markup (decision 507)', () => {
+  // How long it takes is the next test's; 20,000 paragraphs came near the time a test is allowed on debian while the
+  // UI suite ran beside it, where 5,000 hold every escape as well.
   it('comes in whole from a long page', () => {
-    const paragraphs = htmlToMarkdown('<p>*a* [[b]] 1. c</p>'.repeat(20_000)).split('\n\n')
-    expect(paragraphs).toHaveLength(20_000)
+    const paragraphs = htmlToMarkdown('<p>*a* [[b]] 1. c</p>'.repeat(5_000)).split('\n\n')
+    expect(paragraphs).toHaveLength(5_000)
     expect(new Set(paragraphs)).toEqual(new Set([String.raw`\*a\* [\[b]] 1. c`]))
   })
 

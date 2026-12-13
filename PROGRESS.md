@@ -6959,7 +6959,8 @@
     backslashes in one pass, the page's characters are kept as a list of places, and a tag outside code is tested
     once: the table takes 0.8 s on the Mac against 0.7 s before, and the paragraphs 0.25 s.
     Tests: `tests/unit/text-escapes.test.ts`, with a random suite of words and markdown characters checking that the
-    note shows the page's text with no markup of its own (run 30,000 times while building it), and a long page timed
+    note shows the page's text with no markup of its own (run 30,000 times while building it), a page of 5,000
+    paragraphs escaped whole (20,000 came near a test's time limit on a loaded debian), and a long page timed
     against one a quarter as long, the fastest of three runs each, which one backslash at a time fails (25.8 times as
     long against a limit of 8); `tests/ui/clip-escapes.test.ts`, a clip whose text reads like markdown, failing first
     on the Mac.
