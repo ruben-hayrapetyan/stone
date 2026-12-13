@@ -96,6 +96,39 @@ export function applySorts(
 }
 
 /** A board's columns: the rows by each value of `groupBy`, a row in every column a list puts it in. */
+// A day, as a property holds one: alone, before a time, or at the start of a range (decision 502).
+const DAY_START = /^(\d{4})-(\d{2})-(\d{2})(?![\d])/
+
+/**
+ * The day a view's timeline places a note on, by the property `by` names: `date`, the default, is the note's date by
+ * `date:` or its name, as the timeline always read; any other is its value's day, `edited` the day it was last
+ * changed. Null for none, or for a day that does not exist. Every note not by `date:` went under "No date", so a view
+ * of projects with `due:` days showed them all there (decision 509).
+ */
+export function timelineDay(note: NoteMeta, by = 'date'): string | null {
+  if (by === 'date') return note.date
+  const written = DAY_START.exec(valueToStrings(builtInValue(note, by))[0] ?? '')
+  if (!written) return null
+  const [year, month, day] = written.slice(1).map(Number)
+  const date = new Date(year, month - 1, day)
+  return date.getMonth() === month - 1 && date.getDate() === day ? written[0] : null
+}
+
+/** A timeline's days, the latest first, each with its notes in the view's order, and the notes with no day. */
+export function timelineGroups(
+  rows: NoteMeta[],
+  by = 'date'
+): { days: [string, NoteMeta[]][]; undated: NoteMeta[] } {
+  const byDay = new Map<string, NoteMeta[]>()
+  const undated: NoteMeta[] = []
+  for (const note of rows) {
+    const day = timelineDay(note, by)
+    if (day) byDay.set(day, [...(byDay.get(day) ?? []), note])
+    else undated.push(note)
+  }
+  return { days: [...byDay].sort(([a], [b]) => (a < b ? 1 : -1)), undated }
+}
+
 export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: string; notes: NoteMeta[] }[] {
   if (!groupBy) return [{ key: '', notes: rows }]
   const map = new Map<string, NoteMeta[]>()

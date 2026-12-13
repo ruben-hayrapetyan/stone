@@ -12,7 +12,7 @@ import type {
 import { cellDraft, formatProperty } from '@shared/properties'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
-import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView } from '@shared/view-query'
+import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView, timelineGroups } from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
@@ -98,12 +98,15 @@ const ROLLUP_FNS: RollupFn[] = [
 function ViewBuilder({
   view,
   columns,
+  dateColumns,
   relationKeys,
   onChange,
   onClose
 }: {
   view: SavedView
   columns: string[]
+  /** The properties that hold days, which a timeline can place notes by. */
+  dateColumns: string[]
   relationKeys: string[]
   onChange: (next: SavedView) => void
   onClose: () => void
@@ -186,6 +189,23 @@ function ViewBuilder({
           ))}
         </select>
       </label>
+
+      {view.kind === 'timeline' && (
+        <label className="builder__row">
+          <span>Dates from</span>
+          <select
+            className="field"
+            value={view.timelineBy ?? 'date'}
+            onChange={(e) => onChange({ ...view, timelineBy: e.target.value })}
+          >
+            {['date', ...dateColumns.filter((column) => column !== 'date')].map((column) => (
+              <option key={column} value={column}>
+                {column}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="builder__section eyebrow">Filters</div>
       {view.filters.map((filter, index) => (
@@ -796,22 +816,13 @@ function ListShape({ rows }: { rows: NoteMeta[] }) {
  * Notes with no date are listed at the end rather than dropped, because a
  * silently shorter list reads as a bug.
  */
-function TimelineShape({ rows }: { rows: NoteMeta[] }) {
+function TimelineShape({ rows, by }: { rows: NoteMeta[]; by?: string }) {
   const openNote = useStone((s) => s.openNote)
-
-  const dated = rows.filter((n) => n.date).sort((a, b) => (b.date! > a.date! ? 1 : -1))
-  const undated = rows.filter((n) => !n.date)
-
-  const byDay = new Map<string, NoteMeta[]>()
-  for (const note of dated) {
-    const list = byDay.get(note.date!) ?? []
-    list.push(note)
-    byDay.set(note.date!, list)
-  }
+  const { days, undated } = timelineGroups(rows, by)
 
   return (
     <div className="timeline">
-      {[...byDay.entries()].map(([day, notes]) => (
+      {days.map(([day, notes]) => (
         <section key={day} className="timeline__day">
           <header className="timeline__date">
             <b>{relativeDay(day)}</b>
@@ -1101,7 +1112,7 @@ export function DatabaseView() {
           ) : view.kind === 'gallery' ? (
             <GalleryShape rows={rows} />
           ) : view.kind === 'timeline' ? (
-            <TimelineShape rows={rows} />
+            <TimelineShape rows={rows} by={view.timelineBy} />
           ) : (
             <ListShape rows={rows} />
           )}
@@ -1111,6 +1122,7 @@ export function DatabaseView() {
           <ViewBuilder
             view={view}
             columns={columns}
+            dateColumns={columns.filter((column) => typeOf(column) === 'date')}
             relationKeys={relationKeys}
             onChange={commit}
             onClose={() => setEditing(false)}

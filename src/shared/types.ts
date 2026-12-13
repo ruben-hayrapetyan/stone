@@ -194,6 +194,8 @@ export interface SavedView {
   columns: string[]
   /** Computed columns that follow a relation and aggregate the far side. */
   rollups?: ViewRollup[]
+  /** The date property a timeline places notes by; `date` when absent, as before (decision 509). */
+  timelineBy?: string
 }
 
 // ----------------------------------------------------------------- library

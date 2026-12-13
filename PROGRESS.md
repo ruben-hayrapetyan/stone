@@ -414,6 +414,7 @@
 | A clipped heading's link to its own place is dropped (506) | Done 2026-12-13 |
 | A page's text keeps its look: markdown characters escaped where they would be markup (507) | Done 2026-12-13 |
 | Views name notes by file (508) | Done 2026-12-13 |
+| A timeline places notes by the date property it is set to (509) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6972,6 +6973,19 @@
     Tests: `tests/ui/view-file-names.test.ts`, each kind of view over three copies headed alike, and a table sorted by
     `title` whose files are named the other way round, failing first on the Mac (all six read the headings).
     Gates: GATES508
+
+509. **A timeline places notes by the date property it is set to** (2026-12-13, the user's answer to the open
+    question). A view's timeline placed a note by its `date:`, or a date in its name, and put every other note under
+    "No date", so a view of projects with `due:` days showed them all there. A view now saves `timelineBy`, the
+    property its timeline reads, `date` when absent, so every saved view is unchanged; the builder's "Dates from"
+    offers `date` and the properties the vault holds days in, `edited` among them. A property's day is its value's
+    first ten characters when they are a day that exists, so a time or a range (decision 502) is placed on the day it
+    starts, and a day such as 30 February is no day.
+    Tests: `tests/unit/timeline-days.test.ts`, the day for each kind of value and for none, and a random suite of
+    notes checking that each lands once, under its own day, the days latest first;
+    `tests/ui/timeline-dates-from.test.ts`, a view saved with `due` and one set from the builder, failing first on
+    the Mac (no notes placed by `due:`, and no "Dates from" in the builder).
+    Gates: GATES509
 
 ## Friction log
 
