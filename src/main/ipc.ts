@@ -251,7 +251,7 @@ export const terminals = new Terminals({
 })
 
 export const languageServers = new LanguageServers({
-  diagnostics: (notePath, langId, items) => broadcast('lsp:diagnostics', { notePath, langId, items }),
+  diagnostics: (notePath, langId, items, part) => broadcast('lsp:diagnostics', { notePath, langId, part, items }),
   problem: (langId, message) => broadcast('lsp:problem', { langId, message })
 })
 
@@ -1381,16 +1381,19 @@ export function registerIpc(): void {
   // ------------------------------------------------------------ language servers
 
   /** The note as one language's server sees it, or null when servers are off or the language has none. */
-  const lspDoc = async (request: { notePath: string; langId: string; text: string }): Promise<LspDoc | null> => {
+  const lspDoc = async (request: LspSync): Promise<LspDoc | null> => {
     const settings = await settingsFor(vault.vaultPath)
     const command = serverCommand(request.langId, settings.languageServerCommands)
     if (!settings.languageServers || !command || !vault.vaultPath) return null
-    return { vaultPath: vault.vaultPath, langId: request.langId, command, notePath: request.notePath, text: request.text }
+    const { langId, notePath, part, text } = request
+    return { vaultPath: vault.vaultPath, langId, command, notePath, part: part ?? null, text }
   }
-  type LspRequest = { notePath: string; langId: string; text: string; line: number; character: number }
+  /** One of the note's documents (`serverDocs`): `part` names a block of a language with no notebook. */
+  type LspSync = { notePath: string; langId: string; part?: number | null; text: string }
+  type LspRequest = LspSync & { line: number; character: number }
   const at = (request: LspRequest) => ({ line: request.line, character: request.character })
 
-  handle('lsp:sync', async (request: { notePath: string; langId: string; text: string }) => {
+  handle('lsp:sync', async (request: LspSync) => {
     const doc = await lspDoc(request)
     if (doc) await languageServers.sync(doc)
   })

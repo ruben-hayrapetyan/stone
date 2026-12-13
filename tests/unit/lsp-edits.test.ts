@@ -36,6 +36,11 @@ describe('targetOfPath', () => {
     expect(targetOfPath('/v/Notes/Plan.md.py', '/v')).toEqual({ kind: 'note', notePath: 'Notes/Plan.md' })
   })
 
+  it('reads a copy of one block as that block of the note (decision 514)', () => {
+    expect(targetOfPath('/v/Notes/Plan.md.2.c', '/v')).toEqual({ kind: 'note', notePath: 'Notes/Plan.md', part: 2 })
+    expect(targetOfPath('/v/Notes/Plan.md.v2.c', '/v')).toEqual({ kind: 'file', relPath: 'Notes/Plan.md.v2.c' })
+  })
+
   it('reads any other file in the vault as a file there', () => {
     expect(targetOfPath('/v/lib/helpers.py', '/v/')).toEqual({ kind: 'file', relPath: 'lib/helpers.py' })
   })

@@ -27,7 +27,9 @@ export interface LspDoc {
   langId: string
   command: string
   notePath: string
-  /** The note as the server sees it: see `virtualText`. */
+  /** Which block of its language the text holds, for a language with no notebook (decision 514); null for all. */
+  part?: number | null
+  /** The note as the server sees it: see `serverDocs`. */
   text: string
 }
 
@@ -74,13 +76,13 @@ export class LanguageServers {
   /** Commands that could not be started, so the user is told once rather than on every keystroke. */
   private failed = new Set<string>()
   /** Which note and language each document stands for, to send its problems to the right place. */
-  private owners = new Map<string, { notePath: string; langId: string }>()
+  private owners = new Map<string, { notePath: string; langId: string; part: number | null }>()
   /** The problems last reported for each document, as the server sent them, for asking it for fixes. */
   private reported = new Map<string, RawDiagnostic[]>()
 
   constructor(
     private events: {
-      diagnostics: (notePath: string, langId: string, items: LspDiagnostic[]) => void
+      diagnostics: (notePath: string, langId: string, items: LspDiagnostic[], part: number | null) => void
       problem: (langId: string, message: string) => void
     }
   ) {}
@@ -213,7 +215,9 @@ export class LanguageServers {
 
   private copyUri(doc: LspDoc, suffix = ''): string {
     const ext = CODE_LANGUAGES.find((language) => language.id === doc.langId)?.ext ?? doc.langId
-    return pathToFileURL(path.join(doc.vaultPath, `${doc.notePath}${suffix}.${ext}`)).href
+    // A block's own copy is numbered, `Plan.md.2.c`, so two C programs in a note are two files (decision 514).
+    const part = doc.part ? `.${doc.part}` : ''
+    return pathToFileURL(path.join(doc.vaultPath, `${doc.notePath}${part}${suffix}.${ext}`)).href
   }
 
   /** Starts the server if need be and shows it the note's current text; null when there is no server. */
@@ -221,7 +225,7 @@ export class LanguageServers {
     const server = this.serverFor(doc)
     if (!server || !(await server.ready)) return null
     const uri = this.copyUri(doc)
-    this.owners.set(uri, { notePath: doc.notePath, langId: doc.langId })
+    this.owners.set(uri, { notePath: doc.notePath, langId: doc.langId, part: doc.part ?? null })
     const known = server.docs.get(uri)
     if (!known) {
       server.docs.set(uri, { version: 1, text: doc.text })
@@ -333,7 +337,7 @@ export class LanguageServers {
       const params = message.params as { uri: string; diagnostics: RawDiagnostic[] }
       this.reported.set(params.uri, params.diagnostics)
       const owner = this.owners.get(params.uri)
-      if (owner) this.events.diagnostics(owner.notePath, owner.langId, params.diagnostics.map(toDiagnostic))
+      if (owner) this.events.diagnostics(owner.notePath, owner.langId, params.diagnostics.map(toDiagnostic), owner.part)
     } else if (typeof message.id === 'number') {
       const waiting = server.pending.get(message.id)
       if (!waiting) return

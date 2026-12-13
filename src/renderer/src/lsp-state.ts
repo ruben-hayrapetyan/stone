@@ -6,6 +6,7 @@ import { useStone } from './store'
  * every pause in typing, and a store update would re-render the panes for it.
  */
 
+/** By note, then by document: a language's, or one block's of a language with no notebook (decision 514). */
 const problems = new Map<string, Map<string, LspDiagnostic[]>>()
 const listeners = new Set<() => void>()
 
@@ -25,10 +26,10 @@ export function subscribeDiagnostics(listener: () => void): () => void {
 
 /** Started once from App: problems go to the notes, and a server that is not there is said once. */
 export function followLanguageServers(): () => void {
-  const offProblems = window.stone.lsp.onDiagnostics(({ notePath, langId, items }) => {
-    const byLanguage = problems.get(notePath) ?? new Map<string, LspDiagnostic[]>()
-    byLanguage.set(langId, items)
-    problems.set(notePath, byLanguage)
+  const offProblems = window.stone.lsp.onDiagnostics(({ notePath, langId, part, items }) => {
+    const byDocument = problems.get(notePath) ?? new Map<string, LspDiagnostic[]>()
+    byDocument.set(`${langId}#${part ?? ''}`, items)
+    problems.set(notePath, byDocument)
     for (const listener of listeners) listener()
   })
   const offMissing = window.stone.lsp.onProblem(({ message }) => {

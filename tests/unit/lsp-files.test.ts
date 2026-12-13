@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { virtualText } from '@shared/lsp-docs'
+import { docText, virtualText } from '@shared/lsp-docs'
 import type { EditTarget, LspFileEdit, LspTextEdit } from '@shared/lsp-edits'
 import { applyElsewhere, fileEditsOf } from '../../src/main/lsp-files'
 
@@ -64,6 +64,17 @@ describe('applyElsewhere', () => {
     ]
     expect(await applyElsewhere(files, 'python', io)).toEqual({ places: 0, files: 0, outsideVault: 0, outsideBlocks: 0, stale: 2 })
     expect(fs.readFileSync(path.join(vault, 'B.md'), 'utf8')).toBe(note)
+  })
+
+  it('changes one block of another note when that block still holds what the server saw (decision 514)', async () => {
+    const two = '```c\nint total;\n```\n```c\nint total;\n```\n'
+    fs.writeFileSync(path.join(vault, 'C.md'), two)
+    const second = { kind: 'note' as const, notePath: 'C.md', part: 2 }
+    const files: LspFileEdit[] = [{ target: second, edits: [at(4, 4, 9, 'amount')], seen: docText(two, 'c', 2) }]
+    expect(await applyElsewhere(files, 'c', io)).toEqual({ places: 1, files: 1, outsideVault: 0, outsideBlocks: 0, stale: 0 })
+    expect(fs.readFileSync(path.join(vault, 'C.md'), 'utf8')).toBe('```c\nint total;\n```\n```c\nint amount;\n```\n')
+    const stale: LspFileEdit[] = [{ target: second, edits: [at(4, 4, 10, 'sum')], seen: docText(two, 'c', 1) }]
+    expect((await applyElsewhere(stale, 'c', io)).stale).toBe(1)
   })
 
   it('changes a plain file in the vault wholly, and never one outside it', async () => {

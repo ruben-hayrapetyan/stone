@@ -1,4 +1,4 @@
-import { virtualText } from '@shared/lsp-docs'
+import { docText } from '@shared/lsp-docs'
 import { applyTextEdits, fileUriPath, insideBlocks, targetOfPath, workspaceEdits, type EditTarget, type LspEdits, type LspFileEdit, type LspPlace, type WorkspaceEdit } from '@shared/lsp-edits'
 import type { LspLocation } from '@shared/lsp-replies'
 
@@ -64,7 +64,8 @@ export async function applyElsewhere(files: LspFileEdit[], langId: string, io: F
     }
     const text = await io.read(file.target)
     const isNote = file.target.kind === 'note'
-    if (text === null || (file.seen !== null && (isNote ? virtualText(text, langId) : text) !== file.seen)) {
+    const part = file.target.kind === 'note' ? (file.target.part ?? null) : null
+    if (text === null || (file.seen !== null && (isNote ? docText(text, langId, part) : text) !== file.seen)) {
       counts.stale++
       continue
     }

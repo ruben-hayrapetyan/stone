@@ -9,7 +9,7 @@ const FAKE = path.resolve(__dirname, '../fixtures/fake-lsp.mjs')
 let vault: string
 let log: string
 let servers: LanguageServers
-let diagnostics: { notePath: string; langId: string; items: LspDiagnostic[] }[]
+let diagnostics: { notePath: string; langId: string; part: number | null; items: LspDiagnostic[] }[]
 let problems: string[]
 
 const command = (): string => `"${process.execPath}" "${FAKE}" "${log}"`
@@ -27,7 +27,7 @@ beforeEach(() => {
   diagnostics = []
   problems = []
   servers = new LanguageServers({
-    diagnostics: (notePath, langId, items) => diagnostics.push({ notePath, langId, items }),
+    diagnostics: (notePath, langId, items, part) => diagnostics.push({ notePath, langId, part, items }),
     problem: (_langId, message) => problems.push(message)
   })
 })
@@ -64,8 +64,17 @@ describe('LanguageServers', () => {
     expect(diagnostics.at(-1)).toEqual({
       notePath: 'Notes/A.md',
       langId: 'python',
+      part: null,
       items: [{ line: 1, from: 6, toLine: 1, to: 20, severity: 'error', message: '"undefined_name" is not defined' }]
     })
+  })
+
+  it('shows one block of a language with no notebook as a copy of its own, and says which block its problems are in', async () => {
+    await servers.sync({ ...doc('\n\nundefined_name;\n'), langId: 'c', part: 2 })
+    await until(() => diagnostics.length > 0)
+    const opened = received().filter((m) => m.method === 'textDocument/didOpen') as { params: { textDocument: { uri: string } } }[]
+    expect(opened.map((m) => m.params.textDocument.uri)).toEqual([`file://${path.join(vault, 'Notes/A.md.2.c')}`])
+    expect(diagnostics.at(-1)).toMatchObject({ notePath: 'Notes/A.md', langId: 'c', part: 2 })
   })
 
   it('sends a note’s text again only when it has changed, and keeps one server for many notes', async () => {

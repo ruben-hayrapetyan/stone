@@ -1,5 +1,6 @@
 import { CODE_LANGUAGES } from './code-langs'
-import { blockAt, codeBlocks } from './code-format'
+import { blockAt, codeBlocks, type CodeBlock } from './code-format'
+import { kernelFor } from './code-kernels'
 import { ownEntry } from './own-entry'
 
 /**
@@ -56,6 +57,67 @@ export function virtualText(note: string, languageId: string): string {
     for (let i = block.start + 1; i < block.end; i++) out[i] = lines[i]
   }
   return out.join('\n')
+}
+
+/** One document a server is shown of a note, its lines where the note has them and every other line blank. */
+export interface ServerDoc {
+  langId: string
+  /** Which block of its language it holds, from 1, for a language with no notebook; null for all of a notebook's. */
+  part: number | null
+  text: string
+}
+
+/** The note with only these blocks' lines kept, each in its place. */
+function keptBlocks(lines: string[], blocks: CodeBlock[]): string {
+  const out = lines.map(() => '')
+  for (const block of blocks) for (let i = block.start + 1; i < block.end; i++) out[i] = lines[i]
+  return out.join('\n')
+}
+
+/** Each known block, with its language and which of that language's blocks it is, from 1. */
+function numberedBlocks(lines: string[]): { block: CodeBlock; langId: string; part: number }[] {
+  const counts = new Map<string, number>()
+  return codeBlocks(lines).flatMap((block) => {
+    const langId = languageIdOf(block.lang)
+    if (!langId) return []
+    const part = (counts.get(langId) ?? 0) + 1
+    counts.set(langId, part)
+    return [{ block, langId, part }]
+  })
+}
+
+/**
+ * The documents a note shows its servers, in the order their first lines come. A notebook language's blocks are one
+ * program (decision 90); any other language's blocks each run on their own, so each is its own document: two C blocks
+ * with a `main` each were one program to clangd, which reported "redefinition of 'main'" (decision 514).
+ */
+export function serverDocs(note: string): ServerDoc[] {
+  const lines = note.split('\n')
+  const docs: ServerDoc[] = []
+  for (const { block, langId, part } of numberedBlocks(lines)) {
+    if (!kernelFor(langId)) docs.push({ langId, part, text: keptBlocks(lines, [block]) })
+    else if (docs.every((doc) => doc.langId !== langId)) {
+      docs.push({ langId, part: null, text: virtualText(note, langId) })
+    }
+  }
+  return docs
+}
+
+/** The document holding a line of the note, fences included, or null outside a block of a language Stone knows. */
+export function serverDocAt(note: string, line: number): ServerDoc | null {
+  const lines = note.split('\n')
+  const found = numberedBlocks(lines).find(({ block }) => line >= block.start && line <= block.end)
+  if (!found) return null
+  const part = kernelFor(found.langId) ? null : found.part
+  return { langId: found.langId, part, text: docText(note, found.langId, part) }
+}
+
+/** A document's text from the note as it is now: one block's for a part, every block of the language's for none. */
+export function docText(note: string, langId: string, part: number | null): string {
+  if (part === null) return virtualText(note, langId)
+  const lines = note.split('\n')
+  const own = numberedBlocks(lines).filter((each) => each.langId === langId && each.part === part)
+  return keptBlocks(lines, own.map(({ block }) => block))
 }
 
 /** The language of the code block at a line, when it is one Stone knows. */

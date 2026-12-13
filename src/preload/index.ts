@@ -15,7 +15,10 @@ type DebugEventPayload = { id: string } & (
   | { kind: 'ended'; error: string | null }
 )
 
-type LspRequest = { notePath: string; langId: string; text: string; line: number; character: number }
+/** One of a note's documents (`serverDocs`); `part` names a block of a language with no notebook (decision 514). */
+type LspSync = { notePath: string; langId: string; part: number | null; text: string }
+type LspRequest = LspSync & { line: number; character: number }
+type LspProblems = { notePath: string; langId: string; part: number | null; items: LspDiagnostic[] }
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   CanvasData,
@@ -404,7 +407,7 @@ const api = {
     }
   },
   lsp: {
-    sync: (request: { notePath: string; langId: string; text: string }) => call<void>('lsp:sync', request),
+    sync: (request: LspSync) => call<void>('lsp:sync', request),
     complete: (request: LspRequest) => call<LspCompletion[] | null>('lsp:complete', request),
     hover: (request: LspRequest) => call<string | null>('lsp:hover', request),
     signature: (request: LspRequest) => call<{ before: string; active: string; after: string } | null>('lsp:signature', request),
@@ -415,8 +418,8 @@ const api = {
     runAction: (request: LspRequest & { action: unknown }) => call<LspEdits>('lsp:runAction', request),
     format: (request: { notePath: string; langId: string; code: string }) => call<string | null>('lsp:format', request),
     applyElsewhere: (request: { langId: string; files: LspFileEdit[] }) => call<ChangeCounts>('lsp:applyElsewhere', request),
-    onDiagnostics: (handler: (payload: { notePath: string; langId: string; items: LspDiagnostic[] }) => void) => {
-      const listener = (_e: unknown, payload: { notePath: string; langId: string; items: LspDiagnostic[] }): void => handler(payload)
+    onDiagnostics: (handler: (payload: LspProblems) => void) => {
+      const listener = (_e: unknown, payload: LspProblems): void => handler(payload)
       ipcRenderer.on('lsp:diagnostics', listener)
       return () => void ipcRenderer.removeListener('lsp:diagnostics', listener)
     },

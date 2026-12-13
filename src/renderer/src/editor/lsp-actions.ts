@@ -1,6 +1,6 @@
 import { Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
-import { virtualText } from '@shared/lsp-docs'
+import { docText } from '@shared/lsp-docs'
 import { noteStem } from '@shared/file-names'
 import { changeReport, insideBlocks, textChanges, type ChangeCounts, type LspEdits, type LspPlace } from '@shared/lsp-edits'
 import { IS_MAC } from '../lib/keys'
@@ -144,7 +144,9 @@ async function applyEdits(view: EditorView, request: Request, result: LspEdits):
   const mine = result.files.filter((file) => file.target.kind === 'note' && file.target.notePath === request.notePath)
   for (const file of mine) {
     const now = view.state.doc.toString()
-    if (file.seen !== null && virtualText(now, request.langId) !== file.seen) {
+    // Read as the server's document was: one block's for a language with no notebook (decision 514).
+    const part = file.target.kind === 'note' ? (file.target.part ?? null) : null
+    if (file.seen !== null && docText(now, request.langId, part) !== file.seen) {
       counts.stale++
       continue
     }

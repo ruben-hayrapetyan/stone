@@ -419,6 +419,7 @@
 | The trash shows the folder each entry came from (511) | Done 2026-12-13 |
 | Renaming from the title renames a first heading that was the old name (512) | Done 2026-12-13 |
 | A command stops showing Git for a vault (513) | Done 2026-12-13 |
+| A language with no notebook shows its server each block as its own document (514) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7068,6 +7069,26 @@
     Tests: `tests/ui/git-stop.test.ts`, the command where Git is not shown, stopping it with the branch, the marks
     and the setting gone, and showing it again, failing first on the Mac (no such command).
     Gates: GATES513
+
+514. **A language with no notebook shows its server each block as its own document** (2026-12-13, the user's
+    answer to the open question; changes 90 for those languages). Decision 90 showed a server every block of a
+    language in a note as one document, which a notebook's blocks are; C, C++, Rust, Go and TypeScript have no
+    notebook session, each block running on its own, yet clangd saw two C blocks with a `main` each as one program
+    and reported "redefinition of 'main'". Now `serverDocs` gives a note's documents: one for all of a notebook
+    language's blocks (Python, JavaScript, bash, zsh and Java, the languages with a session), as before, and one for
+    each block of any other, its copy numbered beside the note (`Plan.md.2.c`). Every document keeps the note's lines
+    where they are, so nothing is translated either way. A request goes to the document holding the caret's block;
+    each document's problems are kept apart, so one block's do not replace another's; a block taken out leaves its
+    document empty, so its problems go; and a rename or fix checks the one block the server saw before changing it.
+    Tests: `tests/unit/lsp-block-docs.test.ts`, the documents of a note of C and Python blocks, every notebook
+    language kept together and the others parted, the document at a line, and a random suite checking each block's
+    lines land in one document in their places; `tests/unit/lsp-edits.test.ts`, a block's copy read as that block;
+    `tests/unit/lsp-files.test.ts`, one block of another note changed only while it holds what the server saw;
+    `tests/unit/lsp-client.test.ts`, the numbered copy and its problems' block; `tests/ui/lsp-blocks.test.ts`, the
+    fake server shown each C block alone and the Python together, both blocks' problems, and a block taken out,
+    failing first on the Mac (one C document held both `main`s; without emptying, the removed block's problem
+    stayed).
+    Gates: GATES514
 
 ## Friction log
 

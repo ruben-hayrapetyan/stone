@@ -1,9 +1,8 @@
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, hoverTooltip, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
 import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete'
-import { codeBlocks } from '@shared/code-format'
 import { hoverBlocks, type HoverBlock, type HoverPart } from '@shared/hover-markdown'
-import { serverLanguageAt, virtualText, type LspDiagnostic } from '@shared/lsp-docs'
+import { serverDocAt, serverDocs, type LspDiagnostic } from '@shared/lsp-docs'
 import { useStone } from '../store'
 import { notePathFacet } from './run-code'
 import { diagnosticsFor, subscribeDiagnostics } from '../lsp-state'
@@ -25,9 +24,10 @@ export function requestAt(state: EditorState, pos: number) {
   const notePath = state.facet(notePathFacet)
   if (!notePath || !serversOn()) return null
   const line = state.doc.lineAt(pos)
-  const langId = serverLanguageAt(state.doc.toJSON(), line.number - 1)
-  if (!langId) return null
-  return { notePath, langId, text: virtualText(state.doc.toString(), langId), line: line.number - 1, character: pos - line.from }
+  // The document holding the block: all of a notebook language's blocks, or this block alone (decision 514).
+  const doc = serverDocAt(state.doc.toString(), line.number - 1)
+  if (!doc) return null
+  return { notePath, ...doc, line: line.number - 1, character: pos - line.from }
 }
 
 export async function lspComplete(context: CompletionContext): Promise<CompletionResult | null> {
@@ -115,11 +115,20 @@ const problems = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field)
 })
 
+const docKey = ({ langId, part }: { langId: string; part: number | null }): string => `${langId}#${part ?? ''}`
+
+function keyDoc(key: string): { langId: string; part: number | null } {
+  const [langId, part] = key.split('#')
+  return { langId, part: part ? Number(part) : null }
+}
+
 /** Keeps the server's copy of the note current, and the note's marks current with the server. */
 const syncWithServers = ViewPlugin.fromClass(
   class {
     timer: ReturnType<typeof setTimeout> | null = null
     off: () => void
+    /** The documents last shown, `c#2` for a block's own, so one whose block has gone can be emptied. */
+    shown = new Set<string>()
 
     constructor(readonly view: EditorView) {
       this.off = subscribeDiagnostics(() => this.showProblems())
@@ -139,10 +148,15 @@ const syncWithServers = ViewPlugin.fromClass(
     sync(): void {
       const notePath = this.view.state.facet(notePathFacet)
       if (!notePath || !serversOn()) return
-      const text = this.view.state.doc.toString()
-      const lines = this.view.state.doc.toJSON()
-      const languages = new Set(codeBlocks(lines).map((block) => serverLanguageAt(lines, block.start)).filter((id): id is string => id !== null))
-      for (const langId of languages) void window.stone.lsp.sync({ notePath, langId, text: virtualText(text, langId) })
+      const docs = serverDocs(this.view.state.doc.toString())
+      for (const doc of docs) void window.stone.lsp.sync({ notePath, ...doc })
+      // A block taken out, or a language's last, leaves its document empty, so its problems go with it.
+      const now = new Set(docs.map(docKey))
+      const blank = '\n'.repeat(this.view.state.doc.lines - 1)
+      for (const key of this.shown) {
+        if (!now.has(key)) void window.stone.lsp.sync({ notePath, ...keyDoc(key), text: blank })
+      }
+      this.shown = now
     }
 
     showProblems(): void {

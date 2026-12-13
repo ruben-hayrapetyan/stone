@@ -31,7 +31,11 @@ export interface WorkspaceEdit {
   documentChanges?: DocumentChange[]
 }
 
-export type EditTarget = { kind: 'note'; notePath: string } | { kind: 'file'; relPath: string } | { kind: 'outside'; path: string }
+/** A note's target names its `part` when the server's document was one of its blocks (decision 514). */
+export type EditTarget =
+  | { kind: 'note'; notePath: string; part?: number }
+  | { kind: 'file'; relPath: string }
+  | { kind: 'outside'; path: string }
 
 export function fileUriPath(uri: string): string | null {
   if (!uri.startsWith('file://')) return null
@@ -44,8 +48,9 @@ export function targetOfPath(absPath: string, vaultPath: string): EditTarget {
   const root = vaultPath.replace(/\/+$/, '') + '/'
   if (!absPath.startsWith(root)) return { kind: 'outside', path: absPath }
   const relPath = absPath.slice(root.length)
-  const copy = /^(.*\.md)\.[^./]+$/.exec(relPath)
-  return copy ? { kind: 'note', notePath: copy[1] } : { kind: 'file', relPath }
+  const copy = /^(.*\.md)(?:\.(\d+))?\.[^./]+$/.exec(relPath)
+  if (!copy) return { kind: 'file', relPath }
+  return copy[2] ? { kind: 'note', notePath: copy[1], part: Number(copy[2]) } : { kind: 'note', notePath: copy[1] }
 }
 
 /** The text edits by document; creating, renaming or deleting a file is counted, not done. */
