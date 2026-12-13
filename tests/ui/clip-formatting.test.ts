@@ -5,8 +5,8 @@
  * posts it. A film came in as the words for a browser that cannot play it, with nothing leading to it (decision
  * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), a task list lost its
  * checkboxes (decision 381), a reply's own words after the quote it answered fell out of its quote (decision
- * 383), a title holding a logo ended at the logo (decision 384), and what the page hid came in as words (decision
- * 386).
+ * 383), a title holding a logo ended at the logo (decision 384), what the page hid came in as words (decision
+ * 386), and code lost its blank lines and its first line's indent (decision 387).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -96,6 +96,13 @@ describe('what a clipped page hides (decision 386)', () => {
     const note = await clip('Hidden', html)
     expect(note).toContain('Shown\n\nAfter')
     expect(note).not.toMatch(/Cookie|Row/)
+  })
+})
+
+describe('a clipped page’s code (decision 387)', () => {
+  it('keeps its blank lines and its first line’s indent', async () => {
+    const code = '  def a():\n      pass\n\n\n  def b():\n      pass'
+    expect(await clip('Code', `<pre>${code}</pre>`)).toContain(`\`\`\`\n${code}\n\`\`\``)
   })
 })
 

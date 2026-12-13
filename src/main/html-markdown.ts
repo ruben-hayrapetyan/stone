@@ -213,6 +213,12 @@ function pictureAddress(tag: string): string {
 
 const BREAK_RE = /<br\s*\/?>/gi
 
+/**
+ * A blank line in code, held as a character till the end: the note's own blank lines are squeezed, and Python's
+ * two between functions came in as one (decision 387).
+ */
+const BLANK_CODE_LINE = '\u{E017}'
+
 // The spaces after it are taken too, or the words that follow would start their line with one.
 const MEDIA_RE = /<(video|audio)\b([^>]*)>([\s\S]*?)<\/\1>\s*/gi
 
@@ -260,12 +266,14 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   // the end: decoded here, a sample's `&lt;div&gt;` became a tag that the rules
   // below removed (decision 333).
   // A `<br>` in code was stripped with the other tags, joining the lines it divided (decision 375).
+  // Only the blank lines around it go: trimmed whole, a sample lost its first line's indent (decision 387).
   out = out.replace(PRE_RE, (_m, attributes: string, inner: string) => {
-    const code = inner.replace(BREAK_RE, '\n').replace(/<[^>]+>/g, '').trim()
+    const code = inner.replace(BREAK_RE, '\n').replace(/<[^>]+>/g, '').replace(/^(?:[ \t]*\n)+/, '').trimEnd()
     const codeAttributes = /^\s*<code([^>]*)>/i.exec(inner)?.[1] ?? ''
     const named = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)
     const fence = fenceFor(decodeEntities(code))
-    return `\n\n${fence}${named?.[1] ?? ''}\n${code}\n${fence}\n\n`
+    const held = code.replace(/^[ \t]*$/gm, BLANK_CODE_LINE)
+    return `\n\n${fence}${named?.[1] ?? ''}\n${held}\n${fence}\n\n`
   })
   out = out.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner: string) => {
     const code = inner.replace(BREAK_RE, ' ').replace(/<[^>]+>/g, '')
@@ -316,5 +324,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+    // With the indent or the quote's `> ` written before it, so a blank line is blank.
+    .replace(new RegExp(`[ \t]*${BLANK_CODE_LINE}`, 'gu'), '')
   return restoreTags(markdown)
 }

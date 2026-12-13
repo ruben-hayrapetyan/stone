@@ -292,6 +292,7 @@
 | A heading holding a picture, a line break or sitting in a quote survives HTML import (384) | Done 2026-12-12 |
 | An Evernote note's title, tags and file names read their entities as XML does (385) | Done 2026-12-12 |
 | What a page does not show stays out of a clip or an import (386) | Done 2026-12-12 |
+| A code block taken from HTML keeps its blank lines and its first line's indent (387) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5192,6 +5193,15 @@
     Tests: `tests/unit/html-unseen.test.ts`, failing first, with a random suite over nesting; a case in
     `tests/ui/clip-formatting.test.ts`, failing first.
     Gates: GATES386
+
+387. **A code block taken from HTML keeps its blank lines and its first line's indent** (2026-12-12). The clipper
+    and the importers squeezed the note's runs of blank lines to one at the end, code blocks' included, so the two
+    blank lines Python puts between functions came in as one; and a block was trimmed whole, so a sample taken
+    from inside a function lost its first line's indent. Only the blank lines around a block now go, and each
+    blank line in it is held as a character till the end, in a list item or a quote too.
+    Tests: `tests/unit/html-code-lines.test.ts`, failing first, with a random suite over indented and blank lines;
+    a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES387
 
 ## Friction log
 
