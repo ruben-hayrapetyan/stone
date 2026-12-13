@@ -4,7 +4,6 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
-import { decodeEntities } from './html-entities'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import {
@@ -17,8 +16,9 @@ import {
 } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
-import { enexResources, resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
-import { enexTasks, withTasks, type EnexTask } from './enex-tasks'
+import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
+import { withTasks } from './enex-tasks'
+import { enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
 import { flowList } from '@shared/frontmatter'
 import { nameKey } from '@shared/link-index'
 
@@ -115,45 +115,6 @@ function htmlToMarkdown(html: string): string {
 }
 
 /** Evernote `.enex` is XML holding one `<note>` per exported note. */
-interface EnexNote {
-  title: string
-  /** The note's ENML, its HTML, converted once its resources are in the vault. */
-  content: string
-  resources: EnexResource[]
-  created: string | null
-  tags: string[]
-  /** Evernote 10's tasks, kept beside the content (decision 363). */
-  tasks: EnexTask[]
-}
-
-function parseEnex(xml: string): EnexNote[] {
-  const notes: EnexNote[] = []
-  const noteRe = /<note>([\s\S]*?)<\/note>/g
-  let m: RegExpExecArray | null
-
-  while ((m = noteRe.exec(xml)) !== null) {
-    const block = m[1]
-    const content = /<content>([\s\S]*?)<\/content>/.exec(block)?.[1] ?? ''
-    // The note's own fields, read past its content and its tasks: a note with no date took its first task's.
-    const own = block.replace(/<content>[\s\S]*?<\/content>/, '').replace(/<task>[\s\S]*?<\/task>/g, '')
-    const title = /<title>([\s\S]*?)<\/title>/.exec(own)?.[1]?.trim() ?? 'Untitled'
-    const created = /<created>(\d{8})T/.exec(own)?.[1] ?? null
-    const tags = [...own.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((t) => t[1].trim())
-
-    const inner = content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '')
-    notes.push({
-      title: decodeEntities(title),
-      content: inner,
-      resources: enexResources(block),
-      tasks: enexTasks(block),
-      created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
-      tags: tags.map((t) => decodeEntities(t).replace(/\s+/g, '-'))
-    })
-  }
-  return notes
-}
-
-
 async function chooseSource(kind: ImportKind): Promise<string | null> {
   const win = BrowserWindow.getFocusedWindow()
   const wantsFile = kind === 'evernote'
@@ -207,15 +168,19 @@ export async function runImport(
   }
 
   if (kind === 'evernote') {
-    let xml: string
+    // Read twice, a note at a time: no string could hold an export with its attachments (decision 408), and every
+    // note's title is wanted before the first is written, for the links between them.
+    const blocks = (): AsyncGenerator<string> =>
+      enexNoteBlocks(fsSync.createReadStream(source, { highWaterMark: 1024 * 1024 }))
+    const titles: string[] = []
     try {
-      xml = await fs.readFile(source, 'utf8')
+      for await (const block of blocks()) titles.push(enexTitle(block))
     } catch {
       return { imported: 0, skipped: 0, folder: destination, warnings: ['That export could not be read.'] }
     }
-    const notes = parseEnex(xml)
-    const notesAt = notePlacesByTitle(notes.map((note) => note.title), destination)
-    for (const note of notes) {
+    const notesAt = notePlacesByTitle(titles, destination)
+    for await (const block of blocks()) {
+      const note = enexNote(block)
       const placed = await placeMedia(note.resources, vaultPath, attachmentsFolder, warnings)
       const content = withTasks(withMedia(note.content, placed), note.tasks)
       const markdown = evernoteNoteLinks(htmlToMarkdown(content), notesAt)

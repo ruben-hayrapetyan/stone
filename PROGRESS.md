@@ -313,6 +313,7 @@
 | A Notion callout is read within its own figure (405) | Done 2026-12-12 |
 | A clipped selection keeps its table or list (406) | Done 2026-12-12 |
 | A clipped selection of code keeps its lines (407) | Done 2026-12-12 |
+| An Evernote export larger than 512 MB comes in (408) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5487,6 +5488,18 @@
     Tests: two cases in `tests/ui/clip-selection.test.ts`, failing first: lines across the block's highlighted
     parts, and lines within one stretch of its text.
     Gates: GATES407
+
+408. **An Evernote export larger than 512 MB comes in** (2026-12-12). The importer read the whole export as one
+    string, and Node's longest string is about 512 MB, so a notebook exported with its attachments, often larger,
+    failed with "That export could not be read." and nothing came in. The export is now read a part at a time:
+    each note is found in the file's bytes, and only one note at a time is made a string. It is read twice, the
+    titles first, since every note's title is wanted for the links between them before the first is written. The
+    reading of one note moved, as it was, from `import.ts` to `enex-notes.ts`, which is fully covered. A single
+    note larger than 512 MB still can't be read, and gives the same warning.
+    Tests: `tests/unit/enex-notes.test.ts`, with a random suite over the parts an export is read in; and
+    `tests/ui/evernote-large.test.ts`, failing first against the commit before: six notes, each holding a 68 MB
+    file, make an export of 540 MB, and all six come in with their files.
+    Gates: GATES408
 
 ## Friction log
 

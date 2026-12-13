@@ -1,0 +1,89 @@
+/**
+ * The notes of an Evernote export. A notebook exported with its attachments is often larger than the longest string
+ * Node can make, about 512 MB, and the importer read the whole export as one, so its import failed (decision 408).
+ * Each note is found in the file's bytes as they are read, and only one note at a time is made a string.
+ */
+import { decodeEntities } from './html-entities'
+import { enexResources, type EnexResource } from './enex-media'
+import { enexTasks, type EnexTask } from './enex-tasks'
+
+export interface EnexNote {
+  title: string
+  /** The note's ENML, its HTML, converted once its resources are in the vault. */
+  content: string
+  resources: EnexResource[]
+  created: string | null
+  tags: string[]
+  /** Evernote 10's tasks, kept beside the content (decision 363). */
+  tasks: EnexTask[]
+}
+
+const NOTE_OPEN = Buffer.from('<note>')
+const NOTE_CLOSE = Buffer.from('</note>')
+
+/**
+ * The inside of each `<note>` in an export read as `chunks`, as text. A tag's bytes can't be part of a character's,
+ * so a note is found in the bytes themselves, and a character two chunks divide is whole again in its note's text.
+ * A note the export's end cuts off is left out.
+ */
+export async function* enexNoteBlocks(chunks: AsyncIterable<Buffer>): AsyncGenerator<string> {
+  let note: Buffer[] | null = null
+  // Held back from the last chunk: the start of a tag the next one finishes.
+  let held = Buffer.alloc(0)
+  for await (const chunk of chunks) {
+    let bytes = Buffer.concat([held, chunk])
+    for (;;) {
+      if (note === null) {
+        const open = bytes.indexOf(NOTE_OPEN)
+        if (open < 0) {
+          held = bytes.subarray(Math.max(0, bytes.length - NOTE_OPEN.length + 1))
+          break
+        }
+        note = []
+        bytes = bytes.subarray(open + NOTE_OPEN.length)
+      } else {
+        const close = bytes.indexOf(NOTE_CLOSE)
+        if (close < 0) {
+          const kept = Math.max(0, bytes.length - NOTE_CLOSE.length + 1)
+          note.push(bytes.subarray(0, kept))
+          held = bytes.subarray(kept)
+          break
+        }
+        note.push(bytes.subarray(0, close))
+        yield Buffer.concat(note).toString('utf8')
+        note = null
+        bytes = bytes.subarray(close + NOTE_CLOSE.length)
+      }
+    }
+  }
+}
+
+/** The note's own fields, read past its content and its tasks: a note with no date took its first task's. */
+function ownFields(block: string): string {
+  return block.replace(/<content>[\s\S]*?<\/content>/, '').replace(/<task>[\s\S]*?<\/task>/g, '')
+}
+
+function titleOf(own: string): string {
+  return decodeEntities(/<title>([\s\S]*?)<\/title>/.exec(own)?.[1]?.trim() ?? 'Untitled')
+}
+
+/** The title of the note whose inside is `block`. */
+export function enexTitle(block: string): string {
+  return titleOf(ownFields(block))
+}
+
+/** The note whose inside is `block`. */
+export function enexNote(block: string): EnexNote {
+  const own = ownFields(block)
+  const content = /<content>([\s\S]*?)<\/content>/.exec(block)?.[1] ?? ''
+  const created = /<created>(\d{8})T/.exec(own)?.[1] ?? null
+  const tags = [...own.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((tag) => tag[1].trim())
+  return {
+    title: titleOf(own),
+    content: content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, ''),
+    resources: enexResources(block),
+    tasks: enexTasks(block),
+    created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
+    tags: tags.map((tag) => decodeEntities(tag).replace(/\s+/g, '-'))
+  }
+}

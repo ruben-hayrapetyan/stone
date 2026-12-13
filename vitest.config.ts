@@ -11,6 +11,7 @@ export const FULLY_COVERED = [
   'src/main/html-markdown.ts',
   'src/main/import-assets.ts',
   'src/main/enex-media.ts',
+  'src/main/enex-notes.ts',
   'src/main/import-paths.ts',
   'src/main/notion-properties.ts',
   'src/main/enex-links.ts',
