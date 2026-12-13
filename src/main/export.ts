@@ -46,6 +46,12 @@ const HTML_CSS = `
   .task__box { display: inline-block; width: .8em; height: .8em; margin-right: .4em;
                border: 1px solid rgb(55 53 47 / 36%); border-radius: 2px; }
   .task__box--done { background: rgb(55 53 47 / 65%); }
+  li.task--cancelled { color: rgb(55 53 47 / 38%); text-decoration: line-through; }
+  .task__box { position: relative; }
+  .task__box--doing::after, .task__box--cancelled::after { content: ''; position: absolute; left: 50%; top: 50%;
+               transform: translate(-50%, -50%); background: rgb(55 53 47 / 65%); }
+  .task__box--doing::after { width: .4em; height: .4em; border-radius: 1px; }
+  .task__box--cancelled::after { width: .5em; height: 1.4px; }
   code { background: #f4f4f2; border-radius: 3px; padding: .12em .3em; font-size: .88em;
          font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
   pre { background: #f7f7f5; border: 1px solid rgb(55 53 47 / 9%); border-radius: 6px;

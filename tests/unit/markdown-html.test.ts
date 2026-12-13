@@ -227,8 +227,10 @@ describe('blocks', () => {
     expect(body('- [ ]\n- [x] done\n- [/] doing\n- [-] dropped')).toBe(
       '<ul><li class="task" data-state="open"><span class="task__box" aria-hidden="true"></span></li>' +
         '<li class="task task--done" data-state="x"><span class="task__box task__box--done" aria-hidden="true"></span>done</li>' +
-        '<li class="task" data-state="/"><span class="task__box" aria-hidden="true"></span>doing</li>' +
-        '<li class="task" data-state="-"><span class="task__box" aria-hidden="true"></span>dropped</li></ul>'
+        '<li class="task" data-state="/">' +
+        '<span class="task__box task__box--doing" aria-hidden="true"></span>doing</li>' +
+        '<li class="task task--cancelled" data-state="-">' +
+        '<span class="task__box task__box--cancelled" aria-hidden="true"></span>dropped</li></ul>'
     )
   })
 })

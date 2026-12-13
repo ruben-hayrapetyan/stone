@@ -472,6 +472,13 @@ interface ListFrame {
   liOpen: boolean
 }
 
+/** The classes a task's item and box take for each state but open. */
+const TASK_LOOKS: Record<string, { item: string; box: string }> = {
+  x: { item: ' task--done', box: ' task__box--done' },
+  '/': { item: '', box: ' task__box--doing' },
+  '-': { item: ' task--cancelled', box: ' task__box--cancelled' }
+}
+
 export function markdownToHtml(markdown: string, options: MarkdownOptions = {}): MarkdownResult {
   const depth = options.depth ?? 0
   // One sink for the whole document, created by the outermost call and passed
@@ -828,10 +835,11 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       const task = /^\[([ xX/\-])\](?:\s+(.*))?$/.exec(item[4])
       if (task) {
         const state = task[1].toLowerCase().trim() || 'open'
-        const done = state === 'x'
+        // Each state drawn as the editor draws it: a cancelled task printed as an open one (decision 433).
+        const look = TASK_LOOKS[state] ?? { item: '', box: '' }
         out.push(
-          `<li class="task${done ? ' task--done' : ''}" data-state="${state}">` +
-            `<span class="task__box${done ? ' task__box--done' : ''}" aria-hidden="true"></span>` +
+          `<li class="task${look.item}" data-state="${state}">` +
+            `<span class="task__box${look.box}" aria-hidden="true"></span>` +
             inline(task[2] ?? '', options)
         )
       } else {

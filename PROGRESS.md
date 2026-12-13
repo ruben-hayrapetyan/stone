@@ -338,6 +338,7 @@
 | An arrow between cards in a canvas group shows over the group (430) | Done 2026-12-13 |
 | A canvas opens with its cards in view (431) | Done 2026-12-13 |
 | The Links panel counts the linked mentions it lists (432) | Done 2026-12-13 |
+| An exported or printed note draws a cancelled task as cancelled, and one under way as under way (433) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5825,6 +5826,19 @@
     and lines; `tests/ui/link-mention-count.test.ts`, a note linking from two lines and one from one, failing first
     against the commit before.
     Gates: GATES432
+
+433. **An exported or printed note draws a cancelled task as cancelled, and one under way as under way**
+    (2026-12-13, follows 427). Found looking for other places with 427's slip. The export knew only done and not
+    done, so `- [-] Fix the gate`, given up on, printed as an open box with its words plain, still to do to anyone
+    reading, and a task under way looked open too. The HTML and the PDF now draw each as the editor does: a dash in
+    a cancelled task's box and its words struck, a square in the box of one under way (`markdownToHtml`, the HTML
+    export's own styles, `print.css`). The PDF's drawing is not reached by a scenario: it is printed in a window of
+    its own, which the scenarios can't look into; it takes the same rules as the HTML.
+    Tests: `tests/unit/export-task-states.test.ts`, failing first against the markup as it was, with a random suite
+    over the states; the older example in `tests/unit/markdown-html.test.ts` that held the old markup now holds the
+    new; `tests/ui/export-task-states.test.ts`, a note's four tasks exported as HTML and drawn, failing first against
+    the commit before.
+    Gates: GATES433
 
 ## Friction log
 

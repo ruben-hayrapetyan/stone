@@ -262,6 +262,33 @@ blockquote {
   color: var(--text-faint);
 }
 
+/* A task under way and one cancelled, drawn as the editor draws them (decision 433). */
+.task__box--doing::after,
+.task__box--cancelled::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--text-muted);
+}
+
+.task__box--doing::after {
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 1px;
+}
+
+.task__box--cancelled::after {
+  width: 0.5em;
+  height: 1.4px;
+}
+
+.task--cancelled {
+  color: var(--text-ghost);
+  text-decoration: line-through;
+}
+
 .doc blockquote {
   margin: 0 0 0.9em;
   padding-left: 1em;
