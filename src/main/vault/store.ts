@@ -76,6 +76,7 @@ import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
 import { compareNames } from '@shared/name-order'
+import { isCaseAlias } from './case-alias'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -364,6 +365,13 @@ export class Vault extends EventEmitter {
     if (!this.vaultPath) return
     const relPath = toRelPath(this.vaultPath, absPath)
     try {
+      // On a disk that ignores case a note renamed by case alone still reads by its old name, and the watcher's
+      // report of that name listed the note twice (decision 434).
+      if (isCaseAlias(relPath, await this.onDiskRelPath(absPath))) {
+        this.forget(relPath)
+        this.emitEvent({ type: 'note-removed', relPath })
+        return
+      }
       const st = await fs.stat(absPath)
       const raw = await readNote(absPath)
       const parsed = parseNote(relPath, absPath, withLf(raw), {
@@ -383,6 +391,12 @@ export class Vault extends EventEmitter {
       this.forget(relPath)
       this.emitEvent({ type: 'note-removed', relPath })
     }
+  }
+
+  /** A note's path in the vault as the disk spells it, which may differ from the path asked for in case. */
+  private async onDiskRelPath(absPath: string): Promise<string> {
+    const [vault, file] = await Promise.all([fs.realpath(this.vaultPath!), fs.realpath(absPath)])
+    return toRelPath(vault, file)
   }
 
   /**

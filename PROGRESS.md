@@ -339,6 +339,7 @@
 | A canvas opens with its cards in view (431) | Done 2026-12-13 |
 | The Links panel counts the linked mentions it lists (432) | Done 2026-12-13 |
 | An exported or printed note draws a cancelled task as cancelled, and one under way as under way (433) | Done 2026-12-13 |
+| A note or folder renamed by its case alone is listed once, on a disk that ignores case (434) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5839,6 +5840,20 @@
     new; `tests/ui/export-task-states.test.ts`, a note's four tasks exported as HTML and drawn, failing first against
     the commit before.
     Gates: GATES433
+
+434. **A note or folder renamed by its case alone is listed once, on a disk that ignores case** (2026-12-13). Found
+    by hand with stone-ctl on the Mac. On a disk that ignores case, as a Mac's does, the old name still reads the
+    renamed file, so when the watcher reported the old name the vault took it in again: renaming `Chores` to
+    `chores`, or the folder `People` to `people`, listed every note twice, and the ghost row opened, renamed or
+    trashed the real note. The vault now asks the disk how it spells a path before reading it in, and leaves out a
+    path that is only another case of it (`isCaseAlias` in `src/main/vault/case-alias.ts`, `reloadFile`). Debian's
+    disk keeps the two names apart, so the vault test runs only where the slip can happen, as decision 279's does;
+    it was watched failing on the Mac, and the fix was checked there by hand in the app. No scenario: the suite runs
+    on debian, where the two names are two files.
+    Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a note and a folder renamed by
+    case and their old paths reported, failing first; `tests/unit/case-alias.test.ts`, the rule, with a random
+    suite.
+    Gates: GATES434
 
 ## Friction log
 

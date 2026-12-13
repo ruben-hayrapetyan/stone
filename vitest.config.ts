@@ -91,6 +91,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/retarget.ts',
   'src/main/vault/trash.ts',
   'src/main/vault/skip-list.ts',
+  'src/main/vault/case-alias.ts',
   'src/main/vault/copy.ts',
   'src/main/settings-file.ts',
   'src/renderer/src/lib/palette-rank.ts',
