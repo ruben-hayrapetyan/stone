@@ -348,6 +348,7 @@
 | A link in a note's properties follows the note it names through a rename or move (440) | Done 2026-12-13 |
 | A note keeps the pictures and files it shows when their folder is renamed or moved (441) | Done 2026-12-13 |
 | Templates are listed from a template folder named in another case (442) | Done 2026-12-13 |
+| A note restored into a folder renamed by case is given back by the folder's spelling (443) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5950,6 +5951,15 @@
     Tests: `tests/unit/vault-case-renames.test.ts` "lists the templates in it", on a disk that ignores case,
     failing first on the Mac; `tests/unit/doc-tree.test.ts` now awaits the list.
     Gates: GATES442
+
+443. **A note restored into a folder renamed by case is given back by the folder's spelling** (2026-12-13, follows
+    435). Found by hand. A note restored from the trash goes back to the folder it left, and when that folder had
+    since been renamed by case alone, `Trips` to `trips`, the restore said it was back in `Trips/Rome.md`, a folder no
+    case-sensitive disk has; the index took the disk's spelling, so only the message and its Undo were wrong. The
+    path given back is now the disk's (`restoreFromTrash` in `src/main/vault/trash.ts`).
+    Tests: `tests/unit/vault-case-renames.test.ts` "gives back a note restored into it by the folder's own
+    spelling", on a disk that ignores case, failing first on the Mac.
+    Gates: GATES443
 
 ## Friction log
 

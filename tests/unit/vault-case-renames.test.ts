@@ -117,6 +117,18 @@ describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk tha
     expect((await vault.templates('work')).map((note) => note.relPath)).toEqual(['Work/Meeting.md'])
   })
 
+  // A note restored from the trash into its folder, since renamed by case alone, was said to be back under the
+  // folder's old spelling, a folder no case-sensitive disk has (decision 443).
+  it('gives back a note restored into it by the folder’s own spelling', async () => {
+    fs.mkdirSync(path.join(root, 'Trips'))
+    fs.writeFileSync(path.join(root, 'Trips', 'Rome.md'), '# Rome\n')
+    await vault.open(root)
+    const { trashed } = await vault.deleteNote('Trips/Rome.md')
+    await vault.renameFolder('Trips', 'trips')
+    expect(await vault.restore(trashed ?? '', '')).toEqual({ relPath: 'trips/Rome.md' })
+    expect(listed()).toEqual(['trips/Rome.md'])
+  })
+
   it('does not report a listed note gone when it is saved through another case of its path', async () => {
     fs.writeFileSync(path.join(root, 'Work', 'Tags.md'), '# Tags\n')
     await vault.open(root)

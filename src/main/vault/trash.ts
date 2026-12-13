@@ -8,7 +8,17 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { TrashPreview } from '@shared/types'
 import { noteStem } from '@shared/file-names'
-import { assertInsideVault, assertNotBackup, ensureDir, exists, keepOutOfGit, toAbsPath, toRelPath, uniquePath } from './fs'
+import {
+  assertInsideVault,
+  assertNotBackup,
+  ensureDir,
+  exists,
+  keepOutOfGit,
+  spelledOnDisk,
+  toAbsPath,
+  toRelPath,
+  uniquePath
+} from './fs'
 
 export interface TrashedItem {
   /** Path inside `.trash`, relative to the vault. */
@@ -135,7 +145,8 @@ export async function restoreFromTrash(vaultPath: string, trashRelPath: string, 
   assertInsideVault(vaultPath, target)
   await fs.rename(source, target)
   await fs.rm(`${source}${ORIGIN}`, { force: true })
-  return toRelPath(vaultPath, target)
+  // By the folder's own spelling, which a rename by case alone has changed since the note left it (decision 443).
+  return toRelPath(vaultPath, await spelledOnDisk(vaultPath, target))
 }
 
 /** Delete everything in the trash for good; returns how many notes and folders went. */
