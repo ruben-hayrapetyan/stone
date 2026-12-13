@@ -326,6 +326,7 @@
 | An Evernote note is dated by the local clock (418) | Done 2026-12-13 |
 | A task repeating by none, or by more than a date holds, is ticked off (419) | Done 2026-12-13 |
 | A view's tag filter takes a tag typed with its `#` (420) | Done 2026-12-13 |
+| A view sorted by when notes were edited puts them in that order (421) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5684,6 +5685,16 @@
     without the `#`; `tests/ui/view-tag-filters.test.ts`, a query block of the notes tagged `#work`, failing
     first against the commit before.
     Gates: GATES420
+
+421. **A view sorted by when notes were edited puts them in that order** (2026-12-13, follows 193). A view or a query
+    block sorted by `edited` compared the day a note was edited, as the column shows it, so the notes of one day
+    kept the order they came in. The vault lists notes newest first, so `sort: edited desc` came out right only
+    by that order, and `sort: edited asc` put a note edited at 17:00 before one edited at 9:00 the same day. The
+    sort now compares the moment; notes edited at the same moment go on to the next sort.
+    Tests: `tests/unit/view-edited-sort.test.ts`, failing first, with a random suite over times in a month;
+    `tests/ui/view-edited-sort.test.ts`, a query block of three notes edited on one day, sorted ascending, failing
+    first against the commit before.
+    Gates: GATES421
 
 ## Friction log
 

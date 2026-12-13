@@ -83,11 +83,11 @@ export function applySorts(
   if (sorts.length === 0) return notes
   return [...notes].sort((a, b) => {
     for (const sort of sorts) {
-      const result = compareProperty(
-        builtInValue(a, sort.property),
-        builtInValue(b, sort.property),
-        typeOf(sort.property)
-      )
+      // By the moment, not the day the column shows: one day's notes kept the vault's order (decision 421).
+      const result =
+        sort.property === 'edited'
+          ? a.mtime - b.mtime
+          : compareProperty(builtInValue(a, sort.property), builtInValue(b, sort.property), typeOf(sort.property))
       if (result !== 0) return sort.direction === 'asc' ? result : -result
     }
     return 0
