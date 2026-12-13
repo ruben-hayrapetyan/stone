@@ -5638,7 +5638,9 @@
     Tests: `tests/unit/clip-base.test.ts`, failing first: the clip read against the base, and the bookmarklet run
     against a fake page, as `clip-main-part` runs it, sending the base. A scenario would have to give Stone's own
     page a `<base>`, which would move its own addresses.
-    Gates: GATES415
+    Gates: its check passed, at 100% coverage; gated together with 415 to 419 on a5e112a, which holds them all: three
+    full debian UI runs, each clean (922 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 416. **Code given no language comes in with none, from Notion and Prism** (2026-12-13, follows 389 and 401).
     Notion's HTML export names every code block given no language, its default, `language-Plain Text`, which a
@@ -5649,7 +5651,9 @@
     `language-Python`, keeps the case Notion writes it in, which Stone reads as any other when it runs the block.
     Tests: `tests/unit/html-code-plain.test.ts`, failing first; and a case in `tests/ui/notion-html.test.ts`,
     failing first against the commit before.
-    Gates: GATES416
+    Gates: its check passed, at 100% coverage; gated together with 415 to 419 on a5e112a, which holds them all: three
+    full debian UI runs, each clean (922 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 417. **A link between imported notes leads to the note written, where a name is taken** (2026-12-13, follows 346 and
     350). An import writes a note under its title, or the title and ` 2` where its folder already holds that name,
@@ -5663,7 +5667,9 @@
     Tests: `tests/unit/import-free-names.test.ts`, failing first, with a random suite, and a case in
     `tests/unit/enex-links.test.ts`; and `tests/ui/import-taken-names.test.ts`, failing first: a second Evernote
     notebook's link, and two Notion pages of one title.
-    Gates: GATES417
+    Gates: its check passed, at 100% coverage; gated together with 415 to 419 on a5e112a, which holds them all: three
+    full debian UI runs, each clean (922 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 418. **An Evernote note is dated by the local clock** (2026-12-13, follows 193 and 197). Evernote writes when a note
     was created in UTC, `20240102T013000Z`, and the import took the UTC day for the note's `date:`, so a note
@@ -5673,7 +5679,9 @@
     Tests: `tests/unit/enex-created-date.test.ts`, with the clock in New York, failing first, with a random suite
     over moments; the fields test in `tests/unit/enex-notes.test.ts` now gives a note created at midday, whose day
     is the same in every zone. The import writes the day it is given, so no scenario is added.
-    Gates: GATES418
+    Gates: its check passed, at 100% coverage; gated together with 415 to 419 on a5e112a, which holds them all: three
+    full debian UI runs, each clean (922 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 419. **A task repeating by none, or by more than a date holds, is ticked off** (2026-12-13, follows 221). Ticked, a
     task repeating "every 0 days" left a copy due the same day, so it never went away, and one repeating "every
@@ -5683,7 +5691,9 @@
     off as one that doesn't repeat, as quick-add reads "every 0 days" as no repeat.
     Tests: `tests/unit/task-repeat-counts.test.ts`, failing first, with a random suite over counts of days,
     around the last day of 9999 too.
-    Gates: GATES419
+    Gates: its check passed, at 100% coverage; gated together with 415 to 419 on a5e112a, which holds them all: three
+    full debian UI runs, each clean (922 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 420. **A view's tag filter takes a tag typed with its `#`** (2026-12-13, follows 366). Search reads `tag:#work` as
     the tag work, but a query block's `where: tag is #work`, and the same filter in a database view, compared
