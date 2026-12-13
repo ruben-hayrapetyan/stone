@@ -208,6 +208,8 @@ function pictureAddress(tag: string): string {
   return late || attributeOf(tag, 'src')?.trim() || sizes.trim().split(/[\s,]+/)[0]
 }
 
+const BREAK_RE = /<br\s*\/?>/gi
+
 // The spaces after it are taken too, or the words that follow would start their line with one.
 const MEDIA_RE = /<(video|audio)\b([^>]*)>([\s\S]*?)<\/\1>\s*/gi
 
@@ -259,15 +261,16 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   // that happens to be *inside* a code sample. Its entities stay encoded until
   // the end: decoded here, a sample's `&lt;div&gt;` became a tag that the rules
   // below removed (decision 333).
+  // A `<br>` in code was stripped with the other tags, joining the lines it divided (decision 375).
   out = out.replace(PRE_RE, (_m, attributes: string, inner: string) => {
-    const code = inner.replace(/<[^>]+>/g, '').trim()
+    const code = inner.replace(BREAK_RE, '\n').replace(/<[^>]+>/g, '').trim()
     const codeAttributes = /^\s*<code([^>]*)>/i.exec(inner)?.[1] ?? ''
     const named = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)
     const fence = fenceFor(decodeEntities(code))
     return `\n\n${fence}${named?.[1] ?? ''}\n${code}\n${fence}\n\n`
   })
   out = out.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner: string) => {
-    const code = inner.replace(/<[^>]+>/g, '')
+    const code = inner.replace(BREAK_RE, ' ').replace(/<[^>]+>/g, '')
     return decodeEntities(code).includes('`') ? `\`\` ${code} \`\`` : `\`${code}\``
   })
 
@@ -282,7 +285,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     const address = mediaAddress(attributes, inner)
     return address ? `\n\n${markdownAddress(rewrite(address, 'link'))}\n\n` : ''
   })
-  out = inlineMarks(out.replace(/<br\s*\/?>/gi, '\n'), (href, text) => {
+  out = inlineMarks(out.replace(BREAK_RE, '\n'), (href, text) => {
     if (!text) return ''
     const address = markdownAddress(rewrite(href.trim(), 'link'))
     // A link whose text is its own URL reads better bare.

@@ -3,7 +3,7 @@
  * (PROGRESS.md decision 372). Each mark was read alone, so `<b>bold <i>both</i></b>` came in without its italics,
  * and `H<sub>2</sub>O` as "H2O". The clip is posted to Stone's own clipper on this machine, as the bookmarklet
  * posts it. A film came in as the words for a browser that cannot play it, with nothing leading to it (decision
- * 374).
+ * 374), and a code block whose lines a `<br>` divided came in as one line (decision 375).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -46,6 +46,13 @@ describe('a clipped page’s formatting (decision 372)', () => {
     expect(note).toContain(
       '**Water *is*** H<sub>2</sub>O, <u>always</u>, as [**this** page](https://x.com/w) says<sup>1</sup>.'
     )
+  })
+})
+
+describe('a clipped page’s code written with line breaks (decision 375)', () => {
+  it('keeps its lines', async () => {
+    const note = await clip('Code', '<pre><span>const a = 1<br>const b = 2</span></pre>')
+    expect(note).toContain('```\nconst a = 1\nconst b = 2\n```')
   })
 })
 

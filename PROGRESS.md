@@ -280,6 +280,7 @@
 | Formatting inside formatting, and underline, survive HTML import (372) | Done 2026-12-12 |
 | A list with blank lines in it prints as one list (373) | Done 2026-12-12 |
 | A clipped film or sound comes in as its address (374) | Done 2026-12-12 |
+| A code block's line breaks survive HTML import (375) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5016,6 +5017,14 @@
     Tests: `tests/unit/html-media.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing first.
     Gates: GATES374
 
+375. **A code block's line breaks survive HTML import** (2026-12-12). Medium and other sites divide a code block's
+    lines with `<br>`, which the clipper and the importers stripped with the code's other tags, so
+    `const a = 1<br>const b = 2` came in as `const a = 1const b = 2`. A `<br>` in a code block is now a line
+    break, and in code within a line, which holds none, a space.
+    Tests: `tests/unit/html-code-breaks.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing
+    first; the scenario was run against the commit before, as the fix was written before it.
+    Gates: GATES375
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -5375,6 +5384,16 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Keeping an iframe that allows full screen, as players do and adverts rarely do, would bring the film in as its
   address, as decision 374 does for `<video>`. It is a guess about which iframes matter, so it is left until
   decided.
+
+- **Should a heading's own permalink be dropped from a clip?** (2026-12-12) Documentation sites put a link to the
+  heading itself inside it, so a clip of Python's docs reads `## Title[¶](https://…#title)` and one of MDN
+  `## [Title](https://…#title)`. Dropping a link inside a heading that leads to a place in the same page would
+  clean them, but a heading may link there on purpose, so it is left until decided.
+
+- **Should markdown's characters in a clipped page's text be escaped?** (2026-12-12) A page's words come in as
+  written, so text that reads `*not bold*` or `_term_` on the page turns to italics in the note. Escaping them
+  would keep the page's look, but would fill clips with backslashes where nothing needed them, so it is left
+  until decided.
 
 - **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
   Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next
