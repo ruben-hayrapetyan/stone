@@ -6,8 +6,7 @@
  * address is one word, not one per dot and slash (decision 202).
  */
 
-import { closesFence, fenceOpening, type FenceOpening } from './fences'
-import { frontmatterBlock } from './visible-text'
+import { frontmatterBlock, proseLines, withoutAsides, withoutHtmlComments } from './visible-text'
 import { LINK_INSIDE } from './markdown-link'
 
 const LIST_MARK = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[^\]\n]\](?=[ \t]|$))?/gm
@@ -23,7 +22,7 @@ const RUN = String.raw`(?:(?![${EACH_A_WORD}])[\p{L}\p{M}\p{N}])+`
 const WORD = new RegExp(String.raw`[${EACH_A_WORD}]|${RUN}(?:(?:['’-]|(?<=\p{N})[.,](?=\p{N}))${RUN})*`, 'gu')
 
 export function countWords(markdown: string): number {
-  const seen = withoutCode(markdown.slice(frontmatterBlock(markdown).length))
+  const seen = seenText(markdown.slice(frontmatterBlock(markdown).length))
     .replace(LIST_MARK, '$1')
     .replace(LINK_ADDRESS, ']')
     .replace(ALIASED_LINK, '$1')
@@ -32,21 +31,16 @@ export function countWords(markdown: string): number {
 }
 
 /**
- * The text without its code blocks, found by the fence rule the editor and the index use (decision 260). A pattern
- * of its own did not close a block on a longer fence, so the words after it went uncounted, and did not see a fence
- * indented by a space or two, so its code was counted.
+ * The text a reader sees. Code blocks are left out by the fence rule the editor and the index use (decision 260): a
+ * pattern of its own did not close a block on a longer fence, so the words after it went uncounted, and did not see a
+ * fence indented by a space or two, so its code was counted. Comments are left out too, a `%%` block, a `%%` aside
+ * and an HTML comment, which were counted though no reader sees them (decision 497).
  */
-function withoutCode(text: string): string {
-  let fence: FenceOpening | null = null
-  return text
-    .split(/\r?\n/)
-    .filter((line) => {
-      if (fence) {
-        if (closesFence(line, fence)) fence = null
-        return false
-      }
-      fence = fenceOpening(line)
-      return !fence
-    })
+function seenText(text: string): string {
+  const lines = withoutHtmlComments(text.split(/\r?\n/))
+  const prose = proseLines(lines)
+  return lines
+    .filter((_, n) => prose[n])
+    .map(withoutAsides)
     .join('\n')
 }

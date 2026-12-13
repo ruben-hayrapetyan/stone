@@ -402,6 +402,7 @@
 | A repeating task ticked done in the note leaves the next one (494) | Done 2026-12-13 |
 | A search leaves out the notes holding a `-word` (495) | Done 2026-12-13 |
 | A query of nothing but spaces searches (496) | Done 2026-12-13 |
+| The word count leaves comments out (497) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6810,6 +6811,16 @@
     first; `tests/ui/search-only-spaces.test.ts`, two spaces typed in the search view, and Replace all making them
     one, failing first on the Mac.
     Gates: GATES496
+
+497. **The word count leaves comments out** (2026-12-13, the user's answer to the open question; follows 202 and
+    260). The count under a note's title and in the status bar counted the words of `%%` asides, `%%` blocks and
+    HTML comments, though decision 202 counts only the words a reader sees and the excerpt left comments out (180).
+    `countWords` now reads the note as the other readers do: HTML comments out, only prose lines, which leaves out
+    code blocks as before and `%%` blocks, and each line without its `%%` asides. A code span's words still count.
+    Tests: `tests/unit/word-count-comments.test.ts`, each kind of comment and code, with a random suite, failing
+    first; `tests/ui/word-count-comments.test.ts`, the count under the title and in the status bar, failing first on
+    the Mac.
+    Gates: GATES497
 
 ## Friction log
 
