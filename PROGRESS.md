@@ -345,6 +345,7 @@
 | A picture pasted into a note links to the attachments folder by the folder's own spelling (437) | Done 2026-12-13 |
 | A task added to the inbox stays inside the vault (438) | Done 2026-12-13 |
 | A note exported as HTML takes in no picture from outside the vault (439) | Done 2026-12-13 |
+| A link in a note's properties follows the note it names through a rename or move (440) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5909,6 +5910,17 @@
     Tests: `tests/ui/export-outside-pictures.test.ts`, a note showing a picture in the vault and one beside it,
     exported, failing first against the commit before with the outside file's bytes in the page.
     Gates: GATES439
+
+440. **A link in a note's properties follows the note it names through a rename or move** (2026-12-13). Found by
+    hand, renaming a note a meeting named in its properties. A rename reads only the notes that link to the renamed
+    one, and it looked for them among the links in a note's text, so a note that named Anna only in a property,
+    `people: ["[[Anna Lee]]"]` or `owner: [[Anna Lee]]`, was never read: the relation pointed at nothing after the
+    rename, though a link anywhere in the same note's text would have carried the property along. A note that names
+    one in its properties is now read too (`planLinkRewrite` in `src/main/vault/store.ts`, with the relations'
+    own reading of a property, `relationTargets`).
+    Tests: `tests/unit/vault-property-links-rename.test.ts`, a quoted link, an aliased one in a list and a bare one
+    by path, through a rename and a folder rename, with the note's relations after, both failing first.
+    Gates: GATES440
 
 ## Friction log
 

@@ -1351,8 +1351,14 @@ export class Vault extends EventEmitter {
     const resolve = (name: string): string | null => resolveName(index, name)
     const names = new Set(moving.map((relPath) => nameKey(noteStem(path.basename(relPath)))))
     const linksTo = (link: string): boolean => names.has(nameKey(link.slice(link.lastIndexOf('/') + 1)))
+    // A note that names one only in its properties links to it too; its relations broke on a rename (decision 440).
+    const named = (meta: NoteMeta): string[] => [
+      ...meta.links,
+      ...meta.embeds,
+      ...Object.values(meta.frontmatter).flatMap(relationTargets)
+    ]
     const candidates = [...this.notes.values()]
-      .filter((meta) => moving.includes(meta.relPath) || [...meta.links, ...meta.embeds].some(linksTo))
+      .filter((meta) => moving.includes(meta.relPath) || named(meta).some(linksTo))
       .map((meta) => meta.relPath)
     return { resolve, candidates }
   }
