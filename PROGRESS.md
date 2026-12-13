@@ -356,6 +356,7 @@
 | A note keeps its place among the recent notes when it is renamed or moved (448) | Done 2026-12-13 |
 | A folder renamed by case outside Stone lists its notes once (449) | Done 2026-12-13 |
 | An open note renamed by case outside Stone stays open under its new name (450) | Done 2026-12-13 |
+| A program that exits before taking Stone's input no longer raises an error in the main process (451) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6079,6 +6080,18 @@
     outside Stone", failing first; `tests/ui/outside-case-rename.test.ts`, a note and a folder renamed in the
     shell while open, failing first, both on the Mac, since debian's disk keeps cases apart.
     Gates: GATES450
+
+451. **A program that exits before taking Stone's input no longer raises an error in the main process**
+    (2026-12-13). Found by the check for 450, which failed once on a `write EPIPE` that no test caught. Writing to
+    a program that has gone fails with EPIPE, and a write with nothing listening for its failure throws it out of
+    the main process, where Electron shows it as an error. A notebook session whose program exited at once, as a
+    missing interpreter does, did that when its exit came before Stone's first writes, which a busy machine allows;
+    Claude Code exiting before it had read a long prompt did it every time. Both now listen for the failure and
+    report the program's exit, as running a block, formatting code, the language servers and the debugger already
+    did (`src/main/code-session.ts`, `src/main/claude.ts`).
+    Tests: `tests/unit/closed-input.test.ts`, a session's program whose input fails and a stand-in Claude Code that
+    exits before reading four million characters, each failing first with the EPIPE thrown.
+    Gates: GATES451
 
 ## Friction log
 

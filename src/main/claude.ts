@@ -729,7 +729,11 @@ export async function run(request: RunRequest): Promise<RunResult> {
     })
 
     // The prompt goes over stdin rather than argv: a long selection pasted in
-    // as context can run past the platform's argument limit.
+    // as context can run past the platform's argument limit. A CLI that exits
+    // before reading it all fails the write, which nothing else would hear and
+    // which would be thrown out of the main process (decision 451); its exit
+    // says what went wrong.
+    child.stdin.on('error', () => undefined)
     child.stdin.end(input)
   })
 }

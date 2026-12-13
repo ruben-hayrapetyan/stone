@@ -364,6 +364,9 @@ async function start(
       end(session, false, { code, signal })
     })
 
+    // A program that has already exited makes these writes fail, and a failure nothing hears is thrown out of the
+    // main process (decision 451); its close says why the session ended.
+    child.stdin.on('error', () => undefined)
     child.stdin.write(kernel.prologue?.(nonce) ?? '')
     child.stdin.write(kernel.wire('', nonce, 'start'))
   })
