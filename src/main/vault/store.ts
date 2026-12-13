@@ -79,6 +79,7 @@ import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, inSearchScope, searchPattern } from './search-pattern'
 import { compareNames } from '@shared/name-order'
+import { oneAtATime } from '@shared/one-at-a-time'
 
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
@@ -1065,7 +1066,15 @@ export class Vault extends EventEmitter {
     }
   }
 
-  async createNote(
+  createNote(folder: string, title: string, content?: string): Promise<{ relPath: string } | { error: string }> {
+    // One at a time: a free name is found and then written, so two of one title made at once, as clips arriving
+    // together are, chose the same name and the second was written over the first (decision 473).
+    return this.creating(() => this.writeNewNote(folder, title, content))
+  }
+
+  private readonly creating = oneAtATime()
+
+  private async writeNewNote(
     folder: string,
     title: string,
     content?: string

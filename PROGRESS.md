@@ -378,6 +378,7 @@
 | Notes and boards written at once in one folder each keep their own text (470) | Done 2026-12-13 |
 | Files picked to embed are embedded when one of them cannot be (471) | Done 2026-12-13 |
 | An open Comments panel shows comments written by a sync or another window (472) | Done 2026-12-13 |
+| Notes of one title made at once are all kept (473) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6401,6 +6402,19 @@
     watcher's filter, and found on the second look, failing first; `tests/ui/comments-outside-change.test.ts`, a
     comment added, resolved and removed on disk while the panel is open, failing first on the Mac.
     Gates: GATES472
+
+473. **Notes of one title made at once are all kept** (2026-12-13). Found with 469 and 470, looking for other changes
+    main makes by looking first and writing after. A new note's name is chosen by looking for a free one and then
+    writing it through a temporary file and a move, which writes over whatever is there. The web clipper's server
+    makes a note for each clip as it arrives, so clips of pages with one title that arrive together, as they do
+    behind a busy main process, all chose the same name, and each was written over the one before: three clips of
+    "Home" left one note. New notes are now made one at a time (`createNote` in `src/main/vault/store.ts`, through
+    `oneAtATime`). Tasks quick-added before the inbox list exists were looked at too: each starts the list and then
+    adds its line, and a test run at once kept every task, so they are left as they are. Moves and renames choose a
+    free name the same way, but Stone makes them one after another.
+    Tests: `tests/unit/vault-create-at-once.test.ts`, three notes titled "Home" made at once in one folder, failing
+    first.
+    Gates: GATES473
 
 ## Friction log
 
