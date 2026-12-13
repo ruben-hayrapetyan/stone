@@ -1,0 +1,71 @@
+/**
+ * A clipped or imported page's `data:` picture is written to the attachments folder and linked, as a pasted picture
+ * is (PROGRESS.md decision 499). It came into the note as written, so a 2 MB picture was a 2 MB line; an icon stays.
+ */
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { picturesAsFiles, SMALLEST_FILE } from '../../src/shared/data-pictures'
+
+const base64Of = (bytes: number): string => Buffer.alloc(bytes, 7).toString('base64')
+const BIG = base64Of(SMALLEST_FILE)
+const SMALL = base64Of(SMALLEST_FILE - 1)
+
+/** A writer that keeps what it was given and puts each file in Attachments under its name. */
+function writer(): { write: (base64: string, name: string) => Promise<string>; calls: [number, string][] } {
+  const calls: [number, string][] = []
+  return {
+    calls,
+    write: async (base64, name) => {
+      calls.push([Buffer.from(base64, 'base64').length, name])
+      return `Attachments/${name}`
+    }
+  }
+}
+
+describe('a data: picture in a clip or an import (decision 499)', () => {
+  it('is written as a file and linked by its words', async () => {
+    const { write, calls } = writer()
+    const note = `Before\n\n![The chart](data:image/png;base64,${BIG})\n\nAfter`
+    expect(await picturesAsFiles(note, write)).toBe('Before\n\n![The chart](/Attachments/The%20chart.png)\n\nAfter')
+    expect(calls).toEqual([[SMALLEST_FILE, 'The chart.png']])
+  })
+
+  it('is named "picture" without words, and by its kind', async () => {
+    const { write, calls } = writer()
+    const kinds = ['jpeg', 'svg+xml', 'GIF', 'webp', 'x-icon']
+    const note = kinds.map((kind, n) => `![](<data:image/${kind};base64,${base64Of(SMALLEST_FILE + n)}>)`).join('\n')
+    await picturesAsFiles(note, write)
+    expect(calls.map(([, name]) => name)).toEqual(['picture.jpg', 'picture.svg', 'picture.gif', 'picture.webp'])
+  })
+
+  it('is written once however often the note shows it', async () => {
+    const { write, calls } = writer()
+    const once = `![a](data:image/png;base64,${BIG})`
+    expect(await picturesAsFiles(`${once} ${once}`, write)).toBe('![a](/Attachments/a.png) ![a](/Attachments/a.png)')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('stays as written when it is small, of a kind with no file name, or not base64', async () => {
+    const { write, calls } = writer()
+    const note = [
+      `![icon](data:image/png;base64,${SMALL})`,
+      `![odd](data:image/x.weird;base64,${BIG})`,
+      '![svg](data:image/svg+xml;utf8,<svg/>)',
+      '![web](https://example.com/a.png)'
+    ].join('\n')
+    expect(await picturesAsFiles(note, write)).toBe(note)
+    expect(calls).toEqual([])
+  })
+})
+
+describe('a data: picture, for any size (decision 499)', () => {
+  it('is a file exactly when it is not small', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 1, max: 3 * SMALLEST_FILE }), async (bytes) => {
+        const { write, calls } = writer()
+        await picturesAsFiles(`![x](data:image/png;base64,${base64Of(bytes)})`, write)
+        expect(calls).toEqual(bytes >= SMALLEST_FILE ? [[bytes, 'x.png']] : [])
+      })
+    )
+  })
+})

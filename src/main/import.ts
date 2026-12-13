@@ -2,7 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
-import { ensureDir, insideFolder, sanitizeFilename, uniquePath } from './vault/fs'
+import { ensureDir, insideFolder, sanitizeFilename, saveAttachment, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
@@ -21,6 +21,7 @@ import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from
 import { withTasks } from './enex-tasks'
 import { enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
 import { flowList } from '@shared/frontmatter'
+import { picturesAsFiles } from '@shared/data-pictures'
 import { nameKey } from '@shared/link-index'
 
 /**
@@ -161,11 +162,14 @@ export async function runImport(
   let skipped = 0
 
   // `name` is the one `writtenNames` gave the note, which its links were planned to.
+  // A picture a page held in its address is written as a file, as a pasted one is (decision 499).
+  const savePicture = (base64: string, name: string): Promise<string> =>
+    saveAttachment(vaultPath, attachmentsFolder, Buffer.from(base64, 'base64'), name)
   const write = async (name: string, body: string, folders: string[] = []): Promise<void> => {
     const dir = path.join(targetDir, ...folders)
     await ensureDir(dir)
     const absPath = await uniquePath(dir, name)
-    await fs.writeFile(absPath, body, 'utf8')
+    await fs.writeFile(absPath, await picturesAsFiles(body, savePicture), 'utf8')
     imported++
   }
 

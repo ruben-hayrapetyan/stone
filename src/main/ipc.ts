@@ -30,6 +30,7 @@ import {
   toISODate
 } from '@shared/task-syntax'
 import { taskLineIn } from '@shared/task-line'
+import { picturesAsFiles } from '@shared/data-pictures'
 import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
@@ -267,6 +268,12 @@ export function setNewWindowHandler(fn: (vaultPath: string | null) => Promise<vo
 const clipperHooks: ClipperHooks = {
   async saveClip(clip) {
     const settings = await settingsFor(vault.vaultPath)
+    // A picture the page held in its address is written as a file, as a pasted one is (decision 499).
+    const markdown = await picturesAsFiles(clip.markdown, async (base64, name) => {
+      const saved = await vault.saveAttachment(settings.attachmentsFolder, Buffer.from(base64, 'base64'), name)
+      if ('error' in saved) throw new Error(saved.error)
+      return saved.relPath
+    })
     const frontmatter = [
       '---',
       `date: ${toISODate(new Date())}`,
@@ -274,7 +281,7 @@ const clipperHooks: ClipperHooks = {
       ...(clip.tags.length > 0 ? [`tags: ${flowList(clip.tags)}`] : []),
       '---',
       '',
-      clip.markdown,
+      markdown,
       ''
     ].join('\n')
 

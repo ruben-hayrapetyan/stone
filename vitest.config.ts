@@ -146,6 +146,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/link-open.ts',
   'src/renderer/src/lib/status-line.ts',
   'src/shared/word-count.ts',
+  'src/shared/data-pictures.ts',
   'src/shared/markdown-link.ts',
   'src/shared/file-stamp.ts',
   'src/renderer/src/lib/canvas-place.ts',

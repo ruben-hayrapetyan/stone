@@ -404,6 +404,7 @@
 | A query of nothing but spaces searches (496) | Done 2026-12-13 |
 | The word count leaves comments out (497) | Done 2026-12-13 |
 | A link by name to a note renamed on import leads to it (498) | Done 2026-12-13 |
+| A clipped or imported `data:` picture is written as a file (499) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6834,6 +6835,17 @@
     `tests/ui/import-renamed-links.test.ts`, an exported vault imported beside the vault's own "Ideas", failing
     first on the Mac.
     Gates: GATES498
+
+499. **A clipped or imported `data:` picture is written as a file** (2026-12-13, the user's answer to the open
+    question). A page's picture held in its address, `data:image/png;base64,…`, came into the note as written, so a
+    2 MB picture was a 2 MB line of the note. A clip and every import now write such a picture to the attachments
+    folder and link it, as a pasted picture is (`picturesAsFiles` in the new, fully covered
+    `src/shared/data-pictures.ts`), named by its words or "picture" and by its kind. One shown twice is written once.
+    A picture under a kilobyte, an icon or a spacer, stays as written, as does one of a kind no file is named by and
+    one not in base64.
+    Tests: `tests/unit/data-pictures.test.ts`, with a random suite over sizes; `tests/ui/data-pictures.test.ts`, a
+    clip and a markdown import, each failing first on the Mac.
+    Gates: GATES499
 
 ## Friction log
 
