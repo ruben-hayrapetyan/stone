@@ -442,6 +442,10 @@ function footnoteSection(sink: FootnoteSink, options: MarkdownOptions): string {
   return `<section class="md-notes"><ol class="md-notes__list">${rows.join('')}</ol></section>`
 }
 
+const LIST_ITEM_RE = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/
+// A line indented under a list item, which belongs to it.
+const INDENTED_RE = /^\s{2,}\S/
+
 interface ListFrame {
   kind: 'ul' | 'ol'
   indent: number
@@ -469,6 +473,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   let fenceBody: string[] = []
   let mathBody: string[] | null = null
   const lists: ListFrame[] = []
+  /** A blank line in a list, which ends it only if what follows is no part of it. */
+  let listGap = false
   let quote: { tone: string; title: string | null; body: string[] } | null = null
   let table: { rows: string[][]; align: CellAlign[] } | null = null
   let paragraph: string[] = []
@@ -670,11 +676,15 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     }
     flushTable()
 
+    // A blank line closed every list, so a loose list printed as one list per item (decision 373).
     if (!line.trim()) {
       flushParagraph()
-      closeLists()
+      listGap = lists.length > 0
       continue
     }
+    const afterGap = listGap
+    listGap = false
+    if (afterGap && !LIST_ITEM_RE.test(line) && !INDENTED_RE.test(line)) closeLists()
 
     const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(line)
     if (heading) {
@@ -748,7 +758,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     }
 
     // ---- lists, nested by indent
-    const item = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(line)
+    const item = LIST_ITEM_RE.exec(line)
     if (item) {
       flushParagraph()
       const indent = item[1].length
@@ -793,12 +803,12 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       continue
     }
 
-    // ---- a continuation line of the list item above, or a paragraph
-    if (lists.length && lists[lists.length - 1].liOpen && /^\s{2,}\S/.test(line)) {
+    // ---- a line of the list item above, indented or not, as CommonMark reads it; after a blank line, a paragraph
+    // in the item; or a paragraph
+    if (lists.length > 0 && paragraph.length === 0 && !afterGap) {
       out.push(` ${inline(line.trim(), options)}`)
       continue
     }
-    closeLists()
     paragraph.push(line.replaceAll(HARD_BREAK, '').trimStart())
   }
 

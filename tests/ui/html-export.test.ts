@@ -2,7 +2,7 @@
  * A note exported as HTML shows the notes it embeds (PROGRESS.md decision 207). The PDF export read them in
  * and the HTML export did not, so an embed came out as a bare link with its `!` left in front. And a note that
  * begins with its title as a heading printed that title twice, once above the note and once as its first line
- * (decision 208).
+ * (decision 208). A list with blank lines between its items came out as one list per item (decision 373).
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -16,7 +16,8 @@ const out = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-html-export-'))
 beforeAll(() => {
   writeVault(vault, {
     'Long.md': '# Long\n\nIntro.\n\n## Part 1\n\nFirst part.\n\n## Part 2\n\nSecond part.\n',
-    'Emb.md': 'Top.\n\n![[Long#Part 2]]\n\n![[Long#Part 9]]\n\nEnd.\n'
+    'Emb.md': 'Top.\n\n![[Long#Part 2]]\n\n![[Long#Part 9]]\n\nEnd.\n',
+    'Steps.md': '1. Mix.\n\n2. Bake.\n\n   Wait an hour.\n\n   - and cool\n\n3. Eat.\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -45,5 +46,15 @@ describe('a note exported as HTML (decision 207)', () => {
     const body = fs.readFileSync(file, 'utf8').split('<body>')[1]
     expect(body.match(/>Long<\/h1>/g)).toHaveLength(1)
     expect(body).toContain('Part 1</h2>')
+  })
+
+  it('keeps a list with blank lines in it one list, with its items’ paragraphs and lists (decision 373)', () => {
+    const file = path.join(out, 'Steps.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Steps.md')").value).toBe(file)
+    const body = fs.readFileSync(file, 'utf8').split('<body>')[1].replace(/\n/g, '')
+    expect(body).toContain(
+      '<ol start="1"><li>Mix.</li><li>Bake.<p>Wait an hour.</p><ul><li>and cool</li></ul></li><li>Eat.</li></ol>'
+    )
   })
 })

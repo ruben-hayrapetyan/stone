@@ -278,6 +278,7 @@
 | A file named alone is found anywhere in the vault (370) | Done 2026-12-12 |
 | A link to a picture, a film, a sound or a PDF opens it (371) | Done 2026-12-12 |
 | Formatting inside formatting, and underline, survive HTML import (372) | Done 2026-12-12 |
+| A list with blank lines in it prints as one list (373) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4991,6 +4992,18 @@
     word; `tests/ui/clip-formatting.test.ts`: a clip with nested marks, a bold link, underline, a subscript and a
     superscript, failing first. 354's unit example and `clip-citations.test.ts` now expect the `<sup>`.
     Gates: GATES372
+
+373. **A list with blank lines in it prints as one list** (2026-12-12, from the limits left after decision 361).
+    Print and HTML export closed every open list at a blank line, so a numbered list written loose came out as
+    one list per item, an item nested under a blank line came out at the top, and an item's second paragraph
+    came out after the list. A blank line now ends a list only when the next line is neither an item nor
+    indented; an indented paragraph after it goes into the item as a paragraph of its own. A line written right
+    under an item, not indented, closed the list too; it now joins the item's text, as CommonMark and Obsidian
+    read it.
+    Tests: `tests/unit/print-lists.test.ts`, failing first, with a random suite over items with one, two or three
+    line breaks between them; `tests/ui/html-export.test.ts` exports a loose numbered list holding a paragraph
+    and a nested list, failing first.
+    Gates: GATES373
 
 ## Friction log
 
