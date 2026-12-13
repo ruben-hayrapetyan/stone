@@ -45,9 +45,15 @@ function boxedItem(_match: string, item: string, wrappers: string, attributes: s
   return `${item}${wrappers}${/\schecked(?![\w-])/i.test(spaced) ? '[x]' : '[ ]'} `
 }
 
+/**
+ * The most of `counts`. Handed to `Math.max` each as an argument of its own, 120,000 of them, a long table's rows,
+ * ran the call stack out (decision 412).
+ */
+const most = (counts: number[]): number => counts.reduce((found, count) => Math.max(found, count), 0)
+
 /** A fence longer than any run of backticks in the code, so the code cannot close it early. */
 function fenceFor(code: string): string {
-  const longest = Math.max(0, ...[...code.matchAll(/`+/g)].map((run) => run[0].length))
+  const longest = most([...code.matchAll(/`+/g)].map((run) => run[0].length))
   return '`'.repeat(Math.max(3, longest + 1))
 }
 
@@ -88,7 +94,7 @@ function markTables(html: string): string {
     const code = numberedCode(inner)
     if (code) return code
     const rows = tableRows(inner)
-    if (Math.max(0, ...rows.map((cells) => cells.length)) < 2 || BLOCK_IN_CELL_RE.test(inner)) return whole
+    if (most(rows.map((cells) => cells.length)) < 2 || BLOCK_IN_CELL_RE.test(inner)) return whole
     const caption = /<caption\b[^>]*>([\s\S]*?)<\/caption>/i.exec(inner)?.[1]
     const grid = rows.map((cells) => ROW + cells.map((cell) => cell + CELL_END).join('')).join('')
     return `${caption ? `\n\n${caption}\n\n` : ''}${TABLE_START}${grid}${TABLE_END}`
@@ -101,7 +107,7 @@ const cellText = (cell: string): string => cell.replace(/\s+/g, ' ').trim().repl
 function writeTables(text: string): string {
   return text.replace(/\u{E010}([^\u{E011}]*)\u{E011}/gu, (_m, grid: string) => {
     const rows = grid.split(ROW).slice(1).map((row) => row.split(CELL_END).slice(0, -1).map(cellText))
-    const width = Math.max(...rows.map((cells) => cells.length))
+    const width = most(rows.map((cells) => cells.length))
     const line = (cells: string[]): string =>
       `| ${Array.from({ length: width }, (_, i) => cells[i] ?? '').join(' | ')} |`
     const rule = line(Array<string>(width).fill('---'))

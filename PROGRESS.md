@@ -317,6 +317,7 @@
 | A clip too large is told why (409) | Done 2026-12-12 |
 | A Notion multi-select's values come in apart (410) | Done 2026-12-12 |
 | A table's values stay under their headings past a merged cell (411) | Done 2026-12-12 |
+| A very long table comes in (412) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5533,6 +5534,16 @@
     Tests: `tests/unit/html-table-spans.test.ts`, failing first, with a random suite over cells' widths; and a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES411
+
+412. **A very long table comes in** (2026-12-12, follows 411). The converter measured a table's width by handing
+    each row to `Math.max` as an argument of its own, and a code block's longest run of backticks the same way,
+    and past about 120,000 of them the call stack ran out: a page holding a table that long failed to clip with
+    "Maximum call stack size exceeded", and an import stopped at the note holding it, the notes after it not taken
+    in. Each is now counted one at a time. A note holding such a table, once in the vault, is read in 0.2 s and
+    exported in 1 s.
+    Tests: `tests/unit/html-long-tables.test.ts`, failing first: a table of 200,000 rows and code holding 200,000
+    runs of backticks come in whole. The clip and import scenarios run the same converter; a unit test reaches it.
+    Gates: GATES412
 
 ## Friction log
 
