@@ -10,8 +10,8 @@
  * brought the numbers in as code of their own (decision 388), a README's code lost the language GitHub names
  * around it (decision 389), a README's alert came in as a paragraph naming its kind (decision 390), a page
  * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), a card's
- * title ran into its summary as one link's words (decision 399), and a link that runs the page's script came in
- * as a link (decision 400).
+ * title ran into its summary as one link's words (decision 399), a link that runs the page's script came in as
+ * a link (decision 400), and code from an Astro or a Next.js blog lost the language it names (decision 401).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -160,6 +160,13 @@ describe('a clipped link that runs the page’s script (decision 400)', () => {
   it('comes in as its words', async () => {
     const html = '<p>Open the <a href="javascript:void(0)">menu</a> for more.</p>'
     expect(await clip('Menu', html)).toContain('Open the menu for more.')
+  })
+})
+
+describe('a clipped code block whose language is named in an attribute (decision 401)', () => {
+  it('keeps its language, as from Astro’s highlighter', async () => {
+    const html = '<pre class="astro-code github-dark" tabindex="0" data-language="python"><code>print(1)</code></pre>'
+    expect(await clip('Astro', html)).toContain('```python\nprint(1)\n```')
   })
 })
 

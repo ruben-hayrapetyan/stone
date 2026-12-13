@@ -306,6 +306,7 @@
 | A clipped equation comes in as its TeX (398) | Done 2026-12-12 |
 | A link around blocks goes into each (399) | Done 2026-12-12 |
 | A link that runs the page's script comes in as its words (400) | Done 2026-12-12 |
+| A code block's language named in an attribute comes in (401) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5370,6 +5371,17 @@
     Tests: `tests/unit/html-script-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES400
+
+401. **A code block's language named in an attribute comes in** (2026-12-12, follows 389). Astro's highlighter and
+    rehype-pretty-code, behind many Next.js blogs, write `data-language="ts"` on the `<pre>` or its `<code>`, and
+    Stone's own HTML export writes `data-lang`, where the clipper read only a class, so the block came in with no
+    language and Stone could not run it. Either attribute is now read after a class and before a wrapper, and one
+    naming plain text names none. The rest of Stone's own HTML export does not read back as the note: callouts,
+    maths, a wikilink's target and a task's state are written for a reader without Stone, and a wikilink's target
+    is not in the page at all, so reading it back is left.
+    Tests: `tests/unit/html-code-data-language.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES401
 
 ## Friction log
 
