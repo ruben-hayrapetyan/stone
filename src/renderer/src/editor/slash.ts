@@ -6,6 +6,7 @@ import { CARET } from '../lib/latex'
 import { allPresets, type Datatype } from './datatypes'
 import { askForAnimation } from './animate'
 import { inProse } from './intellisense'
+import { pickAttachments } from '../pick-attachments'
 
 /**
  * The slash menu.
@@ -281,7 +282,7 @@ function applySnippet(
  * or a drop takes, just started from the menu instead.
  */
 export async function insertPickedFiles(view: EditorView): Promise<void> {
-  const picked = await window.stone.attachments.pick()
+  const picked = await pickAttachments()
   if (picked.length === 0) return
 
   // The caret is read now rather than when the dialog opened: the dialog is

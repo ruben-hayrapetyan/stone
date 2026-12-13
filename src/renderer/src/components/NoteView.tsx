@@ -8,6 +8,7 @@ import { useStone } from '../store'
 import { Editor } from '../editor/Editor'
 import { activeEditor } from '../editor/insert'
 import { insertPickedFiles } from '../editor/slash'
+import { pickAttachments } from '../pick-attachments'
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -229,9 +230,11 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           void insertPickedFiles(view)
           return
         }
-        void window.stone.attachments.pick().then((picked) => {
-          if (picked.length === 0) return
-          setDoc(relPath, `${doc.content.replace(/\s*$/, '')}\n\n${picked.map((p) => p.markdown).join('\n')}\n`)
+        void pickAttachments().then((picked) => {
+          // The text as it is once the dialog closes, which a sync may have changed while it was open.
+          const content = useStone.getState().docs[relPath]?.content
+          if (picked.length === 0 || content === undefined) return
+          setDoc(relPath, `${content.replace(/\s*$/, '')}\n\n${picked.map((p) => p.markdown).join('\n')}\n`)
         })
       }
     },

@@ -376,6 +376,7 @@
 | Linking a mention in an open note makes no conflict copy (468) | Done 2026-12-13 |
 | A vault's settings and its comments take changes made at once (469) | Done 2026-12-13 |
 | Notes and boards written at once in one folder each keep their own text (470) | Done 2026-12-13 |
+| Files picked to embed are embedded when one of them cannot be (471) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6373,6 +6374,20 @@
     Tests: `tests/unit/writes-at-once.test.ts`, six notes and four boards in one folder written at once, each
     failing first.
     Gates: GATES470
+
+471. **Files picked to embed are embedded when one of them cannot be** (2026-12-13). Noted earlier this week while
+    reading attachments, fixed now. Embedding files picked in the open dialog copied them into the attachments
+    folder one by one, and a file that could not be read, such as one Stone has no permission for, stopped the pick
+    with no word: the files before it were copied and never embedded, and those after it were not copied. One that
+    could not be saved was left out silently. Each file now goes on its own: the others are embedded, and each one
+    left out is named in an error with the reason in plain words, in the words a paste or a drop already used
+    (`pickAttachments` and `notSavedMessage` in `src/renderer/src/pick-attachments.ts`, for the command, the slash
+    item and the note's menu). The menu's way in
+    for a note with no editor focused added the files to the text it had when the menu opened, which a sync could
+    have changed while the dialog was open; it reads the text when the dialog closes.
+    Tests: `tests/ui/attachment-pick-failure.test.ts`, three files picked with the middle one unreadable, failing
+    first on the Mac.
+    Gates: GATES471
 
 ## Friction log
 

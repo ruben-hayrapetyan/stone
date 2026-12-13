@@ -704,17 +704,20 @@ export function registerIpc(): void {
       : await dialog.showOpenDialog(options)
     if (picked.canceled) return []
 
-    const out: { relPath: string; markdown: string }[] = []
+    // Each file on its own: one that could not be read stopped the rest with no word, and one that could not be
+    // saved was left out silently. The others are embedded, and each one left out is named (decision 471).
+    const added: { relPath: string; markdown: string }[] = []
+    const failed: { name: string; error: string }[] = []
     for (const file of picked.filePaths) {
-      const data = await fs.readFile(file)
-      const saved = await vault.saveAttachment(
-        settings.attachmentsFolder,
-        data,
-        path.basename(file)
-      )
-      if (!('error' in saved)) out.push(saved)
+      const name = path.basename(file)
+      const saved = await fs
+        .readFile(file)
+        .then((data) => vault.saveAttachment(settings.attachmentsFolder, data, name))
+        .catch((err: Error) => ({ error: err.message }))
+      if ('error' in saved) failed.push({ name, error: saved.error })
+      else added.push(saved)
     }
-    return out
+    return { added, failed }
   })
 
   // ---------------------------------------------------------- properties

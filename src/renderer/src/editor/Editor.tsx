@@ -99,7 +99,7 @@ import {
 import { useStone } from '../store'
 import { filePathOf, markdownLinkGoal } from '@shared/markdown-link'
 import { noteStem } from '@shared/file-names'
-import { describeError } from '../lib/errors'
+import { notSavedMessage } from '../pick-attachments'
 import { findEmoji } from '../lib/emoji'
 import { leftToApp } from '../lib/editor-keys'
 import { IS_MAC } from '../lib/keys'
@@ -582,16 +582,7 @@ export function Editor({
           failed.push(name)
         }
       }
-      if (failed.length > 0) {
-        useStone
-          .getState()
-          .toast(
-            failed.length === 1
-              ? `Could not save “${failed[0]}” into the vault. ${describeError(lastError)}`
-              : `Could not save ${failed.length} of ${files.length} files into the vault.`,
-            'error'
-          )
-      }
+      if (failed.length > 0) useStone.getState().toast(notSavedMessage(failed, files.length, lastError), 'error')
       if (snippets.length === 0) return
 
       // An embed is a figure, and a figure needs its own line. Dropped into the
