@@ -72,6 +72,11 @@ export interface CodeKernel {
   failed?: (text: string) => boolean
   /** Why this block cannot join the session, or null when it can. */
   reject?: (code: string) => string | null
+  /**
+   * Whether the driver reads each block's standard input from a named pipe, whose path is its second argument
+   * (decision 516). Without the path it reads nothing, as before.
+   */
+  pipesInput?: boolean
 }
 
 // ------------------------------------------------------------------- drivers
@@ -329,18 +334,29 @@ process.stdin.on('data', (chunk) => {
 /**
  * The shells, which need no help keeping state — a variable set by one block is
  * still set for the next, and so is the working directory — but do need their
- * blocks kept off the pipe the session is fed down. `eval` with an empty
- * standard input is what does that: without it, a block containing `cat` would
- * swallow every block after it. Its exit status is kept under a name of Stone's: zsh keeps `status` read-only
- * and would not start the driver (decision 151).
+ * blocks kept off the pipe the session is fed down: without that, a block containing `cat` would swallow every
+ * block after it. A block reads from a named pipe of its own instead, which Stone writes what is typed to, made
+ * fresh after every block so nothing typed for one is left for the next; given no pipe, it reads nothing
+ * (decision 516). The line saying the pipe is open comes once it is, so Stone ends the input only after that.
+ * The exit status is kept under a name of Stone's: zsh keeps `status` read-only and would not start the driver
+ * (decision 151).
  */
 const SHELL_DRIVER = `NONCE="$1"
+IN="$2"
 buf=""
 while IFS= read -r line; do
   if [ "$line" = "$NONCE:END" ]; then
-    eval "$buf" < /dev/null
+    if [ -n "$IN" ] && [ -p "$IN" ]; then
+      { printf '\\n%s:LISTEN\\n' "$NONCE"; eval "$buf"; } < "$IN"
+    else
+      eval "$buf" < /dev/null
+    fi
     stone_status=$?
     buf=""
+    if [ -n "$IN" ]; then
+      rm -f "$IN"
+      mkfifo "$IN" 2>/dev/null
+    fi
     printf '\\n%s\\n' "$NONCE" >&2
     printf '\\n%s %s\\n' "$NONCE" "$stone_status"
   else
@@ -410,13 +426,15 @@ export const CODE_KERNELS: CodeKernel[] = [
     id: 'bash',
     driver: { name: 'stone-session.sh', source: SHELL_DRIVER },
     wire: driverCell,
-    interruptible: true
+    interruptible: true,
+    pipesInput: true
   },
   {
     id: 'zsh',
     driver: { name: 'stone-session.sh', source: SHELL_DRIVER },
     wire: driverCell,
-    interruptible: true
+    interruptible: true,
+    pipesInput: true
   },
   {
     id: 'java',

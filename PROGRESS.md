@@ -421,6 +421,7 @@
 | A command stops showing Git for a vault (513) | Done 2026-12-13 |
 | A language with no notebook shows its server each block as its own document (514) | Done 2026-12-13 |
 | A JavaScript block run on its own that uses `require` gets one (515) | Done 2026-12-13 |
+| A running shell block in a notebook takes what is typed under it (516) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7105,6 +7106,28 @@
     runs: a block that requires and throws on line 3 (failing first: nothing printed, as Node had no `require`),
     and one with its own `createRequire`.
     Gates: GATES515
+
+516. **A running shell block in a notebook takes what is typed under it** (2026-12-13, the user's answer to the open
+    question; extends 96 and 155). A bash or zsh block in a notebook ran with its standard input closed, so `read`
+    got nothing and the block went on at once: a shell's `read` reads its standard input itself, and a session's is
+    the pipe carrying the next blocks. Now each block reads from a named pipe of its own, which the driver makes
+    fresh after every block, so a line typed for one block and never read is not left for the next. Stone opens
+    the pipe for reading and writing before sending the block, so neither side's open waits for the other, and
+    writes through a socket, so a block that stops reading holds up nothing in the app. The driver says when the
+    block has its end open, and only then does the input line show, so ending the input can never come before the
+    block can hear it. As for a block run on its own, the line stays shown while the block runs, since a shell
+    says nothing when it reads; Enter sends a line, Ctrl+D or End input closes the pipe, and each line starts the
+    time limit again. A driver given no pipe, a machine with no `mkfifo`, and Windows, whose bash makes pipes Node
+    cannot write to, read nothing, as before; a pipe Stone cannot open is taken away before the block is sent, so
+    the block never waits for a writer that will not come.
+    Tests: `tests/unit/shell-input.test.ts`, in real bash and zsh sessions: a block says it listens and reads a
+    typed line, `cat` reads to the end once the input ends, a block that is typed into keeps the session's
+    variables, a line one block did not read is not read by the next, and input after a block finishes is turned
+    away, failing first (nothing read, `read` exiting 1), and a pipe that cannot be opened taken away, failing first
+    (it was left); `tests/unit/session-scanner.test.ts`, the pipe's line kept
+    out of the output; `tests/ui/shell-input.test.ts`, typing, End input and Ctrl+D under a bash block in a
+    notebook, failing first on the Mac (no input line was shown).
+    Gates: GATES516
 
 ## Friction log
 

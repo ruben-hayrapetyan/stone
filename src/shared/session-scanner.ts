@@ -19,13 +19,16 @@ export function scanner(
   nonce: string,
   emit: (text: string) => void,
   done: (status: string | null) => void,
-  asks: () => void = () => {}
+  asks: () => void = () => {},
+  listens: () => void = () => {}
 ): (text: string) => void {
   let buf = ''
   let owed = false
 
   const isMarker = (line: string): boolean => line === nonce || line.startsWith(`${nonce} `)
-  const isAsk = (line: string): boolean => line === `${nonce}:INPUT`
+  // Python's driver asks for each line `input()` reads; a shell's says once that the block has its input open.
+  const signalOf = (line: string): (() => void) | null =>
+    line === `${nonce}:INPUT` ? asks : line === `${nonce}:LISTEN` ? listens : null
 
   return (text: string): void => {
     buf += text
@@ -35,12 +38,13 @@ export function scanner(
     for (let nl = buf.indexOf('\n'); nl !== -1; nl = buf.indexOf('\n')) {
       const line = buf.slice(0, nl)
       buf = buf.slice(nl + 1)
-      if (isAsk(line)) {
-        // Asked with a newline in front, as the end marker is; that newline is the protocol's.
+      const signal = signalOf(line)
+      if (signal) {
+        // Said with a newline in front, as the end marker is; that newline is the protocol's.
         if (out.endsWith('\n')) out = out.slice(0, -1)
         if (out) emit(out)
         out = ''
-        asks()
+        signal()
         continue
       }
       if (!isMarker(line)) {

@@ -4,6 +4,7 @@ import { parseVariables, variablesProbe, type SessionVariable } from '@shared/va
 import { scanner } from '@shared/session-scanner'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { rmSync } from 'node:fs'
+import type { Socket } from 'node:net'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,6 +13,7 @@ import { kernelFor, type CodeKernel } from '@shared/code-kernels'
 import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { deliverPieces, killTree, quote } from './run-code'
 import { displayEnv } from './python-display'
+import { openBlockInput } from './session-input'
 import { displayParser, type DisplayItem } from '@shared/display-protocol'
 import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
 
@@ -70,6 +72,9 @@ interface Cell {
   pictures: ReturnType<typeof displayParser>
   /** Set while the block is waiting for a line the user types. */
   waiting: boolean
+  /** A shell block's way in for what the user types, and whether the block has its end open (decision 516). */
+  input: Socket | null
+  listening: boolean
   settle: (result: CodeRunResult) => void
   /** The stream readers that pick this block's output out of the session's. */
   scan: { out: (text: string) => void; err: (text: string) => void }
@@ -105,10 +110,12 @@ interface Session {
   ready: Promise<void>
   dead: boolean
   idle: NodeJS.Timeout | null
+  /** The named pipe a shell block reads what is typed from, for a driver that reads one (decision 516). */
+  inputPath: string | null
 }
 
 /** Where a block is: waiting its turn, waiting for its session, running, or waiting for a line of input. */
-export type SessionPhase = 'queued' | 'starting' | 'running' | 'input'
+export type SessionPhase = 'queued' | 'starting' | 'running' | 'input' | 'listening'
 
 const sessions = new Map<string, Session>()
 
@@ -248,6 +255,8 @@ async function start(
   const dir = await mkdtemp(path.join(os.tmpdir(), 'stone-session-'))
   const nonce = `__STONE_${Math.random().toString(36).slice(2, 10)}__`
 
+  // A pipe made by a Windows bash is one Node cannot write to, so there the block reads nothing, as it did before.
+  const inputPath = kernel.pipesInput && process.platform !== 'win32' ? path.join(dir, 'input') : null
   let line: string
   if (kernel.driver) {
     const file = path.join(dir, kernel.driver.name)
@@ -259,6 +268,7 @@ async function start(
       .replace(/\{file\}/g, quote(file))
       .replace(/\{dir\}/g, quote(dir))
       .replace(/\{name\}/g, quote(path.parse(kernel.driver.name).name))} ${quote(nonce)}`
+    if (inputPath) line += ` ${quote(inputPath)}`
   } else {
     const repl =
       process.platform === 'win32' && kernel.replWindows ? kernel.replWindows : kernel.repl
@@ -300,7 +310,8 @@ async function start(
     last: null,
     ready: Promise.resolve(),
     dead: false,
-    idle: null
+    idle: null,
+    inputPath
   }
 
   // The handshake: everything the session says for itself — a JVM's banner, the
@@ -393,6 +404,7 @@ function end(session: Session, restarted: boolean, exit: { code: number | null; 
 
   for (const cell of waiting) {
     if (cell.timer) clearTimeout(cell.timer)
+    closeInput(cell)
     // Only an exit of the session's own carries a code; ended by Stone, the block was stopped.
     const ran = cell === running && exit !== null
     if (cell === running) showTail(session, cell)
@@ -482,7 +494,9 @@ function startTimer(session: Session, cell: Cell): void {
 export function sendSessionInput(id: string, text: string | null): boolean {
   for (const session of sessions.values()) {
     const cell = session.current
-    if (!cell || cell.id !== id || !cell.waiting) continue
+    if (!cell || cell.id !== id) continue
+    if (cell.listening) return typeInto(session, cell, text)
+    if (!cell.waiting) continue
     cell.waiting = false
     session.child.stdin?.write(`${JSON.stringify(text)}\n`)
     // A person answering is not the block running away.
@@ -491,6 +505,26 @@ export function sendSessionInput(id: string, text: string | null): boolean {
     return true
   }
   return false
+}
+
+/** Sends a shell block what was typed, or ends its input on null, so a block reading to the end finishes. */
+function typeInto(session: Session, cell: Cell, text: string | null): boolean {
+  if (text === null) {
+    cell.input?.end()
+    cell.input = null
+    cell.listening = false
+  } else {
+    cell.input?.write(text)
+    startTimer(session, cell)
+  }
+  return true
+}
+
+/** Lets go of a block's pipe, along with anything typed that it never read. */
+function closeInput(cell: Cell): void {
+  cell.input?.destroy()
+  cell.input = null
+  cell.listening = false
 }
 
 function pump(session: Session): void {
@@ -506,6 +540,7 @@ function pump(session: Session): void {
   const finish = (): void => {
     if (session.current !== cell) return
     if (cell.timer) clearTimeout(cell.timer)
+    closeInput(cell)
     deliverPieces(cell.pictures.end(), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay)
     showTail(session, cell)
     session.current = null
@@ -549,6 +584,10 @@ function pump(session: Session): void {
       if (cell.timer) clearTimeout(cell.timer)
       cell.timer = null
       cell.onPhase('input')
+    }, () => {
+      if (!cell.input) return
+      cell.listening = true
+      cell.onPhase('listening')
     }),
     err: scanner(session.nonce, (text) => deliver(session, cell, 'err', text), complete('err'))
   }
@@ -556,6 +595,8 @@ function pump(session: Session): void {
   startTimer(session, cell)
 
   touch(session)
+  // Open before the block is sent, so the block's own open of its pipe does not wait (decision 516).
+  if (session.inputPath) cell.input = openBlockInput(session.inputPath)
   // Named by the number its chip will show; the variables probe is not counted (decision 169).
   session.child.stdin?.write(session.kernel.wire(cell.code, session.nonce, cell.quiet ? 'probe' : String(count)))
   if (!cell.quiet) changed()
@@ -694,6 +735,8 @@ export async function runInSession(request: SessionRunRequest): Promise<CodeRunR
       timedOut: false,
       timer: null,
       waiting: false,
+      input: null,
+      listening: false,
       scan: { out: () => {}, err: () => {} }
     }
 
@@ -736,6 +779,8 @@ export async function inspectSession(notePath: string, langId: string): Promise<
       timedOut: false,
       timer: null,
       waiting: false,
+      input: null,
+      listening: false,
       scan: { out: () => {}, err: () => {} }
     }
     session.queue.push(cell)

@@ -46,8 +46,17 @@ describe('scanner', () => {
   it('passes over an ask when nothing listens for one, as while a session starts', () => {
     const pieces: string[] = []
     const feed = scanner(NONCE, (text) => pieces.push(text), () => {})
-    feed(`ready\n\n${NONCE}:INPUT\n`)
+    feed(`ready\n\n${NONCE}:INPUT\n\n${NONCE}:LISTEN\n`)
     expect(pieces).toEqual(['ready\n'])
+  })
+
+  it('says when a shell block has opened its input, keeping that line out of what it printed (decision 516)', () => {
+    const pieces: string[] = []
+    let listened = 0
+    const feed = scanner(NONCE, (text) => pieces.push(text), () => {}, () => {}, () => (listened += 1))
+    feed(`\n${NONCE}:LISTEN\nHello, Ann\n`)
+    feed(`\n${NONCE} 0\n`)
+    expect([pieces.join(''), listened]).toEqual(['Hello, Ann\n', 1])
   })
 })
 
