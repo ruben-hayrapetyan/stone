@@ -372,6 +372,7 @@
 | A change made on disk to a text file while it was typed in is kept (464) | Done 2026-12-13 |
 | A change made on disk to a board while a change to it waited is kept (465) | Done 2026-12-13 |
 | A task ticked from the list straight after typing in its note is ticked (466) | Done 2026-12-13 |
+| An open code file follows its folder when the folder is renamed in Stone (467) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6316,6 +6317,19 @@
     `tests/ui/task-tick-typing.test.ts`, a tick straight after typing below the task and after typing a line above
     it, each failing first on the Mac.
     Gates: GATES466
+
+467. **An open code file follows its folder when the folder is renamed in Stone** (2026-12-13). Found by hand after
+    466. A code or text file is open by its whole path, `doc:/vault/Proj/tool.py`, and a rename or move made in Stone
+    is given as vault paths, which passed it by: its tab kept the old path, its typing could not be saved, and the
+    message said something outside Stone may have moved the folder. VS Code moves an open editor with its folder. A
+    move now carries such a file when it is in the vault and in the moved folder (`movingFiles` in
+    `src/renderer/src/lib/retarget.ts`), wherever moves are followed: tabs and their histories, closed tabs, recent
+    notes and favourites. A library document outside the vault is left alone. Typing waiting to be written is saved
+    before any move, as before.
+    Tests: `tests/unit/moving-files.test.ts`, examples and a random suite, failing first;
+    `tests/ui/code-file-folder-rename.test.ts`, an open code file's folder renamed and its typing saved after, failing
+    first on the Mac.
+    Gates: GATES467
 
 ## Friction log
 

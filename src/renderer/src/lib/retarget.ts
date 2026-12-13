@@ -41,6 +41,18 @@ export function movedUnsaved(docs: Record<string, Pick<Doc, 'dirty'>>, move: (re
 }
 
 /**
+ * A move that carries what is open by its whole path too, a code or text file such as `doc:/vault/Proj/tool.py`, when
+ * it is in the vault (`vaultFiles` is that prefix) and in the moved folder: its tab kept the old path, and its typing
+ * could not be saved (decision 467). Notes, named by their vault paths, move as before.
+ */
+export function movingFiles(move: (relPath: string) => string, vaultFiles: string | null): (target: string) => string {
+  return (target) => {
+    if (vaultFiles === null || !target.startsWith(vaultFiles)) return move(target)
+    return `${vaultFiles}${move(target.slice(vaultFiles.length))}`
+  }
+}
+
+/**
  * The closed tabs after a move, each with its history where it went, so Reopen closed tab finds the note under its new
  * name rather than taking it for gone (decision 461). The same list when none of them moved.
  */

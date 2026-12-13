@@ -32,7 +32,7 @@ import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movedClosedTabs, movedFavorites, movedUnsaved, retargetOpenNotes } from './lib/retarget'
+import { movedClosedTabs, movedFavorites, movedUnsaved, movingFiles, retargetOpenNotes } from './lib/retarget'
 import { movePath, type Move } from '@shared/path-move'
 import { notesMoved } from './lib/doc-moves'
 import { createSaveQueue } from './lib/save-queue'
@@ -658,7 +658,9 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
 
 /** Point everything open at a note or folder's new path, whoever moved it. */
 async function followMove(move: Move): Promise<void> {
-  const moved = movePath(move)
+  const { vaultPath } = useStone.getState()
+  // Code and text files open by their whole paths follow as well (decision 467).
+  const moved = movingFiles(movePath(move), vaultPath ? docTarget(`${vaultPath}/`) : null)
   notesMoved(move, Object.keys(useStone.getState().docs))
   const unsaved = movedUnsaved(useStone.getState().docs, moved)
   useStone.setState((state) => ({
