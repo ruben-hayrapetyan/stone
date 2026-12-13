@@ -412,6 +412,7 @@
 | A clipped page's film from a video host comes in as its address (504) | Done 2026-12-13 |
 | The sticky-lines timing test times the fastest of five runs (505) | Done 2026-12-13 |
 | A clipped heading's link to its own place is dropped (506) | Done 2026-12-13 |
+| A page's text keeps its look: markdown characters escaped where they would be markup (507) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6933,6 +6934,33 @@
     Tests: `tests/unit/html-permalinks.test.ts`, with a random suite over headings; `tests/ui/clip-permalinks.test.ts`,
     a clip of a page with both kinds and a heading's link to a book, failing first on the Mac.
     Gates: GATES506
+
+507. **A page's text keeps its look: markdown characters escaped where they would be markup** (2026-12-13, the
+    user's answer to the open question: only where needed). A clipped or imported page's words came in as written,
+    so text reading `*not bold*` turned to italics, `1. ` at a paragraph's start to a list, `[[x]]` to a link,
+    `==x==` to a highlight and `%%x%%` to a hidden comment; the page's literal `&amp;lt;` came in as `&lt;`, which a
+    reader shows as `<`. Each of the text's markdown characters is now held as a stand-in while the page's own markup
+    is written (outside code, maths and Evernote's ciphers, whose text is never markdown), and at the end a backslash
+    goes before one only where it would be markup: by the parser Stone's editor reads with (CommonMark, GFM, raised
+    and lowered text), and by Stone's own syntax, which the parser doesn't know (links by name, highlights, comments,
+    maths, footnotes, tags, block ids, callouts). `5 * 3`, `snake_case`, `$5 and $10` and `[1]` come in as they
+    are. A page's `#word` is escaped too, as it would become a tag. A backslash goes on the second character of
+    `[[`, `==` and `%%`, as Stone finds those wherever they stand. Text that only reads as markup once escaped
+    differently is looked at again until none is left. The page's own backslash before punctuation is doubled, judged
+    on the text, not the parser, which finds only the escape each pair of backslashes starts. A link's text keeps its
+    brackets escaped as decisions 354 and 359 left them (`holdTextMarks`, `escapeTextMarks` in the new, fully covered
+    `src/main/text-escapes.ts`). The test of entities read once now expects `AT\&amp;T \<tag>`, which a reader shows
+    as the page did. The first build failed the check: decision 412's table of 200,000 rows timed out on debian, as
+    the whole note went through the parser though its text held nothing to escape, and 20,000 short paragraphs took
+    13 s, each backslash copying the whole text. A note with nothing held now skips the parser, each look puts in its
+    backslashes in one pass, the page's characters are kept as a list of places, and a tag outside code is tested
+    once: the table takes 0.8 s on the Mac against 0.7 s before, and the paragraphs 0.25 s.
+    Tests: `tests/unit/text-escapes.test.ts`, with a random suite of words and markdown characters checking that the
+    note shows the page's text with no markup of its own (run 30,000 times while building it), and a long page timed
+    against one a quarter as long, the fastest of three runs each, which one backslash at a time fails (25.8 times as
+    long against a limit of 8); `tests/ui/clip-escapes.test.ts`, a clip whose text reads like markdown, failing first
+    on the Mac.
+    Gates: GATES507
 
 ## Friction log
 

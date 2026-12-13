@@ -59,7 +59,9 @@ describe('html to markdown', () => {
   it('decodes entities once, and tidies spaces and blank lines', () => {
     const entities = 'a&nbsp;b &#65;&#x42; &quot;q&quot; it&#39;s &apos;x&apos; AT&amp;amp;T &lt;tag&gt;'
     const html = `<p>${entities}   </p>\n\n\n\n<p>c</p>`
-    expect(htmlToMarkdown(html)).toBe('a b AB "q" it\'s \'x\' AT&amp;T <tag>\n\nc')
+    // What the page shows as written, `&amp;` and `<tag>`, is escaped, or a reader would show `&` and hide the tag
+    // (decision 507).
+    expect(htmlToMarkdown(html)).toBe('a b AB "q" it\'s \'x\' AT\\&amp;T \\<tag>\n\nc')
   })
 
   it('writes a code span with a backtick in it between double backticks', () => {

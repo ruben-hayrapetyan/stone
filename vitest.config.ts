@@ -30,6 +30,7 @@ export const FULLY_COVERED = [
   'src/main/html-unseen.ts',
   'src/main/html-permalinks.ts',
   'src/main/html-video.ts',
+  'src/main/text-escapes.ts',
   'src/main/enex-tasks.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',

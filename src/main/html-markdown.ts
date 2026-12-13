@@ -21,6 +21,7 @@ import { tableRows } from './html-tables'
 import { withoutUnseen } from './html-unseen'
 import { withoutPermalinks } from './html-permalinks'
 import { videoFrames } from './html-video'
+import { HELD_BRACKETS, escapeTextMarks, holdTextMarks, releaseTextMarks } from './text-escapes'
 
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
 const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([^>]*?)\/?>(?:<\/en-todo>)?/gi
@@ -274,8 +275,12 @@ function mediaAddress(attributes: string, inner: string): string | undefined {
   return attributeOf(attributes, 'src')?.trim() || attributeOf(source, 'src')?.trim()
 }
 
-// A picture written in a link's text and a code span, each passed over whole, or a lone square bracket.
-const LINK_TEXT_PART_RE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(`+)[\s\S]*?\1|[[\]]/g
+// A picture written in a link's text and a code span, each passed over whole, or a lone square bracket, the page's
+// own held (decision 507).
+const LINK_TEXT_PART_RE = new RegExp(
+  String.raw`!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(` + '`' + String.raw`+)[\s\S]*?\1|[[\]${HELD_BRACKETS}]`,
+  'g'
+)
 
 /**
  * A link's text or a picture's description with its square brackets escaped. Wikipedia writes a citation as a link
@@ -283,12 +288,13 @@ const LINK_TEXT_PART_RE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(`+)[\s\S]*?\1|[[\]]/g
  * keeps its brackets, and so does code, which shows a backslash as written (decision 359).
  */
 const escapeBrackets = (text: string): string =>
-  text.replace(LINK_TEXT_PART_RE, (part) => (part.length === 1 ? `\\${part}` : part))
+  text.replace(LINK_TEXT_PART_RE, (part) => (part.length === 1 ? `\\${releaseTextMarks(part)}` : part))
 
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
-  const seen = withoutPermalinks(withoutUnseen(videoFrames(mathJaxScripts(html))))
+  // The page's text with its markdown characters held, each escaped at the end where it would be markup (decision 507).
+  const seen = holdTextMarks(withoutPermalinks(withoutUnseen(videoFrames(mathJaxScripts(html)))))
   let out = notionHtmlCallouts(githubAlerts(markTables(seen)))
 
   if (options.evernoteTodos) {
@@ -342,7 +348,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     if (!text) return ''
     const address = markdownAddress(rewrite(href.trim(), 'link'))
     // A link whose text is its own URL reads better bare.
-    return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
+    return releaseTextMarks(text) === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
   })
 
   // Headings before quotes, which strip the tags of what they hold: a quoted heading lost its level (decision 384).
@@ -373,5 +379,5 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .trim()
     // With the indent or the quote's `> ` written before it, so a blank line is blank.
     .replace(new RegExp(`[ \t]*${BLANK_CODE_LINE}`, 'gu'), '')
-  return restoreTags(markdown)
+  return escapeTextMarks(restoreTags(markdown))
 }
