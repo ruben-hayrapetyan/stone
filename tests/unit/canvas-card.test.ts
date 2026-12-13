@@ -5,7 +5,8 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { cardNote, fileCard } from '../../src/renderer/src/lib/canvas-card'
+import { fileCard } from '../../src/renderer/src/lib/canvas-card'
+import { cardNote } from '../../src/shared/canvas-retarget'
 
 describe('a canvas card for a file (decision 316)', () => {
   it('is a note’s for a note, written with or without its .md', () => {

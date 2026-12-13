@@ -33,7 +33,7 @@ import { buildLinkIndex, nameKey, resolveName } from '@shared/link-index'
 import { countTags, isWithinTag, renameTagIn } from '@shared/note-tags'
 import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
 import { rewriteLinks } from '@shared/link-rewrite'
-import { movedPath, retargetCards } from '@shared/canvas-retarget'
+import { movedCard, retargetCards } from '@shared/canvas-retarget'
 import { listCanvases, readCanvas, writeCanvas } from '../canvas'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
@@ -1121,6 +1121,8 @@ export class Vault extends EventEmitter {
     // looks like on macOS.
     const nextPath = await uniquePath(dir, sanitizeFilename(nextTitle), meta.path)
     assertInsideVault(this.vaultPath, nextPath)
+    // The notes as canvas cards find them, before the rename (decision 462).
+    const notesBefore = [...this.notes.keys()].map((note) => ({ relPath: note }))
     await fs.rename(meta.path, nextPath)
 
     const nextRel = toRelPath(this.vaultPath, nextPath)
@@ -1129,7 +1131,7 @@ export class Vault extends EventEmitter {
     for (const rewritten of await this.rewriteLinksTo(plan, new Map([[relPath, nextRel]]))) {
       if (rewritten !== nextPath) await this.reloadFile(rewritten)
     }
-    await this.retargetCanvases((file) => movedPath(file, new Map([[relPath, nextRel]])))
+    await this.retargetCanvases((file) => movedCard(file, notesBefore, new Map([[relPath, nextRel]])))
 
     this.forget(relPath)
     await this.reloadFile(nextPath)
@@ -1346,6 +1348,8 @@ export class Vault extends EventEmitter {
       // and which meant some unrelated note of the same name.
       const carry = this.planFolderNoteCarry(fromRel, toRel)
       const inside = [...this.notes.keys()].filter((relPath) => relPath === fromRel || relPath.startsWith(`${fromRel}/`))
+      // The notes as cards find them, before the move (decision 462).
+      const notesBefore = [...this.notes.keys()].map((relPath) => ({ relPath }))
       const files = await this.otherFilesMoving(fromRel)
       const plan = this.planLinkRewrite([...inside, ...files])
       const moved = await movePath(this.vaultPath, fromRel, toRel)
@@ -1357,7 +1361,7 @@ export class Vault extends EventEmitter {
       await carryHistory(this.vaultPath, moves).catch(() => {})
       await carryComments(this.vaultPath, moves).catch(() => {})
       await this.rewriteLinksTo(plan, new Map([...moves, ...files.map(movedTo)]))
-      await this.retargetCanvases((file) => movedPath(file, moves, { from: fromRel, to: moved }))
+      await this.retargetCanvases((file) => movedCard(file, notesBefore, moves, { from: fromRel, to: moved }))
       await this.reindex()
       await this.refreshFolders()
       return { relPath: moved }

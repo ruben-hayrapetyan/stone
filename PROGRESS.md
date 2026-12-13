@@ -367,6 +367,7 @@
 | The canvas view's list of boards follows the disk (459) | Done 2026-12-13 |
 | A picture replaced on disk is shown anew (460) | Done 2026-12-13 |
 | Reopen closed tab finds a note renamed after its tab closed (461) | Done 2026-12-13 |
+| A canvas card keeps the note it finds through a rename in Stone (462) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6246,6 +6247,18 @@
     `tests/ui/reopen-after-rename.test.ts`, a note renamed and a folder renamed after the tab closed, each failing
     first on the Mac.
     Gates: GATES461
+
+462. **A canvas card keeps the note it finds through a rename in Stone** (2026-12-13). Noted after 454 and taken up
+    after 461. A card finds its note as a link does, in another case or without `.md` (decision 454), but a rename
+    or a move in Stone moved only the cards whose path named the note exactly, so a card written `notes/plan` that
+    showed `Notes/Plan.md` said the note was gone once the note was renamed. A card now goes where the note it finds
+    went (`movedCard`, with `cardNote` moved beside it into `src/shared/canvas-retarget.ts`, so the vault in main
+    finds notes as the canvas view does), its exact path still taking the note it names over one that differs only
+    by case.
+    Tests: `tests/unit/canvas-card-moves.test.ts`, examples and a random suite, failing first;
+    `tests/unit/vault-canvas-rename.test.ts`, such cards in a temporary vault through a rename, a move and a folder
+    renamed, failing first.
+    Gates: GATES462
 
 ## Friction log
 

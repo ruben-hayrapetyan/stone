@@ -59,3 +59,22 @@ describe('a canvas card when its file moves (decision 212)', () => {
     expect(read('Broken.canvas')).toBe(BROKEN)
   })
 })
+
+describe('a canvas card that names its note in another case, or without .md, when the note moves (decision 462)', () => {
+  const ROUGH = JSON.stringify({ nodes: [card('a', 'notes/plan.md'), card('b', 'Notes/Plan')], edges: [] })
+
+  it('follows a renamed note, as the card found it', async () => {
+    fs.writeFileSync(path.join(root, 'Rough.canvas'), ROUGH)
+    await vault.renameNote('Notes/Plan.md', 'Launch plan')
+    expect(cardFiles('Rough.canvas')).toEqual(['Notes/Launch plan.md', 'Notes/Launch plan.md'])
+  })
+
+  it('follows a note moved to another folder, and one whose folder is renamed', async () => {
+    fs.writeFileSync(path.join(root, 'Rough.canvas'), ROUGH)
+    await vault.moveNote('Notes/Plan.md', 'Pics')
+    expect(cardFiles('Rough.canvas')).toEqual(['Pics/Plan.md', 'Pics/Plan.md'])
+    fs.writeFileSync(path.join(root, 'Rough.canvas'), JSON.stringify({ nodes: [card('a', 'pics/plan')], edges: [] }))
+    await vault.renameFolder('Pics', 'Media')
+    expect(cardFiles('Rough.canvas')).toEqual(['Media/Plan.md'])
+  })
+})
