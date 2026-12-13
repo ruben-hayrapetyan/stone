@@ -322,7 +322,8 @@ function nextSibling(doc: Text, after: number, cols: number, unit: number): numb
  *
  * A list that already nests answers this itself — matching the children it has
  * keeps a two-space vault two-space, whatever the editor's indent unit happens
- * to be set to. Only a parent with no children yet falls back to the setting.
+ * to be set to. Only a parent with no children yet falls back to the setting,
+ * or past the parent's number when that is further in.
  */
 function childIndent(doc: Text, parent: number, cols: number, unit: number): number {
   const end = subtreeEnd(doc, parent, unit)
@@ -332,7 +333,10 @@ function childIndent(doc: Text, parent: number, cols: number, unit: number): num
     const indent = indentOf(line.text, unit)
     if (indent > cols) return indent
   }
-  return cols + unit
+  // At least where the parent's text starts: under `3. three` an item two spaces in is the list's next item to
+  // CommonMark and every app that reads the vault, not a nested one (decision 445, as 334 writes an import).
+  const item = itemAt(doc.line(parent))!
+  return Math.max(cols + unit, columnsOf(item.indent, unit) + item.marker.length + item.space.length)
 }
 
 /** The column an item lifted out of its parent should land on. */

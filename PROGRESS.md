@@ -350,6 +350,7 @@
 | Templates are listed from a template folder named in another case (442) | Done 2026-12-13 |
 | A note restored into a folder renamed by case is given back by the folder's spelling (443) | Done 2026-12-13 |
 | The vault search finds its query inside a word too, as Replace all does (444) | Done 2026-12-13 |
+| Tab nests a list item under a numbered one past its number (445) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6001,6 +6002,19 @@
     Replace all's count, the word index's notes first, and a whole word and a `path:` narrowing it, all failing
     first.
     Gates: GATES444
+
+445. **Tab nests a list item under a numbered one past its number** (2026-12-13, follows 334). Found by hand, typing
+    a numbered list. Tab moved an item in by the indent unit, two spaces, wherever it went, and under `3. three` an
+    item two spaces in is not nested: the parent's text starts three columns in, so CommonMark, GitHub and the other
+    apps that read the vault took `  1. nested` for the list's next item. Stone's own view nested it, so only the
+    note's readers elsewhere saw the list come apart; an import already wrote such lists past the number (334). Tab
+    now takes an item at least to where its new parent's text starts, `   1. ` under `3. `, `    1. ` under `10. `;
+    under a bullet or a task it is the indent unit as before, and a parent that already has children is matched, as
+    a list that nests answers for itself (`childIndent` in `src/renderer/src/editor/lists.ts`).
+    Tests: `tests/unit/list-indent-ordered.test.ts`, numbers of one and two digits and a deeper level checked
+    against the editor's own CommonMark parser, bullets, tasks and a wider unit unchanged, and a random suite over
+    the number and the unit; the numbered cases failed first.
+    Gates: GATES445
 
 ## Friction log
 
