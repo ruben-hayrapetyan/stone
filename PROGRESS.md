@@ -304,6 +304,7 @@
 | A callout in Notion's HTML export comes in as a callout (396) | Done 2026-12-12 |
 | A link between pages of Notion's HTML export leads to its note (397) | Done 2026-12-12 |
 | A clipped equation comes in as its TeX (398) | Done 2026-12-12 |
+| A link around blocks goes into each (399) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5350,6 +5351,15 @@
     Tests: `tests/unit/html-maths.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES398
+
+399. **A link around blocks goes into each** (2026-12-12, follows 372). A blog's or a news site's list of posts makes
+    each post a card, one link around its title and summary, and a link's words were read with their tags
+    stripped, so the card came in as one link whose title ran into its summary, `[TitleSummary](…)`, the title no
+    longer a heading. A link around blocks is now the same link within each block, around the words of each, so
+    the card comes in as `### [Title](…)` and `[Summary](…)`, both leading to the post as the card did.
+    Tests: `tests/unit/html-card-links.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES399
 
 ## Friction log
 
