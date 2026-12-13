@@ -373,12 +373,13 @@ export class Vault extends EventEmitter {
       // not reported gone (decisions 434, 435).
       const spelled = await spelledOnDisk(this.vaultPath, asked)
       if (spelled !== asked) {
+        const to = toRelPath(this.vaultPath, spelled)
         if (this.notes.has(relPath)) {
           this.forget(relPath)
-          this.emitEvent({ type: 'note-removed', relPath })
+          this.emitEvent({ type: 'note-removed', relPath, to })
         }
         absPath = spelled
-        relPath = toRelPath(this.vaultPath, spelled)
+        relPath = to
       }
       if (!this.notes.has(relPath)) await this.forgetOtherSpellings(relPath, absPath)
       const st = await fs.stat(absPath)
@@ -415,7 +416,7 @@ export class Vault extends EventEmitter {
       const spelled = await spelledOnDisk(vaultPath, toAbsPath(vaultPath, other)).catch(() => null)
       if (spelled !== absPath) continue
       this.forget(other)
-      this.emitEvent({ type: 'note-removed', relPath: other })
+      this.emitEvent({ type: 'note-removed', relPath: other, to: relPath })
     }
   }
 

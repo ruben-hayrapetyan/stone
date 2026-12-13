@@ -355,6 +355,7 @@
 | An import and the library's copies stay inside the vault (447) | Done 2026-12-13 |
 | A note keeps its place among the recent notes when it is renamed or moved (448) | Done 2026-12-13 |
 | A folder renamed by case outside Stone lists its notes once (449) | Done 2026-12-13 |
+| An open note renamed by case outside Stone stays open under its new name (450) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6064,6 +6065,20 @@
     Tests: `tests/unit/vault-case-renames.test.ts` "lists a folder's notes once when it is renamed by case outside
     Stone, by their new paths", on a disk that ignores case, failing first on the Mac.
     Gates: GATES449
+
+450. **An open note renamed by case outside Stone stays open under its new name** (2026-12-13, follows 434 and
+    449). Found by hand on the Mac while checking 449. A note renamed in Finder or a shell, `Rome.md` to `rome.md`,
+    or one in a folder renamed `trips` to `Trips`, is the same file under a new name, and its open tab said it was
+    deleted on disk, kept the old name, and stopped saving until told to save again. When the main process
+    forgets a path because the disk reads it as the file now listed under another spelling, the removal now says
+    where the note went (`to` on `note-removed`), and the window follows it as it follows a rename made in Stone:
+    tabs, unsaved text, favourites and recent notes
+    (`followMove` in `src/renderer/src/store.ts`, taken out of `movedOnDisk`). A note deleted, or renamed on a disk
+    that keeps cases apart, is still marked deleted.
+    Tests: `tests/unit/vault-case-renames.test.ts` "says where a note went when it or its folder is renamed by case
+    outside Stone", failing first; `tests/ui/outside-case-rename.test.ts`, a note and a folder renamed in the
+    shell while open, failing first, both on the Mac, since debian's disk keeps cases apart.
+    Gates: GATES450
 
 ## Friction log
 

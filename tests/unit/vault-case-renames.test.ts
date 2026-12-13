@@ -74,6 +74,27 @@ describe.runIf(diskIgnoresCase())('a rename by case alone, on a disk that ignore
     expect(removed.sort()).toEqual(['trips/Keep.md', 'trips/Rome.md'])
   })
 
+  // A note renamed outside Stone is the same file under a new name, and an open one said it was deleted; the event
+  // now says where it went, for its tab to follow as it follows a rename in Stone (decision 450).
+  it('says where a note went when it or its folder is renamed by case outside Stone', async () => {
+    fs.writeFileSync(path.join(root, 'Chores.md'), '# Chores\n')
+    fs.mkdirSync(path.join(root, 'trips'))
+    fs.writeFileSync(path.join(root, 'trips', 'Rome.md'), '# Rome\n')
+    await vault.open(root)
+    const removed: unknown[] = []
+    vault.on('vault-event', (event: { type: string }) => {
+      if (event.type === 'note-removed') removed.push(event)
+    })
+    fs.renameSync(path.join(root, 'Chores.md'), path.join(root, 'chores.md'))
+    fs.renameSync(path.join(root, 'trips'), path.join(root, 'Trips'))
+    await reported('Chores.md')
+    await reported('Trips/Rome.md')
+    expect(removed).toEqual([
+      { type: 'note-removed', relPath: 'Chores.md', to: 'chores.md' },
+      { type: 'note-removed', relPath: 'trips/Rome.md', to: 'Trips/Rome.md' }
+    ])
+  })
+
   it('still takes in a note reported by the name the disk gives it', async () => {
     await vault.open(root)
     fs.writeFileSync(path.join(root, 'New.md'), '# New\n')

@@ -648,17 +648,22 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
   await useStone.getState().flushSaves()
   return movingOnDisk(async () => {
     const { relPath: to } = await act()
-    const moved = movePath({ ...move, to })
-    notesMoved({ ...move, to }, Object.keys(useStone.getState().docs))
-    const unsaved = movedUnsaved(useStone.getState().docs, moved)
-    useStone.setState((state) => retargetOpenNotes(state, moved))
-    for (const relPath of unsaved) saves.schedule(relPath)
-    // Favourites follow too, as tabs do (decision 162), and the recent notes (decision 448).
-    recentNotesMoved(moved)
-    const favorites = movedFavorites(useStone.getState().settings?.favorites ?? [], moved)
-    if (favorites) await useStone.getState().updateSettings({ favorites })
+    await followMove({ ...move, to })
     return to
   })
+}
+
+/** Point everything open at a note or folder's new path, whoever moved it. */
+async function followMove(move: Move): Promise<void> {
+  const moved = movePath(move)
+  notesMoved(move, Object.keys(useStone.getState().docs))
+  const unsaved = movedUnsaved(useStone.getState().docs, moved)
+  useStone.setState((state) => retargetOpenNotes(state, moved))
+  for (const relPath of unsaved) saves.schedule(relPath)
+  // Favourites follow too, as tabs do (decision 162), and the recent notes (decision 448).
+  recentNotesMoved(moved)
+  const favorites = movedFavorites(useStone.getState().settings?.favorites ?? [], moved)
+  if (favorites) await useStone.getState().updateSettings({ favorites })
 }
 
 export const useStone = create<StoneState>((set, get) => ({
@@ -781,7 +786,11 @@ export const useStone = create<StoneState>((set, get) => ({
         get().toast(`${event.title} — ${event.body}`, 'info')
         return
       }
-      if (event.type === 'note-removed') noteRemovedOnDisk(event.relPath)
+      // A note the disk still holds under another spelling was renamed outside Stone, not deleted (decision 450).
+      if (event.type === 'note-removed') {
+        if (event.to) void followMove({ kind: 'note', from: event.relPath, to: event.to })
+        else noteRemovedOnDisk(event.relPath)
+      }
       if (event.type === 'note-changed') {
         noteBackOnDisk(event.note.relPath)
         void reloadOpenNote(event.note.relPath)

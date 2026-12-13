@@ -781,7 +781,11 @@ export type CaptureAction =
 /** Emitted by main whenever the on-disk vault changes. */
 export type VaultEvent =
   | { type: 'note-changed'; note: NoteMeta }
-  | { type: 'note-removed'; relPath: string }
+  /**
+   * `to` is where the note is listed now when the disk reads both paths as one file, as after a rename by case outside
+   * Stone, for an open note to follow it rather than be taken for deleted (decision 450).
+   */
+  | { type: 'note-removed'; relPath: string; to?: string }
   | { type: 'folders-changed' }
   | { type: 'reindexed'; count: number }
   | { type: 'conflict'; relPath: string; backupPath: string }
