@@ -7,7 +7,7 @@ import { countWords } from '@shared/word-count'
 import { headingWords } from '@shared/without-formatting'
 import { noteStem } from '@shared/file-names'
 import { frontmatterTags, TAG_NAME } from '@shared/note-tags'
-import { visibleText, withoutAsides } from '@shared/visible-text'
+import { blankHtmlComments, visibleText, withoutAsides } from '@shared/visible-text'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { headingText, LINK_NAME } from '@shared/sections'
 import { decodePath, LINK_INSIDE, linkDestination } from '@shared/markdown-link'
@@ -131,6 +131,8 @@ export function parseNote(
     body === raw ? 0 : raw.slice(0, raw.length - body.length).split('\n').length - 1
 
   const lines = body.split('\n')
+  // An HTML comment is an aside: what is in one does not count (decision 486).
+  const shownLines = blankHtmlComments(lines)
   const tasks: Task[] = []
   const headings: Heading[] = []
   const blocks: BlockAnchor[] = []
@@ -164,9 +166,9 @@ export function parseNote(
     }
     if (inComment) continue
 
-    const line = withoutAsides(source)
+    const line = withoutAsides(shownLines[i])
     // Links and tags inside inline code are code, as the note shows them (decision 216).
-    const visible = visibleText(source)
+    const visible = visibleText(shownLines[i])
     const absLine = i + frontmatterLines
 
     // Links and tags are collected from task lines too — a task that links to a
@@ -200,7 +202,8 @@ export function parseNote(
 
     const task = parseTaskLine(line, relPath, absLine, today)
     if (task) {
-      tasks.push(task)
+      // Its line as written, comments kept, so ticking it finds the line again (decision 466).
+      tasks.push({ ...task, raw: withoutAsides(source) })
     } else {
       const h = HEADING_RE.exec(line)
       const text = h ? headingText(h[2]) : ''

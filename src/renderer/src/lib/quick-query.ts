@@ -6,7 +6,7 @@
  * the line (decision 179).
  */
 import { fuzzyWords } from './fuzzy'
-import { frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
+import { blankHtmlComments, frontmatterLines, proseLines, withoutAsides } from '@shared/visible-text'
 import { headingWords } from '@shared/without-formatting'
 import { headingText } from '@shared/sections'
 
@@ -47,7 +47,8 @@ const HEADING = /^ {0,3}(#{1,6})\s+(.*\S)\s*$/
  * (decision 247).
  */
 export function headingsOf(content: string): Heading[] {
-  const lines = content.split('\n')
+  // A heading in an HTML comment is no heading (decision 486).
+  const lines = blankHtmlComments(content.split('\n'))
   const firstBodyLine = frontmatterLines(content)
   const prose = proseLines(lines)
   return lines.flatMap((line, index) => {

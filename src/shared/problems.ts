@@ -1,6 +1,6 @@
 import { embedKind } from './attachments'
 import { buildLinkIndex, resolveName, type Nameable } from './link-index'
-import { proseLines, visibleText, withoutAsides } from './visible-text'
+import { blankHtmlComments, proseLines, visibleText, withoutAsides } from './visible-text'
 import { parseQuery } from './query'
 import { headingIndex, headingText, linkTarget, splitTarget } from './sections'
 import type { LspDiagnostic } from './lsp-docs'
@@ -92,7 +92,8 @@ export function noteProblems(
   lookup: ProblemLookup,
   frontmatterError: { message: string; line: number } | null = null
 ): Problem[] {
-  const lines = content.split('\n')
+  // An HTML comment is an aside, read as blank at the same columns (decision 486).
+  const lines = blankHtmlComments(content.split('\n'))
   const problems: Problem[] = []
   const add = (line: number, from: number, to: number, severity: ProblemSeverity, code: ProblemCode, message: string): void => {
     problems.push({ line, from, to, severity, code, message })

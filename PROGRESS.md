@@ -391,6 +391,7 @@
 | A stray `%` in a link's path is taken as written (483) | Done 2026-12-13 |
 | A markdown picture's path is read from its note's folder (484) | Done 2026-12-13 |
 | A link to a canvas opens the board; Go to file lists boards (485) | Done 2026-12-13 |
+| An HTML comment is an aside: what is in one does not count (486) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6648,6 +6649,21 @@
     link, a missing board and Go to file, each failing first on the Mac, where the view stayed on the note;
     `tests/ui/link-to-file.test.ts` (323) now expects the canvas view.
     Gates: GATES485
+
+486. **An HTML comment is an aside: what is in one does not count** (2026-12-13, the user's answer to the open
+    question; follows 216 and 302). The index, Problems, the Links panel, unlinked mentions, Go to heading, section
+    embeds and tag renaming read `[[Plan]]`, `#tag`, `- [ ]` and headings inside `<!-- -->` as they read them
+    anywhere, though the editor, the export and the excerpt hide HTML comments: a link in one was a backlink no
+    reader of the note saw, and a task parked in one added to the note's tasks. Each of those readers now reads its
+    lines with HTML comments blanked to spaces (`blankHtmlComments` in `src/shared/visible-text.ts`, sharing its
+    scan with `withoutHtmlComments`), so what is in a comment is passed over as a `%%` aside is, and what is found
+    outside keeps its columns. A task with a comment after it keeps its line as written for ticking (466). Renaming a
+    note still rewrites links in comments, as it does in `%%` asides, so a comment taken out later still points
+    right. The word count is left to its own item.
+    Tests: `tests/unit/html-comment-asides.test.ts`, each reader, with a random suite, failing first;
+    `tests/ui/html-comment-asides.test.ts`, the index and the task count under a note's title, failing first on
+    the Mac, where it said 0/2 tasks.
+    Gates: GATES486
 
 ## Friction log
 

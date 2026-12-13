@@ -96,25 +96,54 @@ export function proseLines(lines: readonly string[]): boolean[] {
 }
 
 /**
- * The lines with their HTML comments taken out, as every reader of markdown hides them; the export printed them
- * (decision 302). Only in prose: a comment written in a code block or a code span is code. One that nothing closes
- * runs to the end, as in the excerpt, and a line that held nothing but comment is left blank.
+ * Where each line's HTML comments are, as [from, to) columns. Only in prose: a comment written in a code block, a
+ * code span or a `%%` block is not one. One that nothing closes runs to the end, as in the excerpt.
  */
-export function withoutHtmlComments(lines: readonly string[]): string[] {
+function htmlCommentSpans(lines: readonly string[]): [number, number][][] {
   const prose = proseLines(lines)
   let open = false
   return lines.map((line, n) => {
-    if (!prose[n]) return line
+    const spans: [number, number][] = []
+    if (!prose[n]) return spans
     const visible = line.replace(inlineCodePattern(), blank)
-    const kept: string[] = []
+    let start = 0
     let at = 0
     for (let next = visible.indexOf(open ? '-->' : '<!--', at); next !== -1; next = visible.indexOf(open ? '-->' : '<!--', at)) {
-      if (!open) kept.push(line.slice(at, next))
+      if (open) spans.push([start, next + 3])
+      else start = next
       at = next + (open ? 3 : 4)
       open = !open
     }
-    if (!open) kept.push(line.slice(at))
-    const text = kept.join('')
+    if (open) spans.push([start, line.length])
+    return spans
+  })
+}
+
+/**
+ * The lines with their HTML comments taken out, as every reader of markdown hides them; the export printed them
+ * (decision 302). A line that held nothing but comment is left blank.
+ */
+export function withoutHtmlComments(lines: readonly string[]): string[] {
+  const spans = htmlCommentSpans(lines)
+  return lines.map((line, n) => {
+    let text = ''
+    let at = 0
+    for (const [from, to] of spans[n]) {
+      text += line.slice(at, from)
+      at = to
+    }
+    text += line.slice(at)
     return text.trim() === '' && text !== line ? '' : text
   })
+}
+
+/**
+ * The lines with their HTML comments blanked to spaces, so a reader treats one as a `%%` aside: its links, tags,
+ * tasks and headings do not count, and what is found outside keeps its columns (decision 486).
+ */
+export function blankHtmlComments(lines: readonly string[]): string[] {
+  const spans = htmlCommentSpans(lines)
+  return lines.map((line, n) =>
+    spans[n].reduce((text, [from, to]) => text.slice(0, from) + blank(text.slice(from, to)) + text.slice(to), line)
+  )
 }

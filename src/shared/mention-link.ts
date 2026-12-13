@@ -7,7 +7,7 @@
  * were lost (decision 183).
  */
 
-import { frontmatterBlock, proseLines, visibleText } from './visible-text'
+import { blankHtmlComments, frontmatterBlock, proseLines, visibleText } from './visible-text'
 
 const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -65,7 +65,8 @@ export function mentionLines(raw: string, names: readonly string[]): number[] {
   const pattern = mentionPattern(names)
   const front = frontmatterBlock(raw)
   const skipped = front.split('\n').length - 1
-  const lines = raw.slice(front.length).split('\n')
+  // A name in an HTML comment is no mention to link (decision 486).
+  const lines = blankHtmlComments(raw.slice(front.length).split('\n'))
   const prose = proseLines(lines)
   return lines.flatMap((line, index) => (prose[index] && pattern.test(plainText(line)) ? [skipped + index] : []))
 }

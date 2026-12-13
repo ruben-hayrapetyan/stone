@@ -1,4 +1,4 @@
-import { frontmatterBlock, proseLines, visibleText } from './visible-text'
+import { blankHtmlComments, frontmatterBlock, proseLines, visibleText } from './visible-text'
 
 /**
  * The tags a note's frontmatter gives, and renaming a tag in a note (decision 215). A rename touches only what
@@ -95,14 +95,19 @@ function renameInFrontmatter(block: string, entry: RegExp, inString: RegExp, to:
 function renameInText(text: string, tag: RegExp, to: string): string {
   const lines = text.split('\n')
   const prose = proseLines(lines)
-  return lines.map((line, index) => (prose[index] ? renameVisible(line, tag, to) : line)).join('\n')
+  // A tag in an HTML comment is not counted, so it is not renamed either (decision 486).
+  const shown = blankHtmlComments(lines)
+  return lines.map((line, index) => (prose[index] ? renameVisible(line, shown[index], tag, to) : line)).join('\n')
 }
 
-/** Found in the line as the parser sees it, asides and inline code blanked, and renamed at the same columns. */
-function renameVisible(line: string, tag: RegExp, to: string): string {
+/**
+ * Found in the line as the parser sees it, `shown` with comments blanked, asides and inline code blanked too, and
+ * renamed at the same columns.
+ */
+function renameVisible(line: string, shown: string, tag: RegExp, to: string): string {
   let out = ''
   let done = 0
-  for (const match of visibleText(line).matchAll(tag)) {
+  for (const match of visibleText(shown).matchAll(tag)) {
     out += `${line.slice(done, match.index)}${match[1]}#${to}`
     done = match.index + match[0].length
   }

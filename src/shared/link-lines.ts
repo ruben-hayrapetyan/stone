@@ -5,7 +5,7 @@
  * opens the note there.
  */
 
-import { proseLines, visibleText } from './visible-text'
+import { blankHtmlComments, proseLines, visibleText } from './visible-text'
 import { LINK_NAME, LINK_REST } from './sections'
 import { decodePath, LINK_INSIDE, linkDestination } from './markdown-link'
 
@@ -46,9 +46,11 @@ export function linkLines(content: string, pointsHere: (name: string) => boolean
   const found: LinkLine[] = []
   const lines = content.split('\n')
   const prose = proseLines(lines)
+  // A link in an HTML comment does not count (decision 486).
+  const shown = blankHtmlComments(lines)
   lines.forEach((line, index) => {
     if (!prose[index]) return
-    for (const match of visibleText(line).matchAll(TOKEN)) {
+    for (const match of visibleText(shown[index]).matchAll(TOKEN)) {
       const name = linkName(match)
       if (name !== null && pointsHere(name)) {
         found.push({ line: index, text: excerpt(line, match.index) })
