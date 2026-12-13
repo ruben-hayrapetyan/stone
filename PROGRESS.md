@@ -335,6 +335,7 @@
 | A cancelled task shows as cancelled in views and query blocks, and is never overdue (427) | Done 2026-12-13 |
 | The file tree's count of a note's open tasks leaves out the cancelled ones (428) | Done 2026-12-13 |
 | The editor doesn't mark a cancelled task's past day as overdue (429) | Done 2026-12-13 |
+| An arrow between cards in a canvas group shows over the group (430) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5785,6 +5786,14 @@
     Tests: `tests/ui/task-cancelled-dates.test.ts`, a cancelled, an open and a done task, all past their day,
     failing first against the commit before; the rule itself is `tests/unit/task-overdue.test.ts` (427).
     Gates: GATES429
+
+430. **An arrow between cards in a canvas group shows over the group** (2026-12-13). Found by hand with stone-ctl,
+    opening a board laid out as Obsidian lays one out. The arrows are drawn before every card, groups included, so a
+    group's background covered each arrow inside it, its label too: a board from Obsidian, which draws arrows over
+    groups, lost the arrows of every grouped part. A group now sits below the arrows; cards stay above them.
+    Tests: `tests/ui/canvas-group-arrows.test.ts`, what is on top at the middle of an arrow inside a group and of one
+    passing under a card, failing first against the commit before.
+    Gates: GATES430
 
 ## Friction log
 

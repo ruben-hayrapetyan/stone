@@ -129,6 +129,14 @@
   box-shadow: 0 0 0 2px var(--accent, var(--text-faint));
 }
 
+/*
+ * Below the arrows, which are drawn before every card, as Obsidian draws them: a group's background hid each arrow
+ * inside it (decision 430). The world's transform keeps it above the grid.
+ */
+.cnode--group {
+  z-index: -1;
+}
+
 .cnode__text {
   font-size: var(--t-xs);
   line-height: 1.55;
