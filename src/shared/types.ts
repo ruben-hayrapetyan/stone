@@ -68,6 +68,8 @@ export interface NoteMeta {
   aliases: string[]
   taskCount: number
   doneCount: number
+  /** Tasks still to do or under way. */
+  openCount: number
   /** First ~200 chars of body text, for list previews. */
   excerpt: string
   /** `YYYY-MM-DD` when this note is anchored to a day (daily note or frontmatter date). */

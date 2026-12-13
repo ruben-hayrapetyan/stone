@@ -81,7 +81,7 @@ function NoteRow({
   onOpen: (relPath: string, opts: OpenOpts) => void
   onMenu: (event: React.MouseEvent, note: NoteMeta) => void
 }) {
-  const open = note.taskCount - note.doneCount
+  const open = note.openCount
   const selected = useTreeSelection((selection) => isSelected(selection, 'note', note.relPath))
   return (
     <button

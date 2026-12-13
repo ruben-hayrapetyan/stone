@@ -233,6 +233,8 @@ export function parseNote(
     aliases: asStringArray(frontmatter.aliases ?? frontmatter.alias),
     taskCount: tasks.length,
     doneCount: tasks.filter((t) => t.status === 'done').length,
+    // As the vault counts its open tasks: every task not done had made a cancelled one open too (decision 428).
+    openCount: tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length,
     // The whole note: the body has lost its frontmatter, and a rule that opens it read as more (decision 261).
     excerpt: noteExcerpt(raw, relPath),
     date: resolveDate(frontmatter, relPath),

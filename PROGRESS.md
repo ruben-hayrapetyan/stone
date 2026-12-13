@@ -333,6 +333,7 @@
 | A gallery card's cover spans the card (425) | Done 2026-12-13 |
 | A board with nothing to group by heads its column "All notes" (426) | Done 2026-12-13 |
 | A cancelled task shows as cancelled in views and query blocks, and is never overdue (427) | Done 2026-12-13 |
+| The file tree's count of a note's open tasks leaves out the cancelled ones (428) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5766,6 +5767,17 @@
     day, in a view and a query block, failing first against the commit before.
     Gates: GATES427
 
+428. **The file tree's count of a note's open tasks leaves out the cancelled ones** (2026-12-13, follows 427). Found
+    by hand with stone-ctl. The tree's badge counted every task not done as open, so a note with three tasks to do
+    and one cancelled read "4 open tasks", while the vault's count below the tree, which takes only those to do or
+    under way, left it out. A note now carries its count of open tasks, by the vault's rule (`openCount`, from
+    `src/main/vault/parse.ts`), and the badge shows it. A note's "1/5 tasks" and a view's tasks column still count
+    a cancelled task in the whole; that is an open question.
+    Tests: `tests/unit/task-open-counts.test.ts`, failing first against the badge's rule as it was, with a random
+    suite over lists of tasks; `tests/ui/task-open-counts.test.ts`, the badge of a note with a task to do, one
+    cancelled and one done, failing first against the commit before.
+    Gates: GATES428
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -6040,6 +6052,15 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Does a cancelled task count toward a note's whole?** (2026-12-13, decision 428) A note's line "1/5 tasks" and a
+  view's tasks column count a cancelled task in the whole but never as done, so a note whose tasks are all done
+  but one cancelled reads "4/5" for good. Obsidian Tasks takes a cancelled task as finished. Leaving it out of the
+  whole, or counting it as finished, changes what every such note shows, so it is left until decided.
+
+- **Should the timeline place notes by another date property?** (2026-12-13) A view's timeline places a note by its
+  `date:` property, or a date in its name, and puts every other note under "No date": a view of projects with
+  `due:` days shows them all there. Choosing the property the timeline reads would be new, so it is left.
 
 - **Should a link by name in a markdown import lead to the imported note?** (2026-12-13, decisions 346 and 417) An
   imported Obsidian vault links mostly by name, `[[Ideas]]`, and decision 346 left those as written. Where the
