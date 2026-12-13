@@ -1,5 +1,6 @@
 import { isDocTarget, useStone } from './store'
 import { parseRecent, remember } from './lib/recent-list'
+import { movedFavorites } from './lib/retarget'
 
 /**
  * The commands run from the palette and the notes opened, most recent first,
@@ -37,6 +38,17 @@ export function commandUsed(id: string): void {
 export function recentNotes(): string[] {
   const vault = useStone.getState().vaultPath
   return vault ? read(notesKey(vault)) : []
+}
+
+/**
+ * Each recent note under its new path after a rename or a move, as tabs and favourites follow it. Left at the old
+ * path, which names nothing, a renamed note dropped out of Quick Open's and the start page's lists (decision 448).
+ */
+export function recentNotesMoved(move: (relPath: string) => string): void {
+  const vault = useStone.getState().vaultPath
+  if (!vault) return
+  const moved = movedFavorites(read(notesKey(vault)), move)
+  if (moved) write(notesKey(vault), moved)
 }
 
 /** Record each note as it comes to the front; returns the unsubscribe. */

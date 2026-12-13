@@ -41,6 +41,7 @@ import { reloadOpenNote } from './outside-change'
 import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
 import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
+import { recentNotesMoved } from './recents'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
@@ -652,7 +653,8 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
     const unsaved = movedUnsaved(useStone.getState().docs, moved)
     useStone.setState((state) => retargetOpenNotes(state, moved))
     for (const relPath of unsaved) saves.schedule(relPath)
-    // Favourites follow too, as tabs do (decision 162).
+    // Favourites follow too, as tabs do (decision 162), and the recent notes (decision 448).
+    recentNotesMoved(moved)
     const favorites = movedFavorites(useStone.getState().settings?.favorites ?? [], moved)
     if (favorites) await useStone.getState().updateSettings({ favorites })
     return to

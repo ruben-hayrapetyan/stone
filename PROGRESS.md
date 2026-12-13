@@ -353,6 +353,7 @@
 | Tab nests a list item under a numbered one past its number (445) | Done 2026-12-13 |
 | A folder named in Settings is saved trimmed, part by part (446) | Done 2026-12-13 |
 | An import and the library's copies stay inside the vault (447) | Done 2026-12-13 |
+| A note keeps its place among the recent notes when it is renamed or moved (448) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6041,6 +6042,16 @@
     and one copied into a folder inside; `tests/ui/import-outside-folder.test.ts`, a markdown import with a picture
     into such a vault refused with nothing made outside, failing first against the commit before.
     Gates: GATES447
+
+448. **A note keeps its place among the recent notes when it is renamed or moved** (2026-12-13). Noted by hand
+    earlier in the day and taken up now. The recent notes, which Quick Open and the start page list, are kept by
+    path, and a rename or a move left the old path there, which names nothing, so the note dropped out of both;
+    renaming a folder took all of its notes with it. Open tabs and favourites already followed a move. The recent
+    notes now follow it the same way (`recentNotesMoved` in `src/renderer/src/recents.ts`, called where tabs and
+    favourites are moved).
+    Tests: `tests/ui/recent-moves.test.ts`, a note renamed and a folder renamed while another note is in front,
+    the list keeping each in its place under its new path, failing first against the commit before.
+    Gates: GATES448
 
 ## Friction log
 
