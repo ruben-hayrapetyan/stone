@@ -33,13 +33,34 @@ const WIKILINK_RE = /(!?)\[\[([^\]|#^\n]+)([#^|][^\]\n]*)?\]\]/g
  * longer had and found the vault's own note there (decision 346). A link without text of its own reads as it did.
  */
 export function relinkNotePaths(body: string, placed: ReadonlyMap<string, string>): string {
+  const byName = placesByName(placed)
   return body.replace(WIKILINK_RE, (whole, bang: string, target: string, rest: string | undefined) => {
     const key = nameKey(target.replace(/\.md$/i, ''))
-    const put = target.includes('/') ? placed.get(key) : undefined
-    if (put === undefined || nameKey(put) === key) return whole
+    const byPath = target.includes('/')
+    // A link by name leads to the imported note of that name where the import wrote it under another, such as
+    // "Ideas 2" beside the vault's own "Ideas"; it led to the vault's own note (decision 498).
+    const put = byPath ? placed.get(key) : byName.get(key)
+    if (!put || nameKey(byPath ? put : lastPart(put)) === key) return whole
     const text = bang || rest?.includes('|') ? '' : `|${target}${rest ?? ''}`
     return `${bang}[[${put}${rest ?? ''}${text}]]`
   })
+}
+
+const lastPart = (relPath: string): string => relPath.slice(relPath.lastIndexOf('/') + 1)
+
+const byNameOf = new WeakMap<ReadonlyMap<string, string>, Map<string, string | null>>()
+
+/** Each imported note's place by its name alone, null for a name two notes of the export share; worked out once. */
+function placesByName(placed: ReadonlyMap<string, string>): Map<string, string | null> {
+  let byName = byNameOf.get(placed)
+  if (byName) return byName
+  byName = new Map()
+  for (const [exportPath, put] of placed) {
+    const name = lastPart(exportPath)
+    byName.set(name, byName.has(name) ? null : put)
+  }
+  byNameOf.set(placed, byName)
+  return byName
 }
 
 // Notion's markdown export links a page's `.md` file and its HTML export the page's `.html` (decision 397).

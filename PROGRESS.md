@@ -403,6 +403,7 @@
 | A search leaves out the notes holding a `-word` (495) | Done 2026-12-13 |
 | A query of nothing but spaces searches (496) | Done 2026-12-13 |
 | The word count leaves comments out (497) | Done 2026-12-13 |
+| A link by name to a note renamed on import leads to it (498) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6821,6 +6822,18 @@
     first; `tests/ui/word-count-comments.test.ts`, the count under the title and in the status bar, failing first on
     the Mac.
     Gates: GATES497
+
+498. **A link by name to a note renamed on import leads to it** (2026-12-13, the user's answer to the open question;
+    follows 346 and 417). An imported vault links mostly by name, `[[Ideas]]`, and 346 left those as written. Where
+    the vault already held an "Ideas", the imported one was written as "Ideas 2" (417), and the imported notes'
+    `[[Ideas]]` led to the vault's own note. `relinkNotePaths` now points a link by name at the imported note of
+    that name when the import wrote it under another, keeping its words: `[[Ideas]]` becomes
+    `[[Imported/Ideas 2|Ideas]]`. A link to a note that kept its name, or to a name two imported notes share, is
+    left as written. Each name's place is worked out once per import.
+    Tests: `tests/unit/import-renamed-links.test.ts`, failing first, with a random suite;
+    `tests/ui/import-renamed-links.test.ts`, an exported vault imported beside the vault's own "Ideas", failing
+    first on the Mac.
+    Gates: GATES498
 
 ## Friction log
 
