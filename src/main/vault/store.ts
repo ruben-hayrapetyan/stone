@@ -439,8 +439,10 @@ export class Vault extends EventEmitter {
     const schedule = (absPath: string, remove = false): void => {
       if (!absPath.toLowerCase().endsWith('.md')) {
         this.files.forget()
-        // An open canvas or code file reads its file again, as a note does (decisions 453, 457).
-        if (!remove) this.emitEvent({ type: 'file-changed', relPath: toRelPath(vaultPath, absPath) })
+        // An open canvas or code file reads its file again, as a note does, and the boards listed follow the disk
+        // (decisions 453, 457, 459).
+        const relPath = toRelPath(vaultPath, absPath)
+        this.emitEvent(remove ? { type: 'file-changed', relPath, gone: true } : { type: 'file-changed', relPath })
         return
       }
       const existing = this.pending.get(absPath)

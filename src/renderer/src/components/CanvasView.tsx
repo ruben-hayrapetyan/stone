@@ -100,6 +100,20 @@ export function CanvasView() {
       .catch(() => setFiles([]))
   }, [])
 
+  // The boards listed follow the disk: one added outside Stone was not offered until the view opened again, and one
+  // deleted stayed offered (decision 459). Listed again only when a board comes or goes, not on every save's echo.
+  useEffect(
+    () =>
+      onFileChanged((changed, gone) => {
+        if (!/\.canvas$/i.test(changed) || files.some((file) => file.relPath === changed) !== gone) return
+        void window.stone.canvas
+          .list()
+          .then(setFiles)
+          .catch(() => undefined)
+      }),
+    [files]
+  )
+
   useEffect(() => {
     if (!relPath) return
     // After what is held is written, so a board left and opened again shows its last change (decision 452); and only
@@ -127,8 +141,8 @@ export function CanvasView() {
   // echo of Stone's own write reads back what is shown.
   useEffect(() => {
     if (!relPath) return
-    return onFileChanged((changed) => {
-      if (changed !== relPath || canvasSaves.busy(relPath)) return
+    return onFileChanged((changed, gone) => {
+      if (gone || changed !== relPath || canvasSaves.busy(relPath)) return
       void window.stone.canvas
         .read(relPath)
         .then((next) => {
@@ -626,7 +640,9 @@ export function CanvasView() {
                 {card && card.kind !== 'note' && (
                   <>
                     <div className="cnode__title truncate">{card.name}</div>
-                    {card.kind === 'picture' && <img className="cnode__picture" src={card.src} alt={card.name} draggable={false} />}
+                    {card.kind === 'picture' && (
+                      <img className="cnode__picture" src={card.src} alt={card.name} draggable={false} />
+                    )}
                   </>
                 )}
 

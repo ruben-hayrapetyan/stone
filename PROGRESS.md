@@ -364,6 +364,7 @@
 | A text file's typing is saved when Stone quits right after it (456) | Done 2026-12-13 |
 | An open text file shows a change made to it outside Stone, and keeps it (457) | Done 2026-12-13 |
 | A text file deleted outside Stone while open is not made again by typing in it (458) | Done 2026-12-13 |
+| The canvas view's list of boards follows the disk (459) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6206,6 +6207,16 @@
     first, and one written while it is there; `tests/ui/text-file-deleted.test.ts`, an open file deleted on disk
     and typed in after, failing first on the Mac.
     Gates: GATES458
+
+459. **The canvas view's list of boards follows the disk** (2026-12-13). Found by hand after 457. The boards were
+    listed once, when the view opened, so one that a sync or another app added while it was open was not offered
+    until the view was opened again, and one deleted stayed offered and failed to open. The watcher's
+    `file-changed` now reports a deletion too (`gone`), and the view lists its boards again when a board it does
+    not list comes or one it lists goes; the echo of its own saves lists nothing again. An open board or text file
+    deleted on disk is not read again.
+    Tests: `tests/ui/canvas-board-list.test.ts`, a board added on disk offered and one deleted dropped, each
+    failing first on the Mac.
+    Gates: GATES459
 
 ## Friction log
 

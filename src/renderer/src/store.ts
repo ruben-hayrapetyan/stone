@@ -790,7 +790,7 @@ export const useStone = create<StoneState>((set, get) => ({
         return
       }
       if (event.type === 'file-changed') {
-        fileChangedOnDisk(event.relPath)
+        fileChangedOnDisk(event.relPath, event.gone === true)
         return
       }
       // A note the disk still holds under another spelling was renamed outside Stone, not deleted (decision 450).

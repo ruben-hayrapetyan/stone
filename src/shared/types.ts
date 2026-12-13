@@ -787,10 +787,10 @@ export type VaultEvent =
    */
   | { type: 'note-removed'; relPath: string; to?: string }
   /**
-   * A file other than a note written or added on disk, for an open canvas or code file to show a change made outside
-   * Stone (decisions 453, 457).
+   * A file other than a note written, added or (`gone`) deleted on disk, for an open canvas or code file to show a
+   * change made outside Stone and the canvas view's boards to follow the disk (decisions 453, 457, 459).
    */
-  | { type: 'file-changed'; relPath: string }
+  | { type: 'file-changed'; relPath: string; gone?: true }
   | { type: 'folders-changed' }
   | { type: 'reindexed'; count: number }
   | { type: 'conflict'; relPath: string; backupPath: string }

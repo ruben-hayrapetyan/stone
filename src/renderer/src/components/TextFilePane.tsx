@@ -38,8 +38,8 @@ export function TextFilePane({ absPath }: { absPath: string }) {
     // A change made to the file outside Stone is shown: one a sync or a formatter made was not, and the next
     // keystroke wrote over it (decision 457). Not while a write of Stone's is still to land, which the read would undo;
     // the echo of Stone's own write reads back what is shown.
-    const offChange = onFileChanged((relPath) => {
-      if (`${useStone.getState().vaultPath}/${relPath}` !== absPath || textFileSaves.busy(absPath)) return
+    const offChange = onFileChanged((relPath, gone) => {
+      if (gone || `${useStone.getState().vaultPath}/${relPath}` !== absPath || textFileSaves.busy(absPath)) return
       void window.stone.files
         .read(absPath)
         .then((text) => {
