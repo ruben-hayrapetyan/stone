@@ -389,6 +389,7 @@
 | A note not saved as UTF-8 is read-only until converted (481) | Done 2026-12-13 |
 | A heading with a `#` or `:` in it is linked as Obsidian writes it (482) | Done 2026-12-13 |
 | A stray `%` in a link's path is taken as written (483) | Done 2026-12-13 |
+| A markdown picture's path is read from its note's folder (484) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6613,6 +6614,23 @@
     in `parse-links`, `import-paths` and `markdown-link`; `tests/ui/percent-links.test.ts`, the link clicked,
     failing first on the Mac, where nothing opened.
     Gates: GATES483
+
+484. **A markdown picture's path is read from its note's folder** (2026-12-13, the user's answer to the open
+    question; follows 370). `![](img/beside.png)` in `Notes/Sub/Trip.md` was looked for at the vault's root, and
+    `![](../Images/up.png)` was read from the root too, where the address dropped its `..` and found the root's
+    `Images/up.png`, not the one beside the note's folder; a markdown link to a note was already read from the
+    note's folder, as CommonMark and Obsidian read both. A markdown picture's path without a leading slash is now
+    read from its note's folder first and from the vault's root after, so a hand-written `Attachments/pic.png` in a
+    note in a folder still shows; a path with a leading slash, Stone's own pastes among them, and a name alone (370)
+    are read as before, and so is a wikilink embed's path, from the root, as Obsidian reads it. `assetPlace` in
+    `src/shared/attachments.ts` says where to look, the note's folder carried on the embed (`from`); the address
+    carries the second place as `?or=`, which the file protocol, opening a file from its card and the HTML export
+    look at when the first holds nothing (`embeddedFile` in the store). The editor, print and export read the
+    note's folder; a note embedded in another is read from the root, as before.
+    Tests: `tests/unit/picture-paths.test.ts`, the places, the address, the renderer's requests and the vault's
+    lookup, with a random suite, failing first against the old source; `tests/ui/picture-paths.test.ts`, three
+    pictures in a note two folders deep, failing first on the Mac, where only the root's showed.
+    Gates: GATES484
 
 ## Friction log
 

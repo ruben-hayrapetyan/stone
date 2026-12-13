@@ -1,4 +1,4 @@
-import { decodePath, hasExtension, LINK_INSIDE } from './markdown-link'
+import { decodePath, hasExtension, joinPath, LINK_INSIDE } from './markdown-link'
 
 /**
  * The `stone-file://` URL for a vault-relative path.
@@ -125,18 +125,49 @@ export function isBareName(target: string): boolean {
 
 /** The query that tells main a file was named alone, so it looks further than the attachments folder. */
 export const BY_NAME = 'by-name'
+/** The second place a file is looked for, when the first holds nothing (decision 484). */
+export const OR_ELSE = 'or'
 
-/** The `stone-file://` URL for an embed's vault path, marked when the embed named its file alone. */
-export function vaultFileUrl(relPath: string, byName: boolean): string {
-  const url = toProtocolUrl(relPath)
-  return byName ? `${url}?${BY_NAME}` : url
+/** Where an embed's file is looked for. */
+export interface AssetPlace {
+  /** The vault path looked at first. */
+  path: string
+  /** A file named alone, looked for anywhere in the vault when not in the attachments folder (decision 370). */
+  byName: boolean
+  /** The vault path looked at when the first holds nothing. */
+  orElse: string | null
 }
 
-/** Resolve an embed target to a URL the renderer is allowed to load. */
-export function resolveAssetUrl(target: string, attachmentsFolder: string): string {
+/**
+ * Where an embed's file is looked for. A markdown picture's path is read from its note's folder, `from`, as
+ * CommonMark and Obsidian read it, and then from the vault's root, where a hand-written `Attachments/pic.png` may
+ * mean it; `![](../Images/pic.png)` was read from the root alone, where it climbed out and was refused (decision
+ * 484). A wikilink embed's, with `from` null, is read from the root, as Obsidian reads it.
+ */
+export function assetPlace(target: string, attachmentsFolder: string, from: string | null): AssetPlace {
   const clean = target.trim()
+  const fromRoot: AssetPlace = { path: assetPathOf(clean, attachmentsFolder), byName: isBareName(clean), orElse: null }
+  if (!from || fromRoot.byName || clean.startsWith('/')) return fromRoot
+  const written = decodePath(clean)
+  const beside = joinPath(from, written)
+  if (beside === null) return fromRoot
+  // Null when the path climbs out of the vault from its root, as `../Images/pic.png` does.
+  return { path: beside, byName: false, orElse: joinPath('', written) }
+}
+
+/** The `stone-file://` URL for an embed's vault path, marked when the embed named its file alone. */
+export function vaultFileUrl(relPath: string, byName: boolean, orElse: string | null = null): string {
+  const marks = [byName ? BY_NAME : '', orElse === null ? '' : `${OR_ELSE}=${encodeURIComponent(orElse)}`]
+  const query = marks.filter(Boolean).join('&')
+  return query ? `${toProtocolUrl(relPath)}?${query}` : toProtocolUrl(relPath)
+}
+
+/** Resolve an embed to a URL the renderer is allowed to load. */
+export function resolveAssetUrl(spec: EmbedSpec, attachmentsFolder: string): string {
+  const clean = spec.target.trim()
   if (isExternalUrl(clean)) return clean
-  return vaultFileUrl(assetPathOf(clean, attachmentsFolder), isBareName(clean))
+  const place = assetPlace(clean, attachmentsFolder, spec.from)
+  return vaultFileUrl(place.path, place.byName, place.orElse)
 }
 
 /** `300` or `300x200` in the alias slot is a size, not a caption. */
@@ -173,6 +204,8 @@ export interface EmbedSpec {
   height: number | null
   /** What to show as alt text or a caption; never the size. */
   label: string
+  /** The folder of the note a markdown picture is in, its path read from there; null for a wikilink embed (484). */
+  from: string | null
 }
 
 /**
@@ -181,7 +214,7 @@ export interface EmbedSpec {
  * Both syntaxes end up here — `![[a.png|300]]` and `![300](a.png)` — because
  * the sizing and page rules should not differ by which one the user typed.
  */
-export function parseEmbed(rawTarget: string, rawAlias?: string): EmbedSpec {
+export function parseEmbed(rawTarget: string, rawAlias?: string, from: string | null = null): EmbedSpec {
   let target = rawTarget.trim()
   const kind = embedKind(target)
 
@@ -199,7 +232,7 @@ export function parseEmbed(rawTarget: string, rawAlias?: string): EmbedSpec {
     }
   }
 
-  return { target, kind, page, width, height, label: label || target }
+  return { target, kind, page, width, height, label: label || target, from }
 }
 
 /**

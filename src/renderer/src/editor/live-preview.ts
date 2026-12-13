@@ -26,7 +26,7 @@ import {
 import type { TaskStatus } from '@shared/types'
 import { cycleStatus, isOverdue, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
-import { LINK_INSIDE, linkAddress } from '@shared/markdown-link'
+import { folderOf, LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
 import { TAG_NAME } from '@shared/note-tags'
 import { fenceInfo as readFence } from '@shared/code-langs'
@@ -407,7 +407,7 @@ export interface LivePreviewHandlers {
     target: string
   ) => Promise<{ title: string; body: string; missing?: boolean } | null>
   /** Open an embedded file — a PDF, or anything with no viewer here. */
-  onOpenAsset: (target: string) => void
+  onOpenAsset: (target: string, from: string | null) => void
   attachmentsFolder: () => string
   onHoverLink?: (target: string, rect: DOMRect) => void
   onHoverEnd?: () => void
@@ -544,6 +544,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   const doc = state.doc
   const regions: BlockRegion[] = []
   const attachments = handlers.attachmentsFolder()
+  const noteFolder = folderOf(state.facet(notePathFacet))
   const taken = new Set<number>()
   const macros = macrosOf(doc)
   const macrosKey = JSON.stringify(macros)
@@ -687,7 +688,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
         line,
         line,
         Decoration.replace({
-          widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1]), attachments, true, handlers),
+          widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1], noteFolder), attachments, true, handlers),
           block: true
         })
       )
@@ -733,6 +734,7 @@ function buildDecorations(
   const doc = view.state.doc
   const todayISO = toISODate(new Date())
   const attachments = handlers.attachmentsFolder()
+  const noteFolder = folderOf(view.state.facet(notePathFacet))
   const macros = macrosOf(doc)
   const macrosKey = JSON.stringify(macros)
   const facts = factsOf(doc)
@@ -1102,7 +1104,7 @@ function buildDecorations(
           base + image.index,
           base + image.index + whole.length,
           Decoration.replace({
-            widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1]), attachments, false, handlers),
+            widget: embedWidget(parseEmbed(linkAddress(image[2]), image[1], noteFolder), attachments, false, handlers),
             block: false
           })
         )

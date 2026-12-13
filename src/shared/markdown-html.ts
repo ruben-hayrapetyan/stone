@@ -20,9 +20,9 @@
 
 import { alignmentsOf, splitRow, TABLE_RULE_RE, type CellAlign } from './table-model'
 
-import { assetPathOf, isBareName, isExternalUrl, parseEmbed, type EmbedSpec } from './attachments'
+import { assetPlace, isExternalUrl, parseEmbed, type AssetPlace, type EmbedSpec } from './attachments'
 import { headingText, sectionLabel, sliceSection, splitTarget } from './sections'
-import { LINK_INSIDE, linkAddress } from './markdown-link'
+import { folderOf, LINK_INSIDE, linkAddress } from './markdown-link'
 import { safeColour } from './text-colour'
 import { vizKind } from './viz-langs'
 import { fenceInfo } from './code-langs'
@@ -51,8 +51,10 @@ export interface MarkdownOptions {
    * Turns a vault-relative asset path into something the consumer can load.
    * Left alone when absent, which is what the HTML export wants.
    */
-  /** `byName` is true for a file named alone, which may be anywhere in the vault (decision 370). */
-  resolveUrl?: (relPath: string, byName: boolean) => string
+  /** Where the file is looked for: by name for a file named alone (decision 370), or in two places (decision 484). */
+  resolveUrl?: (place: AssetPlace) => string
+  /** The note rendered, whose folder a markdown picture's path is read from (decision 484). */
+  notePath?: string
   /**
    * Where a bare filename lives. `![[shot.png]]` is not a path — paste and drop
    * put the file in this folder, and without it the export looks for the image
@@ -160,11 +162,14 @@ function slugify(text: string, taken: Set<string>): string {
  * The attachments-folder rule has to match the editor's or an image that draws
  * on screen goes missing the moment the note is printed.
  */
-function assetUrl(target: string, options: MarkdownOptions): string {
-  if (isExternalUrl(target)) return target
-  if (!options.resolveUrl) return target
-  return options.resolveUrl(assetPathOf(target, options.attachmentsFolder ?? 'Attachments'), isBareName(target))
+function assetUrl(spec: EmbedSpec, options: MarkdownOptions): string {
+  if (isExternalUrl(spec.target) || !options.resolveUrl) return spec.target
+  return options.resolveUrl(assetPlace(spec.target, options.attachmentsFolder ?? 'Attachments', spec.from))
 }
+
+/** The folder a markdown picture in the note is read from; the root for a note embedded in it, as before (484). */
+const pictureFolder = (options: MarkdownOptions): string | null =>
+  options.notePath === undefined || (options.depth ?? 0) > 0 ? null : folderOf(options.notePath)
 
 /**
  * The HTML for an embedded asset.
@@ -175,7 +180,7 @@ function assetUrl(target: string, options: MarkdownOptions): string {
  * nothing honest to draw for a .zip.
  */
 function assetHtml(spec: EmbedSpec, options: MarkdownOptions, block: boolean): string {
-  const src = escapeHtml(assetUrl(spec.target, options))
+  const src = escapeHtml(assetUrl(spec, options))
   const label = escapeHtml(spec.label)
 
   if (spec.kind === 'image') {
@@ -289,7 +294,7 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias?: string) => wikilinkHtml(target, alias))
     // A title is read in its escaped form, `&quot;…&quot;`; read as `"…"`, it kept the whole link as text (decision 232).
     .replace(new RegExp(String.raw`!\[([^\]]*)\]\((${ESCAPED_LINK_INSIDE})\)`, 'g'), (_, alt: string, inside: string) =>
-      assetHtml(parseEmbed(destinationOf(inside), unescapeHtml(alt)), options, false)
+      assetHtml(parseEmbed(destinationOf(inside), unescapeHtml(alt), pictureFolder(options)), options, false)
     )
     .replace(
       new RegExp(String.raw`\[([^\]]+)\]\((${ESCAPED_LINK_INSIDE})\)`, 'g'),
@@ -773,7 +778,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     const spec = embed
       ? parseEmbed(embed[1], embed[2])
       : mdEmbed
-        ? parseEmbed(linkAddress(mdEmbed[2]), mdEmbed[1])
+        ? parseEmbed(linkAddress(mdEmbed[2]), mdEmbed[1], pictureFolder(options))
         : null
 
     if (spec && spec.kind !== 'note') {

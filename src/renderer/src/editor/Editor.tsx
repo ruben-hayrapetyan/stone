@@ -47,7 +47,7 @@ import { tags } from '@lezer/highlight'
 import { vim } from '@replit/codemirror-vim'
 import type { NoteMeta } from '@shared/types'
 import { cycleStatus, isTaskLine, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
-import { assetPathOf, isBareName, isExternalUrl } from '@shared/attachments'
+import { assetPlace, isExternalUrl } from '@shared/attachments'
 import { openVaultFile } from '../open-file'
 import { linkNameFor } from '@shared/link-name'
 import { TAG_CHARS } from '@shared/note-tags'
@@ -768,14 +768,14 @@ export function Editor({
         // An embedded file, opened from its own card. A web address goes to the
         // browser; anything else is a path in the vault, and only main can turn
         // that into something the OS will launch.
-        onOpenAsset: (target) => {
+        onOpenAsset: (target, from) => {
           if (isExternalUrl(target)) {
             openOutside(target)
             return
           }
-          const folder = handlers.current.attachmentsFolder ?? 'Attachments'
+          const place = assetPlace(target, handlers.current.attachmentsFolder ?? 'Attachments', from)
           void window.stone.attachments
-            .open(assetPathOf(target, folder), isBareName(target))
+            .open(place.path, place.byName, place.orElse)
             .catch((err: Error) => useStone.getState().toast(err.message, 'error'))
         },
         attachmentsFolder: () => handlers.current.attachmentsFolder ?? 'Attachments',

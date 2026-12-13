@@ -1,7 +1,7 @@
 import { net, protocol, type Session } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { BY_NAME, DOC_HOST, STONE_PROTOCOL, toDocumentUrl, toProtocolUrl } from '@shared/attachments'
+import { BY_NAME, DOC_HOST, OR_ELSE, STONE_PROTOCOL, toDocumentUrl, toProtocolUrl } from '@shared/attachments'
 import type { Vault } from './vault/store'
 
 export { STONE_PROTOCOL, toDocumentUrl, toProtocolUrl }
@@ -60,6 +60,7 @@ export function registerProtocolHandler(
     let host: string
     let relative: string
     let byName: boolean
+    let orElse: string | null
     try {
       // `stone-file://vault/Attachments/a.png` — the host segment names which
       // set of roots the path is resolved against; only two are ever valid.
@@ -67,6 +68,7 @@ export function registerProtocolHandler(
       host = url.hostname
       relative = decodeURIComponent(url.pathname).replace(/^\/+/, '')
       byName = url.searchParams.has(BY_NAME)
+      orElse = url.searchParams.get(OR_ELSE)
     } catch {
       return new Response('Bad request.', { status: 400 })
     }
@@ -85,8 +87,9 @@ export function registerProtocolHandler(
     } else {
       const root = vault.vaultPath
       if (!root) return new Response('No vault is open.', { status: 404 })
-      // A picture named alone may be anywhere in the vault, its attachments folder looked at first (decision 370).
-      if (byName) relative = await vault.embeddedFile(relative, true, await attachmentsFolder())
+      // A picture named alone may be anywhere in the vault, its attachments folder looked at first (decision 370); a
+      // markdown picture's path is read from its note's folder, then from the root (decision 484).
+      relative = await vault.embeddedFile({ path: relative, byName, orElse }, await attachmentsFolder())
       absolute = path.resolve(root, ...relative.split('/'))
       if (!contains(root, absolute)) return new Response('Refused.', { status: 403 })
     }

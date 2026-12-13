@@ -25,7 +25,7 @@ import type {
   VaultEvent,
   VaultStats
 } from '@shared/types'
-import { embedKind } from '@shared/attachments'
+import { embedKind, type AssetPlace } from '@shared/attachments'
 import { markdownPath } from '@shared/markdown-link'
 import { headingIndex, splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
@@ -301,8 +301,13 @@ export class Vault extends EventEmitter {
    * Where an embed's file is: at its path, or, for a name given alone, wherever the vault has a file of that name,
    * the attachments folder looked at first (decision 370). The path as given when nothing answers.
    */
-  async embeddedFile(relPath: string, byName: boolean, attachmentsFolder: string): Promise<string> {
-    if (!byName || !this.vaultPath || (await exists(toAbsPath(this.vaultPath, relPath)))) return relPath
+  /** The vault path of an embed's file: where it is looked for first, or, when nothing is there, the second place. */
+  async embeddedFile({ path: relPath, byName, orElse }: AssetPlace, attachmentsFolder: string): Promise<string> {
+    if ((!byName && orElse === null) || !this.vaultPath || (await exists(toAbsPath(this.vaultPath, relPath)))) {
+      return relPath
+    }
+    // A markdown picture's path read from its note's folder holds nothing, so it is read from the root (484).
+    if (orElse !== null) return orElse
     const name = path.posix.basename(relPath)
     return (await this.files.find(this.vaultPath, name, attachmentsFolder).catch(() => null)) ?? relPath
   }

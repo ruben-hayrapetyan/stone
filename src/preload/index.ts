@@ -203,7 +203,8 @@ const api = {
       call<{ relPath: string; markdown: string }>('attachments:save', data, name),
     url: (relPath: string) => call<string>('attachments:url', relPath),
     /** `byName` for a file an embed names alone, which main looks for anywhere in the vault (decision 370). */
-    open: (relPath: string, byName = false) => call<boolean>('attachments:open', relPath, byName),
+    open: (relPath: string, byName = false, orElse: string | null = null) =>
+      call<boolean>('attachments:open', relPath, byName, orElse),
     pick: () =>
       call<{ added: { relPath: string; markdown: string }[]; failed: { name: string; error: string }[] }>(
         'attachments:pick'

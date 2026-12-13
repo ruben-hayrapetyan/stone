@@ -17,11 +17,12 @@ export const hasExtension = (name: string): boolean => /\.[a-z0-9]{0,4}[a-z][a-z
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const DOT_START = /^\.\.?\//
 
-const folderOf = (relPath: string): string => (relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : '')
+export const folderOf = (relPath: string): string =>
+  relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : ''
 const stem = (relPath: string): string => relPath.replace(/\.md$/i, '')
 
 /** `rel` read from `folder`, or null when it climbs out of the vault. */
-function joinPath(folder: string, rel: string): string | null {
+export function joinPath(folder: string, rel: string): string | null {
   const parts = folder ? folder.split('/') : []
   for (const segment of rel.split('/')) {
     if (segment === '' || segment === '.') continue

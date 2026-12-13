@@ -5,6 +5,7 @@ import { markdownToHtml, escapeHtml, stripFrontmatter } from '@shared/markdown-h
 import { MARKER_RE } from '@shared/print-markers'
 import { withoutTitleHeading } from '@shared/note-excerpt'
 import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
+import type { AssetPlace } from '@shared/attachments'
 import { toISODate } from '@shared/nl-date'
 import { pageTexts } from './lib/pdf-pages'
 import { filesFolderOf, hrefBeside, namesBeside } from './page-files'
@@ -145,22 +146,22 @@ export async function noteToHtmlDocument(
   // The first learns which assets the note refers to; the second renders with
   // them already read. Rendering twice costs nothing next to the file reads.
   // A file named alone is looked for anywhere in the vault, so the same path asked for both ways may be two files.
-  const key = (relPath: string, byName: boolean): string => `${byName}:${relPath}`
-  const wanted = new Map<string, { relPath: string; byName: boolean }>()
+  const key = (place: AssetPlace): string => JSON.stringify(place)
+  const wanted = new Map<string, AssetPlace>()
+  const options = { attachmentsFolder, embeds, notePath: note.relPath }
   markdownToHtml(markdown, {
-    attachmentsFolder,
-    embeds,
-    resolveUrl: (relPath, byName) => {
-      wanted.set(key(relPath, byName), { relPath, byName })
-      return relPath
+    ...options,
+    resolveUrl: (place) => {
+      wanted.set(key(place), place)
+      return place.path
     }
   })
 
   const resolved = new Map<string, string>()
   const beside = new Map<string, string>()
   if (vaultPath) {
-    for (const [asked, { relPath, byName }] of wanted) {
-      const asset = await inlineAsset(vaultPath, await fileFinder(relPath, byName, attachmentsFolder))
+    for (const [asked, place] of wanted) {
+      const asset = await inlineAsset(vaultPath, await fileFinder(place, attachmentsFolder))
       if ('url' in asset) resolved.set(asked, asset.url)
       else beside.set(asked, asset.beside)
     }
@@ -169,9 +170,8 @@ export async function noteToHtmlDocument(
   for (const [asked, file] of beside) resolved.set(asked, hrefBeside(filesFolder, files.get(file)!))
 
   const { html } = markdownToHtml(markdown, {
-    attachmentsFolder,
-    embeds,
-    resolveUrl: (relPath, byName) => resolved.get(key(relPath, byName)) ?? relPath
+    ...options,
+    resolveUrl: (place) => resolved.get(key(place)) ?? place.path
   })
   const page = `<!doctype html>
 <html lang="en">
@@ -387,8 +387,8 @@ async function buildPayload(note: Note, options: PdfExportOptions): Promise<Prin
 /** Set by `registerIpc`, which owns the vault this module must not import. */
 let embedSource: ((target: string) => Promise<string | null>) | null = null
 let vaultLabel: () => string = () => 'Stone'
-type FileFinder = (relPath: string, byName: boolean, attachmentsFolder: string) => Promise<string>
-let fileFinder: FileFinder = async (relPath) => relPath
+type FileFinder = (place: AssetPlace, attachmentsFolder: string) => Promise<string>
+let fileFinder: FileFinder = async (place) => place.path
 
 export function configureExport(deps: {
   findFile: FileFinder

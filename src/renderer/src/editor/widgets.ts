@@ -10,7 +10,7 @@ import { useStone } from '../store'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { TaskStatus } from '@shared/types'
-import { assetPathOf, embedKind, resolveAssetUrl, withEmbedWidth, type EmbedSpec } from '@shared/attachments'
+import { assetPlace, embedKind, resolveAssetUrl, withEmbedWidth, type EmbedSpec } from '@shared/attachments'
 import { fileVersions } from '../file-changes'
 import { missingPart } from '@shared/link-preview'
 import { languageFor } from '@shared/code-langs'
@@ -582,7 +582,7 @@ export function embedWidget(
       target: string
     ) => Promise<{ title: string; body: string; missing?: boolean } | null>
     onOpenWikilink: (target: string) => void
-    onOpenAsset: (target: string) => void
+    onOpenAsset: (target: string, from: string | null) => void
   }
 ): WidgetType {
   if (spec.kind === 'note') {
@@ -591,8 +591,10 @@ export function embedWidget(
 
   // With the file's count of changes, so a picture saved over is shown anew; by its path as on disk, `my%20pic.png`
   // being `my pic.png` (decision 460).
-  const onDisk = assetPathOf(spec.target, attachmentsFolder)
-  const src = fileVersions.url(resolveAssetUrl(spec.target, attachmentsFolder), onDisk)
+  const onDisk = assetPlace(spec.target, attachmentsFolder, spec.from).path
+  const src = fileVersions.url(resolveAssetUrl(spec, attachmentsFolder), onDisk)
+  // Opened from where it is shown: a markdown picture's path from its note's folder (decision 484).
+  const open = (target: string): void => handlers.onOpenAsset(target, spec.from)
 
   if (spec.kind === 'image') {
     return new ImageWidget(src, spec.label, block, spec.width, spec.height)
@@ -605,7 +607,7 @@ export function embedWidget(
       spec.width,
       spec.height,
       spec.target,
-      handlers.onOpenAsset
+      open
     )
   }
   if (spec.kind === 'audio') {
@@ -614,7 +616,7 @@ export function embedWidget(
   if (spec.kind === 'video') {
     return new MediaWidget(src, spec.kind, spec.label)
   }
-  return new FileEmbedWidget(spec.target, spec.label, handlers.onOpenAsset)
+  return new FileEmbedWidget(spec.target, spec.label, open)
 }
 
 /**

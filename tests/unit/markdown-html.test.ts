@@ -85,7 +85,7 @@ describe('more inline markup', () => {
 })
 
 describe('embedded files', () => {
-  const url = (rel: string): string => `stone-file://vault/${rel}`
+  const url = ({ path }: { path: string }): string => `stone-file://vault/${path}`
 
   it('draws a picture, with its size, as a figure on its own line', () => {
     expect(body('![[shot.png|Caption|300x200]]')).toBe('<figure class="md-figure"><img alt="Caption" src="shot.png" width="300" height="200" /></figure>')
@@ -97,7 +97,7 @@ describe('embedded files', () => {
   it('says which picture is named alone, for print to look for anywhere in the vault (decision 370)', () => {
     const asked: [string, boolean][] = []
     const note = '![[shot.png]]\n\n![[img/a.png]]\n\n![b](b.png)\n'
-    markdownToHtml(note, { resolveUrl: (relPath, byName) => (asked.push([relPath, byName]), relPath) })
+    markdownToHtml(note, { resolveUrl: ({ path, byName }) => (asked.push([path, byName]), path) })
     expect(asked).toEqual([['Attachments/shot.png', true], ['img/a.png', false], ['Attachments/b.png', true]])
   })
 

@@ -255,7 +255,8 @@ async function render(payload: PrintPayload): Promise<void> {
   if (!page) throw new Error('The print page has no root.')
 
   const { html, headings } = markdownToHtml(payload.markdown, {
-    resolveUrl: vaultFileUrl,
+    resolveUrl: (place) => vaultFileUrl(place.path, place.byName, place.orElse),
+    notePath: payload.relPath,
     attachmentsFolder: payload.attachmentsFolder,
     embeds: payload.embeds
   })
