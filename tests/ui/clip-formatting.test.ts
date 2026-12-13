@@ -13,8 +13,8 @@
  * title ran into its summary as one link's words (decision 399), a link that runs the page's script came in as
  * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), a mark
  * around whole paragraphs ran them together (decision 403), an equation MathJax 2 drew came in twice over
- * without its TeX (decision 404), and a table's values after a cell spanning columns or rows moved a column over
- * (decision 411).
+ * without its TeX (decision 404), a table's values after a cell spanning columns or rows moved a column over
+ * (decision 411), and a quotation lost the quote marks a browser draws for it (decision 413).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -200,6 +200,13 @@ describe('a clipped table with a cell spanning columns or rows (decision 411)', 
     expect(await clip('Hours', `<table>${rows.join('')}</table>`)).toContain(
       '| Day | Jan | Feb |\n| --- | --- | --- |\n| Mon | Closed |  |\n|  | 4 | 5 |'
     )
+  })
+})
+
+describe('a clipped quotation written with <q> (decision 413)', () => {
+  it('comes in between its quote marks', async () => {
+    const note = await clip('Said', '<p>She said <q>go <q>now</q></q> and left.</p>')
+    expect(note).toContain('She said “go ‘now’” and left.')
   })
 })
 

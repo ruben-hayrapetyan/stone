@@ -318,6 +318,7 @@
 | A Notion multi-select's values come in apart (410) | Done 2026-12-12 |
 | A table's values stay under their headings past a merged cell (411) | Done 2026-12-12 |
 | A very long table comes in (412) | Done 2026-12-12 |
+| A quotation written with `<q>` keeps its quote marks (413) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5544,6 +5545,15 @@
     Tests: `tests/unit/html-long-tables.test.ts`, failing first: a table of 200,000 rows and code holding 200,000
     runs of backticks come in whole. The clip and import scenarios run the same converter; a unit test reaches it.
     Gates: GATES412
+
+413. **A quotation written with `<q>` keeps its quote marks** (2026-12-13). A browser draws a `<q>`'s quote marks,
+    which its HTML doesn't hold, and the tag was dropped with the others, so "She said “go now”" came in as "She
+    said go now", what was quoted no longer told apart from the words around it. A `<q>` now comes in between the
+    marks an English page shows: double ones, and single ones for a quotation within it. A page in another
+    language draws its own marks; English ones are kept for all, rather than reading the page's language.
+    Tests: `tests/unit/html-quote-marks.test.ts`, failing first, with a random suite; and a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES413
 
 ## Friction log
 

@@ -53,6 +53,22 @@ function intoBlocks(inner: string, open: string, close: string): string | null {
   return parts.map((part, at) => (at % 2 === 1 || part.trim() === '' ? part : `${open}${part}${close}`)).join('')
 }
 
+const QUOTE_TAG_RE = /<(\/?)q\b[^>]*>/gi
+
+/**
+ * Each `<q>` as the quote marks a browser draws for it, which its HTML doesn't hold: dropped with the other tags,
+ * what was quoted read as the words around it (decision 413). Double marks, and single ones within, as an English
+ * page shows them.
+ */
+function quoteMarks(html: string): string {
+  let depth = 0
+  return html.replace(QUOTE_TAG_RE, (_tag, closing: string) => {
+    if (!closing) return ++depth === 1 ? '“' : '‘'
+    if (depth === 0) return ''
+    return depth-- === 1 ? '”' : '’'
+  })
+}
+
 /** The page without a mark inside the same mark, which adds nothing, and would write `****x****`. */
 function withoutRepeats(html: string): string {
   const open: { kind: string; repeat: boolean }[] = []
@@ -74,7 +90,7 @@ function withoutRepeats(html: string): string {
  * writes a link from its address and its words. Stone's own tags come out held, for `restoreTags`.
  */
 export function inlineMarks(html: string, link: (href: string, words: string) => string): string {
-  let out = withoutRepeats(html.replace(PLACE_RE, '$1').replace(SCRIPT_LINK_RE, '$1'))
+  let out = withoutRepeats(quoteMarks(html.replace(PLACE_RE, '$1').replace(SCRIPT_LINK_RE, '$1')))
   for (let last = ''; out !== last; ) {
     last = out
     out = out
