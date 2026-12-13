@@ -17,6 +17,20 @@ import {
 } from './visible-text'
 import { headingWords, UNDERSCORE_EMPHASIS } from './without-formatting'
 import { headingText } from './sections'
+import { isAngleAddress } from './autolink'
+
+// The markup the editor hides and the excerpt showed as text (decision 382): a rule, the tags Stone writes for
+// underline, raised and lowered text and colour, and an address's angle brackets.
+const RULE_LINE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm
+const STONE_TAGS = new RegExp(
+  [
+    String.raw`<(u|sup|sub)>([\s\S]*?)<\/\1>`,
+    String.raw`<span style="color:[^"]*">([\s\S]*?)<\/span>`,
+    String.raw`<mark style="background:[^"]*">([\s\S]*?)<\/mark>`
+  ].join('|'),
+  'gi'
+)
+const ANGLED = /<([^<>\s]+)>/g
 
 const HEADING = /^ {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
@@ -87,6 +101,9 @@ export function noteExcerpt(note: string, relPath: string): string {
   const unmarked = setEscapesAside(prosePart, marks)
     .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
     .replace(/%%.*?%%/g, '')
+    .replace(RULE_LINE, '')
+    .replace(STONE_TAGS, (_m, _tag, marked?: string, inked?: string, washed = '') => marked ?? inked ?? washed)
+    .replace(ANGLED, (whole, inside: string) => (isAngleAddress(inside) ? inside : whole))
     .replace(/^ {0,3}#{1,6}[ \t]+(.*)$/gm, (_, rest: string) => headingText(rest))
     .replace(/^ {0,3}#{1,6}\s+/gm, '')
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
@@ -95,7 +112,8 @@ export function noteExcerpt(note: string, relPath: string): string {
     .replace(UNDERSCORE_EMPHASIS, '$2')
     .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias || target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*[-*+]\s+\[[ xX/-]\](?:[ \t]+|$)/gm, '')
+    // A numbered task's number and box too, as the index reads it a task (decision 382).
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX/-]\](?:[ \t]+|$)/gm, '')
   const cleaned = putEscapesBack(unmarked, marks, (mark) => mark)
     .replace(HELD_CODE, (_, n: string) => code[Number(n)])
     .replace(/\s+/g, ' ')

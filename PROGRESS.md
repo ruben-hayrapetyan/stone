@@ -287,6 +287,7 @@
 | A rule written `* * *` or `----` prints as a rule (379) | Done 2026-12-12 |
 | A code block, quote or table under a list item prints in the item (380) | Done 2026-12-12 |
 | A clipped task list keeps its checkboxes (381) | Done 2026-12-12 |
+| A note's excerpt leaves out the markup the editor hides (382) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5134,6 +5135,17 @@
     clip holds the two tasks and the index counts one done, failing first against the commit before.
     Gates: GATES381
 
+382. **A note's excerpt leaves out the markup the editor hides** (2026-12-12, follows 180). The line under a note's
+    name in the palette, the link panels and canvas cards showed the tags Stone itself writes for underline,
+    raised and lowered text and colour, so "H<sub>2</sub>O" read so there; a rule's stars or dashes, `* * *` or
+    `----`; and an address's angle brackets, which the editor drops (decision 332). A numbered task kept its
+    number and box, `1. [ ] Call`, where a bulleted task's line leaves them out, though the index counts both.
+    They now come off, the words inside the tags kept. Other HTML, a lone `<`, and code stay as written, as 180
+    has it. Tables, footnotes and display maths still show their marks; they are more than a mark around words.
+    Tests: `tests/unit/excerpt-markup.test.ts`, failing first, with a random suite over words in Stone's tags;
+    a case in `tests/ui/excerpt-code.test.ts`, the palette's line, failing first against the commit before.
+    Gates: GATES382
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -5479,7 +5491,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   rename read `[[Plan]]` and `#tag` inside `<!-- -->` as they read them anywhere, but leave them out inside
   `%%` asides (decision 216). The export and the excerpt hide HTML comments, so such a link counts toward
   backlinks and the graph while no reader of the note sees it. Treating comments as asides would be consistent,
-  but it changes what the index holds for notes that use them to park text. So it is left until decided.
+  but it changes what the index holds for notes that use them to park text. So it is left until decided. A task
+  in one counts too (found 2026-12-12): `- [ ]` inside `<!-- -->` adds to the note's task count.
 
 - **Should Stone read setext headings?** (2026-12-12, decision 294) CommonMark, GitHub and VS Code read words
   underlined with `===` or `---` as a heading, and READMEs are often written so. Stone's editor turns that reading
