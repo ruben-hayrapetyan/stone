@@ -17,6 +17,7 @@ import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
 import { inlineMarks, restoreTags } from './html-inline'
 import { mathJaxScripts, texMaths } from './html-maths'
+import { tableRows } from './html-tables'
 import { withoutUnseen } from './html-unseen'
 
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
@@ -86,9 +87,7 @@ function markTables(html: string): string {
   return html.replace(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi, (whole: string, inner: string) => {
     const code = numberedCode(inner)
     if (code) return code
-    const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
-      [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => cell[1])
-    )
+    const rows = tableRows(inner)
     if (Math.max(0, ...rows.map((cells) => cells.length)) < 2 || BLOCK_IN_CELL_RE.test(inner)) return whole
     const caption = /<caption\b[^>]*>([\s\S]*?)<\/caption>/i.exec(inner)?.[1]
     const grid = rows.map((cells) => ROW + cells.map((cell) => cell + CELL_END).join('')).join('')

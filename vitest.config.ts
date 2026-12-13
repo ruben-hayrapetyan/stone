@@ -18,6 +18,7 @@ export const FULLY_COVERED = [
   'src/main/notion-blocks.ts',
   'src/main/html-alerts.ts',
   'src/main/html-maths.ts',
+  'src/main/html-tables.ts',
   'src/main/html-blocks.ts',
   'src/main/html-code-language.ts',
   'src/main/html-entities.ts',

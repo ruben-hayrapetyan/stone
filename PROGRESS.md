@@ -316,6 +316,7 @@
 | An Evernote export larger than 512 MB comes in (408) | Done 2026-12-12 |
 | A clip too large is told why (409) | Done 2026-12-12 |
 | A Notion multi-select's values come in apart (410) | Done 2026-12-12 |
+| A table's values stay under their headings past a merged cell (411) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5521,6 +5522,17 @@
     Tests: `tests/unit/notion-html-values.test.ts`, failing first, with a random suite; and a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
     Gates: GATES410
+
+411. **A table's values stay under their headings past a merged cell** (2026-12-12, follows 335). A markdown table
+    can't merge cells, and a clipped or imported table put each cell in the next place along, so after a cell
+    two columns wide every value in its row moved a column to the left, February's 9 under January, and after a
+    cell two rows tall the next row's values moved into its column. Evernote's tables, Word's and many pages'
+    merge cells. A table is now read as a browser lays it out, in `html-tables.ts`, which is fully covered: the
+    places a merged cell covers are left empty. The table is as wide as its cells reach, so a heading given
+    `colspan="99"`, as pages write "all the way across", doesn't widen it to 99 columns.
+    Tests: `tests/unit/html-table-spans.test.ts`, failing first, with a random suite over cells' widths; and a
+    case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES411
 
 ## Friction log
 

@@ -12,8 +12,9 @@
  * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), a card's
  * title ran into its summary as one link's words (decision 399), a link that runs the page's script came in as
  * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), a mark
- * around whole paragraphs ran them together (decision 403), and an equation MathJax 2 drew came in twice over
- * without its TeX (decision 404).
+ * around whole paragraphs ran them together (decision 403), an equation MathJax 2 drew came in twice over
+ * without its TeX (decision 404), and a table's values after a cell spanning columns or rows moved a column over
+ * (decision 411).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -186,6 +187,19 @@ describe('a clipped equation drawn by MathJax 2 (decision 404)', () => {
       '<span class="MJX_Assistive_MathML"><math><mi>E</mi></math></span></span>'
     const html = `<p>So ${drawn}<script type="math/tex" id="MathJax-Element-1">E=mc^2</script> holds.</p>`
     expect(await clip('MathJax', html)).toContain('So $E=mc^2$ holds.')
+  })
+})
+
+describe('a clipped table with a cell spanning columns or rows (decision 411)', () => {
+  it('keeps each value under its heading', async () => {
+    const rows = [
+      '<tr><th>Day</th><th>Jan</th><th>Feb</th></tr>',
+      '<tr><td rowspan="2">Mon</td><td colspan="2">Closed</td></tr>',
+      '<tr><td>4</td><td>5</td></tr>'
+    ]
+    expect(await clip('Hours', `<table>${rows.join('')}</table>`)).toContain(
+      '| Day | Jan | Feb |\n| --- | --- | --- |\n| Mon | Closed |  |\n|  | 4 | 5 |'
+    )
   })
 })
 
