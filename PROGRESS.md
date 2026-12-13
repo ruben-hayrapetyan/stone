@@ -5717,7 +5717,9 @@
     Tests: `tests/unit/view-tag-filters.test.ts`, failing first, with a random suite over tags typed with and
     without the `#`; `tests/ui/view-tag-filters.test.ts`, a query block of the notes tagged `#work`, failing
     first against the commit before.
-    Gates: GATES420
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 421. **A view sorted by when notes were edited puts them in that order** (2026-12-13, follows 193). A view or a query
     block sorted by `edited` compared the day a note was edited, as the column shows it, so the notes of one day
@@ -5727,7 +5729,9 @@
     Tests: `tests/unit/view-edited-sort.test.ts`, failing first, with a random suite over times in a month;
     `tests/ui/view-edited-sort.test.ts`, a query block of three notes edited on one day, sorted ascending, failing
     first against the commit before.
-    Gates: GATES421
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 422. **A board grouped by a date names its columns by the day** (2026-12-13, follows 224). YAML reads `due:
     2026-01-15` as a date, and a board grouped by it named the column as String() gives a date. On a clock behind
@@ -5739,7 +5743,9 @@
     Tests: `tests/unit/view-group-values.test.ts`, failing first against the grouping as it was, with a random
     suite over days from 1900 to 2999; `tests/ui/view-group-values.test.ts`, a board of jobs grouped by their due
     day, failing first against the commit before.
-    Gates: GATES422
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 423. **A note added from a filtered view reads back with the filters' values** (2026-12-13, follows 191). A view's
     New button writes each `is` filter's value into the note it makes, so the note stays in the view. They were
@@ -5751,7 +5757,9 @@
     Tests: `tests/unit/view-new-rows.test.ts`, failing first against the code as it was, with a random suite over
     typed values; `tests/ui/view-new-rows.test.ts`, a note made from a view filtered by `Done: yes` and
     `#general`, failing first against the commit before.
-    Gates: GATES423
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 424. **Clicking a table cell and clicking away leaves the note as it was** (2026-12-13, follows 224). Found by hand
     with stone-ctl. A table cell's editor started with the value as String() gives it, and YAML reads `due:
@@ -5764,7 +5772,9 @@
     Tests: `tests/unit/view-cell-drafts.test.ts`, failing first against the code as it was, with a random suite
     over days from 1900 to 2999; `tests/ui/view-cell-drafts.test.ts`, a date cell and a mapping's cell clicked
     and left, failing first against the commit before.
-    Gates: GATES424
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 425. **A gallery card's cover spans the card** (2026-12-13). Found by hand with stone-ctl. Each card of a gallery
     view is a button, and Chromium's own style for a button lays its flex items out from the start, so the cover
@@ -5772,7 +5782,9 @@
     as a sliver. The cover now stretches across the card.
     Tests: `tests/ui/view-gallery-covers.test.ts`, a gallery of two notes, one with a cover colour, whose covers
     span their cards, failing first against the commit before (175 pixels short).
-    Gates: GATES425
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 426. **A board with nothing to group by heads its column "All notes"** (2026-12-13). Found by hand with stone-ctl. A
     board not yet grouped shows every note in one column, which was headed "No value", the heading of a grouped
@@ -5780,7 +5792,9 @@
     notes"; a grouped board's column for notes without a value is still "No value".
     Tests: `tests/ui/view-board-heading.test.ts`, a board before and after it is grouped by status, its first case
     failing first against the commit before.
-    Gates: GATES426
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 427. **A cancelled task shows as cancelled in views and query blocks, and is never overdue** (2026-12-13). Found by
     hand with stone-ctl. The editor draws `- [-] Fix the gate` as cancelled, a dash in its box and its words
@@ -5791,7 +5805,9 @@
     Tests: `tests/unit/task-overdue.test.ts`, failing first against the rule as it was, with a random suite over
     statuses and days; `tests/ui/task-cancelled-rows.test.ts`, a cancelled and an open task, both past their
     day, in a view and a query block, failing first against the commit before.
-    Gates: GATES427
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 428. **The file tree's count of a note's open tasks leaves out the cancelled ones** (2026-12-13, follows 427). Found
     by hand with stone-ctl. The tree's badge counted every task not done as open, so a note with three tasks to do
@@ -5802,14 +5818,18 @@
     Tests: `tests/unit/task-open-counts.test.ts`, failing first against the badge's rule as it was, with a random
     suite over lists of tasks; `tests/ui/task-open-counts.test.ts`, the badge of a note with a task to do, one
     cancelled and one done, failing first against the commit before.
-    Gates: GATES428
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 429. **The editor doesn't mark a cancelled task's past day as overdue** (2026-12-13, follows 427). Found looking for
     other places with 427's slip. The editor coloured the `@date` of any task not done as late, so `- [-] Fix the
     gate @2026-01-05`, given up on, showed its day in red. It now asks `isOverdue`, as views do since 427.
     Tests: `tests/ui/task-cancelled-dates.test.ts`, a cancelled, an open and a done task, all past their day,
     failing first against the commit before; the rule itself is `tests/unit/task-overdue.test.ts` (427).
-    Gates: GATES429
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 430. **An arrow between cards in a canvas group shows over the group** (2026-12-13). Found by hand with stone-ctl,
     opening a board laid out as Obsidian lays one out. The arrows are drawn before every card, groups included, so a
@@ -5817,7 +5837,9 @@
     groups, lost the arrows of every grouped part. A group now sits below the arrows; cards stay above them.
     Tests: `tests/ui/canvas-group-arrows.test.ts`, what is on top at the middle of an arrow inside a group and of one
     passing under a card, failing first against the commit before.
-    Gates: GATES430
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 431. **A canvas opens with its cards in view** (2026-12-13). Found by hand with stone-ctl, with 430's board, whose
     group began above and left of the origin and lost its label off the screen. Every board opened at the origin at
@@ -5827,7 +5849,9 @@
     Tests: `tests/unit/canvas-opening-view.test.ts`, failing first as the rule was missing, with a random suite over
     boards and screens; `tests/ui/canvas-opening-view.test.ts`, a board above and left of the origin and a wide one
     switched to, failing first against the commit before.
-    Gates: GATES431
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 432. **The Links panel counts the linked mentions it lists** (2026-12-13). Found by hand with stone-ctl. Since
     decision 67 the panel lists each line that links here, but its count still counted the notes, so a note
@@ -5836,7 +5860,9 @@
     Tests: `tests/unit/link-rows.test.ts`, failing first as the rule was missing, with a random suite over notes
     and lines; `tests/ui/link-mention-count.test.ts`, a note linking from two lines and one from one, failing first
     against the commit before.
-    Gates: GATES432
+    Gates: its check passed, at 100% coverage; gated together with 420 to 432 on 7a4fe5d, which holds them all: three
+    full debian UI runs, each clean (938 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 433. **An exported or printed note draws a cancelled task as cancelled, and one under way as under way**
     (2026-12-13, follows 427). Found looking for other places with 427's slip. The export knew only done and not
