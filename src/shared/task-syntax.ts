@@ -84,8 +84,19 @@ const CHAR_BY_STATUS: Record<TaskStatus, string> = {
   cancelled: '-'
 }
 
+/** A quote's or a callout's `>` marks at a line's start: a task inside one is read past them (decision 491). */
+const QUOTE_MARKS = /^(?:[ \t]*>[ \t]?)*/
+
+const quoteMarksOf = (raw: string): string => QUOTE_MARKS.exec(raw)![0]
+
+/** The line with its quote marks set aside, `change` made to the rest, and the marks put back. */
+function pastQuote(raw: string, change: (line: string) => string): string {
+  const marks = quoteMarksOf(raw)
+  return marks + change(raw.slice(marks.length))
+}
+
 export function isTaskLine(line: string): boolean {
-  return TASK_LINE_RE.test(line)
+  return TASK_LINE_RE.test(line.slice(quoteMarksOf(line).length))
 }
 
 function resolveRelative(word: string, today = new Date()): string {
@@ -135,7 +146,7 @@ export function parseTaskLine(
   line: number,
   today = new Date()
 ): Task | null {
-  const m = TASK_LINE_RE.exec(raw)
+  const m = TASK_LINE_RE.exec(raw.slice(quoteMarksOf(raw).length))
   if (!m) return null
 
   const [, indent, , statusChar, body] = m
@@ -331,10 +342,12 @@ function movedAlong(date: string, from: string, to: string): string {
 
 /** Rewrite the checkbox character on a task line, leaving the rest untouched. */
 export function setStatusOnLine(raw: string, status: TaskStatus): string {
-  const m = TASK_LINE_RE.exec(raw)
-  if (!m) return raw
-  const [, indent, marker, , body] = m
-  return `${indent}${marker} [${CHAR_BY_STATUS[status]}] ${body}`
+  return pastQuote(raw, (line) => {
+    const m = TASK_LINE_RE.exec(line)
+    if (!m) return line
+    const [, indent, marker, , body] = m
+    return `${indent}${marker} [${CHAR_BY_STATUS[status]}] ${body}`
+  })
 }
 
 export function cycleStatus(status: TaskStatus): TaskStatus {
@@ -355,7 +368,7 @@ export function cycleStatus(status: TaskStatus): TaskStatus {
  * An existing token is replaced where it sits so word order is preserved.
  */
 export function setDueOnLine(raw: string, due: string | null): string {
-  return outsideCode(raw, (line) => dueOnLine(line, due))
+  return pastQuote(raw, (task) => outsideCode(task, (line) => dueOnLine(line, due)))
 }
 
 function dueOnLine(raw: string, due: string | null): string {
@@ -385,7 +398,7 @@ function dateToken(date: string | null, mark: '@' | '~', emoji: string | null): 
 
 /** Set or clear the `~scheduled` token, mirroring setDueOnLine. */
 export function setScheduledOnLine(raw: string, scheduled: string | null): string {
-  return outsideCode(raw, (line) => scheduledOnLine(line, scheduled))
+  return pastQuote(raw, (task) => outsideCode(task, (line) => scheduledOnLine(line, scheduled)))
 }
 
 function scheduledOnLine(raw: string, scheduled: string | null): string {
@@ -401,7 +414,7 @@ function scheduledOnLine(raw: string, scheduled: string | null): string {
 }
 
 export function setPriorityOnLine(raw: string, priority: Priority): string {
-  return outsideCode(raw, (line) => priorityOnLine(line, priority))
+  return pastQuote(raw, (task) => outsideCode(task, (line) => priorityOnLine(line, priority)))
 }
 
 function priorityOnLine(raw: string, priority: Priority): string {

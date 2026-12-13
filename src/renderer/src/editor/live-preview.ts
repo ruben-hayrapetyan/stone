@@ -33,7 +33,7 @@ import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '../lib/latex'
 import { alignmentsOf, splitRow, tableSource } from './table'
-import { listGeometry, revealedPrefixes } from './bullets'
+import { listGeometry, quotedItems, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
 import { notePathFacet, runWidgetRanges } from './run-code'
 import { problemsBetween, problemsChanged } from './note-problems'
@@ -765,6 +765,7 @@ function buildDecorations(
   )
   const shown = revealing(view.state)
   const rawPrefix = shown.focused ? revealedPrefixes(shown.selection, doc, lists) : new Set<number>()
+  const quoted = quotedItems(doc, onScreen)
 
   // ---- pass 1: inline tokens Stone owns, which lezer knows nothing about ----
 
@@ -850,15 +851,19 @@ function buildDecorations(
        */
       const item = lists.get(line.number)
       const tidy = item !== undefined && !rawPrefix.has(line.number)
+      const inQuote = quoted.get(line.number)
 
       const task = parseTaskLine(text, '', 0)
       if (task) {
         // Swallow the list marker along with the brackets, so the row reads as
         // a checkbox rather than as "- [ ]" with a box tacked on.
+        // A task in a quote or a callout is drawn past its `>` marks, the space after it swallowed as on the grid
+        // (decision 491).
         const prefix = /^(\s*)(?:[-*+]|\d+[.)])\s+\[[ xX/-]\]/.exec(text)
-        const boxStart = base + (tidy ? 0 : prefix ? prefix[1].length : text.indexOf('['))
+        const boxStart =
+          base + (tidy ? 0 : inQuote ? inQuote.markerAt : prefix ? prefix[1].length : text.indexOf('['))
         const boxEnd =
-          base + (tidy ? item.prefix : prefix ? prefix[0].length : text.indexOf('[') + 3)
+          base + (tidy ? item.prefix : inQuote ? inQuote.prefix : prefix ? prefix[0].length : text.indexOf('[') + 3)
         pushReplace(
           state,
           boxStart,
@@ -876,6 +881,16 @@ function buildDecorations(
           base + item.prefix,
           Decoration.replace({
             widget: new ListMarkerWidget(item.depth, item.ordered ? item.marker : null)
+          })
+        )
+      } else if (inQuote && !live) {
+        // An item in a quote gets its bullet where it stands; the grid's indent would undo the quote's (decision 491).
+        pushReplace(
+          state,
+          base + inQuote.markerAt,
+          base + inQuote.prefix,
+          Decoration.replace({
+            widget: new ListMarkerWidget(inQuote.depth, inQuote.ordered ? inQuote.marker : null)
           })
         )
       }

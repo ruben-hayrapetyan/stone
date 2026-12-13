@@ -298,8 +298,8 @@ function toggleTaskAtCursor(view: EditorView): boolean {
   const line = state.doc.lineAt(state.selection.main.head)
 
   if (!isTaskLine(line.text)) {
-    // Turn a plain line into a task rather than doing nothing.
-    const indent = /^\s*/.exec(line.text)?.[0] ?? ''
+    // Turn a plain line into a task rather than doing nothing; in a quote, after its `>` marks (decision 491).
+    const indent = /^(?:[ \t]*>[ \t]?)*[ \t]*/.exec(line.text)?.[0] ?? ''
     const body = line.text.slice(indent.length).replace(/^[-*+]\s+/, '')
     view.dispatch({
       changes: { from: line.from, to: line.to, insert: `${indent}- [ ] ${body}` },

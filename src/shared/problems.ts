@@ -56,7 +56,8 @@ const WIKILINK = /(!?)\[\[([^\]]*)\]\]/g
 const MARKDOWN_LINK = new RegExp(String.raw`(?<!!)\[[^\]]*\]\((${LINK_INSIDE})\)`, 'g')
 const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
 const BLOCK_ID = /\s\^([A-Za-z0-9-]+)\s*$/
-const TASK = /^\s*([-*+]|\d+[.)])\s+\[[ xX/-]\](?=[ \t]|$)/
+/** A task line, in a quote or a callout too (decision 491). */
+const TASK = /^(?:[ \t]*>[ \t]?)*\s*([-*+]|\d+[.)])\s+\[[ xX/-]\](?=[ \t]|$)/
 const QUERY_FENCES = new Set(['query', 'stone'])
 
 const RANK: Record<ProblemSeverity, number> = { error: 0, warning: 1, info: 2 }

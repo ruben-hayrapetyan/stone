@@ -396,6 +396,7 @@
 | Problems checks a markdown link as it checks a wikilink (488) | Done 2026-12-13 |
 | `#Home` and `#home` are one tag (489) | Done 2026-12-13 |
 | A setext heading is read, and drawn once its underline is finished (490) | Done 2026-12-13 |
+| A list or a task in a quote or a callout is drawn and counted (491) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6721,6 +6722,20 @@
     `tests/ui/setext-headings.test.ts`, the Outline and a contents block, the drawing, a link, and a `---` typed
     under a paragraph drawn only once the caret leaves it, each failing first on the Mac.
     Gates: GATES490
+
+491. **A list or a task in a quote or a callout is drawn and counted** (2026-12-13, the user's answer to the open
+    question). `> - [ ] call Sam`, and a task in a `> [!todo]` callout, was plain text: no box to tick, no bullet,
+    and the note's count, the tree's badge and the task views left it out, where GitHub and Obsidian draw and count
+    it. The task line functions in `task-syntax.ts` set a quote's `>` marks aside and put them back, so a task in a
+    quote is read, ticked, dated, ranked and repeated with its marks kept, from the editor and from the task list;
+    Problems checks its dates. In the editor `quotedItems` (in `bullets.ts`) finds the list items in a quote, nested
+    within that quote, and each gets its bullet or box where it stands: the tidy list grid stays for lists outside
+    quotes, as its indent would undo the quote's. Mod+Enter on a line in a quote makes the task after its marks, not
+    before them. Export already rendered a quote's inside as markdown, so it was right.
+    Tests: `tests/unit/quoted-tasks.test.ts`, reading, counting, every writer, Problems and `quotedItems`, plus a
+    random suite, failing first; `tests/ui/quoted-tasks.test.ts`, the count, the drawing, ticking in the editor and
+    from the task list, and Mod+Enter, each failing first on the Mac.
+    Gates: GATES491
 
 ## Friction log
 

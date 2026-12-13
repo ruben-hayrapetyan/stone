@@ -61,7 +61,12 @@ export interface Item {
 }
 
 export function itemAt(line: Line): Item | null {
-  const m = ITEM_RE.exec(line.text)
+  return itemIn(line.text)
+}
+
+/** The list item a line's text opens, or null. */
+export function itemIn(text: string): Item | null {
+  const m = ITEM_RE.exec(text)
   if (!m) return null
   const marker = m[2] ?? `${m[3]}${m[4]}`
   return {
@@ -72,7 +77,7 @@ export function itemAt(line: Line): Item | null {
     checkbox: m[6] ?? null,
     markerEnd: m[1].length + marker.length + m[5].length,
     contentStart: m[0].length,
-    body: line.text.slice(m[0].length)
+    body: text.slice(m[0].length)
   }
 }
 

@@ -1,5 +1,5 @@
 import type { EditorSelection, Text } from '@codemirror/state'
-import { columnsOf, itemAt } from './lists'
+import { columnsOf, itemAt, itemIn } from './lists'
 
 /**
  * How deeply nested every list item in the document is.
@@ -80,6 +80,73 @@ export function listGeometry(
   }
 
   return geometry
+}
+
+/** A list item inside a quote or a callout, drawn where it stands rather than on the list grid (decision 491). */
+export interface QuotedItem {
+  /** Nesting level inside its quote, 0 for an item at the quote's margin. */
+  depth: number
+  /** Characters from the start of the line to the marker, past the `>` marks and the indentation. */
+  markerAt: number
+  /** Characters from the start of the line to the item's own text. */
+  prefix: number
+  marker: string
+  ordered: boolean
+  task: boolean
+}
+
+/** A quote's `>` marks at a line's start, one or more. */
+const QUOTE_MARKS = /^(?:[ \t]*>[ \t]?)+/
+/** Columns of a tab inside a quote, as CommonMark counts them. */
+const TAB = 4
+
+/**
+ * Every list item inside a quote, by line number. Nesting is read as `listGeometry` reads it, from the items above,
+ * within one quote: a list starts again in a deeper quote, after words at the quote's margin, and in the next quote.
+ * The tidy grid is left to lists outside quotes, as its indent would undo the quote's own.
+ */
+export function quotedItems(
+  doc: Text,
+  span: { from: number; to: number } = { from: 1, to: doc.lines }
+): Map<number, QuotedItem> {
+  const found = new Map<number, QuotedItem>()
+  let levels: number[] = []
+  let quoteDepth = 0
+  for (let n = quoteStart(doc, span.from); n <= span.to; n++) {
+    const text = doc.line(n).text
+    const marks = QUOTE_MARKS.exec(text)?.[0]
+    const depth = marks === undefined ? 0 : marks.split('>').length - 1
+    if (depth !== quoteDepth) [levels, quoteDepth] = [[], depth]
+    if (marks === undefined) continue
+    const rest = text.slice(marks.length)
+    const item = itemIn(rest)
+    if (!item) {
+      // A blank line inside the quote, or words indented under an item, keep its list; other words end it.
+      const underItem = levels.length > 0 && columnsOf(/^[ \t]*/.exec(rest)![0], TAB) > levels.at(-1)!
+      if (rest.trim() !== '' && !underItem) levels = []
+      continue
+    }
+    const cols = columnsOf(item.indent, TAB)
+    while (levels.length && cols < levels.at(-1)!) levels.pop()
+    if (!levels.length || cols > levels.at(-1)!) levels.push(cols)
+    if (n < span.from) continue
+    found.set(n, {
+      depth: levels.length - 1,
+      markerAt: marks.length + item.indent.length,
+      prefix: marks.length + item.contentStart,
+      marker: item.marker,
+      ordered: item.ordinal !== null,
+      task: item.checkbox !== null
+    })
+  }
+  return found
+}
+
+/** The first line of the quote holding line `from`, where a read of its lists begins. */
+function quoteStart(doc: Text, from: number): number {
+  let n = from
+  while (n > 1 && QUOTE_MARKS.test(doc.line(n - 1).text)) n--
+  return n
 }
 
 /**
