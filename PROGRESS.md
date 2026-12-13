@@ -386,6 +386,7 @@
 | A vault's own settings cannot name library folders (478) | Done 2026-12-13 |
 | A note exported as HTML keeps the files it cannot take in beside the page (479) | Done 2026-12-13 |
 | A regular expression that runs too long in the vault search is stopped (480) | Done 2026-12-13 |
+| A note not saved as UTF-8 is read-only until converted (481) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6568,6 +6569,23 @@
     `tests/ui/search-runaway-regex.test.ts`, `(a+)+b` over 29 a's stopped within seconds and the next search run,
     failing first on the Mac, where the search took 15 seconds and said nothing.
     Gates: GATES480
+
+481. **A note not saved as UTF-8 is read-only until converted** (2026-12-13, the user's answer to the open
+    question). Older Windows tools saved text as Windows-1252, in which "Café" ends in a byte that is no UTF-8.
+    Stone showed it as "Caf�", and the first save, from one letter typed anywhere in it, wrote the � into the file
+    for good; so did Stone's own writes, a link rewrite in a note no one had opened included. Now no note write goes
+    over a file that is not UTF-8 (`writeNoteAtomic` and `appendLine` in `src/main/vault/fs.ts` read it first and
+    refuse with the reason), so a rename leaves such a note out of its link rewrites and a quick task is refused.
+    Opened, the note is marked (`notUtf8` on the note, from `readNoteMarked`), shown read-only (a `readOnly` prop on
+    the editor), with a notice and a Convert to UTF-8 button; the palette has "Convert this note to UTF-8". The
+    renderer neither changes nor saves it until then (`setDoc` says why, `writeDoc` passes it over). Converting reads
+    the letters as UTF-16 when the file begins with that byte order mark and as Windows-1252 otherwise
+    (`src/main/vault/legacy-text.ts`), and writes them as UTF-8.
+    Tests: `tests/unit/legacy-text.test.ts`, with a random suite, and `tests/unit/vault-not-utf8.test.ts` against a
+    temporary vault (marked, a save refused, left out of a rename's rewrites, a task refused, converted), failing
+    first; `tests/ui/not-utf8-note.test.ts`, failing first on the Mac, where typing one word wrote the replacement
+    character's bytes into the file.
+    Gates: GATES481
 
 ## Friction log
 

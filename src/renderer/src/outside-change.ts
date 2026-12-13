@@ -17,5 +17,6 @@ export async function reloadOpenNote(relPath: string): Promise<void> {
   // Typing that landed during the read is newer than the copy, and putting the
   // copy over it put the editor back a few characters and the caret at the top.
   if (!fresh || !now || keepsOwnText(before, now) || fresh.content === now.content) return
-  useStone.setState((state) => ({ docs: { ...state.docs, [relPath]: { ...now, content: fresh.content, hash } } }))
+  const reloaded = { ...now, content: fresh.content, hash, notUtf8: fresh.notUtf8 === true }
+  useStone.setState((state) => ({ docs: { ...state.docs, [relPath]: reloaded } }))
 }

@@ -30,6 +30,7 @@ import { folderNotePath } from '@shared/folder-note'
 import { fileNotNote, isShownKind } from '@shared/attachments'
 import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
+import { READ_ONLY_NOTE } from './lib/not-utf8-note'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
 import { inFolder, movedClosedTabs, movedFavorites, movedUnsaved, movingFiles, retargetOpenNotes } from './lib/retarget'
@@ -156,6 +157,8 @@ export interface Doc {
   saveError?: string | null
   /** Its file was deleted outside Stone; autosave holds off until asked. See deleted-notes.ts. */
   deletedOnDisk?: boolean
+  /** Not saved as UTF-8, so read-only until converted; see not-utf8.ts. */
+  notUtf8?: boolean
   /** Line the editor should reveal once, from a `[[Note#Heading]]` jump. */
   revealLine: number | null
   /** The search's match on that line, to select along with it. */
@@ -443,7 +446,7 @@ const saves = createSaveQueue((relPath) => writeDoc(relPath), 900)
 async function writeDoc(relPath: string): Promise<void> {
   // Read at write time, so a save queued behind another writes the newest text.
   const doc = useStone.getState().docs[relPath]
-  if (!doc || doc.deletedOnDisk) return
+  if (!doc || doc.deletedOnDisk || doc.notUtf8) return
   try {
     const result = await window.stone.notes.save(relPath, doc.content, doc.hash ?? undefined)
     // Text typed while the save was on its way is not on disk yet. Called clean,
@@ -982,6 +985,7 @@ export const useStone = create<StoneState>((set, get) => ({
             ...now,
             // The disk copy put back over typing not yet saved was then saved over it (decisions 128, 129).
             ...afterRead(before, now, { content: note.content, hash }),
+            notUtf8: note.notUtf8 === true,
             revealLine: opts.line ?? null,
             revealMatch: opts.match ?? null
           }
@@ -1387,6 +1391,8 @@ export const useStone = create<StoneState>((set, get) => ({
   // ------------------------------------------------------------- documents
 
   setDoc(relPath, content) {
+    // Written, a note not saved as UTF-8 lost its letters for good (decision 481).
+    if (get().docs[relPath]?.notUtf8) return get().toast(READ_ONLY_NOTE, 'info')
     set((state) => {
       const doc = state.docs[relPath]
       if (!doc) return state
@@ -2074,7 +2080,12 @@ async function hydrate(
     docs: {
       ...state.docs,
       // Unsaved text in a buffer another pane has open is newer than the disk.
-      [relPath]: { ...open, ...afterRead(before, open, { content: note.content, hash }), revealLine: line }
+      [relPath]: {
+        ...open,
+        ...afterRead(before, open, { content: note.content, hash }),
+        notUtf8: note.notUtf8 === true,
+        revealLine: line
+      }
     }
   })
   const [backlinks, mentions] = await Promise.all([

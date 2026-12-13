@@ -33,6 +33,7 @@ import { cleanNoteName, namesInFolder, noteNameProblem, renameOutcome, takenBesi
 import { describeError } from '../lib/errors'
 import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
+import { convertToUtf8 } from '../not-utf8'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
@@ -432,6 +433,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           onRevealed={() => consumeReveal(relPath)}
           onHoverLink={(target, rect) => setHover({ target: targetFrom(target, relPath), rect })}
           onHoverEnd={() => setHover(null)}
+          readOnly={doc.notUtf8 === true}
         />
       </div>
     </>
@@ -565,6 +567,18 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           </button>
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => closeDeleted(relPath)}>
             Close
+          </button>
+        </div>
+      )}
+
+      {doc.notUtf8 && (
+        <div className="note__notice" role="status">
+          <span>
+            <b>Not saved as UTF-8.</b> This note was saved in an older encoding, so Stone shows it read-only rather than
+            lose its letters when it saves.
+          </span>
+          <button type="button" className="btn btn--sm" onClick={() => void convertToUtf8(relPath)}>
+            Convert to UTF-8
           </button>
         </div>
       )}

@@ -415,6 +415,8 @@ export interface EditorProps {
   onRevealed?: () => void
   onHoverLink?: (target: string, rect: DOMRect) => void
   onHoverEnd?: () => void
+  /** Shown but not changed, as a note not saved as UTF-8 is until converted (decision 481). */
+  readOnly?: boolean
 }
 
 export function Editor({
@@ -436,7 +438,8 @@ export function Editor({
   revealMatch = null,
   onRevealed,
   onHoverLink,
-  onHoverEnd
+  onHoverEnd,
+  readOnly = false
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -454,6 +457,13 @@ export function Editor({
   useEffect(() => {
     view.current?.dispatch({ effects: wrapping.reconfigure(wrapLines(wordWrap)) })
   }, [wordWrap, wrapping])
+
+  const locking = useMemo(() => new Compartment(), [])
+  const readOnlyRef = useRef(readOnly)
+  readOnlyRef.current = readOnly
+  useEffect(() => {
+    view.current?.dispatch({ effects: locking.reconfigure(EditorState.readOnly.of(readOnly)) })
+  }, [readOnly, locking])
 
   // Which note this view is showing, for the player to follow. In a ref like
   // the rest: `extensions` is deliberately not rebuilt when the note changes.
@@ -737,6 +747,7 @@ export function Editor({
       debuggerMarks,
       // A compartment, so Alt+Z changes it in place; rebuilding the editor would take focus from the note.
       wrapping.of(wrapLines(wordWrapRef.current)),
+      locking.of(EditorState.readOnly.of(readOnlyRef.current)),
       EditorView.contentAttributes.of({ spellcheck: spellcheck ? 'true' : 'false' }),
       placeholder('Type / for blocks, [[ to link a note, # for a tag, and ⌘⏎ to make a task.'),
       livePreview({

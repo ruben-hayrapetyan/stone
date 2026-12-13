@@ -46,6 +46,7 @@ import { PROBLEM_COMMANDS } from './problem-commands'
 import { COMPARE_COMMANDS } from './compare-commands'
 import { GIT_COMMANDS } from './git-commands'
 import { saveAgain } from './deleted-notes'
+import { convertToUtf8 } from './not-utf8'
 import { renameInDialog } from './rename-in-dialog'
 import {
   IconBoard,
@@ -387,6 +388,20 @@ export const COMMANDS: CommandDef[] = [
     run: () => {
       const relPath = s().activeRelPath
       if (relPath) void (s().docs[relPath]?.deletedOnDisk ? saveAgain(relPath) : s().saveDoc(relPath))
+    }
+  },
+  {
+    id: 'convert-to-utf8',
+    label: 'Convert this note to UTF-8',
+    group: 'Note',
+    icon: IconNote,
+    defaultKeys: [],
+    // A note saved in an older encoding is read-only until converted (decision 481).
+    run: () => {
+      const relPath = s().activeRelPath
+      if (!relPath) return
+      if (s().docs[relPath]?.notUtf8) void convertToUtf8(relPath)
+      else s().toast('This note is already saved as UTF-8.', 'info')
     }
   },
   {

@@ -486,6 +486,7 @@ export function registerIpc(): void {
   handle('notes:list', () => vault.listNotes())
   handle('notes:get', (relPath: string) => vault.getNote(relPath))
   handle('notes:hash', (relPath: string) => vault.getHash(relPath))
+  handle('notes:convertToUtf8', (relPath: string) => vault.convertToUtf8(relPath))
 
   handle('notes:save', async (relPath: string, content: string, expectedHash?: string) => {
     const result = await vault.saveNote(relPath, content, expectedHash)

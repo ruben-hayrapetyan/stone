@@ -134,6 +134,7 @@ const api = {
     list: () => call<NoteMeta[]>('notes:list'),
     get: (relPath: string) => call<Note | null>('notes:get', relPath),
     hash: (relPath: string) => call<string | null>('notes:hash', relPath),
+    convertToUtf8: (relPath: string) => call<void>('notes:convertToUtf8', relPath),
     save: (relPath: string, content: string, expectedHash?: string) =>
       call<{ hash: string }>('notes:save', relPath, content, expectedHash),
     create: (folder: string, title: string, content?: string) =>

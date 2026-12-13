@@ -15,6 +15,7 @@ export const FULLY_COVERED = [
   'src/main/import-paths.ts',
   'src/main/page-files.ts',
   'src/main/vault/regex-search.ts',
+  'src/main/vault/legacy-text.ts',
   'src/main/notion-properties.ts',
   'src/main/enex-links.ts',
   'src/main/notion-blocks.ts',

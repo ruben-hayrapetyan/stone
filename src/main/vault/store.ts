@@ -54,6 +54,8 @@ import {
   movePath,
   readBackup,
   readNote,
+  readNoteMarked,
+  convertNoteToUtf8,
   readSnapshot,
   sanitizeFilename,
   saveAttachment,
@@ -527,12 +529,20 @@ export class Vault extends EventEmitter {
     const meta = this.notes.get(relPath)
     if (!meta) return null
     try {
-      const content = await readNote(meta.path)
+      const { content, notUtf8 } = await readNoteMarked(meta.path)
       this.hashes.set(relPath, hashContent(content))
-      return { ...meta, content: withLf(content) }
+      return { ...meta, content: withLf(content), ...(notUtf8 ? { notUtf8: true } : {}) }
     } catch {
       return null
     }
+  }
+
+  /** Rewrites a note not saved as UTF-8 as UTF-8, its letters kept, so that it can be edited (decision 481). */
+  async convertToUtf8(relPath: string): Promise<void> {
+    if (!this.vaultPath) return
+    const absPath = toAbsPath(this.vaultPath, relPath)
+    assertInsideVault(this.vaultPath, absPath)
+    if (await convertNoteToUtf8(absPath)) await this.reloadFile(absPath)
   }
 
   /** The hash the renderer must echo back on save for conflict detection. */

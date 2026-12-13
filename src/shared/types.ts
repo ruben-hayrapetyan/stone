@@ -85,6 +85,8 @@ export interface NoteMeta {
 
 export interface Note extends NoteMeta {
   content: string
+  /** Not saved as UTF-8, so read-only until converted: a write lost its letters for good (decision 481). */
+  notUtf8?: true
 }
 
 export interface CloudTarget {

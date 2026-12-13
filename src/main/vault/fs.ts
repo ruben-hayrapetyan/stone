@@ -7,6 +7,7 @@ import { fileStamp } from '../../shared/file-stamp'
 import { lineEndingOf } from '../../shared/line-endings'
 import { isIgnored } from './skip-list'
 import { isCaseAlias } from './case-alias'
+import { decodeLegacy, isUtf8Text, notUtf8Message } from './legacy-text'
 
 export function toRelPath(vaultPath: string, absPath: string): string {
   return path.relative(vaultPath, absPath).split(path.sep).join('/')
@@ -114,6 +115,12 @@ export async function readNote(absPath: string): Promise<string> {
   return fs.readFile(absPath, 'utf8')
 }
 
+/** A note's text, read as UTF-8 as the index reads it, and whether it is saved as UTF-8 (decision 481). */
+export async function readNoteMarked(absPath: string): Promise<{ content: string; notUtf8: boolean }> {
+  const bytes = await fs.readFile(absPath)
+  return { content: bytes.toString('utf8'), notUtf8: !isUtf8Text(bytes) }
+}
+
 export async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true })
 }
@@ -162,6 +169,21 @@ export function tempBeside(target: string): string {
   return path.join(path.dirname(target), `.stone-${process.pid}-${crypto.randomUUID()}.tmp`)
 }
 
+/** The file's bytes, or null when there is no file. */
+async function bytesIfThere(absPath: string): Promise<Buffer | null> {
+  try {
+    return await fs.readFile(absPath)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw err
+  }
+}
+
+/** A note not saved as UTF-8 is not written over: its letters were lost for good at the first write (decision 481). */
+function assertUtf8(absPath: string, bytes: Buffer | null): void {
+  if (bytes !== null && !isUtf8Text(bytes)) throw new Error(notUtf8Message(path.basename(absPath)))
+}
+
 export async function writeNoteAtomic(
   absPath: string,
   content: string,
@@ -170,24 +192,38 @@ export async function writeNoteAtomic(
   assertNotBackup(absPath)
   const dir = path.dirname(absPath)
   await ensureDir(dir)
+  const before = await bytesIfThere(absPath)
+  assertUtf8(absPath, before)
 
   let conflictBackup: string | undefined
-
-  if (expectedHash) {
-    try {
-      const current = await fs.readFile(absPath, 'utf8')
-      if (hashContent(current) !== expectedHash) {
-        const stamp = fileStamp(new Date())
-        const base = noteStem(path.basename(absPath))
-        conflictBackup = path.join(dir, `${base} (conflict ${stamp}).md`)
-        await fs.writeFile(conflictBackup, current, 'utf8')
-      }
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code
-      if (code !== 'ENOENT') throw err
+  if (expectedHash && before !== null) {
+    const current = before.toString('utf8')
+    if (hashContent(current) !== expectedHash) {
+      const stamp = fileStamp(new Date())
+      const base = noteStem(path.basename(absPath))
+      conflictBackup = path.join(dir, `${base} (conflict ${stamp}).md`)
+      await fs.writeFile(conflictBackup, current, 'utf8')
     }
   }
 
+  const mtime = await replaceAtomically(absPath, content)
+  return { ok: true, mtime, conflictBackup }
+}
+
+/**
+ * Rewrites a note not saved as UTF-8 as UTF-8, its letters read in the encoding it was saved in (decision 481).
+ * Whether it was converted: a note already UTF-8 is left as it is.
+ */
+export async function convertNoteToUtf8(absPath: string): Promise<boolean> {
+  assertNotBackup(absPath)
+  const bytes = await fs.readFile(absPath)
+  if (isUtf8Text(bytes)) return false
+  await replaceAtomically(absPath, decodeLegacy(bytes))
+  return true
+}
+
+/** Writes through a temporary file beside the note, so that a crash cannot leave half a note; its new mtime. */
+async function replaceAtomically(absPath: string, content: string): Promise<number> {
   const tmp = tempBeside(absPath)
   const handle = await fs.open(tmp, 'w')
   try {
@@ -199,8 +235,7 @@ export async function writeNoteAtomic(
   }
 
   await fs.rename(tmp, absPath)
-  const st = await fs.stat(absPath)
-  return { ok: true, mtime: st.mtimeMs, conflictBackup }
+  return (await fs.stat(absPath)).mtimeMs
 }
 
 // -------------------------------------------------------------- attachments
@@ -582,7 +617,9 @@ export async function appendLine(
     await fs.writeFile(absPath, `${createWith ?? ''}${line}\n`, 'utf8')
     return
   }
-  const current = await fs.readFile(absPath, 'utf8')
+  const bytes = await fs.readFile(absPath)
+  assertUtf8(absPath, bytes)
+  const current = bytes.toString('utf8')
   // The note's own line ending, so a Windows note does not get one line ending in a plain one (decision 273).
   const ending = lineEndingOf(current)
   const sep = current.endsWith('\n') || current.length === 0 ? '' : ending

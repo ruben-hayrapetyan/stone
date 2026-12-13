@@ -197,7 +197,8 @@
 }
 
 /* A note whose file went away outside Stone: said once, above the text, with what can be done about it. */
-.note__deleted {
+.note__deleted,
+.note__notice {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -209,7 +210,8 @@
   flex: none;
 }
 
-.note__deleted > span {
+.note__deleted > span,
+.note__notice > span {
   flex: 1;
   min-width: 0;
 }
