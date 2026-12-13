@@ -315,6 +315,7 @@
 | A clipped selection of code keeps its lines (407) | Done 2026-12-12 |
 | An Evernote export larger than 512 MB comes in (408) | Done 2026-12-12 |
 | A clip too large is told why (409) | Done 2026-12-12 |
+| A Notion multi-select's values come in apart (410) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5511,6 +5512,15 @@
     Tests: `tests/unit/clip-too-large.test.ts`, failing first: a 9 MB clip posted to the clipper on this machine
     is answered with the reason and saves nothing, and the clipper takes the next clip.
     Gates: GATES409
+
+410. **A Notion multi-select's values come in apart** (2026-12-12, follows 395). Notion's HTML export writes each
+    value of a multi-select as a `<span class="selected-value">` beside the next, with nothing between them, and
+    only its style draws them apart, so a page's properties and a database's cells came in with the values run
+    together as one word: "Urgent" and "Work" as "UrgentWork". Values side by side are now joined with a comma, as
+    Notion's markdown export writes them; spans of any other kind stay side by side, as a page draws them.
+    Tests: `tests/unit/notion-html-values.test.ts`, failing first, with a random suite; and a case in
+    `tests/ui/notion-html.test.ts`, failing first against the commit before.
+    Gates: GATES410
 
 ## Friction log
 

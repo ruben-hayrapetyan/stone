@@ -29,6 +29,10 @@ const ITEM_BOX_RE = /(<li\b[^>]*>)((?:\s|<(?:div|p|span|label)\b[^>]*>)*)<input\
 // was lost (decision 395).
 const NOTION_BOX_RE = /(<li\b[^>]*>)\s*<div\b[^>]*\bcheckbox-(on|off)\b[^>]*>\s*<\/div>\s*/gi
 
+// Notion's HTML export writes a multi-select's values side by side, each a span only its style draws apart, so a
+// page tagged "Urgent" and "Work" came in tagged "UrgentWork" (decision 410).
+const NOTION_VALUE_RE = /(<span\b[^>]*\bselected-value\b[^>]*>[^<]*<\/span>)(?=\s*<span\b[^>]*\bselected-value\b)/gi
+
 /**
  * A list item that starts with a checkbox, as a task, ticked or not. GitHub and most sites draw a task list so, and
  * the box was dropped with the other tags, so whether a task was done was lost (decision 381). Any other box at an
@@ -294,6 +298,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>')
     .replace(ITEM_BOX_RE, boxedItem)
     .replace(NOTION_BOX_RE, (_m, item: string, state: string) => `${item}${state === 'on' ? '[x]' : '[ ]'} `)
+    .replace(NOTION_VALUE_RE, '$1, ')
   out = texMaths(collapseSpaces(edgeSpacesOutside(evernoteCode(out)))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
