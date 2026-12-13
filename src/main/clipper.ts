@@ -228,14 +228,16 @@ export async function startClipper(
  * table came without the table and items in a list without the list, the grid
  * and the numbers lost; each is put back in a bare copy of it (decision 406).
  * Lines selected in a code block came without the block, run together, so they
- * are put back in a copy of each element up to its `<pre>` (decision 407).
+ * are put back in a copy of each element up to its `<pre>` (decision 407). A
+ * picture selected alone has no words, and the whole page came in for it, so a
+ * selection is taken when it holds words, a picture or a film (decision 414).
  */
 export function bookmarkletSource(port: number, token: string): string {
   const script = `
 (function(){
   var sel = window.getSelection();
   var html = '';
-  if (sel && sel.rangeCount && String(sel).trim()) {
+  if (sel && sel.rangeCount && !sel.isCollapsed) {
     var box = document.createElement('div');
     for (var i = 0; i < sel.rangeCount; i++) {
       var range = sel.getRangeAt(i);
@@ -252,8 +254,9 @@ export function bookmarkletSource(port: number, token: string): string {
       }
       while (part.firstChild) box.appendChild(part.firstChild);
     }
-    html = box.innerHTML;
-  } else {
+    if (String(sel).trim() || box.querySelector('img,video')) html = box.innerHTML;
+  }
+  if (!html) {
     var articles = document.querySelectorAll('article');
     var main = null;
     for (var j = 0; j < articles.length; j++) {

@@ -319,6 +319,7 @@
 | A table's values stay under their headings past a merged cell (411) | Done 2026-12-12 |
 | A very long table comes in (412) | Done 2026-12-12 |
 | A quotation written with `<q>` keeps its quote marks (413) | Done 2026-12-13 |
+| A picture selected alone is clipped as that picture (414) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5554,6 +5555,15 @@
     Tests: `tests/unit/html-quote-marks.test.ts`, failing first, with a random suite; and a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES413
+
+414. **A picture selected alone is clipped as that picture** (2026-12-13, follows 406). The bookmarklet took the
+    selection only when it held words, and a picture selected alone holds none, so the whole page came in instead
+    of the chart or photo the reader picked. A selection is now taken when it holds words, a picture or a film;
+    a selection of anything else, an empty one or a drawing the converter can't keep, still falls back to the
+    page, as before.
+    Tests: a case in `tests/ui/clip-selection.test.ts`, failing first against the commit before with the page
+    around the picture.
+    Gates: GATES414
 
 ## Friction log
 

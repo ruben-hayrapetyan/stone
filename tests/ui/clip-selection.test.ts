@@ -3,9 +3,10 @@
  * from the element it lies within, so rows selected inside a table came without the table, and items inside a
  * numbered list without the list: the clip's cells came in as paragraphs, the grid lost, and its items as bullets,
  * their numbers lost. Lines selected inside a code block came without the block, and ran together as one line
- * (decision 407). The bookmarklet runs here in Stone's own page, which is a browser's, against a table, a list and
- * code it builds there, with a selection made as a reader makes one; what it sends is then posted to Stone's
- * clipper, as the browser posts it.
+ * (decision 407). A picture selected alone has no words, and the whole page came in instead (decision 414). The
+ * bookmarklet runs here in Stone's own page, which is a browser's, against a table, a list, code and a picture it
+ * builds there, with a selection made as a reader makes one; what it sends is then posted to Stone's clipper, as
+ * the browser posts it.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -104,6 +105,15 @@ describe('a clipped selection of a code block’s lines (decision 407)', () => {
     const page = '<pre><code>first()\nsecond()\nthird()</code></pre>'
     const select = "const text = host.querySelector('code').firstChild; range.setStart(text, 0); range.setEnd(text, 17)"
     expect(await clip('Lines', await sent(page, select))).toContain('```\nfirst()\nsecond()\n```')
+  })
+})
+
+describe('a clipped selection of a picture alone (decision 414)', () => {
+  it('comes in as that picture, not the page around it', async () => {
+    const page = '<p>Words before.</p><img src="https://x.com/chart.png" alt="Chart"><p>Words after.</p>'
+    const note = await clip('Chart', await sent(page, "range.selectNode(host.querySelector('img'))"))
+    expect(note).toContain('![Chart](https://x.com/chart.png)')
+    expect(note).not.toContain('Words')
   })
 })
 
