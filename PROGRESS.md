@@ -5924,6 +5924,35 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
 
+- **Should a link by name in a markdown import lead to the imported note?** (2026-12-13, decisions 346 and 417) An
+  imported Obsidian vault links mostly by name, `[[Ideas]]`, and decision 346 left those as written. Where the
+  vault already holds an "Ideas", the imported one is written as "Ideas 2" (417), and `[[Ideas]]` in the imported
+  notes leads to the vault's own note, never to it. Pointing such a link by path at the imported note, as links by
+  path already are, would fix that, but it rewrites links 346 chose to keep. Left until decided.
+
+- **Should a large picture written into a page as `data:` come in as a file?** (2026-12-13) A clipped or imported
+  page's picture held in its `src` as `data:image/png;base64,…` comes into the note as written, so a 2 MB picture is
+  a 2 MB line of the note. Writing it to the attachments folder and linking it, as a pasted picture is, would be
+  new behaviour for the converter. Left as written until decided.
+
+- **Should a vault search that runs too long be stopped?** (2026-12-13) The vault search runs a typed regular
+  expression on Stone's main process, and one such as `(a+)+b` over a long run of a's takes time that grows
+  exponentially; until it ends, Stone doesn't answer. VS Code's search uses an engine that can't do that. A worker
+  with a time limit, or a linear-time engine, would remove it; both are more than a fix. Left until decided.
+
+- **Should a Notion HTML page's properties come in as frontmatter?** (2026-12-13, follows 410) From Notion's
+  markdown export, a page's `Status: Done` lines come in as frontmatter (decision 345); from its HTML export, the
+  same properties are a table at the top of the note. Reading the table as frontmatter would make the two alike.
+  Left until decided.
+
+- **Should Notion's dates come in as dates?** (2026-12-13) Notion writes a date property as `December 1, 2026`, and
+  it comes in as that text, which Stone's views sort and filter as words, not as a day. Reading Notion's forms
+  into `2026-12-01` is new reading rather than a fix. Left until decided.
+
+- **Should an Evernote web clip keep its address?** (2026-12-13) A note Evernote clipped from the web holds the
+  page's address in `<source-url>`, and the import leaves it out, while Stone's own clips keep theirs as
+  `source:`. Left until decided.
+
 - **Are `#Home` and `#home` one tag?** (2026-12-11, decision 215) Search's `tag:home` finds both, as Obsidian
   does, but the tag list counts them apart (`home · 1`, `Home · 1`) and renaming `home` leaves `Home` as it is.
   Taking case as Obsidian does means choosing which spelling the list shows and the rename writes, so it is left
