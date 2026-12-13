@@ -387,6 +387,7 @@
 | A note exported as HTML keeps the files it cannot take in beside the page (479) | Done 2026-12-13 |
 | A regular expression that runs too long in the vault search is stopped (480) | Done 2026-12-13 |
 | A note not saved as UTF-8 is read-only until converted (481) | Done 2026-12-13 |
+| A heading with a `#` or `:` in it is linked as Obsidian writes it (482) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6586,6 +6587,17 @@
     first; `tests/ui/not-utf8-note.test.ts`, failing first on the Mac, where typing one word wrote the replacement
     character's bytes into the file.
     Gates: GATES481
+
+482. **A heading with a `#` or `:` in it is linked as Obsidian writes it** (2026-12-13, the user's answer to the
+    open question; follows 253 and 304). `#` divides a link's headings, so `## C# notes` could not be named in a
+    link: `[[Note#C# notes]]` looks for "notes" under "C". Obsidian drops the signs a link cannot hold, `#`, `|`, `^`
+    and `:`, from a heading link, and writes `[[Note#C notes]]` and `[[Note#Step 1 Install]]` for `## Step 1:
+    Install`; Stone found neither. `headingKey` in `src/shared/sections.ts`, which Problems, embeds and following a
+    link all compare with (253), now takes each of those signs as a space and runs of spaces as one, on both sides,
+    so a link with the colon kept still finds its heading. Stone writes no link to a heading itself, so nothing it
+    writes changes. Decision 263's example now reads `Powers of 2^10` as "powers of 2 10": still no block id.
+    Tests: `tests/unit/sections.test.ts`, examples and a random suite, failing first.
+    Gates: GATES482
 
 ## Friction log
 

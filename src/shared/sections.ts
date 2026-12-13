@@ -101,10 +101,15 @@ export function isSectionTarget(target: string): boolean {
  * `## Meeting with [[John]]` (decision 304).
  */
 export function headingKey(raw: string): string {
-  return headingWords(raw.replace(BLOCK_ID_RE, ''))
-    .replace(/[*_`~]/g, '')
-    .trim()
-    .toLowerCase()
+  return (
+    headingWords(raw.replace(BLOCK_ID_RE, ''))
+      .replace(/[*_`~]/g, '')
+      // A link cannot hold these, so Obsidian writes `## C# notes` as `[[Note#C notes]]`, each a space (decision 482).
+      .replace(/[#:|^]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase()
+  )
 }
 
 /** A heading's slug as GitHub and VS Code write it: its words in lower case, a space a dash, other marks dropped. */

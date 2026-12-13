@@ -1,6 +1,14 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { headingKey, isSectionTarget, sectionLabel, sliceSection, splitTarget, targetFrom } from '../../src/shared/sections'
+import {
+  headingIndex,
+  headingKey,
+  isSectionTarget,
+  sectionLabel,
+  sliceSection,
+  splitTarget,
+  targetFrom
+} from '../../src/shared/sections'
 
 /** Naming part of a note and cutting it out, for embeds, previews and the exporter (PROGRESS.md decision 230). */
 
@@ -86,6 +94,27 @@ describe('the heading a link names (decision 253)', () => {
   })
 })
 
+describe('a heading holding a sign a link cannot, linked as Obsidian writes it (decision 482)', () => {
+  it('is found with its # dropped, which a link reads as a heading inside a heading', () => {
+    expect(sliceSection('## C# notes\nbody\n## Next', 'C notes', null)).toBe('## C# notes\nbody')
+  })
+
+  it('is found with its colon dropped, or with it kept', () => {
+    const note = '## Step 1: Install\nrun it\n## Use'
+    expect(sliceSection(note, 'Step 1 Install', null)).toBe('## Step 1: Install\nrun it')
+    expect(sliceSection(note, 'Step 1: Install', null)).toBe('## Step 1: Install\nrun it')
+  })
+
+  it('is found with a | or a ^ dropped, as each would end the link or start a block', () => {
+    expect(headingIndex(['Intro', 'Cost | benefit', 'x ^ y'], 'Cost benefit')).toBe(1)
+    expect(headingIndex(['Intro', 'Cost | benefit', 'x ^ y'], 'x y')).toBe(2)
+  })
+
+  it('is still told from a heading of other words', () => {
+    expect(headingIndex(['C# notes'], 'Cnotes')).toBe(-1)
+  })
+})
+
 describe('the target of a link to part of the note it is in (decision 255)', () => {
   it('names that note, so the link is followed and previewed like any other', () => {
     expect(targetFrom('#Far', 'Notes/Own.md')).toBe('Notes/Own#Far')
@@ -120,7 +149,8 @@ describe('cutting out a block', () => {
     expect(sliceSection('E = mc^2\nArea is r^2\n^einstein', null, 'einstein')).toBe('E = mc^2\nArea is r^2')
     expect(sliceSection('Grows as 2^10 ^b1', null, 'b1')).toBe('Grows as 2^10')
     expect(sliceSection('Grows as 2^10', null, '10')).toBeNull()
-    expect(headingKey('Powers of 2^10')).toBe('powers of 2^10')
+    // Not cut as a block id, so the 10 stays; the sign itself is dropped, as a link to the heading drops it (482).
+    expect(headingKey('Powers of 2^10')).toBe('powers of 2 10')
   })
 })
 
@@ -133,6 +163,19 @@ describe('naming a section', () => {
 
   it('names only the part when the link names no note, as an embed of the note it is in does (decision 256)', () => {
     expect([sectionLabel('', 'Far', null), sectionLabel('', null, 'spot')]).toEqual(['Far', '^spot'])
+  })
+})
+
+describe('heading links, for any heading', () => {
+  it('match the heading with any of # : | dropped (decision 482)', () => {
+    // A `^` is left to the examples: one ending the heading starts its block id, which the key cuts first.
+    const letters = fc.string({ unit: fc.constantFrom('a', 'B', ' ', '#', ':', '|', '1') })
+    fc.assert(
+      fc.property(letters, (text) => {
+        const written = text.replace(/[#:|]/g, ' ')
+        expect(headingKey(written)).toBe(headingKey(text))
+      })
+    )
   })
 })
 
