@@ -194,6 +194,8 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   // covers the two formats that do not need the print window.
   const exportAs = async (kind: 'markdown' | 'html'): Promise<void> => {
     try {
+      // The export reads the note as saved, so it missed what was typed in the moment before, as a PDF did (475).
+      await useStone.getState().saveDoc(relPath)
       const saved = await window.stone.exporter[kind](relPath)
       if (!saved) return
       toast(`Exported to ${saved}.`, 'success')

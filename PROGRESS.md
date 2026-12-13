@@ -380,6 +380,7 @@
 | An open Comments panel shows comments written by a sync or another window (472) | Done 2026-12-13 |
 | Notes of one title made at once are all kept (473) | Done 2026-12-13 |
 | Renaming in a dialog refuses a taken name (474) | Done 2026-12-13 |
+| A note exported as Markdown or HTML holds what was just typed (475) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6466,6 +6467,15 @@
     Tests: `tests/ui/rename-dialog-taken.test.ts`, a taken name refused and a free one taken with the tree hidden,
     and a taken name refused with a filter typed, each failing first on the Mac; the note's own name kept.
     Gates: GATES474
+
+475. **A note exported as Markdown or HTML holds what was just typed** (2026-12-13). Found reading the export paths
+    after 474. An export reads the note as last saved, and typing is saved a moment after the last key, so a note
+    exported from its menu straight after typing quietly left out the last words. Exporting as PDF already saved the
+    note first, for that reason; Markdown and HTML, reached from the note's More actions menu, now do too
+    (`exportAs` in `src/renderer/src/components/NoteView.tsx`).
+    Tests: `tests/ui/export-unsaved-typing.test.ts`, words typed and the note exported at once as Markdown and as
+    HTML through the menu, each failing first on the Mac.
+    Gates: GATES475
 
 ## Friction log
 
