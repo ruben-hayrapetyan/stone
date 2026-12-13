@@ -281,6 +281,7 @@
 | A list with blank lines in it prints as one list (373) | Done 2026-12-12 |
 | A clipped film or sound comes in as its address (374) | Done 2026-12-12 |
 | A code block's line breaks survive HTML import (375) | Done 2026-12-12 |
+| Entities in imported HTML read as a browser reads them (376) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5024,6 +5025,19 @@
     Tests: `tests/unit/html-code-breaks.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing
     first; the scenario was run against the commit before, as the fix was written before it.
     Gates: GATES375
+
+376. **Entities in imported HTML read as a browser reads them** (2026-12-12). The importers knew six entity
+    names, so a saved page's or an Evernote note's `caf&eacute; &mdash; it&rsquo;s` came in as written. Evernote
+    writes XHTML, which names accented letters, dashes and quotes. An emoji's number was cut to sixteen bits, so
+    `&#128512;` came in as another character, and the numbers Word wrote for its quotes and dashes, `&#146;`,
+    came in as invisible control characters. `src/main/html-entities.ts` (FULLY_COVERED) now reads HTML 4's
+    names, the set XHTML and ENML define, and every number as a browser does: whole, Word's numbers as Word's
+    characters, and one no character has as `�`. Each entity is read once, so `&amp;lt;` stays `&lt;`. A space
+    that does not break still comes in as a plain one.
+    Tests: `tests/unit/html-entities.test.ts`, failing first, with random suites over text with no entity and
+    any character written as its number; `tests/ui/evernote-entities.test.ts`, failing first against the
+    commit before.
+    Gates: GATES376
 
 ## Friction log
 

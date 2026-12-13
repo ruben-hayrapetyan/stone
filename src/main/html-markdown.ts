@@ -12,22 +12,10 @@
  */
 
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
+import { decodeEntities } from './html-entities'
 import { inlineMarks, restoreTags } from './html-inline'
 
 const BLOCK_JUNK = /<(script|style|noscript|svg|iframe|form|nav|footer|aside)[\s\S]*?<\/\1>/gi
-
-function decodeEntities(input: string): string {
-  return input
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    // Ampersand last, so a doubly-encoded entity does not decode twice.
-    .replace(/&amp;/g, '&')
-}
 
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
 const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([^>]*?)\/?>(?:<\/en-todo>)?/gi
