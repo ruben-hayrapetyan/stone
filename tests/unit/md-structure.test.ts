@@ -107,11 +107,15 @@ describe('stickyLines in a long note', () => {
 
   it('answers near the end of 100,000 lines and 10,000 code blocks in well under a second', () => {
     const doc = Array.from({ length: 100_000 }, (_, i) => (i % 10 === 0 ? '```' : i % 10 === 5 ? `## Part ${i}` : 'code or prose'))
-    const started = performance.now()
+    // The old search took 0.7 s here on a Mac, each time; this one takes about 11 ms. One run on a busy machine took
+    // 464 ms while debian ran the UI gate beside the check (decision 505), so the fastest of five is timed.
+    const times = Array.from({ length: 5 }, () => {
+      const started = performance.now()
+      stickyLines(doc, 99_985)
+      return performance.now() - started
+    })
+    expect(Math.min(...times)).toBeLessThan(350)
     const rows = stickyLines(doc, 99_985)
-    // The old search took 0.7 s here on a Mac; the margin is for a slow or busy machine, as debian is while the
-    // UI suite runs beside the unit tests (158 ms once, at decision 166's check).
-    expect(performance.now() - started).toBeLessThan(350)
     expect(rows).toEqual([
       { line: 99_975, text: 'Part 99975', level: 2 },
       { line: 99_980, text: '```', level: 0 }

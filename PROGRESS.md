@@ -410,6 +410,7 @@
 | Notion's dates come in as dates (502) | Done 2026-12-13 |
 | An Evernote web clip keeps the page it came from (503) | Done 2026-12-13 |
 | A clipped page's film from a video host comes in as its address (504) | Done 2026-12-13 |
+| The sticky-lines timing test times the fastest of five runs (505) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6909,6 +6910,16 @@
     Tests: `tests/unit/html-video.test.ts`, with a random suite over YouTube films; `tests/ui/clip-video.test.ts`, a
     clip holding a film and an advert, failing first on the Mac.
     Gates: GATES504
+
+505. **The sticky-lines timing test times the fastest of five runs** (2026-12-13; follows 128 and 166). The check
+    for 503 failed one test: `stickyLines` answered near the end of 100,000 lines in 464 ms against a limit of
+    350, while debian ran the UI gate beside the check. The search takes about 11 ms on the Mac and grows in step
+    with the note; the old one the test guards against took 0.7 s on every run. One run on a busy machine is a
+    measure of the machine, so the test now times five runs and holds the fastest to the limit. It was seen still to
+    fail with a search made to take 0.7 s (710 ms). This is the second time load has tripped it (158 ms against
+    150 at decision 166).
+    Tests: `tests/unit/md-structure.test.ts`.
+    Gates: GATES505
 
 ## Friction log
 
