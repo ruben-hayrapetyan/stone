@@ -346,6 +346,7 @@
 | A task added to the inbox stays inside the vault (438) | Done 2026-12-13 |
 | A note exported as HTML takes in no picture from outside the vault (439) | Done 2026-12-13 |
 | A link in a note's properties follows the note it names through a rename or move (440) | Done 2026-12-13 |
+| A note keeps the pictures and files it shows when their folder is renamed or moved (441) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5921,6 +5922,23 @@
     Tests: `tests/unit/vault-property-links-rename.test.ts`, a quoted link, an aliased one in a list and a bare one
     by path, through a rename and a folder rename, with the note's relations after, both failing first.
     Gates: GATES440
+
+441. **A note keeps the pictures and files it shows when their folder is renamed or moved** (2026-12-13). Found by
+    hand, moving a folder of pictures. Stone finds a picture or a PDF by its path from the vault's root,
+    `Pics/cat.png` or `/Pics/cat.png`, as a pasted file's link is written, and a rename or a move rewrote links to
+    notes only, so renaming the folder `Pics` left every picture a note showed by path missing; one named alone,
+    `![[cat.png]]`, is found anywhere and was fine. A move now carries the other files in the folder too, and a link
+    by path to one of them, a wikilink or a markdown link, from the root or not, gets its new place
+    (`movedFile` in `@shared/link-rewrite`, `walkFiles` in `src/main/vault/files-by-name.ts`). A note does not list
+    the pictures it shows in markdown, so such a move reads every note; one with no such file reads only the notes
+    that link to it, as before. A rewritten path now escapes a `%` and a `#` as well as spaces and brackets: a pasted
+    `Invoice #42.pdf` is linked as `Invoice%20%2342.pdf`, and written back unescaped its `#42.pdf` would have been read
+    as a heading. That applies to rewritten links to notes too, which had the same fault.
+    Tests: `tests/unit/link-rewrite-files.test.ts` (embeds and links by path, markdown pictures from the root and
+    not, in angle brackets, escaped names, names alone and files that did not move left, and a property over folder
+    names), failing first; `tests/unit/vault-file-moves.test.ts`, a folder renamed and one moved into another
+    against a temporary vault, both failing first.
+    Gates: GATES441
 
 ## Friction log
 

@@ -65,7 +65,7 @@ import {
   writeNoteAtomic,
   writeSnapshot
 } from './fs'
-import { FilesByName } from './files-by-name'
+import { FilesByName, walkFiles } from './files-by-name'
 import { skippedInVault } from './skip-list'
 import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
@@ -1288,15 +1288,17 @@ export class Vault extends EventEmitter {
       // and which meant some unrelated note of the same name.
       const carry = this.planFolderNoteCarry(fromRel, toRel)
       const inside = [...this.notes.keys()].filter((relPath) => relPath === fromRel || relPath.startsWith(`${fromRel}/`))
-      const plan = this.planLinkRewrite(inside)
+      const files = await this.otherFilesMoving(fromRel)
+      const plan = this.planLinkRewrite([...inside, ...files])
       const moved = await movePath(this.vaultPath, fromRel, toRel)
       const carried = carry ? await this.carryFolderNote(carry, moved) : false
-      const moves = new Map(inside.map((relPath) => [relPath, `${moved}${relPath.slice(fromRel.length)}`]))
+      const movedTo = (relPath: string): [string, string] => [relPath, `${moved}${relPath.slice(fromRel.length)}`]
+      const moves = new Map(inside.map(movedTo))
       const folderNote = folderNotePath(fromRel)
       if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
       await carryHistory(this.vaultPath, moves).catch(() => {})
       await carryComments(this.vaultPath, moves).catch(() => {})
-      await this.rewriteLinksTo(plan, moves)
+      await this.rewriteLinksTo(plan, new Map([...moves, ...files.map(movedTo)]))
       await this.retargetCanvases((file) => movedPath(file, moves, { from: fromRel, to: moved }))
       await this.reindex()
       await this.refreshFolders()
@@ -1304,6 +1306,15 @@ export class Vault extends EventEmitter {
     } catch (err) {
       return { error: (err as Error).message }
     }
+  }
+
+  /** The files other than notes that a move carries, by vault path: a folder's, or the one file (decision 441). */
+  private async otherFilesMoving(fromRel: string): Promise<string[]> {
+    if (!this.vaultPath) return []
+    const stat = await fs.stat(toAbsPath(this.vaultPath, fromRel)).catch(() => null)
+    if (!stat) return []
+    const files = stat.isDirectory() ? await walkFiles(this.vaultPath, fromRel) : [fromRel]
+    return files.filter((relPath) => !/\.md$/i.test(relPath))
   }
 
   /**
@@ -1357,8 +1368,11 @@ export class Vault extends EventEmitter {
       ...meta.embeds,
       ...Object.values(meta.frontmatter).flatMap(relationTargets)
     ]
+    // A note does not list the pictures it shows in markdown, `![a cat](Pics/cat.png)`, so a move that carries a file
+    // other than a note reads every note (decision 441).
+    const carriesFiles = moving.some((relPath) => !this.notes.has(relPath))
     const candidates = [...this.notes.values()]
-      .filter((meta) => moving.includes(meta.relPath) || named(meta).some(linksTo))
+      .filter((meta) => carriesFiles || moving.includes(meta.relPath) || named(meta).some(linksTo))
       .map((meta) => meta.relPath)
     return { resolve, candidates }
   }

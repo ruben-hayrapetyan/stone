@@ -20,18 +20,25 @@ export function pickNamed(paths: string[], attachmentsFolder: string): string | 
   return [...paths].sort((a, b) => depth(a) - depth(b) || a.localeCompare(b))[0] ?? null
 }
 
-/** Every file in the vault under its lower-cased name, leaving out the folders Stone passes over. */
+/** Every file in a folder of the vault and the folders under it, by vault path, leaving out those Stone passes over. */
+export async function walkFiles(vaultPath: string, folder: string): Promise<string[]> {
+  const files: string[] = []
+  for (const entry of await fs.readdir(path.join(vaultPath, ...folder.split('/')), { withFileTypes: true })) {
+    if (isIgnored(entry.name)) continue
+    const relPath = folder ? `${folder}/${entry.name}` : entry.name
+    if (entry.isDirectory()) files.push(...(await walkFiles(vaultPath, relPath)))
+    else files.push(relPath)
+  }
+  return files
+}
+
+/** Every file in the vault under its lower-cased name. */
 async function readNames(vaultPath: string): Promise<Map<string, string[]>> {
   const names = new Map<string, string[]>()
-  const walk = async (folder: string): Promise<void> => {
-    for (const entry of await fs.readdir(path.join(vaultPath, folder), { withFileTypes: true })) {
-      if (isIgnored(entry.name)) continue
-      const relPath = folder ? `${folder}/${entry.name}` : entry.name
-      if (entry.isDirectory()) await walk(relPath)
-      else names.set(entry.name.toLowerCase(), [...(names.get(entry.name.toLowerCase()) ?? []), relPath])
-    }
+  for (const relPath of await walkFiles(vaultPath, '')) {
+    const name = path.posix.basename(relPath).toLowerCase()
+    names.set(name, [...(names.get(name) ?? []), relPath])
   }
-  await walk('')
   return names
 }
 

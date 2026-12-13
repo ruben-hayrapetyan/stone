@@ -19,7 +19,7 @@ import { LINK_INSIDE, linkDestination } from './markdown-link'
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
   source: { before: string; after: string }
-  /** Each moved note, from its old vault path to its new one, both with `.md`. */
+  /** Each moved note or other file, from its old vault path to its new one; a note's with `.md`. */
   moves: ReadonlyMap<string, string>
   /** The note a name (a path or file name without `.md`, a title, an alias) found before the moves. */
   resolve: (name: string) => string | null
@@ -60,8 +60,12 @@ function relativePath(folder: string, target: string): string {
   return [...Array<string>(from.length - common).fill('..'), ...to.slice(common)].join('/')
 }
 
-/** Spaces and brackets would end a markdown link early, so they are escaped; nothing else needs to be. */
-const encodePath = (relPath: string): string => relPath.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
+/**
+ * Spaces and brackets would end a markdown link early, and the path is read unescaped, so a `%` or a `#` in a name, as
+ * in a pasted `Invoice #42.pdf`, is escaped too: written bare it started an escape or a heading (decision 441).
+ */
+const encodePath = (relPath: string): string =>
+  relPath.replace(/[%#]/g, encodeURIComponent).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
 
 function decodePath(raw: string): string | null {
   try {
@@ -71,11 +75,24 @@ function decodePath(raw: string): string | null {
   }
 }
 
+/**
+ * The new path for a link to a moved file other than a note, a picture or a PDF, or null to leave it. Such a file is
+ * found by its path from the vault's root, `Pics/cat.png` or `/Pics/cat.png`, and by its name alone anywhere, so only
+ * a path needs rewriting (decision 441).
+ */
+function movedFile(written: string, ctx: RewriteContext): string | null {
+  if (!written.includes('/')) return null
+  const root = written.startsWith('/') ? '/' : ''
+  const after = ctx.moves.get(written.slice(root.length))
+  return after === undefined ? null : root + after
+}
+
 function rewriteWikilink(name: string, ctx: RewriteContext): string | null {
   const written = name.trim()
   const before = ctx.resolve(stem(written))
-  const after = before && ctx.moves.get(before)
-  if (!before || !after) return null
+  if (!before) return movedFile(written, ctx)
+  const after = ctx.moves.get(before)
+  if (!after) return null
   const extension = /\.md$/i.test(written) ? written.slice(-3) : ''
   if (written.includes('/')) return stem(after) + extension
   // Compared as the index compares names, in one case and one Unicode form (decision 282).
@@ -108,17 +125,20 @@ function rewriteMarkdownPath(written: string, ctx: RewriteContext): string | nul
 
 function rewriteMarkdownLink(label: string, inside: string, ctx: RewriteContext): string | null {
   const { href: target, angled, title } = linkDestination(inside)
-  if (SCHEME.test(target) || target.startsWith('/')) return null
+  if (SCHEME.test(target)) return null
   const anchorAt = target.indexOf('#')
   const rawPath = anchorAt === -1 ? target : target.slice(0, anchorAt)
-  if (!/\.md$/i.test(rawPath)) return null
+  const toNote = /\.md$/i.test(rawPath)
+  if (toNote && target.startsWith('/')) return null
   const written = decodePath(rawPath)
   if (written === null) return null
-  const next = rewriteMarkdownPath(written, ctx)
+  const next = toNote ? rewriteMarkdownPath(written, ctx) : movedFile(written, ctx)
   if (next === null) return null
   const fragment = anchorAt === -1 ? '' : target.slice(anchorAt)
   // In angle brackets a space needs no escape, and only the brackets themselves would end the path.
-  const destination = angled ? `<${next.replace(/[<>]/g, encodeURIComponent)}${fragment}>` : `${encodePath(next)}${fragment}`
+  const destination = angled
+    ? `<${next.replace(/[<>%#]/g, encodeURIComponent)}${fragment}>`
+    : `${encodePath(next)}${fragment}`
   return `[${label}](${destination}${title})`
 }
 
