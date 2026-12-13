@@ -224,6 +224,8 @@ export async function startClipper(
  * A selection is copied from the element it lies within, so rows selected in a
  * table came without the table and items in a list without the list, the grid
  * and the numbers lost; each is put back in a bare copy of it (decision 406).
+ * Lines selected in a code block came without the block, run together, so they
+ * are put back in a copy of each element up to its `<pre>` (decision 407).
  */
 export function bookmarkletSource(port: number, token: string): string {
   const script = `
@@ -237,11 +239,13 @@ export function bookmarkletSource(port: number, token: string): string {
       var part = document.createElement('div');
       part.appendChild(range.cloneContents());
       var around = range.commonAncestorContainer;
-      while (around && /^(TR|THEAD|TBODY|TFOOT|TABLE|UL|OL)$/.test(around.nodeName)) {
-        var shell = around.cloneNode(false);
+      var from = around.nodeType === 1 ? around : around.parentNode;
+      var grid = /^(TR|THEAD|TBODY|TFOOT|TABLE|UL|OL)$/.test(from.nodeName);
+      var stop = from.closest('pre') || (grid ? from.closest('table,ul,ol') : null);
+      for (var node = from; stop && node; node = node === stop ? null : node.parentNode) {
+        var shell = node.cloneNode(false);
         while (part.firstChild) shell.appendChild(part.firstChild);
         part.appendChild(shell);
-        around = /^(TABLE|UL|OL)$/.test(around.nodeName) ? null : around.parentNode;
       }
       while (part.firstChild) box.appendChild(part.firstChild);
     }

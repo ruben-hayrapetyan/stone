@@ -2,9 +2,10 @@
  * A clipped selection of a table's rows or a list's items (PROGRESS.md decision 406). A browser copies a selection
  * from the element it lies within, so rows selected inside a table came without the table, and items inside a
  * numbered list without the list: the clip's cells came in as paragraphs, the grid lost, and its items as bullets,
- * their numbers lost. The bookmarklet runs here in Stone's own page, which is a browser's, against a table and a list
- * it builds there, with a selection made as a reader makes one; what it sends is then posted to Stone's clipper, as
- * the browser posts it.
+ * their numbers lost. Lines selected inside a code block came without the block, and ran together as one line
+ * (decision 407). The bookmarklet runs here in Stone's own page, which is a browser's, against a table, a list and
+ * code it builds there, with a selection made as a reader makes one; what it sends is then posted to Stone's
+ * clipper, as the browser posts it.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -89,6 +90,20 @@ describe('a clipped selection of a numbered list’s items (decision 406)', () =
     const select = "const items = host.querySelectorAll('li'); range.setStart(items[0], 0); range.setEnd(items[1], 1)"
     const html = await sent(page, select)
     expect(await clip('Items', html)).toContain('3. Three\n4. Four')
+  })
+})
+
+describe('a clipped selection of a code block’s lines (decision 407)', () => {
+  it('keeps them a code block, in its language', async () => {
+    const page = '<pre><code class="language-python"><span>a = 1\nb = 2</span>\nc = 3\n</code></pre>'
+    const select = "const code = host.querySelector('code'); range.setStart(code, 0); range.setEnd(code, 2)"
+    expect(await clip('Code', await sent(page, select))).toContain('```python\na = 1\nb = 2\nc = 3\n```')
+  })
+
+  it('keeps them so when they lie within one stretch of its text', async () => {
+    const page = '<pre><code>first()\nsecond()\nthird()</code></pre>'
+    const select = "const text = host.querySelector('code').firstChild; range.setStart(text, 0); range.setEnd(text, 17)"
+    expect(await clip('Lines', await sent(page, select))).toContain('```\nfirst()\nsecond()\n```')
   })
 })
 

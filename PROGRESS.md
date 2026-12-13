@@ -312,6 +312,7 @@
 | An equation MathJax 2 drew comes in as its TeX (404) | Done 2026-12-12 |
 | A Notion callout is read within its own figure (405) | Done 2026-12-12 |
 | A clipped selection keeps its table or list (406) | Done 2026-12-12 |
+| A clipped selection of code keeps its lines (407) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5477,6 +5478,15 @@
     what it sends to the clipper. A unit test would need a browser's page, which Stone has none of without a new
     dependency.
     Gates: GATES406
+
+407. **A clipped selection of code keeps its lines** (2026-12-12, follows 406). Lines selected inside a code block
+    were copied without the block, as text, and the converter reads a page's line breaks as spaces, so they came in
+    as one line, `a = 1 b = 2`, their language lost too. The bookmarklet now puts a selection that lies within a
+    `<pre>` back in a bare copy of each element up to it, the `<code>` naming its language among them, so it comes
+    in as a code block in that language.
+    Tests: two cases in `tests/ui/clip-selection.test.ts`, failing first: lines across the block's highlighted
+    parts, and lines within one stretch of its text.
+    Gates: GATES407
 
 ## Friction log
 
