@@ -1114,6 +1114,8 @@ export class Vault extends EventEmitter {
   ): Promise<{ relPath: string } | { error: string }> {
     if (!this.vaultPath) return { error: 'No vault is open.' }
     const typed = path.join(this.vaultPath, ...folder.split('/').filter(Boolean))
+    // A vault's own settings may name the inbox, and `../` led the list out of the vault (decision 438).
+    assertInsideVault(this.vaultPath, typed)
     await ensureDir(typed)
     // The folder by its own spelling, and the list by what is on disk: an inbox typed in another case took the
     // list for a new one, as the vault lists it by the folder's spelling, and wrote a fresh one over its tasks

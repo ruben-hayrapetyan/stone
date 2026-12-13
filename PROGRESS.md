@@ -343,6 +343,7 @@
 | A note moved or made in a folder typed in another case takes the folder's spelling (435) | Done 2026-12-13 |
 | A task added to an inbox typed in another case keeps the tasks its list held (436) | Done 2026-12-13 |
 | A picture pasted into a note links to the attachments folder by the folder's own spelling (437) | Done 2026-12-13 |
+| A task added to the inbox stays inside the vault (438) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5887,6 +5888,16 @@
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a picture saved to `work` beside a
     folder `Work`, failing first on the Mac.
     Gates: GATES437
+
+438. **A task added to the inbox stays inside the vault** (2026-12-13, follows 436). Found reading the vault's uses
+    of a folder the settings name. The inbox is such a folder, and a vault's own settings file can name it, but the
+    task list was written wherever the name led: a vault whose settings said `../../Elsewhere` had a web clipper's
+    task make that folder and a `Tasks.md` outside the vault. Every other write the settings steer, a new note or a
+    clipping, a picture, was already held inside. The inbox is now held inside too, and a task for one outside is
+    refused.
+    Tests: `tests/unit/vault-inbox-inside.test.ts`, a task for `../Elsewhere` refused with nothing made outside,
+    failing first, and one for a nested inbox still added.
+    Gates: GATES438
 
 ## Friction log
 
