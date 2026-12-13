@@ -73,6 +73,7 @@ import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, t
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
+import { RegexSearches } from './regex-searches'
 import { editKeepingEndings, withLf, writtenLike } from '@shared/line-endings'
 import { mentionLines, mentionNames } from '@shared/mention-link'
 import { noteStem } from '@shared/file-names'
@@ -699,23 +700,19 @@ export class Vault extends EventEmitter {
     if (options.regex || !scope.text) {
       const matcher = scope.text ? searchPattern(scope.text, options) : null
       if (scope.text && !matcher) return []
-      const hits: SearchHit[] = []
-      for (const meta of this.notes.values()) {
-        if (!inScope(meta)) continue
-        const found = matcher ? await this.matchesIn(meta, matcher) : { shown: [], count: 0 }
-        if (matcher && found.count === 0) continue
-        hits.push({
-          relPath: meta.relPath,
-          title: meta.title,
-          score: found.count,
-          excerpt: meta.excerpt,
-          matchedTerms: [],
-          matches: found.shown,
-          count: found.count
-        })
-        if (hits.length >= limit) break
+      const notes = [...this.notes.values()].filter(inScope)
+      const hit = (meta: NoteMeta, shown: SearchMatch[], count: number): SearchHit => {
+        const { relPath, title, excerpt } = meta
+        return { relPath, title, score: count, excerpt, matchedTerms: [], matches: shown, count }
       }
-      return hits
+      if (!matcher) return notes.slice(0, limit).map((meta) => hit(meta, [], 0))
+      // In a worker, which is stopped when a note takes too long: `(a+)+b` held Stone until it ended (decision 480).
+      const paths = notes.map(({ relPath, path }) => ({ relPath, path }))
+      const found = await this.regexSearches.run({ source: matcher.source, flags: matcher.flags, limit, notes: paths })
+      return (found ?? []).flatMap(({ relPath, shown, count }) => {
+        const meta = this.notes.get(relPath)
+        return meta ? [hit(meta, shown, count)] : []
+      })
     }
 
     const matcher = searchPattern(scope.text, options)
@@ -1073,6 +1070,7 @@ export class Vault extends EventEmitter {
   }
 
   private readonly creating = oneAtATime()
+  private readonly regexSearches = new RegexSearches()
 
   private async writeNewNote(
     folder: string,

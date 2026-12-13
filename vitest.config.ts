@@ -14,6 +14,7 @@ export const FULLY_COVERED = [
   'src/main/enex-notes.ts',
   'src/main/import-paths.ts',
   'src/main/page-files.ts',
+  'src/main/vault/regex-search.ts',
   'src/main/notion-properties.ts',
   'src/main/enex-links.ts',
   'src/main/notion-blocks.ts',
@@ -224,10 +225,12 @@ export const FULLY_COVERED = [
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@shared': resolve(__dirname, 'src/shared'),
-      '@': resolve(__dirname, 'src/renderer/src')
-    }
+    alias: [
+      { find: '@shared', replacement: resolve(__dirname, 'src/shared') },
+      { find: '@', replacement: resolve(__dirname, 'src/renderer/src') },
+      // electron-vite builds a worker thread from `?nodeWorker`; under Vitest the same work runs in the test's thread.
+      { find: './search-worker?nodeWorker', replacement: resolve(__dirname, 'tests/fixtures/search-worker-inline.ts') }
+    ]
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],

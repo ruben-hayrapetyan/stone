@@ -385,6 +385,7 @@
 | Exporting the whole vault names the files it could not copy (477) | Done 2026-12-13 |
 | A vault's own settings cannot name library folders (478) | Done 2026-12-13 |
 | A note exported as HTML keeps the files it cannot take in beside the page (479) | Done 2026-12-13 |
+| A regular expression that runs too long in the vault search is stopped (480) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6551,6 +6552,22 @@
     against a stub; `tests/ui/export-files-beside.test.ts`, a note showing a PDF, a 9 MB picture and a small one
     exported, failing first on the Mac with `file://` addresses in the page.
     Gates: GATES479
+
+480. **A regular expression that runs too long in the vault search is stopped** (2026-12-13, the user's answer to
+    the open question). The vault search ran a typed pattern on Stone's main process, and one such as `(a+)+b` over
+    a long run of a's takes time that doubles with each a: 29 of them held Stone for 15 seconds, answering nothing,
+    and then listed nothing, without a word. A regex search now runs in a worker thread (`src/main/vault/
+    search-worker.ts`, built by electron-vite from its `?nodeWorker` import), and is stopped, with a message, when
+    one note takes more than 3 seconds: a pattern that runs away does so on one note, while a large vault takes many
+    (`RegexSearches` in `src/main/vault/regex-searches.ts`). A newer search ends the one before it. The matching
+    itself is `runRegexJob` in `src/main/vault/regex-search.ts`. Under Vitest, which cannot start a worker from
+    TypeScript, the same work runs in the test's thread (`tests/fixtures/search-worker-inline.ts`, by an alias in
+    `vitest.config.ts`). Replace all and its preview still run on the main process, but only after the search has
+    listed the notes, so a pattern that ran away was stopped there first.
+    Tests: `tests/unit/regex-search.test.ts`, with a random suite, failing first against a stub;
+    `tests/ui/search-runaway-regex.test.ts`, `(a+)+b` over 29 a's stopped within seconds and the next search run,
+    failing first on the Mac, where the search took 15 seconds and said nothing.
+    Gates: GATES480
 
 ## Friction log
 
