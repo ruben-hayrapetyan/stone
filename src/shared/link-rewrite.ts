@@ -14,7 +14,7 @@ import { closesFence, fenceOpening, type FenceOpening } from './fences'
 import { nameKey } from './link-index'
 import { inlineCodePattern } from './visible-text'
 import { LINK_NAME, LINK_REST } from './sections'
-import { LINK_INSIDE, linkDestination } from './markdown-link'
+import { decodePath, LINK_INSIDE, linkDestination } from './markdown-link'
 
 export interface RewriteContext {
   /** The note this text belongs to: where it was before the moves, and where it is now. */
@@ -66,14 +66,6 @@ function relativePath(folder: string, target: string): string {
  */
 const encodePath = (relPath: string): string =>
   relPath.replace(/[%#]/g, encodeURIComponent).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
-
-function decodePath(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw)
-  } catch {
-    return null
-  }
-}
 
 /**
  * The new path for a link to a moved file other than a note, a picture or a PDF, or null to leave it. Such a file is
@@ -131,7 +123,6 @@ function rewriteMarkdownLink(label: string, inside: string, ctx: RewriteContext)
   const toNote = /\.md$/i.test(rawPath)
   if (toNote && target.startsWith('/')) return null
   const written = decodePath(rawPath)
-  if (written === null) return null
   const next = toNote ? rewriteMarkdownPath(written, ctx) : movedFile(written, ctx)
   if (next === null) return null
   const fragment = anchorAt === -1 ? '' : target.slice(anchorAt)

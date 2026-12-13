@@ -2,7 +2,7 @@
  * A Notion import goes on past a link whose path does not decode (PROGRESS.md decision 265). The import turns each
  * link to an exported page into a wikilink by decoding its path; `[the deal](50%off.md)` holds a `%` that starts
  * no escape, the decoding threw, and the import stopped there with "URI malformed", having written only the pages
- * before it.
+ * before it. Such a `%` is now taken as written, so the link names the page `50%off` (decision 483).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +27,7 @@ afterAll(() => {
 })
 
 describe('a Notion import with a link that does not decode (decision 265)', () => {
-  it('imports every page, and leaves that link as it was written', () => {
+  it('imports every page, and reads that link with its % as written', () => {
     ok(dir, 'dialogs', '--answer', JSON.stringify(exported))
     const result = ok(dir, 'eval', "window.stone.importer.run('notion', 'Imported')").value as { imported: number }
     expect(result.imported).toBe(2)
@@ -35,6 +35,6 @@ describe('a Notion import with a link that does not decode (decision 265)', () =
     expect(fs.readdirSync(imported).sort()).toEqual(['Plan.md', 'Sale.md'])
     // By path to where the page went since decision 349.
     const plan = fs.readFileSync(path.join(imported, 'Plan.md'), 'utf8')
-    expect(plan).toBe('See [[Imported/Sale|Sale]] and [the deal](50%off.md).\n\n')
+    expect(plan).toBe('See [[Imported/Sale|Sale]] and [[50%off|the deal]].\n\n')
   })
 })

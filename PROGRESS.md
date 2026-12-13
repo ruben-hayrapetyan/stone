@@ -388,6 +388,7 @@
 | A regular expression that runs too long in the vault search is stopped (480) | Done 2026-12-13 |
 | A note not saved as UTF-8 is read-only until converted (481) | Done 2026-12-13 |
 | A heading with a `#` or `:` in it is linked as Obsidian writes it (482) | Done 2026-12-13 |
+| A stray `%` in a link's path is taken as written (483) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6598,6 +6599,20 @@
     writes changes. Decision 263's example now reads `Powers of 2^10` as "powers of 2 10": still no block id.
     Tests: `tests/unit/sections.test.ts`, examples and a random suite, failing first.
     Gates: GATES482
+
+483. **A stray `%` in a link's path is taken as written** (2026-12-13, the user's answer to the open question;
+    follows 264). `[the sale](50%off.md)` holds a `%` that starts no escape. Following it did nothing, and the index,
+    the Links panel and renaming passed it by, while an embedded `![](50%off.png)` took the whole path as written.
+    `decodePath` in `src/shared/markdown-link.ts` now reads a path as a browser reads an address: each whole escape
+    is read, and a `%` that starts none, or an escape that begins no letter of UTF-8, is kept as written. Following,
+    the index, the Links panel (`link-lines.ts`), renaming (`link-rewrite.ts`, which had its own copy), embeds
+    (`assetPathOf`) and the Notion and markdown imports all read paths with it, so `[the sale](50%off.md)` leads to
+    the note `50%off` everywhere, and `![](50%off%20banner.png)` now reads its `%20` too. The examples of 194 and
+    371 that said such a link goes nowhere now say where it goes.
+    Tests: `tests/unit/percent-paths.test.ts`, each reader, with a random suite, failing first, and updated examples
+    in `parse-links`, `import-paths` and `markdown-link`; `tests/ui/percent-links.test.ts`, the link clicked,
+    failing first on the Mac, where nothing opened.
+    Gates: GATES483
 
 ## Friction log
 

@@ -19,7 +19,7 @@ const LINK_RE = /(!?\[[^\]\n]*\]\()([^)\s]+)\)/g
 export function relinkAssets(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
   return body.replace(LINK_RE, (whole: string, opening: string, address: string) => {
     const written = decodePath(address)
-    if (written === null || /^[a-z][a-z0-9+.-]*:/i.test(written) || written.startsWith('/')) return whole
+    if (/^[a-z][a-z0-9+.-]*:/i.test(written) || written.startsWith('/')) return whole
     const put = placed.get(path.posix.join(noteDir, written))
     return put === undefined ? whole : `${opening}${markdownPath(put)})`
   })

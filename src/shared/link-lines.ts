@@ -7,7 +7,7 @@
 
 import { proseLines, visibleText } from './visible-text'
 import { LINK_NAME, LINK_REST } from './sections'
-import { LINK_INSIDE, linkDestination } from './markdown-link'
+import { decodePath, LINK_INSIDE, linkDestination } from './markdown-link'
 
 export interface LinkLine {
   /** From 0. */
@@ -27,11 +27,7 @@ function linkName([, wikiName, inside]: RegExpMatchArray): string | null {
   if (wikiName !== undefined) return wikiName.trim()
   const path = linkDestination(inside).href.split('#')[0]
   if (SCHEME.test(path) || !/\.md$/i.test(path)) return null
-  try {
-    return decodeURIComponent(path).replace(/\.md$/i, '')
-  } catch {
-    return null
-  }
+  return decodePath(path).replace(/\.md$/i, '')
 }
 
 function excerpt(line: string, at: number): string {

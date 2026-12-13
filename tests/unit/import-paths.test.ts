@@ -114,9 +114,13 @@ describe('a Notion page’s links to the export’s pages (decision 349)', () =>
     expect(notionLinks(`[It](Elsewhere%20${hash}.md)`, '', pages)).toBe('[[Elsewhere|It]]')
   })
 
-  it('leave a web page, and a path that does not decode, as they were written', () => {
-    const body = '[Spec](https://example.org/spec.md) and [the deal](50%off.md)'
+  it('leave a web page as it was written', () => {
+    const body = '[Spec](https://example.org/spec.md)'
     expect(notionLinks(body, '', pages)).toBe(body)
+  })
+
+  it('take a stray % in a page’s path as written (decision 483)', () => {
+    expect(notionLinks('[the deal](50%off.md)', '', pages)).toBe('[[50%off|the deal]]')
   })
 })
 

@@ -31,13 +31,35 @@ function joinPath(folder: string, rel: string): string | null {
   return parts.join('/')
 }
 
-/** A link's path, unescaped; null when a `%` starts no escape, as in `50%off.md`, so the link goes nowhere. */
-export function decodePath(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw)
-  } catch {
-    return null
+/**
+ * A link's path, unescaped as a browser reads an address: each whole escape read, and a `%` that starts none, as in
+ * `50%off.md`, taken as written. Such a link went nowhere, and backlinks and renaming passed it by (decision 483).
+ */
+export function decodePath(raw: string): string {
+  return raw.replace(/(?:%[0-9a-f]{2})+/gi, decodeEscapes)
+}
+
+/** A run of escapes, each letter read whole; an escape that begins no letter of UTF-8 is kept as written. */
+function decodeEscapes(run: string): string {
+  let read = ''
+  for (let at = 0; at < run.length; ) {
+    let taken = 0
+    // A letter of UTF-8 is one to four bytes, so the longest that reads is the letter.
+    for (let bytes = 4; bytes >= 1 && taken === 0; bytes--) {
+      try {
+        read += decodeURIComponent(run.slice(at, at + bytes * 3))
+        taken = bytes * 3
+      } catch {
+        // Not a whole letter at this length.
+      }
+    }
+    if (taken === 0) {
+      read += run.slice(at, at + 3)
+      taken = 3
+    }
+    at += taken
   }
+  return read
 }
 
 /** `isNote` says whether a vault path, with its `.md`, is a note. Null for a link that goes nowhere. */
@@ -49,7 +71,7 @@ export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (rel
   const rawPath = anchorAt === -1 ? written : written.slice(0, anchorAt)
   // The heading unescaped too, as Obsidian writes it, `#Meeting%20with%20John`; as written it named no heading, and
   // the note opened at its top (decision 311).
-  const fragment = anchorAt === -1 ? '' : `#${decodePath(written.slice(anchorAt + 1)) ?? written.slice(anchorAt + 1)}`
+  const fragment = anchorAt === -1 ? '' : `#${decodePath(written.slice(anchorAt + 1))}`
   if (rawPath === '') return fragment ? { kind: 'note', target: stem(fromRelPath) + fragment } : null
   if (!/\.md$/i.test(rawPath)) {
     // A file that is not a note opens as its card does, its path read as an embed's is (decision 371).
@@ -58,7 +80,6 @@ export function markdownLinkGoal(href: string, fromRelPath: string, isNote: (rel
   }
 
   const path = decodePath(rawPath)
-  if (path === null) return null
   const beside = path.startsWith('/') ? null : joinPath(folderOf(fromRelPath), path)
   if (beside !== null && (isNote(beside) || DOT_START.test(path))) return { kind: 'note', target: stem(beside) + fragment }
   if (DOT_START.test(path)) return null
@@ -86,7 +107,7 @@ export function fileLink(name: string, absPath: string): string {
 /** The path a `file://` link opens. A `%` that starts no escape is taken as written, as links copied before were. */
 export function filePathOf(url: string): string {
   const written = url.slice('file://'.length)
-  return decodePath(written) ?? written
+  return decodePath(written)
 }
 
 /**

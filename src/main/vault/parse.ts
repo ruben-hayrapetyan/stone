@@ -182,8 +182,8 @@ export function parseNote(
     MD_LINK_RE.lastIndex = 0
     let ml: RegExpExecArray | null
     while ((ml = MD_LINK_RE.exec(visible)) !== null) {
-      // A path that does not decode goes nowhere when followed. Decoding it threw here, and the whole note
-      // left the index (decision 264).
+      // A stray `%` is taken as written (decision 483); decoding it threw here, and the whole note left the index
+      // (decision 264).
       const target = linkDestination(ml[1]).href.split('#')[0]
       const linked = /\.md$/i.test(target) ? decodePath(target) : null
       if (linked !== null) links.add(noteStem(linked))

@@ -34,10 +34,13 @@ describe('markdownLinkGoal, where following [text](href) goes (decision 194)', (
     expect(markdownLinkGoal('#set-up', 'Plans/From.md', vault())).toEqual({ kind: 'note', target: 'Plans/From#set-up' })
   })
 
-  it('goes nowhere for a path out of the vault, or one that does not decode', () => {
+  it('goes nowhere for a path out of the vault', () => {
     expect(markdownLinkGoal('../../Out.md', 'Plans/From.md', vault())).toBeNull()
-    expect(markdownLinkGoal('Bad%E0.md', 'From.md', vault())).toBeNull()
     expect(markdownLinkGoal('', 'From.md', vault())).toBeNull()
+  })
+
+  it('takes an escape that starts no letter as written (decision 483)', () => {
+    expect(markdownLinkGoal('Bad%E0.md', 'From.md', vault())).toEqual({ kind: 'note', target: 'Bad%E0' })
   })
 })
 
@@ -50,9 +53,9 @@ describe('a markdown link to a file that is not a note (decision 371)', () => {
     expect(markdownLinkGoal('/Tools/run%20me.sh', 'From.md', vault())).toEqual(script)
   })
 
-  it('goes nowhere for a name a note may have, or one that does not decode', () => {
+  it('goes nowhere for a name a note may have, and takes an escape that starts no letter as written (483)', () => {
     expect(markdownLinkGoal('Plans/Road', 'From.md', vault())).toBeNull()
-    expect(markdownLinkGoal('Bad%E0.pdf', 'From.md', vault())).toBeNull()
+    expect(markdownLinkGoal('Bad%E0.pdf', 'From.md', vault())).toEqual({ kind: 'file', path: 'Bad%E0.pdf' })
   })
 })
 

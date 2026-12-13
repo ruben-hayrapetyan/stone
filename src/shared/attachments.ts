@@ -1,4 +1,4 @@
-import { hasExtension, LINK_INSIDE } from './markdown-link'
+import { decodePath, hasExtension, LINK_INSIDE } from './markdown-link'
 
 /**
  * The `stone-file://` URL for a vault-relative path.
@@ -110,13 +110,8 @@ export function resolveAssetPath(target: string, attachmentsFolder: string): str
  * back out; a path decoded twice or encoded twice is a file that is not found.
  */
 export function assetPathOf(target: string, attachmentsFolder: string): string {
-  const relative = resolveAssetPath(target.trim(), attachmentsFolder)
-  try {
-    return decodeURIComponent(relative)
-  } catch {
-    // A stray `%` is not an escape; take the path as written.
-    return relative
-  }
+  // A stray `%` is not an escape, and is taken as written, as a link's is (decision 483).
+  return decodePath(resolveAssetPath(target.trim(), attachmentsFolder))
 }
 
 /**
