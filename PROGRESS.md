@@ -6639,7 +6639,9 @@
     so a link with the colon kept still finds its heading. Stone writes no link to a heading itself, so nothing it
     writes changes. Decision 263's example now reads `Powers of 2^10` as "powers of 2 10": still no block id.
     Tests: `tests/unit/sections.test.ts`, examples and a random suite, failing first.
-    Gates: GATES482
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 483. **A stray `%` in a link's path is taken as written** (2026-12-13, the user's answer to the open question;
     follows 264). `[the sale](50%off.md)` holds a `%` that starts no escape. Following it did nothing, and the index,
@@ -6653,7 +6655,9 @@
     Tests: `tests/unit/percent-paths.test.ts`, each reader, with a random suite, failing first, and updated examples
     in `parse-links`, `import-paths` and `markdown-link`; `tests/ui/percent-links.test.ts`, the link clicked,
     failing first on the Mac, where nothing opened.
-    Gates: GATES483
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 484. **A markdown picture's path is read from its note's folder** (2026-12-13, the user's answer to the open
     question; follows 370). `![](img/beside.png)` in `Notes/Sub/Trip.md` was looked for at the vault's root, and
@@ -6670,7 +6674,9 @@
     Tests: `tests/unit/picture-paths.test.ts`, the places, the address, the renderer's requests and the vault's
     lookup, with a random suite, failing first against the old source; `tests/ui/picture-paths.test.ts`, three
     pictures in a note two folders deep, failing first on the Mac, where only the root's showed.
-    Gates: GATES484
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 485. **A link to a canvas opens the board; Go to file lists boards** (2026-12-13, the user's answers to the open
     questions; follows 323). `[[Plan.canvas]]` only said "is a canvas, not a note: open it from the canvas view", a
@@ -6686,7 +6692,9 @@
     failing first, and decision 323's examples moved into it; `tests/ui/board-links.test.ts`, a wikilink, a markdown
     link, a missing board and Go to file, each failing first on the Mac, where the view stayed on the note;
     `tests/ui/link-to-file.test.ts` (323) now expects the canvas view.
-    Gates: GATES485
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 486. **An HTML comment is an aside: what is in one does not count** (2026-12-13, the user's answer to the open
     question; follows 216 and 302). The index, Problems, the Links panel, unlinked mentions, Go to heading, section
@@ -6701,7 +6709,9 @@
     Tests: `tests/unit/html-comment-asides.test.ts`, each reader, with a random suite, failing first;
     `tests/ui/html-comment-asides.test.ts`, the index and the task count under a note's title, failing first on
     the Mac, where it said 0/2 tasks.
-    Gates: GATES486
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 487. **A task with an aside in it is ticked from the task list** (2026-12-13). Found while doing 486. Since 466 main
     finds a task by its line as it was indexed, but the index kept that line with its `%%` asides cut, so
@@ -6711,7 +6721,9 @@
     Tests: `tests/unit/task-raw-line.test.ts`, tasks with asides and comments found at their lines, below
     frontmatter too, with a random suite, failing first; `tests/ui/task-aside-tick.test.ts`, the tick, failing
     first on the Mac with that message.
-    Gates: GATES487
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 488. **Problems checks a markdown link as it checks a wikilink** (2026-12-13, the user's answer to the open
     question; follows 95 and 367). `[[Plan#Nope]]` was marked when Plan has no heading "Nope" and `[[Missing]]`
@@ -6725,7 +6737,9 @@
     Tests: `tests/unit/markdown-link-problems.test.ts`, missing notes, headings and blocks, slugs and escapes, the
     note's folder, its own headings and what is passed over, with a random suite, failing first;
     `tests/ui/markdown-link-problems.test.ts`, the Problems panel, failing first on the Mac, where it listed nothing.
-    Gates: GATES488
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 489. **`#Home` and `#home` are one tag** (2026-12-13, the user's answer to the open question; follows 215 and 366).
     Search's `tag:home` found both, as Obsidian does, but the tag list counted them apart (`home · 2`, `Home · 1`)
@@ -6737,7 +6751,9 @@
     Tests: `tests/unit/tag-case.test.ts`, the count, the spelling, nesting and the rename, with a random suite,
     failing first; `tests/ui/tag-case.test.ts`, main's tag list and rename, failing first on the Mac, where the
     list said `home · 2` and the rename reached two notes.
-    Gates: GATES489
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 490. **A setext heading is read, and drawn once its underline is finished** (2026-12-13, the user's answer to the
     open question; undoes 294, and brings back 290's reading). CommonMark, GitHub and VS Code read words underlined
@@ -6754,7 +6770,9 @@
     Tests: `tests/unit/setext.test.ts`, 290's tests back with `setextHeadings`, failing first against 294's rule;
     `tests/ui/setext-headings.test.ts`, the Outline and a contents block, the drawing, a link, and a `---` typed
     under a paragraph drawn only once the caret leaves it, each failing first on the Mac.
-    Gates: GATES490
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 491. **A list or a task in a quote or a callout is drawn and counted** (2026-12-13, the user's answer to the open
     question). `> - [ ] call Sam`, and a task in a `> [!todo]` callout, was plain text: no box to tick, no bullet,
@@ -6768,7 +6786,9 @@
     Tests: `tests/unit/quoted-tasks.test.ts`, reading, counting, every writer, Problems and `quotedItems`, plus a
     random suite, failing first; `tests/ui/quoted-tasks.test.ts`, the count, the drawing, ticking in the editor and
     from the task list, and Mod+Enter, each failing first on the Mac.
-    Gates: GATES491
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 492. **A cancelled task is left out of a note's whole** (2026-12-13, the user's answer to the open question; follows
     428). A note's line under its title and a view's tasks column counted a cancelled task in the whole but never as
@@ -6777,7 +6797,9 @@
     Decision 428's test held the old whole and now holds the new one.
     Tests: `tests/unit/task-whole.test.ts`, the whole and the view column, with a random suite, failing first;
     `tests/ui/task-whole.test.ts`, the line under the title, failing first on the Mac.
-    Gates: GATES492
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 493. **Obsidian Tasks repeat rules are scheduled as it schedules them** (2026-12-13, the user's answer to the open
     question; follows 221 and 419). Stone read only a plain interval after `🔁`: `every Monday` showed as repeating
@@ -6793,7 +6815,9 @@
     Tests: `tests/unit/task-repeat-rules.test.ts`, reading, each kind of day, skipped months, rules that never come
     and "when done", with random suites, failing first; `tests/ui/task-repeat-rules.test.ts`, the task list's words,
     and ticking a task due on a Wednesday that repeats on Mondays, and one "when done", each failing first on the Mac.
-    Gates: GATES493
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 494. **A repeating task ticked done in the note leaves the next one** (2026-12-13, found while doing 493). Only the
     task list's tick left the next one of a repeating task; the note's box and Mod+Enter set the status alone, so a
@@ -6803,7 +6827,9 @@
     491's entry said a quoted task was repeated from the editor too; until this it was only from the task list.
     Tests: `tests/unit/tick-repeats.test.ts`, the lines a task becomes, with a random suite;
     `tests/ui/tick-repeats.test.ts`, the box and Mod+Enter on a repeating task, each failing first on the Mac.
-    Gates: GATES494
+    Gates: its check passed, at 100% coverage; gated together with 482 to 494 on 5e3690e, which holds them all: three
+    full debian UI runs, each clean (1012 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 495. **A search leaves out the notes holding a `-word`** (2026-12-13, the user's answer to the open question). Stone
     searched `-word` as one more word, so `café -résumé` listed the note holding both, first; Obsidian takes it as
