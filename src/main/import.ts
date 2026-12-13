@@ -20,8 +20,7 @@ import { notionCallouts } from './notion-blocks'
 import { notionFrontmatter, notionHtmlProperties, readsProperties } from './notion-page'
 import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { withTasks } from './enex-tasks'
-import { enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
-import { flowList } from '@shared/frontmatter'
+import { enexFrontmatter, enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
 import { picturesAsFiles } from '@shared/data-pictures'
 import { nameKey } from '@shared/link-index'
 
@@ -201,11 +200,7 @@ export async function runImport(
       if (/<en-crypt\b/i.test(note.content)) {
         warnings.push(`"${note.title}" holds encrypted text, which came in still encrypted.`)
       }
-      const front: string[] = []
-      if (note.created) front.push(`date: ${note.created}`)
-      if (note.tags.length > 0) front.push(`tags: ${flowList(note.tags)}`)
-      const body = front.length > 0 ? `---\n${front.join('\n')}\n---\n\n${markdown}\n` : `${markdown}\n`
-      await write(names[written++], body)
+      await write(names[written++], `${enexFrontmatter(note)}${markdown}\n`)
     }
     return { imported, skipped, folder: destination, warnings }
   }

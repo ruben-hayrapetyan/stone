@@ -408,6 +408,7 @@
 | A Notion HTML page's properties come in as frontmatter (500) | Done 2026-12-13 |
 | Only a Notion database's pages have properties (501) | Done 2026-12-13 |
 | Notion's dates come in as dates (502) | Done 2026-12-13 |
+| An Evernote web clip keeps the page it came from (503) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6885,6 +6886,16 @@
     Tests: `tests/unit/notion-dates.test.ts`, with a random suite over days; `tests/ui/notion-dates.test.ts`, a page
     with a day, a time range and a status, failing first on the Mac.
     Gates: GATES502
+
+503. **An Evernote web clip keeps the page it came from** (2026-12-13, the user's answer to the open question;
+    follows 418). Evernote writes the page a clip came from as the note's `<source-url>`, which the import dropped,
+    while Stone's own clipper writes it as `source:`. It now comes in as `source:`, the frontmatter in the order a
+    clip's is written: date, source, tags (`enexFrontmatter` in `src/main/enex-notes.ts`, fully covered, which
+    `import.ts` had written inline). An attachment's own `<source-url>`, in its resource's attributes, is not the
+    note's.
+    Tests: `tests/unit/enex-source.test.ts`, with a random suite over addresses; `tests/ui/evernote-source.test.ts`, a
+    clip imported from an export, failing first on the Mac.
+    Gates: GATES503
 
 ## Friction log
 

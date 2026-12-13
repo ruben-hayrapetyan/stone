@@ -6,6 +6,7 @@
 import { decodeEntities } from './html-entities'
 import { enexResources, type EnexResource } from './enex-media'
 import { enexTasks, type EnexTask } from './enex-tasks'
+import { flowList, yamlScalar } from '@shared/frontmatter'
 import { toISODate } from '@shared/nl-date'
 
 export interface EnexNote {
@@ -14,6 +15,8 @@ export interface EnexNote {
   content: string
   resources: EnexResource[]
   created: string | null
+  /** The page a web clip came from (decision 503). */
+  source: string | null
   tags: string[]
   /** Evernote 10's tasks, kept beside the content (decision 363). */
   tasks: EnexTask[]
@@ -90,12 +93,29 @@ export function enexNote(block: string): EnexNote {
   const content = /<content>([\s\S]*?)<\/content>/.exec(block)?.[1] ?? ''
   const created = localDay(/<created>([^<]*)<\/created>/.exec(own)?.[1] ?? '')
   const tags = [...own.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((tag) => tag[1].trim())
+  // An attachment has a source of its own, in its resource's attributes.
+  const attributes = /<note-attributes>([\s\S]*?)<\/note-attributes>/.exec(own)?.[1] ?? ''
+  const source = decodeEntities(/<source-url>([^<]*)<\/source-url>/.exec(attributes)?.[1] ?? '').trim()
   return {
     title: titleOf(own),
     content: content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, ''),
     resources: enexResources(block),
     tasks: enexTasks(block),
     created,
+    source: source || null,
     tags: tags.map((tag) => decodeEntities(tag).replace(/\s+/g, '-'))
   }
+}
+
+/**
+ * A note's frontmatter, in the order Stone's clipper writes a clip's: its day, the page it came from, its tags.
+ * Evernote's web clips lost the page (decision 503).
+ */
+export function enexFrontmatter(note: Pick<EnexNote, 'created' | 'source' | 'tags'>): string {
+  const lines = [
+    ...(note.created ? [`date: ${note.created}`] : []),
+    ...(note.source ? [`source: ${yamlScalar(note.source)}`] : []),
+    ...(note.tags.length > 0 ? [`tags: ${flowList(note.tags)}`] : [])
+  ]
+  return lines.length > 0 ? `---\n${lines.join('\n')}\n---\n\n` : ''
 }
