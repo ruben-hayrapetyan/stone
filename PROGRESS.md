@@ -357,6 +357,7 @@
 | A folder renamed by case outside Stone lists its notes once (449) | Done 2026-12-13 |
 | An open note renamed by case outside Stone stays open under its new name (450) | Done 2026-12-13 |
 | A program that exits before taking Stone's input no longer raises an error in the main process (451) | Done 2026-12-13 |
+| A canvas change is saved when the canvas is left right after it (452) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6092,6 +6093,19 @@
     Tests: `tests/unit/closed-input.test.ts`, a session's program whose input fails and a stand-in Claude Code that
     exits before reading four million characters, each failing first with the EPIPE thrown.
     Gates: GATES451
+
+452. **A canvas change is saved when the canvas is left right after it** (2026-12-13). Found by hand: a card
+    dragged and the notes opened at once was back where it had been. A canvas writes a change 600 ms after the last
+    one, so a drag does not write on every frame, and leaving the canvas view sooner cleared the waiting write
+    under a comment saying it must not be lost; quitting soon after lost it too, and a note renamed in that time had
+    its canvases rewritten on disk and then written over by the held copy. The canvases' writes are now held in one
+    place for the window (`PendingWrites` in `src/renderer/src/lib/pending-writes.ts`, `canvasSaves`), written at
+    once when the canvas view goes away, and flushed with the notes' saves before a quit, a move and when the window
+    hides; a board read, and Undo of a removal on another board, wait for them, and one file's writes land in order.
+    Tests: `tests/unit/pending-writes.test.ts`, examples and a random suite, failing first;
+    `tests/ui/canvas-pending-save.test.ts`, a card dragged and the notes opened at once, and one dragged and Stone
+    quit at once, each failing first on the Mac.
+    Gates: GATES452
 
 ## Friction log
 

@@ -10,6 +10,7 @@ import { cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
+import { canvasSaves } from '../canvas-saves'
 
 /**
  * The canvas.
@@ -75,8 +76,6 @@ export function CanvasView() {
 
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 })
   const surfaceRef = useRef<HTMLDivElement>(null)
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const dirty = useRef(false)
 
   /** Pointer gesture in flight, in canvas coordinates. */
   const drag = useRef<
@@ -102,42 +101,38 @@ export function CanvasView() {
 
   useEffect(() => {
     if (!relPath) return
-    void window.stone.canvas
-      .read(relPath)
+    // After what is held is written, so a board left and opened again shows its last change (decision 452); and only
+    // while it is still the board asked for.
+    let wanted = true
+    void canvasSaves
+      .flush()
+      .then(() => window.stone.canvas.read(relPath))
       .then((next) => {
+        if (!wanted) return
         setData(next)
         setSelected([])
         // Each board opens on its own cards: one switched to kept the last one's pan (decision 431).
         const surface = surfaceRef.current?.getBoundingClientRect()
         setView(surface ? openingView(next.nodes, surface) : { x: 0, y: 0, zoom: 1 })
-        dirty.current = false
       })
       .catch((err: Error) => toast(err.message, 'error'))
+    return () => {
+      wanted = false
+    }
   }, [relPath, toast])
 
   const save = useCallback(
     (next: CanvasData) => {
       setData(next)
-      dirty.current = true
-      if (!relPath) return
-      if (saveTimer.current) clearTimeout(saveTimer.current)
       // Dragging a node fires continuously; writing on every frame would put
       // hundreds of files a second through a sync client.
-      saveTimer.current = setTimeout(() => {
-        void window.stone.canvas.write(relPath, next).catch((err: Error) => toast(err.message, 'error'))
-        dirty.current = false
-      }, 600)
+      if (relPath) canvasSaves.hold(relPath, next)
     },
-    [relPath, toast]
+    [relPath]
   )
 
-  // A pending write must not be lost when the screen goes away.
-  useEffect(
-    () => () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-    },
-    []
-  )
+  // A held write is written when the screen goes away; it was thrown away (decision 452).
+  useEffect(() => () => void canvasSaves.flush(), [])
 
   // ------------------------------------------------------------ coordinates
 
@@ -200,8 +195,9 @@ export function CanvasView() {
     const undo = (): void => {
       const now = latest.current
       if (now.relPath === from) return now.save(restoreCards(now.data, removed))
-      void window.stone.canvas
-        .read(from)
+      void canvasSaves
+        .flush()
+        .then(() => window.stone.canvas.read(from))
         .then((onDisk) => window.stone.canvas.write(from, restoreCards(onDisk, removed)))
         .catch((err: Error) => toast(err.message, 'error'))
     }
