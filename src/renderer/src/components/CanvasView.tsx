@@ -10,7 +10,7 @@ import { cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
-import { canvasSaves } from '../canvas-saves'
+import { canvasSaves, onCanvasChanged } from '../canvas-saves'
 
 /**
  * The canvas.
@@ -120,6 +120,23 @@ export function CanvasView() {
       wanted = false
     }
   }, [relPath, toast])
+
+  // The board read again when its file changes on disk: a card a sync added was not shown, and the next change made
+  // here wrote over it (decision 453). Not while a write of Stone's is still to land, which the read would undo; the
+  // echo of Stone's own write reads back what is shown.
+  useEffect(() => {
+    if (!relPath) return
+    return onCanvasChanged((changed) => {
+      if (changed !== relPath || canvasSaves.busy(relPath)) return
+      void window.stone.canvas
+        .read(relPath)
+        .then((next) => {
+          if (canvasSaves.busy(relPath) || latest.current.relPath !== relPath) return
+          if (JSON.stringify(next) !== JSON.stringify(latest.current.data)) setData(next)
+        })
+        .catch(() => undefined)
+    })
+  }, [relPath])
 
   const save = useCallback(
     (next: CanvasData) => {

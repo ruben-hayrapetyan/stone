@@ -358,6 +358,7 @@
 | An open note renamed by case outside Stone stays open under its new name (450) | Done 2026-12-13 |
 | A program that exits before taking Stone's input no longer raises an error in the main process (451) | Done 2026-12-13 |
 | A canvas change is saved when the canvas is left right after it (452) | Done 2026-12-13 |
+| An open canvas shows a change made to its file outside Stone, and keeps it (453) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6106,6 +6107,18 @@
     `tests/ui/canvas-pending-save.test.ts`, a card dragged and the notes opened at once, and one dragged and Stone
     quit at once, each failing first on the Mac.
     Gates: GATES452
+
+453. **An open canvas shows a change made to its file outside Stone, and keeps it** (2026-12-13). Found by hand
+    after 452. A board was read once, when it was opened, so a card that a sync or another app added while it was
+    open did not appear, and the next change made in Stone wrote the board as Stone had it over the file: the card
+    was gone. The vault's watcher now tells the window when a canvas is written or added (`canvas-changed`), and the
+    open board reads its file again, as an open note does, except while a write of Stone's own is held or on its
+    way, which the read would undo (`busy` on `PendingWrites`); the echo of Stone's own write reads back what is
+    shown and changes nothing. A change made outside while one made in Stone is still to land is written over, as
+    before.
+    Tests: `tests/unit/pending-writes-busy.test.ts`, failing first; `tests/ui/canvas-outside-change.test.ts`, a card
+    added to an open board's file shown, and kept through a drag made after it, each failing first on the Mac.
+    Gates: GATES453
 
 ## Friction log
 

@@ -11,3 +11,15 @@ export const canvasSaves = new PendingWrites<CanvasData>(
   (error) => useStone.getState().toast(error.message, 'error'),
   600
 )
+
+const changeListeners = new Set<(relPath: string) => void>()
+
+/** Hears of each canvas written or added on disk, by Stone or anyone else; returns the unsubscribe (decision 453). */
+export function onCanvasChanged(listener: (relPath: string) => void): () => void {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
+
+export function canvasChangedOnDisk(relPath: string): void {
+  for (const listener of changeListeners) listener(relPath)
+}

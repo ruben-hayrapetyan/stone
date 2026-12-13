@@ -21,6 +21,11 @@ export class PendingWrites<T> {
     this.held.set(relPath, { data, timer: setTimeout(() => this.send(relPath), this.delayMs) })
   }
 
+  /** Whether the file has a write held or on its way, which a read of it would not yet show (decision 453). */
+  busy(relPath: string): boolean {
+    return this.held.has(relPath) || this.going.has(relPath)
+  }
+
   /** Writes everything held now, and resolves once every write, these and those already on their way, has landed. */
   async flush(): Promise<void> {
     for (const relPath of [...this.held.keys()]) this.send(relPath)
