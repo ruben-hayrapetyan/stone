@@ -237,7 +237,8 @@ export function parseNote(
     headings,
     blocks,
     aliases: asStringArray(frontmatter.aliases ?? frontmatter.alias),
-    taskCount: tasks.length,
+    // A cancelled task is left out of the whole, so a note whose other tasks are done reads all done (decision 492).
+    taskCount: tasks.filter((t) => t.status !== 'cancelled').length,
     doneCount: tasks.filter((t) => t.status === 'done').length,
     // As the vault counts its open tasks: every task not done had made a cancelled one open too (decision 428).
     openCount: tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length,

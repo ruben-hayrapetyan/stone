@@ -17,11 +17,12 @@ const counts = (statuses: TaskStatus[]) => {
 
 describe("a note's count of open tasks (decision 428)", () => {
   it('takes the tasks to do and under way, and leaves out the cancelled ones', () => {
-    expect(counts(['todo', 'todo', 'done', 'cancelled', 'doing'])).toEqual({ open: 3, done: 1, all: 5 })
+    // The whole leaves the cancelled one out too (decision 492).
+    expect(counts(['todo', 'todo', 'done', 'cancelled', 'doing'])).toEqual({ open: 3, done: 1, all: 4 })
   })
 
   it('is none for a note whose tasks are all done or cancelled, or that has none', () => {
-    expect(counts(['done', 'cancelled'])).toEqual({ open: 0, done: 1, all: 2 })
+    expect(counts(['done', 'cancelled'])).toEqual({ open: 0, done: 1, all: 1 })
     expect(counts([])).toEqual({ open: 0, done: 0, all: 0 })
   })
 })

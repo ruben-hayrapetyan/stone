@@ -397,6 +397,7 @@
 | `#Home` and `#home` are one tag (489) | Done 2026-12-13 |
 | A setext heading is read, and drawn once its underline is finished (490) | Done 2026-12-13 |
 | A list or a task in a quote or a callout is drawn and counted (491) | Done 2026-12-13 |
+| A cancelled task is left out of a note's whole (492) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6736,6 +6737,15 @@
     random suite, failing first; `tests/ui/quoted-tasks.test.ts`, the count, the drawing, ticking in the editor and
     from the task list, and Mod+Enter, each failing first on the Mac.
     Gates: GATES491
+
+492. **A cancelled task is left out of a note's whole** (2026-12-13, the user's answer to the open question; follows
+    428). A note's line under its title and a view's tasks column counted a cancelled task in the whole but never as
+    done, so a note whose tasks were all done but one cancelled read "4/5 tasks" for good. The whole now holds only
+    the tasks that are not cancelled, so it reads 4/4, and a note whose only tasks are cancelled shows no count.
+    Decision 428's test held the old whole and now holds the new one.
+    Tests: `tests/unit/task-whole.test.ts`, the whole and the view column, with a random suite, failing first;
+    `tests/ui/task-whole.test.ts`, the line under the title, failing first on the Mac.
+    Gates: GATES492
 
 ## Friction log
 
