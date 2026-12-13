@@ -11,7 +11,8 @@ import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canva
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
 import { canvasSaves } from '../canvas-saves'
-import { onFileChanged } from '../file-changes'
+import { fileVersions, onFileChanged } from '../file-changes'
+import { isShownKind } from '@shared/attachments'
 
 /**
  * The canvas.
@@ -99,6 +100,16 @@ export function CanvasView() {
       })
       .catch(() => setFiles([]))
   }, [])
+
+  // A picture saved over on disk is drawn anew, by an address that counts its changes (decision 460).
+  const [, setFilesSeen] = useState(0)
+  useEffect(
+    () =>
+      onFileChanged((changed) => {
+        if (isShownKind(changed)) setFilesSeen((seen) => seen + 1)
+      }),
+    []
+  )
 
   // The boards listed follow the disk: one added outside Stone was not offered until the view opened again, and one
   // deleted stayed offered (decision 459). Listed again only when a board comes or goes, not on every save's echo.
@@ -641,7 +652,12 @@ export function CanvasView() {
                   <>
                     <div className="cnode__title truncate">{card.name}</div>
                     {card.kind === 'picture' && (
-                      <img className="cnode__picture" src={card.src} alt={card.name} draggable={false} />
+                      <img
+                        className="cnode__picture"
+                        src={fileVersions.url(card.src, card.name)}
+                        alt={card.name}
+                        draggable={false}
+                      />
                     )}
                   </>
                 )}

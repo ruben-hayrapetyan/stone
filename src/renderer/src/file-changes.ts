@@ -3,7 +3,12 @@
  * code or text file to show a change made outside Stone rather than write over it, and the canvas view's boards to
  * follow the disk (decisions 453, 457, 459).
  */
+import { FileVersions } from './lib/file-versions'
+
 type Listener = (relPath: string, gone: boolean) => void
+
+/** Each file's changes counted, for a picture's address to change with it (decision 460). */
+export const fileVersions = new FileVersions()
 
 const listeners = new Set<Listener>()
 
@@ -14,5 +19,6 @@ export function onFileChanged(listener: Listener): () => void {
 }
 
 export function fileChangedOnDisk(relPath: string, gone: boolean): void {
+  fileVersions.bump(relPath)
   for (const listener of listeners) listener(relPath, gone)
 }

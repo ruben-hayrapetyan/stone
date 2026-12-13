@@ -10,8 +10,10 @@ import {
   RangeSetBuilder,
   StateEffect,
   StateField,
-  type Text
+  type Text,
+  type Transaction
 } from '@codemirror/state'
+import { fileRefresh, filesChanged } from './file-refresh'
 import {
   type Command,
   Decoration,
@@ -1624,6 +1626,11 @@ function hasEffects(update: ViewUpdate): boolean {
   return update.transactions.some((tr) => tr.effects.length > 0)
 }
 
+/** A picture or document changed on disk, for its embeds to be drawn anew (decision 460). */
+function hasFilesChanged(tr: Transaction): boolean {
+  return tr.effects.some((effect) => effect.is(filesChanged))
+}
+
 export function livePreview(handlers: LivePreviewHandlers) {
   /*
    * Block-level replacements live in a state field, not in the view plugin
@@ -1636,7 +1643,9 @@ export function livePreview(handlers: LivePreviewHandlers) {
     create: (state) => buildBlockLayer(state, handlers),
     // Reconfigured too: a note resumed under a new path keeps this field, and its run bars named the old path (decision 169).
     update: (value, tr) =>
-      tr.docChanged || tr.selection || tr.reconfigured || changesReveal(tr) ? buildBlockLayer(tr.state, handlers) : value,
+      tr.docChanged || tr.selection || tr.reconfigured || changesReveal(tr) || hasFilesChanged(tr)
+        ? buildBlockLayer(tr.state, handlers)
+        : value,
     provide: (field) => EditorView.decorations.from(field, (layer) => layer.set)
   })
 
@@ -1655,6 +1664,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
           update.selectionSet ||
           update.focusChanged ||
           update.transactions.some(changesReveal) ||
+          update.transactions.some(hasFilesChanged) ||
           // In a long note the parser is still catching up on what was jumped
           // to, and the markup it has not reached yet would otherwise stay raw.
           syntaxTree(update.state) !== syntaxTree(update.startState)
@@ -1858,6 +1868,7 @@ export function livePreview(handlers: LivePreviewHandlers) {
     blockLayer,
     marks,
     lines,
+    fileRefresh,
     handles,
     events,
     // A collapsed section is a replacement spanning line breaks. Without this

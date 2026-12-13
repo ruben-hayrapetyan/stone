@@ -365,6 +365,7 @@
 | An open text file shows a change made to it outside Stone, and keeps it (457) | Done 2026-12-13 |
 | A text file deleted outside Stone while open is not made again by typing in it (458) | Done 2026-12-13 |
 | The canvas view's list of boards follows the disk (459) | Done 2026-12-13 |
+| A picture replaced on disk is shown anew (460) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6217,6 +6218,21 @@
     Tests: `tests/ui/canvas-board-list.test.ts`, a board added on disk offered and one deleted dropped, each
     failing first on the Mac.
     Gates: GATES459
+
+460. **A picture replaced on disk is shown anew** (2026-12-13). Found by hand after 459. The page keeps a picture it
+    has loaded, by its address, for as long as it runs, so a picture saved over under the same name (a screenshot
+    taken again, a diagram exported again, a sync) showed the old one in an open note and on a canvas, and still
+    did in a note opened afresh, until Stone was started again. Each file's changes are now counted
+    (`FileVersions` in `src/renderer/src/lib/file-versions.ts`, on the fully covered list), by name in any case,
+    since a picture named alone may be any file of that name, and a picture's, film's, sound's or PDF's address
+    carries the count, as Obsidian's carries the file's time. A note draws its embeds anew when such a file changes
+    (`src/renderer/src/editor/file-refresh.ts`, once a frame), and the canvas its picture cards; a code file or a
+    canvas saved as it is typed in leaves them alone. The count is found by the path as on disk, so
+    `![](my%20pic.png)` follows `my pic.png`.
+    Tests: `tests/unit/file-versions.test.ts`, examples and a random suite, failing first;
+    `tests/ui/picture-replaced.test.ts`, a picture replaced in an open note, in one named with an escaped space and
+    on an open canvas, each failing first on the Mac.
+    Gates: GATES460
 
 ## Friction log
 

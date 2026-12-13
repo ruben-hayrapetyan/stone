@@ -10,7 +10,8 @@ import { useStone } from '../store'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { TaskStatus } from '@shared/types'
-import { embedKind, resolveAssetUrl, withEmbedWidth, type EmbedSpec } from '@shared/attachments'
+import { assetPathOf, embedKind, resolveAssetUrl, withEmbedWidth, type EmbedSpec } from '@shared/attachments'
+import { fileVersions } from '../file-changes'
 import { missingPart } from '@shared/link-preview'
 import { languageFor } from '@shared/code-langs'
 import { enqueueRender, openPdf } from '../lib/pdfjs'
@@ -588,7 +589,10 @@ export function embedWidget(
     return new NoteEmbedWidget(spec.target, handlers.loadEmbed, handlers.onOpenWikilink)
   }
 
-  const src = resolveAssetUrl(spec.target, attachmentsFolder)
+  // With the file's count of changes, so a picture saved over is shown anew; by its path as on disk, `my%20pic.png`
+  // being `my pic.png` (decision 460).
+  const onDisk = assetPathOf(spec.target, attachmentsFolder)
+  const src = fileVersions.url(resolveAssetUrl(spec.target, attachmentsFolder), onDisk)
 
   if (spec.kind === 'image') {
     return new ImageWidget(src, spec.label, block, spec.width, spec.height)
