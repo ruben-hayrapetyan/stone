@@ -35,7 +35,8 @@ describe('a clipped page’s citations (decision 354)', () => {
     })
     const { relPath } = (await response.json()) as { relPath: string }
     const note = fs.readFileSync(path.join(vault, relPath), 'utf8')
-    expect(note).toContain('Rome[\\[1\\]](https://en.wikipedia.org/wiki/Rome#cite_note-1) was founded.')
+    // The citation stays raised, as the page shows it, since decision 372.
+    expect(note).toContain('Rome<sup>[\\[1\\]](https://en.wikipedia.org/wiki/Rome#cite_note-1)</sup> was founded.')
     const indexed = (): { links: string[] } | null =>
       ok(dir, 'eval', `window.stone.notes.get(${JSON.stringify(relPath)})`).value as { links: string[] } | null
     expect((await until(indexed, (found) => found !== null, 15_000))?.links).toEqual([])

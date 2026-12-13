@@ -12,6 +12,7 @@
  */
 
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
+import { inlineMarks, restoreTags } from './html-inline'
 
 const BLOCK_JUNK = /<(script|style|noscript|svg|iframe|form|nav|footer|aside)[\s\S]*?<\/\1>/gi
 
@@ -145,10 +146,11 @@ export interface HtmlToMarkdownOptions {
   evernoteTodos?: boolean
 }
 
-// The inline marks markdown writes around their text, trimmed: bold, italics, strikes and links.
-const MARK_OPEN_SPACE_RE = /(<(?:b|strong|i|em|s|del|strike|mark|a)\b[^>]*>)(\s+)/gi
-const MARK_CLOSE_SPACE_RE = /(\s+)(<\/(?:b|strong|i|em|s|del|strike|mark|a)>)/gi
-const EMPTY_MARK_RE = /<(b|strong|i|em|s|del|strike|mark|a)\b[^>]*><\/\1>/gi
+// The inline marks written around their text, trimmed: bold, italics, strikes, highlights, underline, raised and
+// lowered text, and links.
+const MARK_OPEN_SPACE_RE = /(<(?:b|strong|i|em|s|del|strike|mark|u|ins|sup|sub|a)\b[^>]*>)(\s+)/gi
+const MARK_CLOSE_SPACE_RE = /(\s+)(<\/(?:b|strong|i|em|s|del|strike|mark|u|ins|sup|sub|a)>)/gi
+const EMPTY_MARK_RE = /<(b|strong|i|em|s|del|strike|mark|u|ins|sup|sub|a)\b[^>]*><\/\1>/gi
 
 // Evernote's highlight: a span styled `--en-highlight` in Evernote 10, `-evernote-highlight:true` before it. One
 // holding another span is passed over, as its end could not be told from the inner one's.
@@ -264,51 +266,31 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     const alt = attributeOf(tag, 'alt') ?? ''
     return `\n![${escapeBrackets(alt)}](${markdownAddress(rewrite(address, 'image'))})\n`
   })
-  out = out.replace(
-    /<a[^>]*?href=["']([^"']+)["'][^>]*?>([\s\S]*?)<\/a>/gi,
-    (_m, href: string, label: string) => {
-      const text = label.replace(/<[^>]+>/g, '').trim()
-      if (!text) return ''
-      const address = markdownAddress(rewrite(href.trim(), 'link'))
-      // A link whose text is its own URL reads better bare.
-      return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
-    }
-  )
+  out = inlineMarks(out.replace(/<br\s*\/?>/gi, '\n'), (href, text) => {
+    if (!text) return ''
+    const address = markdownAddress(rewrite(href.trim(), 'link'))
+    // A link whose text is its own URL reads better bare.
+    return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
+  })
 
   out = out
     .replace(/<hr[^>]*>/gi, '\n\n---\n\n')
-    .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, inner: string) => quoteBlock(inner))
 
-  out = out
-    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n'
-    })
-    .replace(/<(b|strong)[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      return text ? `**${text}**` : ''
-    })
-    .replace(/<(i|em)[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      return text ? `*${text}*` : ''
-    })
-    .replace(/<(s|del|strike)[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      return text ? `~~${text}~~` : ''
-    })
-    .replace(/<mark\b[^>]*>([\s\S]*?)<\/mark>/gi, (_m, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim()
-      return text ? `==${text}==` : ''
-    })
+  out = out.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
+    // A heading is bold already, and a bold around all of it only says so again.
+    const text = inner.replace(/<[^>]+>/g, '').trim().replace(/^\*\*((?:(?!\*\*)[\s\S])+)\*\*$/, '$1')
+    return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n'
+  })
 
   // The cells of a table that is no grid of words stand apart, as paragraphs.
   out = writeTables(blockStarts(convertLists(blockBreaks(out)).replace(/<[^>]+>/g, '')))
 
-  return decodeEntities(out)
+  const markdown = decodeEntities(out)
     .split('\n')
     .map((line) => line.replace(/[ \t]+$/g, ''))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+  return restoreTags(markdown)
 }

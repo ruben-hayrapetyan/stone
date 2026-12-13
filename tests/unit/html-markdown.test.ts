@@ -407,8 +407,9 @@ describe('an address with spaces, for any name (decision 353)', () => {
 
 describe('square brackets in a link’s text or a picture’s description taken from HTML (decision 354)', () => {
   it('are escaped, so a citation is no link to a note', () => {
+    // Its superscript is kept since decision 372.
     expect(htmlToMarkdown('<p>Rome<sup><a href="#cite_note-1">[1]</a></sup> was</p>')).toBe(
-      'Rome[\\[1\\]](#cite_note-1) was'
+      'Rome<sup>[\\[1\\]](#cite_note-1)</sup> was'
     )
     expect(htmlToMarkdown('<p><img src="f.png" alt="Figure [2]"></p>')).toBe('![Figure \\[2\\]](f.png)')
   })

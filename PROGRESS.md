@@ -277,6 +277,7 @@
 | A card opens only pictures, films, sounds and PDFs (369) | Done 2026-12-12 |
 | A file named alone is found anywhere in the vault (370) | Done 2026-12-12 |
 | A link to a picture, a film, a sound or a PDF opens it (371) | Done 2026-12-12 |
+| Formatting inside formatting, and underline, survive HTML import (372) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -4976,6 +4977,20 @@
     tests and scenario now expect a PDF opened, where they expected the old message; the scenario run before
     that change failed on it, as it should.
     Gates: GATES371
+
+372. **Formatting inside formatting, and underline, survive HTML import** (2026-12-12, from the limits left after
+    decision 361). A clip, an Evernote note or a Notion page read each mark alone and stripped the tags inside it,
+    so `<b>bold <i>both</i></b>` lost its italics, a link's text lost its bold, and a heading its italics and
+    links. Underline, superscript and subscript were dropped, though Stone shows `<u>`, `<sup>` and `<sub>` in the
+    editor and in print, so `H<sub>2</sub>O` came in as "H2O". `src/main/html-inline.ts` (FULLY_COVERED) now
+    writes links and marks innermost first, each around what its inside has become; `<ins>` is written as
+    `<u>`. A mark inside the same mark, `<strong><b>`, which messy pages hold, is written once, and an anchor that
+    only names a place reads as its words. A bold around a whole heading is still dropped, as a heading is bold
+    already. A citation keeps its superscript, so decision 354's examples changed with it.
+    Tests: `tests/unit/html-inline.test.ts`, failing first, with a random suite over stacks of marks around a
+    word; `tests/ui/clip-formatting.test.ts`: a clip with nested marks, a bold link, underline, a subscript and a
+    superscript, failing first. 354's unit example and `clip-citations.test.ts` now expect the `<sup>`.
+    Gates: GATES372
 
 ## Friction log
 
