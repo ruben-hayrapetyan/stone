@@ -5889,7 +5889,9 @@
     over the states; the older example in `tests/unit/markdown-html.test.ts` that held the old markup now holds the
     new; `tests/ui/export-task-states.test.ts`, a note's four tasks exported as HTML and drawn, failing first against
     the commit before.
-    Gates: GATES433
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 434. **A note or folder renamed by its case alone is listed once, on a disk that ignores case** (2026-12-13). Found
     by hand with stone-ctl on the Mac. On a disk that ignores case, as a Mac's does, the old name still reads the
@@ -5903,7 +5905,9 @@
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a note and a folder renamed by
     case and their old paths reported, failing first; `tests/unit/case-alias.test.ts`, the rule, with a random
     suite.
-    Gates: GATES434
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 435. **A note moved or made in a folder typed in another case takes the folder's spelling** (2026-12-13, follows
     434). Found by hand with stone-ctl on the Mac, checking 434. On a disk that ignores case a folder typed in
@@ -5914,7 +5918,9 @@
     that spelling, and a path it never listed is not reported gone. Checked by hand in the app on the Mac.
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a note moved into `work` and one
     made there, and a listed note saved through another case of its path, failing first on the Mac.
-    Gates: GATES435
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 436. **A task added to an inbox typed in another case keeps the tasks its list held** (2026-12-13, follows 435).
     Found reading the vault's other uses of a typed folder. A task from the web clipper goes to `Tasks.md` in the
@@ -5923,7 +5929,9 @@
     list, and every task in it was lost. The list is now looked for on disk, by the folder's own spelling.
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a task added to `work` beside a
     list in `Work`, failing first on the Mac with the earlier task gone.
-    Gates: GATES436
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 437. **A picture pasted into a note links to the attachments folder by the folder's own spelling** (2026-12-13,
     follows 435). Found reading the vault's other uses of a typed folder. A pasted or dropped picture is saved in
@@ -5933,7 +5941,9 @@
     is now linked as the disk spells the folder (`saveAttachment` in `src/main/vault/fs.ts`).
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a picture saved to `work` beside a
     folder `Work`, failing first on the Mac.
-    Gates: GATES437
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 438. **A task added to the inbox stays inside the vault** (2026-12-13, follows 436). Found reading the vault's uses
     of a folder the settings name. The inbox is such a folder, and a vault's own settings file can name it, but the
@@ -5943,7 +5953,9 @@
     refused.
     Tests: `tests/unit/vault-inbox-inside.test.ts`, a task for `../Elsewhere` refused with nothing made outside,
     failing first, and one for a nested inbox still added.
-    Gates: GATES438
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 439. **A note exported as HTML takes in no picture from outside the vault** (2026-12-13). Found reading the paths
     the export reads, after 438. The HTML export reads each picture a note shows into the page, wherever its path
@@ -5953,7 +5965,9 @@
     `isInsideVault` beside `assertInsideVault` in `src/main/vault/fs.ts`).
     Tests: `tests/ui/export-outside-pictures.test.ts`, a note showing a picture in the vault and one beside it,
     exported, failing first against the commit before with the outside file's bytes in the page.
-    Gates: GATES439
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 440. **A link in a note's properties follows the note it names through a rename or move** (2026-12-13). Found by
     hand, renaming a note a meeting named in its properties. A rename reads only the notes that link to the renamed
@@ -5964,7 +5978,9 @@
     own reading of a property, `relationTargets`).
     Tests: `tests/unit/vault-property-links-rename.test.ts`, a quoted link, an aliased one in a list and a bare one
     by path, through a rename and a folder rename, with the note's relations after, both failing first.
-    Gates: GATES440
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 441. **A note keeps the pictures and files it shows when their folder is renamed or moved** (2026-12-13). Found by
     hand, moving a folder of pictures. Stone finds a picture or a PDF by its path from the vault's root,
@@ -5981,7 +5997,9 @@
     not, in angle brackets, escaped names, names alone and files that did not move left, and a property over folder
     names), failing first; `tests/unit/vault-file-moves.test.ts`, a folder renamed and one moved into another
     against a temporary vault, both failing first.
-    Gates: GATES441
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 442. **Templates are listed from a template folder named in another case** (2026-12-13, follows 435). Found by
     hand on the Mac. The templates offered for a new note were the notes whose path began with the template
@@ -5991,7 +6009,9 @@
     (`templates` in `src/main/vault/store.ts`, with `spelledOnDisk` from 435).
     Tests: `tests/unit/vault-case-renames.test.ts` "lists the templates in it", on a disk that ignores case,
     failing first on the Mac; `tests/unit/doc-tree.test.ts` now awaits the list.
-    Gates: GATES442
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 443. **A note restored into a folder renamed by case is given back by the folder's spelling** (2026-12-13, follows
     435). Found by hand. A note restored from the trash goes back to the folder it left, and when that folder had
@@ -6000,7 +6020,9 @@
     path given back is now the disk's (`restoreFromTrash` in `src/main/vault/trash.ts`).
     Tests: `tests/unit/vault-case-renames.test.ts` "gives back a note restored into it by the folder's own
     spelling", on a disk that ignores case, failing first on the Mac.
-    Gates: GATES443
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 444. **The vault search finds its query inside a word too, as Replace all does** (2026-12-13). Found by hand,
     searching for symbols. A plain search took its notes from the word index, which finds a word by its start or
@@ -6014,7 +6036,9 @@
     Tests: `tests/unit/vault-search-inside-words.test.ts`, text and a symbol inside words, the list against
     Replace all's count, the word index's notes first, and a whole word and a `path:` narrowing it, all failing
     first.
-    Gates: GATES444
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 445. **Tab nests a list item under a numbered one past its number** (2026-12-13, follows 334). Found by hand, typing
     a numbered list. Tab moved an item in by the indent unit, two spaces, wherever it went, and under `3. three` an
@@ -6027,7 +6051,9 @@
     Tests: `tests/unit/list-indent-ordered.test.ts`, numbers of one and two digits and a deeper level checked
     against the editor's own CommonMark parser, bullets, tasks and a wider unit unchanged, and a random suite over
     the number and the unit; the numbered cases failed first.
-    Gates: GATES445
+    Gates: its check passed, at 100% coverage; gated together with 433 to 445 on b116657, which holds them all: three
+    full debian UI runs, each clean (940 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 446. **A folder named in Settings is saved trimmed, part by part** (2026-12-13). Found by hand, making notes in a
     folder typed with spaces around it. The New notes folder and Clippings folder fields saved the folder as typed,
