@@ -1,8 +1,9 @@
 /**
  * A page of Notion's HTML export, taken in by the Notion import. Notion draws a to-do's box as an empty `<div>`, so
  * each to-do came in as a plain list item, and whether it was done was lost (PROGRESS.md decision 395); a callout
- * came in as its icon and a paragraph, the box lost (decision 396); and a link to another page of the export still
- * named its `.html` file, which the vault does not hold (decision 397).
+ * came in as its icon and a paragraph, the box lost (decision 396); a link to another page of the export still
+ * named its `.html` file, which the vault does not hold (decision 397); and a callout of another shape swallowed
+ * the page up to the next callout's end (decision 405).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,9 +26,11 @@ beforeAll(() => {
   const callout =
     '<figure class="callout" style="display:flex"><div style="font-size:1.5em"><span class="icon">💡</span></div>' +
     '<div style="width:100%"><p>Pack light.</p></div></figure>'
+  const wordsAlone = '<figure class="callout"><div style="width:100%"><p>Alone.</p></div></figure>'
   writeVault(exported, {
     'Trip 0123456789abcdef0123456789abcdef.html': page,
-    'Kit 0123456789abcdef0123456789abcdee.html': `<html><body><p>Before.</p>${callout}<p>After.</p></body></html>`
+    'Kit 0123456789abcdef0123456789abcdee.html': `<html><body><p>Before.</p>${callout}<p>After.</p></body></html>`,
+    'Mixed 0123456789abcdef0123456789abcded.html': `<html><body>${wordsAlone}<p>Between.</p>${callout}</body></html>`
   })
   writeVault(vault, { 'Home.md': '# Home\n' })
   ok(dir, 'launch', '--vault', vault)
@@ -53,6 +56,13 @@ describe('a link between pages of Notion’s HTML export (decision 397)', () => 
   it('leads to where the page went', () => {
     const note = fs.readFileSync(path.join(vault, 'Imported', 'Trip.md'), 'utf8')
     expect(note).toContain('See [[Imported/Kit|Kit]].')
+  })
+})
+
+describe('a callout of another shape in Notion’s HTML export (decision 405)', () => {
+  it('stays within its figure, so what follows it stays as it was', () => {
+    const note = fs.readFileSync(path.join(vault, 'Imported', 'Mixed.md'), 'utf8')
+    expect(note).toContain('> [!note]\n> Alone.\n\nBetween.\n\n> [!note]\n> 💡 Pack light.')
   })
 })
 

@@ -310,6 +310,7 @@
 | The bookmarklet clips a page's longest article (402) | Done 2026-12-12 |
 | A mark around blocks goes into each (403) | Done 2026-12-12 |
 | An equation MathJax 2 drew comes in as its TeX (404) | Done 2026-12-12 |
+| A Notion callout is read within its own figure (405) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5449,6 +5450,20 @@
     Tests: `tests/unit/html-mathjax.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES404
+
+405. **A Notion callout is read within its own figure** (2026-12-12, fixes 396). The pattern that read a callout
+    from Notion's HTML export let its icon run on past the figure's end. A callout of another shape, its words alone
+    in one `<div>`, was joined to the next callout as one, swallowing the page between them into its icon; and a
+    page whose callouts never closed took a time that grew with the cube of their number, over a minute for 3,000,
+    during which Stone, converting on its main process, did not answer. Found by timing the converter on large
+    pages and on pages of unclosed tags of each kind it reads; every other rule stays within its element or the next
+    tag of its kind, and none took more than a fifth of a second. A callout is now read as GitHub's alerts are:
+    from its figure's opening to the `</figure>` that closes it, counting the figures it holds, its icon a `<div>`
+    of no other if it has one. One with its words alone comes in as a callout with no icon.
+    Tests: `tests/unit/notion-callout-bounds.test.ts`, failing first, with a random suite and a page of 1,600
+    unclosed callouts, read in under two seconds where it took nearly eight; a case in
+    `tests/ui/notion-html.test.ts`, failing first against the commit before.
+    Gates: GATES405
 
 ## Friction log
 
