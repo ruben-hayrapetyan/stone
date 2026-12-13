@@ -368,6 +368,7 @@
 | A picture replaced on disk is shown anew (460) | Done 2026-12-13 |
 | Reopen closed tab finds a note renamed after its tab closed (461) | Done 2026-12-13 |
 | A canvas card keeps the note it finds through a rename in Stone (462) | Done 2026-12-13 |
+| A copy of a note holds what was just typed in it (463) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6259,6 +6260,16 @@
     `tests/unit/vault-canvas-rename.test.ts`, such cards in a temporary vault through a rename, a move and a folder
     renamed, failing first.
     Gates: GATES462
+
+463. **A copy of a note holds what was just typed in it** (2026-12-13). Found by hand after 462, looking for actions
+    that read notes from the disk without writing pending typing first, as Replace All, moves and the trash do.
+    Duplicate note and Export the whole vault copied the notes as last saved, and typing waits 900 ms before it is
+    written, longer while a failed save is retried, so words typed just before were left out of the copy, which
+    Duplicate then opened. Both now write what is pending first (`flushSaves`, which holds canvases and text files
+    too). Export to PDF already did.
+    Tests: `tests/ui/unsaved-copies.test.ts`, a note duplicated and the vault exported straight after typing, each
+    failing first on the Mac.
+    Gates: GATES463
 
 ## Friction log
 

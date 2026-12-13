@@ -627,7 +627,11 @@ export const COMMANDS: CommandDef[] = [
     defaultKeys: [],
     run: () => {
       void s()
-        .withTask('export-vault', 'Exporting the vault…', () => window.stone.exporter.vault())
+        // The notes are copied from the disk, so typing not yet written goes first (decision 463).
+        .withTask('export-vault', 'Exporting the vault…', async () => {
+          await s().flushSaves()
+          return window.stone.exporter.vault()
+        })
         .then((result) => {
           if (!result) return
           const notes = `${result.count} note${result.count === 1 ? '' : 's'}`

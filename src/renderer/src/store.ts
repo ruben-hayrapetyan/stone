@@ -1575,6 +1575,8 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async duplicateNote(relPath) {
     try {
+      // The copy is made from the disk, so typing not yet written goes first (decision 463).
+      await get().flushSaves()
       const { relPath: copy } = await window.stone.notes.duplicate(relPath)
       await get().refreshVault()
       if (get().activeRelPath === relPath) await get().openNote(copy)
