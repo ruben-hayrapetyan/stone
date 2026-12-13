@@ -80,6 +80,26 @@ describe('saveSettingsFor', () => {
     expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Inbox', favorites: ['Alpha.md'] })
   })
 
+  it('takes a field typed into key by key, as the settings dialog saves it, and keeps the last key (decision 469)', async () => {
+    fs.mkdirSync(path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": "Inbox", "favorites": ["Alpha.md"]}')
+    const typed = ['J', 'Jo', 'Jou', 'Jour', 'Journ', 'Journa', 'Journal']
+    const saves = typed.map((inboxFolder) => vaultSettings.saveSettingsFor(vault, { inboxFolder }))
+    const results = await Promise.allSettled(saves)
+    expect(results.filter((result) => result.status === 'rejected')).toEqual([])
+    expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ inboxFolder: 'Journal', favorites: ['Alpha.md'] })
+    expect((await saves.at(-1)!).inboxFolder).toBe('Journal')
+  })
+
+  it('keeps both of two changes to different keys made at once (decision 469)', async () => {
+    await Promise.all([
+      vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md'] }),
+      vaultSettings.saveSettingsFor(vault, { savedViews: [] }),
+      vaultSettings.saveSettingsFor(vault, { favorites: ['Alpha.md', 'Beta.md'] })
+    ])
+    expect(readJson(vaultSettings.vaultSettingsFile(vault))).toEqual({ favorites: ['Alpha.md', 'Beta.md'] })
+  })
+
   it('will not overwrite a file it cannot read, and says which file it is', async () => {
     fs.mkdirSync(path.join(vault, '.stone'))
     fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": ')

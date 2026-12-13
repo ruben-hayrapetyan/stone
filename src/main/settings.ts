@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Settings } from '@shared/types'
 import { readSettingsText, type SettingsProblem } from './settings-file'
+import { oneAtATime } from '@shared/one-at-a-time'
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
@@ -136,12 +137,10 @@ export function writtenByStone(text: string): boolean {
 
 // One save at a time: two in flight shared one temporary file, and each could
 // build on the file before the other's change reached it.
-let saving: Promise<unknown> = Promise.resolve()
+const inTurn = oneAtATime()
 
 export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const run = saving.then(() => writeSettings(patch))
-  saving = run.catch(() => undefined)
-  return run
+  return inTurn(() => writeSettings(patch))
 }
 
 async function writeSettings(patch: Partial<Settings>): Promise<Settings> {

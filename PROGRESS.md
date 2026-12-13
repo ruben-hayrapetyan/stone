@@ -374,6 +374,7 @@
 | A task ticked from the list straight after typing in its note is ticked (466) | Done 2026-12-13 |
 | An open code file follows its folder when the folder is renamed in Stone (467) | Done 2026-12-13 |
 | Linking a mention in an open note makes no conflict copy (468) | Done 2026-12-13 |
+| A vault's settings and its comments take changes made at once (469) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6344,6 +6345,22 @@
     Tests: `tests/ui/mention-link-open.test.ts`, a mention linked in a note open in a tab, failing first on the Mac,
     and in one not open.
     Gates: GATES468
+
+469. **A vault's settings and its comments take changes made at once** (2026-12-13). Found reading how main writes
+    Stone's own files after 468. A vault's `.stone/settings.json` and `.stone/comments.json` are each changed by
+    reading the whole file, changing the copy and writing it back through one temporary file, with nothing to keep
+    two changes apart. The settings dialog saves a field on every key, and the saves pile up behind a busy main
+    process, as while a large vault is read; run at once, all but one failed, each with an error, and the file could
+    end with an earlier key's text. Comments resolved, added or carried by a rename at once failed the same way, or
+    lost one of the changes. Each file's changes now run one at a time (`oneAtATime` in
+    `src/shared/one-at-a-time.ts`), as the app's own settings already did with a chain of their own, which uses it
+    now too. Typing in Settings through stone-ctl did not show it: each save finished before the next key came, so
+    no scenario fails without the change, and the unit tests reach it directly.
+    Tests: `tests/unit/one-at-a-time.test.ts`, examples and a random suite, failing first;
+    `tests/unit/vault-settings.test.ts`, a field typed key by key and two keys changed at once, failing first;
+    `tests/unit/comments-at-once.test.ts`, comments added, resolved and removed at once and one added during a
+    rename, failing first.
+    Gates: GATES469
 
 ## Friction log
 

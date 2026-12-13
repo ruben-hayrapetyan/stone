@@ -7,6 +7,7 @@ import { layered, parseVaultSettings, splitPatch } from '@shared/settings-layers
 import { repairJson } from './settings-file'
 import { withoutByteOrderMark } from '@shared/line-endings'
 import { forgetVault, rememberVault } from '@shared/recent-vaults'
+import { oneAtATime } from '@shared/one-at-a-time'
 import { loadSettings, saveSettings, settingsProblem } from './settings'
 
 /**
@@ -56,8 +57,16 @@ export async function settingsFor(vaultPath: string | null): Promise<Settings> {
   return layered(app, (await readVaultSettings(vaultPath)).values)
 }
 
+// One change at a time: the settings dialog saves a field on every key, and changes made at once shared one temporary
+// file, so all but one failed, and each built on the file as it was before the others (decision 469).
+const inTurn = oneAtATime()
+
 /** Write a change to wherever each key lives, and return the settings as the window sees them. */
-export async function saveSettingsFor(vaultPath: string | null, patch: Partial<Settings>): Promise<Settings> {
+export function saveSettingsFor(vaultPath: string | null, patch: Partial<Settings>): Promise<Settings> {
+  return inTurn(() => writeSettingsFor(vaultPath, patch))
+}
+
+async function writeSettingsFor(vaultPath: string | null, patch: Partial<Settings>): Promise<Settings> {
   if (!vaultPath) return saveSettings(patch)
   const current = (await readVaultSettings(vaultPath)).values
   const { app, vault } = splitPatch(patch, current)
