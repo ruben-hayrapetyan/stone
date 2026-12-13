@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
 import { withoutByteOrderMark } from '@shared/line-endings'
 import { canvasText, sameBoard } from '@shared/canvas-text'
-import { assertInsideVault, ensureDir, exists, keepConflictCopy, toAbsPath } from './vault/fs'
+import { assertInsideVault, ensureDir, exists, keepConflictCopy, tempBeside, toAbsPath } from './vault/fs'
 
 /**
  * Canvas files.
@@ -124,7 +124,7 @@ export async function writeCanvas(
 /** Through a temporary file beside it, so a board is never left half written. */
 async function writeBoardFile(abs: string, text: string): Promise<void> {
   await ensureDir(path.dirname(abs))
-  const tmp = path.join(path.dirname(abs), `.stone-${process.pid}-${Date.now()}.tmp`)
+  const tmp = tempBeside(abs)
   const handle = await fs.open(tmp, 'w')
   try {
     await handle.writeFile(text, 'utf8')

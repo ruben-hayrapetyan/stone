@@ -375,6 +375,7 @@
 | An open code file follows its folder when the folder is renamed in Stone (467) | Done 2026-12-13 |
 | Linking a mention in an open note makes no conflict copy (468) | Done 2026-12-13 |
 | A vault's settings and its comments take changes made at once (469) | Done 2026-12-13 |
+| Notes and boards written at once in one folder each keep their own text (470) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6361,6 +6362,17 @@
     `tests/unit/comments-at-once.test.ts`, comments added, resolved and removed at once and one added during a
     rename, failing first.
     Gates: GATES469
+
+470. **Notes and boards written at once in one folder each keep their own text** (2026-12-13). Found with 469. A note
+    or a board is written to a temporary file beside it and then moved into place, so a sync never sees half a file;
+    that file was named by the process and the millisecond alone. Two written in the same millisecond in one folder,
+    as every note waiting to be saved is before a quit, a vault switch or a folder move, shared it: the first to move
+    it put the second's text in its own place, and the second's write failed. In a run of 30 rounds of three notes
+    written at once, 22 notes ended up holding another note's text. The name now carries a random part as well
+    (`tempBeside` in `src/main/vault/fs.ts`), for notes and boards alike.
+    Tests: `tests/unit/writes-at-once.test.ts`, six notes and four boards in one folder written at once, each
+    failing first.
+    Gates: GATES470
 
 ## Friction log
 

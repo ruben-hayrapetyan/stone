@@ -153,6 +153,15 @@ export interface WriteResult {
  * matches, the remote version is preserved as a conflict copy before we write —
  * the same contract Obsidian Sync and Dropbox use, so nothing is lost silently.
  */
+/**
+ * A temporary file beside `target`, to write it whole and then move it into place. Named by the process and the
+ * millisecond alone, two written at once in one folder shared it, as every note waiting to be saved is before a quit or
+ * a move: one took the other's text, and the other's write failed (decision 470).
+ */
+export function tempBeside(target: string): string {
+  return path.join(path.dirname(target), `.stone-${process.pid}-${crypto.randomUUID()}.tmp`)
+}
+
 export async function writeNoteAtomic(
   absPath: string,
   content: string,
@@ -179,7 +188,7 @@ export async function writeNoteAtomic(
     }
   }
 
-  const tmp = path.join(dir, `.stone-${process.pid}-${Date.now()}.tmp`)
+  const tmp = tempBeside(absPath)
   const handle = await fs.open(tmp, 'w')
   try {
     await handle.writeFile(content, 'utf8')
