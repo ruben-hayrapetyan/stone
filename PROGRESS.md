@@ -286,6 +286,7 @@
 | Bold holding italics, or written with underscores, prints as bold (378) | Done 2026-12-12 |
 | A rule written `* * *` or `----` prints as a rule (379) | Done 2026-12-12 |
 | A code block, quote or table under a list item prints in the item (380) | Done 2026-12-12 |
+| A clipped task list keeps its checkboxes (381) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5122,6 +5123,16 @@
     or not, with blank lines between or not; a case in `tests/ui/html-export.test.ts`, failing first against the
     commit before.
     Gates: GATES380
+
+381. **A clipped task list keeps its checkboxes** (2026-12-12). GitHub and most sites draw a task list as list items
+    that start with `<input type="checkbox">`, which the clipper and the importers dropped with the other tags, so
+    a clipped `- [x] Plan` came in as a plain item, `-  Plan`, and whether it was done was lost. A checkbox at an
+    item's start, past the paragraph or label a page wraps the words in, now makes the item a task, done when the
+    box is ticked, as decision 357 does for Evernote's to-dos. Any other box goes, as before, without the extra
+    space it left.
+    Tests: `tests/unit/html-checkboxes.test.ts`, failing first; a case in `tests/ui/clip-formatting.test.ts`: the
+    clip holds the two tasks and the index counts one done, failing first against the commit before.
+    Gates: GATES381
 
 ## Friction log
 

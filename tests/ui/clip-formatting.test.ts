@@ -3,7 +3,8 @@
  * (PROGRESS.md decision 372). Each mark was read alone, so `<b>bold <i>both</i></b>` came in without its italics,
  * and `H<sub>2</sub>O` as "H2O". The clip is posted to Stone's own clipper on this machine, as the bookmarklet
  * posts it. A film came in as the words for a browser that cannot play it, with nothing leading to it (decision
- * 374), and a code block whose lines a `<br>` divided came in as one line (decision 375).
+ * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), and a task list lost its
+ * checkboxes (decision 381).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,7 +25,7 @@ afterAll(() => {
   ctl(dir, 'quit')
 })
 
-async function clip(title: string, html: string): Promise<string> {
+async function clipped(title: string, html: string): Promise<string> {
   const running = (): boolean =>
     (ok(dir, 'eval', 'window.stone.clipper.status()').value as { running: boolean }).running
   await until(running, (yes) => yes, 15_000)
@@ -34,8 +35,11 @@ async function clip(title: string, html: string): Promise<string> {
     body: JSON.stringify({ title, url: `https://x.com/${title.toLowerCase()}`, html })
   })
   const { relPath } = (await response.json()) as { relPath: string }
-  return fs.readFileSync(path.join(vault, relPath), 'utf8')
+  return relPath
 }
+
+const clip = async (title: string, html: string): Promise<string> =>
+  fs.readFileSync(path.join(vault, await clipped(title, html)), 'utf8')
 
 describe('a clipped page’s formatting (decision 372)', () => {
   it('keeps marks inside marks and inside links, and underline, superscripts and subscripts', async () => {
@@ -53,6 +57,19 @@ describe('a clipped page’s code written with line breaks (decision 375)', () =
   it('keeps its lines', async () => {
     const note = await clip('Code', '<pre><span>const a = 1<br>const b = 2</span></pre>')
     expect(note).toContain('```\nconst a = 1\nconst b = 2\n```')
+  })
+})
+
+describe('a clipped page’s task list (decision 381)', () => {
+  it('comes in as tasks, the ticked ones done', async () => {
+    const html =
+      '<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" disabled checked> Plan</li>' +
+      '<li class="task-list-item"><input type="checkbox" disabled> Ship</li></ul>'
+    const relPath = await clipped('Tasks', html)
+    expect(fs.readFileSync(path.join(vault, relPath), 'utf8')).toContain('- [x] Plan\n- [ ] Ship')
+    const counts = (): { taskCount: number; doneCount: number } | null =>
+      ok(dir, 'eval', `window.stone.notes.get(${JSON.stringify(relPath)})`).value as never
+    expect(await until(counts, (found) => found !== null, 15_000)).toMatchObject({ taskCount: 2, doneCount: 1 })
   })
 })
 

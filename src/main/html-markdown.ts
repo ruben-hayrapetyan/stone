@@ -20,6 +20,20 @@ const BLOCK_JUNK = /<(script|style|noscript|svg|iframe|form|nav|footer|aside)[\s
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
 const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([^>]*?)\/?>(?:<\/en-todo>)?/gi
 
+// A box at the start of a list item, past the paragraph or label a page wraps the item's words in.
+const ITEM_BOX_RE = /(<li\b[^>]*>)((?:\s|<(?:div|p|span|label)\b[^>]*>)*)<input\b([^>]*)>/gi
+
+/**
+ * A list item that starts with a checkbox, as a task, ticked or not. GitHub and most sites draw a task list so, and
+ * the box was dropped with the other tags, so whether a task was done was lost (decision 381). Any other box at an
+ * item's start goes, as before.
+ */
+function boxedItem(_match: string, item: string, wrappers: string, attributes: string): string {
+  const spaced = ` ${attributes}`
+  if (!/\stype\s*=\s*["']?checkbox\b/i.test(spaced)) return `${item}${wrappers}`
+  return `${item}${wrappers}${/\schecked(?![\w-])/i.test(spaced) ? '[x]' : '[ ]'} `
+}
+
 // The language a highlighter names in a class, `language-python` or `lang-js`, for the fence to carry.
 const CODE_LANGUAGE_RE = /\b(?:language|lang)-([\w#+-]+)/i
 
@@ -242,7 +256,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   }
 
   // A highlight came in as plain text; Stone shows `==text==` as one (decision 361).
-  out = out.replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>')
+  out = out.replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>').replace(ITEM_BOX_RE, boxedItem)
   out = collapseSpaces(edgeSpacesOutside(evernoteCode(out))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
