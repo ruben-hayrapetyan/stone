@@ -6,7 +6,7 @@ import { freeSpot, MIN_ZOOM, openingView } from '../lib/canvas-place'
 import { IconNote, IconPlus, IconTrash } from '../ui/icons'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { composing } from '../lib/composing'
-import { cardTarget, fileCard } from '../lib/canvas-card'
+import { cardNote, cardTarget, fileCard } from '../lib/canvas-card'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
@@ -548,7 +548,7 @@ export function CanvasView() {
           {drawingOrder(data.nodes).map((node) => {
             const accent = colorOf(node)
             const card = node.type === 'file' ? fileCard(node.file) : null
-            const note = node.type === 'file' && card?.kind === 'note' ? notes.find((n) => n.relPath === node.file) : undefined
+            const note = node.type === 'file' && card?.kind === 'note' ? cardNote(notes, node.file) : undefined
             const part = node.type === 'file' && card?.kind === 'note' ? cardTarget(node.file, node.subpath) : null
 
             return (
@@ -592,7 +592,7 @@ export function CanvasView() {
                 onDoubleClick={() => {
                   if (node.type === 'text') setEditing(node.id)
                   if (part) void openTarget(part)
-                  else if (node.type === 'file' && card?.kind === 'note') void openNote(node.file)
+                  else if (node.type === 'file' && card?.kind === 'note') void openNote(note?.relPath ?? node.file)
                   else if (node.type === 'file' && card?.kind === 'canvas' && files.some((f) => f.relPath === node.file))
                     setRelPath(node.file)
                   else if (node.type === 'file') void openFile(node.file)
@@ -629,7 +629,9 @@ export function CanvasView() {
                   </>
                 )}
 
-                {node.type === 'file' && card?.kind === 'note' && <CanvasNoteCard file={node.file} target={part} note={note} />}
+                {node.type === 'file' && card?.kind === 'note' && (
+                  <CanvasNoteCard file={note?.relPath ?? node.file} target={part} note={note} />
+                )}
 
                 {node.type === 'link' && (
                   <div className="cnode__text">

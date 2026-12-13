@@ -5,7 +5,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { fileCard } from '../../src/renderer/src/lib/canvas-card'
+import { cardNote, fileCard } from '../../src/renderer/src/lib/canvas-card'
 
 describe('a canvas card for a file (decision 316)', () => {
   it('is a note’s for a note, written with or without its .md', () => {
@@ -38,6 +38,58 @@ describe('a canvas card for a picture, for any name (decision 316)', () => {
         const card = fileCard(file)
         expect(card.kind).toBe('picture')
         if (card.kind === 'picture') expect(decodeURIComponent(card.src.replace('stone-file://vault/', ''))).toBe(file)
+      })
+    )
+  })
+})
+
+/**
+ * The note a canvas card names, found as a link finds one (PROGRESS.md decision 454). A card named its note by its
+ * exact path alone, so one written without its `.md`, which decision 316 counts a note's card, or in another case, as
+ * after its folder was renamed by case outside Stone, said "This note is no longer in the vault." beside a link to the
+ * same path that opened it.
+ */
+describe('the note a canvas card names (decision 454)', () => {
+  const notes = [{ relPath: 'Trips/Keep.md' }, { relPath: 'Plan.md' }, { relPath: 'Notes/Release 1.2.md' }]
+
+  it('is the note at its path', () => {
+    expect(cardNote(notes, 'Trips/Keep.md')).toBe(notes[0])
+  })
+
+  it('is found with the path written without its .md', () => {
+    expect(cardNote(notes, 'Trips/Keep')).toBe(notes[0])
+    expect(cardNote(notes, 'Notes/Release 1.2')).toBe(notes[2])
+  })
+
+  it('is found by its path in another case, as a link finds it', () => {
+    expect(cardNote(notes, 'trips/keep.md')).toBe(notes[0])
+    expect(cardNote(notes, 'TRIPS/Keep')).toBe(notes[0])
+    expect(cardNote(notes, 'Plan.MD')).toBe(notes[1])
+  })
+
+  it('is the one at the exact path where a disk keeps another in another case', () => {
+    const both = [{ relPath: 'a/Plan.md' }, { relPath: 'a/plan.md' }]
+    expect(cardNote(both, 'a/plan.md')).toBe(both[1])
+    expect(cardNote(both, 'a/Plan.md')).toBe(both[0])
+  })
+
+  it('is none for a path no note has', () => {
+    expect(cardNote(notes, 'Trips/Gone.md')).toBeUndefined()
+    expect(cardNote([], 'Plan.md')).toBeUndefined()
+  })
+})
+
+describe('the note a canvas card names, for any case of its path', () => {
+  it('is the listed note whose path it names', () => {
+    const segment = fc.stringMatching(/^[A-Za-z][A-Za-z0-9 ]{0,7}$/)
+    const parts = fc.array(segment, { minLength: 1, maxLength: 3 })
+    fc.assert(
+      fc.property(parts, fc.array(fc.boolean(), { minLength: 1 }), fc.boolean(), (names, flips, md) => {
+        const relPath = `${names.join('/')}.md`
+        const notes = [{ relPath }]
+        const flip = (c: string, i: number): string => (flips[i % flips.length] ? c.toUpperCase() : c.toLowerCase())
+        const written = [...relPath].map(flip).join('')
+        expect(cardNote(notes, md ? written : written.slice(0, -3))).toBe(notes[0])
       })
     )
   })

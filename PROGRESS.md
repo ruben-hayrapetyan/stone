@@ -359,6 +359,7 @@
 | A program that exits before taking Stone's input no longer raises an error in the main process (451) | Done 2026-12-13 |
 | A canvas change is saved when the canvas is left right after it (452) | Done 2026-12-13 |
 | An open canvas shows a change made to its file outside Stone, and keeps it (453) | Done 2026-12-13 |
+| A canvas card finds its note as a link does (454) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6119,6 +6120,18 @@
     Tests: `tests/unit/pending-writes-busy.test.ts`, failing first; `tests/ui/canvas-outside-change.test.ts`, a card
     added to an open board's file shown, and kept through a drag made after it, each failing first on the Mac.
     Gates: GATES453
+
+454. **A canvas card finds its note as a link does** (2026-12-13, follows 316 and 450). Found by hand after 450:
+    a card for `Trips/Keep.md`, its folder renamed `trips` outside Stone, said "This note is no longer in the
+    vault." while a link to the same path opened it. A card named its note by its exact path alone, so one in
+    another case, or written without its `.md`, which decision 316 counts a note's card, found none, and a
+    double-click opened nothing of it. A card now finds its note at its path, or else by its path in another case,
+    with or without its `.md`, as a link does (`cardNote` in `src/renderer/src/lib/canvas-card.ts`), and shows and
+    opens that note. A rename made in Stone still retargets only a card written with the note's exact path.
+    Tests: `tests/unit/canvas-card.test.ts` "the note a canvas card names", examples and a random suite, failing
+    first; `tests/ui/canvas-card-case.test.ts`, a card written `trips/keep` showing and opening `Trips/Keep.md`,
+    failing first on the Mac.
+    Gates: GATES454
 
 ## Friction log
 
