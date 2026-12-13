@@ -349,7 +349,12 @@ function openUrl(url: string): void {
     void window.stone.library.openExternally(filePathOf(url))
     return
   }
-  void window.stone.shell.openExternal(url)
+  openOutside(url)
+}
+
+/** An address for another program to open. One main refused was refused without a word (decision 377). */
+function openOutside(url: string): void {
+  window.stone.shell.openExternal(url).catch((err: Error) => useStone.getState().toast(err.message, 'error'))
 }
 
 function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
@@ -763,7 +768,7 @@ export function Editor({
         // that into something the OS will launch.
         onOpenAsset: (target) => {
           if (isExternalUrl(target)) {
-            void window.stone.shell.openExternal(target)
+            openOutside(target)
             return
           }
           const folder = handlers.current.attachmentsFolder ?? 'Attachments'

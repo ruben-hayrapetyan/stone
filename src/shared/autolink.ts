@@ -42,3 +42,17 @@ const ANGLE_EMAIL_RE =
 export function isAngleAddress(text: string): boolean {
   return ANGLE_URI_RE.test(text) || ANGLE_EMAIL_RE.test(text)
 }
+
+/**
+ * The address of a link Stone makes from a selection or a paste. `www.example.com` was written as it was, which a
+ * click reads as a file in the vault (decision 377); with its scheme it reaches the page.
+ */
+export const madeLinkAddress = (url: string): string => (/^www\./i.test(url) ? `https://${url}` : url)
+
+/**
+ * Why an address is not handed to another program, or null when it is: a web page, or a mail to write. A mail
+ * link, which Stone makes from a pasted `mailto:` address, was refused, and the refusal shown nowhere (decision 377).
+ */
+export function outsideRefusal(url: string): string | null {
+  return /^(?:https?:\/\/|mailto:)/i.test(url) ? null : `Stone opens web and mail links, and not "${url}".`
+}

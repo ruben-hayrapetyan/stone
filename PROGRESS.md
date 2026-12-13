@@ -282,6 +282,7 @@
 | A clipped film or sound comes in as its address (374) | Done 2026-12-12 |
 | A code block's line breaks survive HTML import (375) | Done 2026-12-12 |
 | Entities in imported HTML read as a browser reads them (376) | Done 2026-12-12 |
+| A mail link writes a mail, and a www. link reaches its page (377) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5077,6 +5078,19 @@
     any character written as its number; `tests/ui/evernote-entities.test.ts`, failing first against the
     commit before.
     Gates: GATES376
+
+377. **A mail link writes a mail, and a www. link reaches its page** (2026-12-12). Make link and a paste over a
+    selection make a link from a `mailto:` address, but a click on one was refused by main, which hands out web
+    addresses only, and the editor caught no refusal, so nothing happened at all. The same silence met any other
+    address, `ftp://` or `javascript:`. A `www.example.com` made into a link was written without its scheme, which
+    a click reads as a file in the vault. Main now hands out web addresses and mail links (`outsideRefusal` in
+    `src/shared/autolink.ts`), the editor shows any refusal in an error toast, and a link Stone makes from a
+    `www.` address is written with `https://` (`madeLinkAddress`). A link written by hand to `(www.example.com)`
+    is still a path, as CommonMark reads it.
+    Tests: `tests/unit/link-schemes.test.ts`, failing first against stubs that did what Stone did, with a random
+    suite over web addresses; `tests/ui/link-schemes.test.ts`: a mail link handed out, an `ftp://` link refused
+    in a toast, and Make link on `www.example.com`, each failing first.
+    Gates: GATES377
 
 ## Friction log
 

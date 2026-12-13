@@ -1,5 +1,6 @@
 import { EditorSelection, type ChangeSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
+import { madeLinkAddress } from '@shared/autolink'
 import { withoutFormatting } from '@shared/without-formatting'
 
 /**
@@ -303,8 +304,7 @@ export function makeLink(view: EditorView): boolean {
   const text = view.state.sliceDoc(from, to)
 
   if (URL_LIKE.test(text.trim())) {
-    const url = text.trim()
-    const insert = `[](${url})`
+    const insert = `[](${madeLinkAddress(text.trim())})`
     view.dispatch({
       changes: { from, to, insert },
       selection: EditorSelection.cursor(from + 1)
@@ -341,7 +341,7 @@ export function linkPastedUrl(view: EditorView, pasted: string): boolean {
   // is what the user asked for.
   if (/[[\]()]/.test(text)) return false
 
-  const insert = `[${text}](${url})`
+  const insert = `[${text}](${madeLinkAddress(url)})`
   view.dispatch({
     changes: { from, to, insert },
     selection: EditorSelection.cursor(from + insert.length)

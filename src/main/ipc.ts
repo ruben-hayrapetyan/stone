@@ -3,6 +3,7 @@ import type { MatchSpan } from '@shared/replace-one'
 import type { Move } from '@shared/path-move'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, webContents } from 'electron'
 import { openRefusal } from '@shared/attachments'
+import { outsideRefusal } from '@shared/autolink'
 import { errorText } from '@shared/error-text'
 import { flowList } from '@shared/frontmatter'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -1540,7 +1541,8 @@ export function registerIpc(): void {
   // ------------------------------------------------------------ app shell
 
   handle('app:openExternal', async (url: string) => {
-    if (!/^https?:\/\//i.test(url)) throw new Error('Only web links can be opened.')
+    const refusal = outsideRefusal(url)
+    if (refusal) throw new Error(refusal)
     await shell.openExternal(url)
     return true
   })
