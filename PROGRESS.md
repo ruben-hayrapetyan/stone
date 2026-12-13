@@ -296,6 +296,7 @@
 | Code set beside its line numbers comes in as the code alone (388) | Done 2026-12-12 |
 | A code block keeps the language a page names on a wrapper around it (389) | Done 2026-12-12 |
 | A GitHub alert comes in as a callout of its kind (390) | Done 2026-12-12 |
+| A printed highlight is read as the editor reads it (391) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5263,6 +5264,16 @@
     Tests: `tests/unit/html-alerts.test.ts`, failing first, with a random suite over the five kinds; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES390
+
+391. **A printed highlight is read as the editor reads it** (2026-12-12). Print took a highlight to hold no `=` at
+    all, so one holding a link or a wikilink, whose HTML carries `href=` or `class=` by the time marks are read, or
+    plain text such as `==a = b==`, came out of print, PDF and HTML export with its `==` around it and no
+    highlight. And print drew `== a==`, which the editor does not. Print now uses the editor's rule: on one line,
+    the marks hugging the words. A highlight across a paragraph's soft line break still prints, as before, where
+    the editor draws none, since print reads a paragraph's lines as one.
+    Tests: `tests/unit/print-highlights.test.ts`, failing first, with a random suite over words and equals signs;
+    a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
+    Gates: GATES391
 
 ## Friction log
 

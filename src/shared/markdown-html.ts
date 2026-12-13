@@ -300,7 +300,9 @@ function inline(text: string, options: MarkdownOptions): string {
     .replace(/(^|[^*])\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '$1<em>$2</em>')
     .replace(/(^|\W)_(?!\s)([^_\n]+?)(?<!\s)_(?=\W|$)/g, '$1<em>$2</em>')
     .replace(/~~([^~]+)~~/g, '<del>$1</del>')
-    .replace(/==([^=]+)==/g, '<mark>$1</mark>')
+    // A highlight as the editor reads it, on one line and hugging its words: it held no `=`, so one holding a link,
+    // whose `href=` is written by now, printed with its marks (decision 391).
+    .replace(/==(?=\S)([^\n]*?\S)==/g, '<mark>$1</mark>')
     /*
      * Colour, written as `<span style="color:…">` and `<mark
      * style="background:…">`. Only a hex value is let back through: this puts a
