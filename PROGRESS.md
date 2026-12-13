@@ -330,6 +330,7 @@
 | A board grouped by a date names its columns by the day (422) | Done 2026-12-13 |
 | A note added from a filtered view reads back with the filters' values (423) | Done 2026-12-13 |
 | Clicking a table cell and clicking away leaves the note as it was (424) | Done 2026-12-13 |
+| A gallery card's cover spans the card (425) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5735,6 +5736,14 @@
     over days from 1900 to 2999; `tests/ui/view-cell-drafts.test.ts`, a date cell and a mapping's cell clicked
     and left, failing first against the commit before.
     Gates: GATES424
+
+425. **A gallery card's cover spans the card** (2026-12-13). Found by hand with stone-ctl. Each card of a gallery
+    view is a button, and Chromium's own style for a button lays its flex items out from the start, so the cover
+    band above the title took only its padding: a 16-pixel strip at the card's left, a note's cover colour shown
+    as a sliver. The cover now stretches across the card.
+    Tests: `tests/ui/view-gallery-covers.test.ts`, a gallery of two notes, one with a cover colour, whose covers
+    span their cards, failing first against the commit before (175 pixels short).
+    Gates: GATES425
 
 ## Friction log
 

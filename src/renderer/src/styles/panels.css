@@ -1400,6 +1400,8 @@ body.is-resizing * {
 .gallery__cover {
   display: flex;
   align-items: flex-end;
+  /* The card is a button, whose own style lays it out from the start: the cover took only its padding (425). */
+  align-self: stretch;
   height: 84px;
   padding: var(--sp-2);
   background: var(--bg-surface);
