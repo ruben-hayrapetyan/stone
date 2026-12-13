@@ -28,6 +28,22 @@ export function notionHtmlProperties(html: string): { properties: string[]; html
   return { properties, html: html.slice(0, table.index) + html.slice(table.index + table[0].length) }
 }
 
+/**
+ * Whether a page of a Notion export has properties to read, by the paths of the export's pages and `.csv` tables,
+ * with `/`. Only a database's pages have them: those in the folder its table is named for, `Tasks 123.csv` or
+ * `Tasks 123_all.csv` beside `Tasks 123/`. A plain page opening "Goal: finish the report" lost that line from its
+ * body to its frontmatter. A database's page exported on its own comes with no table, so the one page at the top of
+ * an export is read as before (decision 501).
+ */
+export function readsProperties(page: string, pages: string[], tables: string[]): boolean {
+  const folder = page.slice(0, Math.max(page.lastIndexOf('/'), 0)).toLowerCase()
+  const named = new Set(tables.map((table) => table.toLowerCase().replace(/(?:_all)?\.csv$/, '')))
+  if (folder && named.has(folder)) return true
+  const depth = (relPath: string): number => relPath.split('/').length
+  const top = Math.min(...pages.map(depth))
+  return depth(page) === top && pages.filter((each) => depth(each) === top).length === 1
+}
+
 /** A page's properties as its frontmatter block, or nothing when it has none. */
 export function notionFrontmatter(properties: string[]): string {
   return properties.length > 0 ? `---\n${properties.join('\n')}\n---\n\n` : ''

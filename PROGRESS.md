@@ -406,6 +406,7 @@
 | A link by name to a note renamed on import leads to it (498) | Done 2026-12-13 |
 | A clipped or imported `data:` picture is written as a file (499) | Done 2026-12-13 |
 | A Notion HTML page's properties come in as frontmatter (500) | Done 2026-12-13 |
+| Only a Notion database's pages have properties (501) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6859,6 +6860,18 @@
     Tests: `tests/unit/notion-html-properties.test.ts`, with a random suite; `tests/ui/notion-html-properties.test.ts`,
     a page imported from the HTML export, failing first on the Mac.
     Gates: GATES500
+
+501. **Only a Notion database's pages have properties** (2026-12-13, the user's answer to the open question; follows
+    345). The markdown import read every `Name: value` line under a page's title as a property, so a plain page
+    opening "Goal: finish the report" lost that line from its body to its frontmatter. Notion gives properties only
+    to a database's pages, which it exports into the folder its table is named for, `Tasks 123/` beside
+    `Tasks 123.csv` or `Tasks 123_all.csv`. Those pages are read as before; other pages keep such lines as written.
+    A database's page exported on its own comes with no table, so the one page at the top of an export is still read
+    (`readsProperties` in `src/main/notion-page.ts`, fully covered).
+    Tests: `tests/unit/notion-database-properties.test.ts`, with a random suite;
+    `tests/ui/notion-database-properties.test.ts`, an export with a plain page and a database, failing first on the
+    Mac.
+    Gates: GATES501
 
 ## Friction log
 

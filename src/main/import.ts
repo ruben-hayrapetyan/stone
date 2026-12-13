@@ -17,7 +17,7 @@ import {
 } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
-import { notionFrontmatter, notionHtmlProperties } from './notion-page'
+import { notionFrontmatter, notionHtmlProperties, readsProperties } from './notion-page'
 import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { withTasks } from './enex-tasks'
 import { enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
@@ -73,7 +73,13 @@ async function walk(dir: string, match: (name: string) => boolean): Promise<stri
  * a leading `# Title` duplicating the filename, a `Property: value` block under
  * it instead of frontmatter, and hashed filenames that break every link.
  */
-function convertNotionNote(raw: string, title: string, noteDir: string, notesAt: ReadonlyMap<string, string>): string {
+function convertNotionNote(
+  raw: string,
+  title: string,
+  noteDir: string,
+  notesAt: ReadonlyMap<string, string>,
+  withProperties: boolean
+): string {
   const lines = raw.split(/\r?\n/)
   let cursor = 0
 
@@ -88,7 +94,7 @@ function convertNotionNote(raw: string, title: string, noteDir: string, notesAt:
   const props: string[] = []
   let scan = cursor
   while (scan < lines.length && !lines[scan].trim()) scan++
-  while (scan < lines.length) {
+  while (withProperties && scan < lines.length) {
     const line = lines[scan]
     if (!line.trim()) break
     const prop = /^([A-Za-z][A-Za-z0-9 _-]{0,40}):\s*(.*)$/.exec(line)
@@ -222,6 +228,10 @@ export async function runImport(
   }))
   const names = await writtenNames(targetDir, planned)
   const notesAt = notePlaces(source, destination, files, names)
+  // Which pages have properties: those in a database's folder, named by its table (decision 501).
+  const pathOf = (file: string): string => toPosix(path.relative(source, file))
+  const pagePaths = files.map(pathOf)
+  const tables = kind === 'notion' ? (await walk(source, (name) => /\.csv$/i.test(name))).map(pathOf) : []
 
   for (const [index, file] of files.entries()) {
     const ext = path.extname(file).toLowerCase()
@@ -244,7 +254,9 @@ export async function runImport(
       const linked = kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown
       body = `${notionFrontmatter(page.properties)}${linked}\n`
     }
-    else if (kind === 'notion') body = convertNotionNote(raw, title, exportDir, notesAt)
+    else if (kind === 'notion') {
+      body = convertNotionNote(raw, title, exportDir, notesAt, readsProperties(pathOf(file), pagePaths, tables))
+    }
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
     const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
