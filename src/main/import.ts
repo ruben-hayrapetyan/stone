@@ -259,7 +259,10 @@ export async function runImport(
     const title = noteTitle(file)
     const exportDir = toPosix(path.relative(source, path.dirname(file)))
     let body: string
-    if (ext === '.html' || ext === '.htm') body = `${htmlToMarkdown(raw)}\n`
+    if (ext === '.html' || ext === '.htm') {
+      const markdown = htmlToMarkdown(raw)
+      body = `${kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown}\n`
+    }
     else if (kind === 'notion') body = convertNotionNote(raw, title, exportDir, notesAt)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 

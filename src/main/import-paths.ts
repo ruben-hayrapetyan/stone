@@ -42,7 +42,9 @@ export function relinkNotePaths(body: string, placed: ReadonlyMap<string, string
   })
 }
 
-const NOTION_LINK_RE = /\[([^\]]+)\]\(([^)]+\.md)\)/g
+// Notion's markdown export links a page's `.md` file and its HTML export the page's `.html` (decision 397).
+const NOTION_LINK_RE = /\[([^\]]+)\]\(([^)]+\.(?:md|html))\)/g
+const PAGE_EXTENSION_RE = /\.(?:md|html)$/i
 
 /**
  * A Notion page's links to the export's other pages, `[Sale](Sale%20<hash>.md)`, as `[[links]]`, each by path to
@@ -55,9 +57,9 @@ export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<s
   return body.replace(NOTION_LINK_RE, (whole, label: string, href: string) => {
     const written = decodePath(href)
     if (written === null || /^[a-z][a-z0-9+.-]*:/i.test(written)) return whole
-    const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(/\.md$/i, '')))
+    const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(PAGE_EXTENSION_RE, '')))
     if (put !== undefined) return `[[${put}|${label}]]`
-    const name = stripNotionHash(path.posix.basename(written, '.md'))
+    const name = stripNotionHash(path.posix.basename(written).replace(PAGE_EXTENSION_RE, ''))
     return label === name ? `[[${name}]]` : `[[${name}|${label}]]`
   })
 }

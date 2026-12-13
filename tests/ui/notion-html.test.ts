@@ -1,7 +1,8 @@
 /**
  * A page of Notion's HTML export, taken in by the Notion import. Notion draws a to-do's box as an empty `<div>`, so
- * each to-do came in as a plain list item, and whether it was done was lost (PROGRESS.md decision 395); and a
- * callout came in as its icon and a paragraph, the box lost (decision 396).
+ * each to-do came in as a plain list item, and whether it was done was lost (PROGRESS.md decision 395); a callout
+ * came in as its icon and a paragraph, the box lost (decision 396); and a link to another page of the export still
+ * named its `.html` file, which the vault does not hold (decision 397).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,8 @@ beforeAll(() => {
   const page =
     '<html><head><title>Trip</title><style>body { margin: 0 }</style></head><body><article class="page">' +
     `<header><h1 class="page-title">Trip</h1></header><div class="page-body">${todo('on', 'Book')}` +
-    `${todo('off', 'Pack')}</div></article></body></html>`
+    `${todo('off', 'Pack')}<p>See <a href="Kit%200123456789abcdef0123456789abcdee.html">Kit</a>.</p></div>` +
+    '</article></body></html>'
   const callout =
     '<figure class="callout" style="display:flex"><div style="font-size:1.5em"><span class="icon">💡</span></div>' +
     '<div style="width:100%"><p>Pack light.</p></div></figure>'
@@ -44,6 +46,13 @@ describe('a to-do in Notion’s HTML export (decision 395)', () => {
     const counts = (): { taskCount: number; doneCount: number } | null =>
       ok(dir, 'eval', "window.stone.notes.get('Imported/Trip.md')").value as never
     expect(await until(counts, (found) => found !== null, 15_000)).toMatchObject({ taskCount: 2, doneCount: 1 })
+  })
+})
+
+describe('a link between pages of Notion’s HTML export (decision 397)', () => {
+  it('leads to where the page went', () => {
+    const note = fs.readFileSync(path.join(vault, 'Imported', 'Trip.md'), 'utf8')
+    expect(note).toContain('See [[Imported/Kit|Kit]].')
   })
 })
 

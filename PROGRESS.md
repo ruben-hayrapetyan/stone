@@ -302,6 +302,7 @@
 | A page wrapped in a form comes in (394) | Done 2026-12-12 |
 | A to-do in Notion's HTML export comes in as a task (395) | Done 2026-12-12 |
 | A callout in Notion's HTML export comes in as a callout (396) | Done 2026-12-12 |
+| A link between pages of Notion's HTML export leads to its note (397) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5326,6 +5327,16 @@
     Tests: `tests/unit/notion-html-callouts.test.ts`, failing first, with a random suite; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
     Gates: GATES396
+
+397. **A link between pages of Notion's HTML export leads to its note** (2026-12-12, follows 349). Notion's markdown
+    export links a page as `[Sale](Sale%20<hash>.md)`, which the import leads by path to where the page went, but
+    its HTML export links `Sale%20<hash>.html`, which the import left as it was: a link to a file the vault does not
+    hold, so every link between the pages was broken. A Notion import now reads a link to a page's `.html` as it
+    reads one to its `.md`. A folder of plain HTML pages that link each other, imported as markdown, is left as
+    before: those links name files, not Notion's pages, and none has been reported.
+    Tests: `tests/unit/notion-html-links.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/notion-html.test.ts`, failing first against the commit before.
+    Gates: GATES397
 
 ## Friction log
 
