@@ -5964,10 +5964,18 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   exponentially; until it ends, Stone doesn't answer. VS Code's search uses an engine that can't do that. A worker
   with a time limit, or a linear-time engine, would remove it; both are more than a fix. Left until decided.
 
-- **Should a Notion HTML page's properties come in as frontmatter?** (2026-12-13, follows 410) From Notion's
-  markdown export, a page's `Status: Done` lines come in as frontmatter (decision 345); from its HTML export, the
-  same properties are a table at the top of the note. Reading the table as frontmatter would make the two alike.
-  Left until decided.
+- **Should a Notion HTML page's properties come in as frontmatter?** (2026-12-13, follows 396 and 410) From
+  Notion's markdown export, a page's `Status: Done` lines come in as frontmatter (decision 345); from its HTML
+  export, the same properties are a table at the top of the note, which 396 kept, since nothing is lost. Reading
+  the table as frontmatter would make the two alike. Left until decided.
+
+- **How should a Notion page's properties be told from its first paragraph?** (2026-12-13, follows 345) The
+  markdown import reads every `Name: value` line just under a page's title as a property. Only a database's
+  pages have properties, so a plain page whose first paragraph is "Goal: finish the report" or "Note: call the
+  bank" has that line taken out of its body and put in its frontmatter. Reading properties only for a page in a
+  database's folder, the one with a `.csv` of its name beside it, would end that; but a database page exported
+  on its own comes with no `.csv`, and would lose its properties to its body. The recommendation is the
+  database-folder rule, with a page exported alone read as now. Left until decided.
 
 - **Should Notion's dates come in as dates?** (2026-12-13) Notion writes a date property as `December 1, 2026`, and
   it comes in as that text, which Stone's views sort and filter as words, not as a day. Reading Notion's forms
