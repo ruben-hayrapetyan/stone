@@ -407,6 +407,7 @@
 | A clipped or imported `data:` picture is written as a file (499) | Done 2026-12-13 |
 | A Notion HTML page's properties come in as frontmatter (500) | Done 2026-12-13 |
 | Only a Notion database's pages have properties (501) | Done 2026-12-13 |
+| Notion's dates come in as dates (502) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6872,6 +6873,18 @@
     `tests/ui/notion-database-properties.test.ts`, an export with a plain page and a database, failing first on the
     Mac.
     Gates: GATES501
+
+502. **Notion's dates come in as dates** (2026-12-13, the user's answer to the open question; follows 345 and 500).
+    Notion writes a date property as `December 1, 2026` (`Dec 1, 2026` or `2026/12/01` by the workspace's setting),
+    which came in as those words, so views sorted and filtered it as words. Its date forms are now written as
+    `2026-12-01`, a time as `2026-12-01T10:00` on a 24-hour clock, and a range as its two ends joined by Notion's
+    arrow, an end of only a time on the start's day. A month and day both written as numbers could be read two ways,
+    and a day that doesn't exist is no date, so both are left as written. The HTML export's dates go through the same
+    reader (500). Decision 345's test used a Notion date as its example of a value written as it is; it now uses
+    words.
+    Tests: `tests/unit/notion-dates.test.ts`, with a random suite over days; `tests/ui/notion-dates.test.ts`, a page
+    with a day, a time range and a status, failing first on the Mac.
+    Gates: GATES502
 
 ## Friction log
 

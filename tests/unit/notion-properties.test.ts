@@ -13,7 +13,9 @@ const read = (line: string | null): Record<string, unknown> => matter(`---\n${li
 describe('a Notion page’s property (decision 345)', () => {
   it('is a frontmatter line, named as a key, with its value bare when YAML reads it as written', () => {
     expect(notionProperty('Status', 'In progress')).toBe('status: In progress')
-    expect(notionProperty('Due Date', 'January 5, 2026')).toBe('due-date: January 5, 2026')
+    expect(notionProperty('Owner Name', 'Ann, Bo and Cy')).toBe('owner-name: Ann, Bo and Cy')
+    // A date is written as a day since decision 502.
+    expect(notionProperty('Due Date', 'January 5, 2026')).toBe('due-date: 2026-01-05')
   })
 
   it('is quoted when YAML would misread it, and keeps its quotes and backslashes', () => {

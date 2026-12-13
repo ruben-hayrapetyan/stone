@@ -34,7 +34,8 @@ describe('a Notion HTML page’s properties (decision 500)', () => {
       row('checkbox', 'Done', '<div class="checkbox checkbox-on"></div>'),
       row('checkbox', 'Paid', '<div class="checkbox checkbox-off"></div>')
     )
-    expect(notionHtmlProperties(page).properties).toEqual(['due: December 1, 2026', "done: 'Yes'", "paid: 'No'"])
+    // A date written as a day since decision 502, as the markdown export's is.
+    expect(notionHtmlProperties(page).properties).toEqual(['due: 2026-12-01', "done: 'Yes'", "paid: 'No'"])
   })
 
   it('leave out an empty one, and a page with no table as it is', () => {
