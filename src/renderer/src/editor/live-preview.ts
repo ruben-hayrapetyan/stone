@@ -22,7 +22,7 @@ import {
   type ViewUpdate
 } from '@codemirror/view'
 import type { TaskStatus } from '@shared/types'
-import { cycleStatus, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
+import { cycleStatus, isOverdue, parseTaskLine, setStatusOnLine } from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
 import { LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
@@ -878,8 +878,8 @@ function buildDecorations(
       }
 
       scan(DUE_RE, (value) => {
-        const day = value.slice(1, 11)
-        const overdue = day < todayISO && !!task && task.status !== 'done'
+        // By the views' rule, so a cancelled task's day isn't late either (decision 429).
+        const overdue = !!task && isOverdue({ status: task.status, due: value.slice(1, 11) }, todayISO)
         return Decoration.mark({ class: overdue ? 'tok-due tok-due--overdue' : 'tok-due' })
       })
       scan(SCHED_RE, () => Decoration.mark({ class: 'tok-due' }))

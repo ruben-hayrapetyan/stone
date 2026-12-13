@@ -334,6 +334,7 @@
 | A board with nothing to group by heads its column "All notes" (426) | Done 2026-12-13 |
 | A cancelled task shows as cancelled in views and query blocks, and is never overdue (427) | Done 2026-12-13 |
 | The file tree's count of a note's open tasks leaves out the cancelled ones (428) | Done 2026-12-13 |
+| The editor doesn't mark a cancelled task's past day as overdue (429) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5777,6 +5778,13 @@
     suite over lists of tasks; `tests/ui/task-open-counts.test.ts`, the badge of a note with a task to do, one
     cancelled and one done, failing first against the commit before.
     Gates: GATES428
+
+429. **The editor doesn't mark a cancelled task's past day as overdue** (2026-12-13, follows 427). Found looking for
+    other places with 427's slip. The editor coloured the `@date` of any task not done as late, so `- [-] Fix the
+    gate @2026-01-05`, given up on, showed its day in red. It now asks `isOverdue`, as views do since 427.
+    Tests: `tests/ui/task-cancelled-dates.test.ts`, a cancelled, an open and a done task, all past their day,
+    failing first against the commit before; the rule itself is `tests/unit/task-overdue.test.ts` (427).
+    Gates: GATES429
 
 ## Friction log
 
