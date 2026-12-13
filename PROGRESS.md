@@ -301,6 +301,7 @@
 | Marks around a printed link leave its address alone (393) | Done 2026-12-12 |
 | A page wrapped in a form comes in (394) | Done 2026-12-12 |
 | A to-do in Notion's HTML export comes in as a task (395) | Done 2026-12-12 |
+| A callout in Notion's HTML export comes in as a callout (396) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5314,6 +5315,17 @@
     Tests: `tests/unit/notion-html-todos.test.ts`, failing first, with a random suite; `tests/ui/notion-html.test.ts`,
     failing first against the commit before.
     Gates: GATES395
+
+396. **A callout in Notion's HTML export comes in as a callout** (2026-12-12, follows 355 and 390). Notion's HTML
+    export writes a callout as a `<figure class="callout">` holding its icon and its words, which came in as the
+    icon on a line of its own and a paragraph, the box lost, where the same callout from Notion's markdown export
+    comes in as a callout (decision 355). It now comes in as that one does, `> [!note]` with its icon before its
+    first words, beside GitHub's alerts in `src/main/html-alerts.ts`. The HTML export still keeps a page's title
+    as its first heading and its properties as a table, where the markdown export's become the note's name and
+    its frontmatter; both are kept, not lost, so they are left.
+    Tests: `tests/unit/notion-html-callouts.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/notion-html.test.ts`, failing first against the commit before.
+    Gates: GATES396
 
 ## Friction log
 

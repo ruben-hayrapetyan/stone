@@ -11,7 +11,7 @@
  * has to come after the rules that read attributes off those tags.
  */
 
-import { githubAlerts } from './html-alerts'
+import { githubAlerts, notionHtmlCallouts } from './html-alerts'
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
 import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
@@ -276,7 +276,7 @@ const escapeBrackets = (text: string): string =>
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
-  let out = githubAlerts(markTables(withoutUnseen(html)))
+  let out = notionHtmlCallouts(githubAlerts(markTables(withoutUnseen(html))))
 
   if (options.evernoteTodos) {
     // A to-do that starts a list item makes the item a task, not a task in a list nested in it (decision 357).

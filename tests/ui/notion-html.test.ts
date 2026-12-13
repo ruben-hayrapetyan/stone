@@ -1,6 +1,7 @@
 /**
- * A page of Notion's HTML export, taken in by the Notion import (PROGRESS.md decision 395). Notion draws a to-do's
- * box as an empty `<div>`, so each to-do came in as a plain list item, and whether it was done was lost.
+ * A page of Notion's HTML export, taken in by the Notion import. Notion draws a to-do's box as an empty `<div>`, so
+ * each to-do came in as a plain list item, and whether it was done was lost (PROGRESS.md decision 395); and a
+ * callout came in as its icon and a paragraph, the box lost (decision 396).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,13 @@ beforeAll(() => {
     '<html><head><title>Trip</title><style>body { margin: 0 }</style></head><body><article class="page">' +
     `<header><h1 class="page-title">Trip</h1></header><div class="page-body">${todo('on', 'Book')}` +
     `${todo('off', 'Pack')}</div></article></body></html>`
-  writeVault(exported, { 'Trip 0123456789abcdef0123456789abcdef.html': page })
+  const callout =
+    '<figure class="callout" style="display:flex"><div style="font-size:1.5em"><span class="icon">💡</span></div>' +
+    '<div style="width:100%"><p>Pack light.</p></div></figure>'
+  writeVault(exported, {
+    'Trip 0123456789abcdef0123456789abcdef.html': page,
+    'Kit 0123456789abcdef0123456789abcdee.html': `<html><body><p>Before.</p>${callout}<p>After.</p></body></html>`
+  })
   writeVault(vault, { 'Home.md': '# Home\n' })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -37,5 +44,12 @@ describe('a to-do in Notion’s HTML export (decision 395)', () => {
     const counts = (): { taskCount: number; doneCount: number } | null =>
       ok(dir, 'eval', "window.stone.notes.get('Imported/Trip.md')").value as never
     expect(await until(counts, (found) => found !== null, 15_000)).toMatchObject({ taskCount: 2, doneCount: 1 })
+  })
+})
+
+describe('a callout in Notion’s HTML export (decision 396)', () => {
+  it('comes in as a callout, as from Notion’s markdown', () => {
+    const note = fs.readFileSync(path.join(vault, 'Imported', 'Kit.md'), 'utf8')
+    expect(note).toContain('Before.\n\n> [!note]\n> 💡 Pack light.\n\nAfter.')
   })
 })
