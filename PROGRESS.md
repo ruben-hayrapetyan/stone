@@ -413,6 +413,7 @@
 | The sticky-lines timing test times the fastest of five runs (505) | Done 2026-12-13 |
 | A clipped heading's link to its own place is dropped (506) | Done 2026-12-13 |
 | A page's text keeps its look: markdown characters escaped where they would be markup (507) | Done 2026-12-13 |
+| Views name notes by file (508) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6961,6 +6962,16 @@
     long against a limit of 8); `tests/ui/clip-escapes.test.ts`, a clip whose text reads like markdown, failing first
     on the Mac.
     Gates: GATES507
+
+508. **Views name notes by file** (2026-12-13, the user's answer to the open question; follows 184). The tree,
+    tabs, palette, quick open and side panels name a note by its file; a view's rows and cards named it by its
+    `title`, the first heading, so `T1.md`, `T1 copy.md` and `T1 copy 2.md`, all headed "# T1", read the same there.
+    The table's name cell and the board's, gallery's, list's and timeline's cards now show the note's name as the tree
+    does (`treeLabel`, so a daily note reads as its date). The `title` property keeps its meaning, so a saved view
+    sorted or filtered by it is unchanged, as the answer asked.
+    Tests: `tests/ui/view-file-names.test.ts`, each kind of view over three copies headed alike, and a table sorted by
+    `title` whose files are named the other way round, failing first on the Mac (all six read the headings).
+    Gates: GATES508
 
 ## Friction log
 

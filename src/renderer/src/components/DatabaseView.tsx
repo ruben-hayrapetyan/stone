@@ -33,6 +33,9 @@ import { PageIcon } from './PageDressing'
 import { TaskRow } from './TaskRow'
 import { ContextMenu, useContextMenu } from './ContextMenu'
 import { composing } from '../lib/composing'
+// A view names a note by its file, as the tree and tabs do; its `title` is still what it sorts and filters by
+// (decision 508).
+import { treeLabel } from '../lib/tree-label'
 
 /**
  * Database views.
@@ -486,7 +489,7 @@ function Cell({
       <td>
         <span className="dbtable__title">
           {note.icon && <PageIcon icon={note.icon} className="dbtable__icon" />}
-          {note.title}
+          {treeLabel(note.relPath)}
         </span>
       </td>
     )
@@ -730,7 +733,7 @@ function BoardShape({
               >
                 <b className="truncate">
                   {note.icon && <PageIcon icon={note.icon} className="dbtable__icon" />}
-                  {note.title}
+                  {treeLabel(note.relPath)}
                 </b>
                 {note.excerpt && <span className="board__excerpt">{note.excerpt.slice(0, 110)}</span>}
                 {note.tags.length > 0 && (
@@ -759,7 +762,7 @@ function GalleryShape({ rows }: { rows: NoteMeta[] }) {
           <span className={`gallery__cover ${note.cover ? `cover--${note.cover}` : ''}`}>
             {note.icon && <PageIcon icon={note.icon} className="gallery__icon" />}
           </span>
-          <b className="truncate">{note.title}</b>
+          <b className="truncate">{treeLabel(note.relPath)}</b>
           <span className="gallery__excerpt">{note.excerpt.slice(0, 90)}</span>
         </button>
       ))}
@@ -779,7 +782,7 @@ function ListShape({ rows }: { rows: NoteMeta[] }) {
           onClick={() => void openNote(note.relPath)}
         >
           <PageIcon icon={note.icon ?? '·'} className="dblist__icon" />
-          <b className="truncate">{note.title}</b>
+          <b className="truncate">{treeLabel(note.relPath)}</b>
           <span className="dblist__meta truncate">{note.excerpt.slice(0, 120)}</span>
           <span className="dblist__date">{relativeDay(toISODate(new Date(note.mtime)))}</span>
         </button>
@@ -823,7 +826,7 @@ function TimelineShape({ rows }: { rows: NoteMeta[] }) {
                 onClick={() => void openNote(note.relPath)}
               >
                 {note.icon && <PageIcon icon={note.icon} className="dbtable__icon" />}
-                <b className="truncate">{note.title}</b>
+                <b className="truncate">{treeLabel(note.relPath)}</b>
               </button>
             ))}
           </div>
@@ -844,7 +847,7 @@ function TimelineShape({ rows }: { rows: NoteMeta[] }) {
                 className="timeline__item"
                 onClick={() => void openNote(note.relPath)}
               >
-                <b className="truncate">{note.title}</b>
+                <b className="truncate">{treeLabel(note.relPath)}</b>
               </button>
             ))}
           </div>
