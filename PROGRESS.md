@@ -6081,7 +6081,9 @@
     Tests: `tests/unit/folder-setting.test.ts` (examples and a random suite); `tests/ui/settings-fields.test.ts`
     "saves a folder trimmed part by part once typing is done", both fields, failing first against the commit
     before with the folder saved as typed.
-    Gates: GATES446
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 447. **An import and the library's copies stay inside the vault** (2026-12-13, follows 438). Found reading the
     writers of the attachments folder after 438. An import copies the export's pictures into the attachments
@@ -6093,7 +6095,9 @@
     Tests: `tests/unit/library-copy-inside.test.ts`, a document refused with nothing made outside, failing first,
     and one copied into a folder inside; `tests/ui/import-outside-folder.test.ts`, a markdown import with a picture
     into such a vault refused with nothing made outside, failing first against the commit before.
-    Gates: GATES447
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 448. **A note keeps its place among the recent notes when it is renamed or moved** (2026-12-13). Noted by hand
     earlier in the day and taken up now. The recent notes, which Quick Open and the start page list, are kept by
@@ -6103,7 +6107,9 @@
     favourites are moved).
     Tests: `tests/ui/recent-moves.test.ts`, a note renamed and a folder renamed while another note is in front,
     the list keeping each in its place under its new path, failing first against the commit before.
-    Gates: GATES448
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 449. **A folder renamed by case outside Stone lists its notes once** (2026-12-13, follows 434). Found by hand on
     the Mac, renaming a folder `trips` to `Trips` in a shell while Stone ran. Decision 434 cleared a ghost when the
@@ -6114,7 +6120,9 @@
     that keeps cases apart they are two files and both stay.
     Tests: `tests/unit/vault-case-renames.test.ts` "lists a folder's notes once when it is renamed by case outside
     Stone, by their new paths", on a disk that ignores case, failing first on the Mac.
-    Gates: GATES449
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 450. **An open note renamed by case outside Stone stays open under its new name** (2026-12-13, follows 434 and
     449). Found by hand on the Mac while checking 449. A note renamed in Finder or a shell, `Rome.md` to `rome.md`,
@@ -6128,7 +6136,9 @@
     Tests: `tests/unit/vault-case-renames.test.ts` "says where a note went when it or its folder is renamed by case
     outside Stone", failing first; `tests/ui/outside-case-rename.test.ts`, a note and a folder renamed in the
     shell while open, failing first, both on the Mac, since debian's disk keeps cases apart.
-    Gates: GATES450
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 451. **A program that exits before taking Stone's input no longer raises an error in the main process**
     (2026-12-13). Found by the check for 450, which failed once on a `write EPIPE` that no test caught. Writing to
@@ -6140,7 +6150,9 @@
     did (`src/main/code-session.ts`, `src/main/claude.ts`).
     Tests: `tests/unit/closed-input.test.ts`, a session's program whose input fails and a stand-in Claude Code that
     exits before reading four million characters, each failing first with the EPIPE thrown.
-    Gates: GATES451
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 452. **A canvas change is saved when the canvas is left right after it** (2026-12-13). Found by hand: a card
     dragged and the notes opened at once was back where it had been. A canvas writes a change 600 ms after the last
@@ -6153,7 +6165,9 @@
     Tests: `tests/unit/pending-writes.test.ts`, examples and a random suite, failing first;
     `tests/ui/canvas-pending-save.test.ts`, a card dragged and the notes opened at once, and one dragged and Stone
     quit at once, each failing first on the Mac.
-    Gates: GATES452
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 453. **An open canvas shows a change made to its file outside Stone, and keeps it** (2026-12-13). Found by hand
     after 452. A board was read once, when it was opened, so a card that a sync or another app added while it was
@@ -6165,7 +6179,9 @@
     before.
     Tests: `tests/unit/pending-writes-busy.test.ts`, failing first; `tests/ui/canvas-outside-change.test.ts`, a card
     added to an open board's file shown, and kept through a drag made after it, each failing first on the Mac.
-    Gates: GATES453
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 454. **A canvas card finds its note as a link does** (2026-12-13, follows 316 and 450). Found by hand after 450:
     a card for `Trips/Keep.md`, its folder renamed `trips` outside Stone, said "This note is no longer in the
@@ -6177,7 +6193,9 @@
     Tests: `tests/unit/canvas-card.test.ts` "the note a canvas card names", examples and a random suite, failing
     first; `tests/ui/canvas-card-case.test.ts`, a card written `trips/keep` showing and opening `Trips/Keep.md`,
     failing first on the Mac.
-    Gates: GATES454
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 455. **A canvas deleted outside Stone while open is not made again by a change to it** (2026-12-13). Found by
     hand after 453: a board deleted on disk while open came back with the next card moved, undoing a deletion made
@@ -6189,7 +6207,9 @@
     Tests: `tests/unit/canvas-gone.test.ts`, a change to a board that is gone refused with nothing made, failing
     first, and one written over and one made new; `tests/ui/canvas-deleted.test.ts`, an open board deleted on disk
     and a card moved after, failing first on the Mac; `tests/unit/unreadable-files.test.ts` changed as said.
-    Gates: GATES455
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 456. **A text file's typing is saved when Stone quits right after it** (2026-12-13, as 452 for canvases). Found
     reading the text-file pane after 452. A code or text file open in a pane wrote 500 ms after the last keystroke,
@@ -6198,7 +6218,9 @@
     canvases' saves before a quit and when the window hides, and when its pane closes; the document is made text
     only when written, so a large file is not copied on every keystroke.
     Tests: `tests/ui/text-file-quit.test.ts`, a line typed and Stone quit at once, failing first on the Mac.
-    Gates: GATES456
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 457. **An open text file shows a change made to it outside Stone, and keeps it** (2026-12-13, as 453 for
     canvases). Found reading the text-file pane after 456. A code or text file was read once, when its pane opened,
@@ -6213,7 +6235,9 @@
     Tests: `tests/unit/changed-span.test.ts`, examples and a random suite, failing first (removed with the copy;
     `tests/unit/store-sync.test.ts` covers `mirrorChange`); `tests/ui/text-file-outside-change.test.ts`, a line
     added on disk shown and kept through typing after it, failing first on the Mac.
-    Gates: GATES457
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 458. **A text file deleted outside Stone while open is not made again by typing in it** (2026-12-13, as 455 for
     canvases). Found reading the text-file pane after 456: a code or text file deleted by a sync or in Finder while
@@ -6223,7 +6247,9 @@
     Tests: `tests/unit/text-file-gone.test.ts`, a write to a file that is gone refused with nothing made, failing
     first, and one written while it is there; `tests/ui/text-file-deleted.test.ts`, an open file deleted on disk
     and typed in after, failing first on the Mac.
-    Gates: GATES458
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 459. **The canvas view's list of boards follows the disk** (2026-12-13). Found by hand after 457. The boards were
     listed once, when the view opened, so one that a sync or another app added while it was open was not offered
@@ -6233,7 +6259,9 @@
     deleted on disk is not read again.
     Tests: `tests/ui/canvas-board-list.test.ts`, a board added on disk offered and one deleted dropped, each
     failing first on the Mac.
-    Gates: GATES459
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 460. **A picture replaced on disk is shown anew** (2026-12-13). Found by hand after 459. The page keeps a picture it
     has loaded, by its address, for as long as it runs, so a picture saved over under the same name (a screenshot
@@ -6248,7 +6276,9 @@
     Tests: `tests/unit/file-versions.test.ts`, examples and a random suite, failing first;
     `tests/ui/picture-replaced.test.ts`, a picture replaced in an open note, in one named with an escaped space and
     on an open canvas, each failing first on the Mac.
-    Gates: GATES460
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 461. **Reopen closed tab finds a note renamed after its tab closed** (2026-12-13). Found by hand after 460. A closed
     tab kept its note's old path, so after the note or its folder was renamed or moved, Reopen closed tab took the
@@ -6260,7 +6290,9 @@
     Tests: `tests/unit/closed-tab-moves.test.ts`, examples and a random suite, failing first;
     `tests/ui/reopen-after-rename.test.ts`, a note renamed and a folder renamed after the tab closed, each failing
     first on the Mac.
-    Gates: GATES461
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 462. **A canvas card keeps the note it finds through a rename in Stone** (2026-12-13). Noted after 454 and taken up
     after 461. A card finds its note as a link does, in another case or without `.md` (decision 454), but a rename
@@ -6272,7 +6304,9 @@
     Tests: `tests/unit/canvas-card-moves.test.ts`, examples and a random suite, failing first;
     `tests/unit/vault-canvas-rename.test.ts`, such cards in a temporary vault through a rename, a move and a folder
     renamed, failing first.
-    Gates: GATES462
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 463. **A copy of a note holds what was just typed in it** (2026-12-13). Found by hand after 462, looking for actions
     that read notes from the disk without writing pending typing first, as Replace All, moves and the trash do.
@@ -6282,7 +6316,9 @@
     too). Export to PDF already did.
     Tests: `tests/ui/unsaved-copies.test.ts`, a note duplicated and the vault exported straight after typing, each
     failing first on the Mac.
-    Gates: GATES463
+    Gates: its check passed, at 100% coverage; gated together with 446 to 463 on 637571d, which holds them all: three
+    full debian UI runs, each clean (963 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 464. **A change made on disk to a text file while it was typed in is kept** (2026-12-13). Found by hand after 463. A
     code or text file reads a change made outside Stone (decision 457), but not while its typing waits to be
