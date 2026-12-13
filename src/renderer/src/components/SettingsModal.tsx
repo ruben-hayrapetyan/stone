@@ -15,6 +15,7 @@ import { IconPlus, IconTrash, IconX } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
 import { SettingField } from './SettingField'
 import { BUILT_IN_THEMES } from '@shared/themes'
+import { folderSetting } from '@shared/file-names'
 import { endPreview, previewLook } from '../theme-preview'
 import { COMMANDS, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
@@ -150,7 +151,7 @@ export function SettingsModal() {
                 style={{ width: 160 }}
                 aria-label="New notes folder"
                 value={settings.inboxFolder}
-                onSave={(text) => void updateSettings({ inboxFolder: text })}
+                onSave={(text) => void updateSettings({ inboxFolder: folderSetting(text) })}
               />
             </div>
           </section>

@@ -55,6 +55,21 @@ describe('a field in Settings', () => {
     expect(shown('Command that formats a Python block')).toBe('ruff format -')
   })
 
+  // A folder typed with a space at either end made a folder of that name beside the one meant (decision 446).
+  it('saves a folder trimmed part by part once typing is done, and shows it so', async () => {
+    for (const [label, key] of [
+      ['New notes folder', 'inboxFolder'],
+      ['Clippings folder', 'clipFolder']
+    ]) {
+      ok(dir, 'click', `css=[aria-label="${label}"]`)
+      ok(dir, 'press', 'Mod+A')
+      ok(dir, 'type', ' Daily notes / Inbox ')
+      ok(dir, 'press', 'Tab')
+      await until(() => settings()[key], (folder) => folder === 'Daily notes/Inbox', 8000)
+      expect(shown(label)).toBe('Daily notes/Inbox')
+    }
+  })
+
   it('keeps every key typed into a snippet, in each of its fields', async () => {
     const snippet = (): Record<string, string> => (settings().snippets as Record<string, string>[])[0]
     await typeInto('Snippet prefix', 'sig', () => snippet().prefix)

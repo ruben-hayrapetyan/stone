@@ -53,3 +53,15 @@ function fitted(name: string): string {
 export function noteStem(name: string): string {
   return name.replace(/\.md$/i, '')
 }
+
+/**
+ * A folder as a setting names it, each part trimmed and no part empty or `.`: saved as typed, ` Inbox ` with a pasted
+ * space made a folder of that name beside Inbox, and every new note went there (decision 446).
+ */
+export function folderSetting(text: string): string {
+  return text
+    .split('/')
+    .map((part) => part.trim())
+    .filter((part) => part !== '' && part !== '.')
+    .join('/')
+}

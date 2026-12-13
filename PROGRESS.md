@@ -351,6 +351,7 @@
 | A note restored into a folder renamed by case is given back by the folder's spelling (443) | Done 2026-12-13 |
 | The vault search finds its query inside a word too, as Replace all does (444) | Done 2026-12-13 |
 | Tab nests a list item under a numbered one past its number (445) | Done 2026-12-13 |
+| A folder named in Settings is saved trimmed, part by part (446) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6015,6 +6016,18 @@
     against the editor's own CommonMark parser, bullets, tasks and a wider unit unchanged, and a random suite over
     the number and the unit; the numbered cases failed first.
     Gates: GATES445
+
+446. **A folder named in Settings is saved trimmed, part by part** (2026-12-13). Found by hand, making notes in a
+    folder typed with spaces around it. The New notes folder and Clippings folder fields saved the folder as typed,
+    so ` Inbox ` pasted with a space made a folder of that name beside Inbox, and every new note or clipping went
+    there. The folder is now saved with each part trimmed and no empty or `.` part, ` Daily notes / Inbox ` as
+    `Daily notes/Inbox`, as the command fields already trim theirs; the field keeps what is typed while it has
+    focus (`folderSetting` in `@shared/file-names`). A step up, `..`, is kept, for the vault to refuse where it
+    would leave the vault (438).
+    Tests: `tests/unit/folder-setting.test.ts` (examples and a random suite); `tests/ui/settings-fields.test.ts`
+    "saves a folder trimmed part by part once typing is done", both fields, failing first against the commit
+    before with the folder saved as typed.
+    Gates: GATES446
 
 ## Friction log
 

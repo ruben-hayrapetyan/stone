@@ -5,6 +5,7 @@ import { IconCopy, IconRefresh } from '../ui/icons'
 import { describeError } from '../lib/errors'
 import { SettingField } from './SettingField'
 import { VaultSet } from './VaultSet'
+import { folderSetting } from '@shared/file-names'
 
 function Toggle({ checked, onChange, label }: {
   checked: boolean
@@ -173,7 +174,7 @@ export function CaptureSettings() {
               style={{ width: 160 }}
               aria-label="Clippings folder"
               value={settings.clipFolder}
-              onSave={(text) => void updateSettings({ clipFolder: text })}
+              onSave={(text) => void updateSettings({ clipFolder: folderSetting(text) })}
             />
           </div>
 
