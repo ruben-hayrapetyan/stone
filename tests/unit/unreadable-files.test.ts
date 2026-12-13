@@ -87,10 +87,12 @@ describe('a canvas Stone cannot read (decision 269)', () => {
 })
 
 describe('a canvas Stone can read', () => {
-  it('is written, and so is a new one or an empty file', async () => {
+  // A board that is not there is not made by a change to it, since one deleted while open came back so; a new board
+  // is made by createCanvas (decision 455).
+  it('is written, and so is an empty file', async () => {
     fs.writeFileSync(canvasFile('Board.canvas'), JSON.stringify({ nodes: [CARD], edges: [] }))
     fs.writeFileSync(canvasFile('Empty.canvas'), '')
-    for (const name of ['Board.canvas', 'Empty.canvas', 'New.canvas']) {
+    for (const name of ['Board.canvas', 'Empty.canvas']) {
       await writeCanvas(root, name, BOARD)
       expect(await readCanvas(root, name)).toEqual(BOARD)
     }

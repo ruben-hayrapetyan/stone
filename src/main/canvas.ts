@@ -93,18 +93,28 @@ export async function writeCanvas(
 ): Promise<void> {
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
+  const missing = (error: NodeJS.ErrnoException): string | null => (error.code === 'ENOENT' ? null : '')
+  const current = await fs.readFile(abs, 'utf8').catch(missing)
+  // A board deleted or moved outside Stone while it was open was made again by the next change made to it, undoing the
+  // deletion; a note deleted while open is held back the same way (decision 455).
+  if (current === null) {
+    throw new Error(`"${path.basename(relPath)}" is no longer on disk, so this change was not saved.`)
+  }
   // A canvas that cannot be read opens empty, and the first card added was written in place of all it held. It is
   // left as it is until it is fixed, as an unreadable settings.json is (decision 269).
-  const current = await fs.readFile(abs, 'utf8').catch(() => '')
   if (current.trim() && !holdsBoard(current)) {
     throw new Error(`"${path.basename(relPath)}" could not be read, so Stone won't change it until it is fixed.`)
   }
-  await ensureDir(path.dirname(abs))
+  await writeBoardFile(abs, canvasText(current, data))
+}
 
+/** Through a temporary file beside it, so a board is never left half written. */
+async function writeBoardFile(abs: string, text: string): Promise<void> {
+  await ensureDir(path.dirname(abs))
   const tmp = path.join(path.dirname(abs), `.stone-${process.pid}-${Date.now()}.tmp`)
   const handle = await fs.open(tmp, 'w')
   try {
-    await handle.writeFile(canvasText(current, data), 'utf8')
+    await handle.writeFile(text, 'utf8')
     await handle.sync()
   } finally {
     await handle.close()
@@ -129,7 +139,7 @@ export async function createCanvas(
     n++
   }
 
-  await writeCanvas(vaultPath, path.relative(vaultPath, candidate).split(path.sep).join('/'), EMPTY)
+  await writeBoardFile(candidate, canvasText('', EMPTY))
   return { relPath: path.relative(vaultPath, candidate).split(path.sep).join('/') }
 }
 

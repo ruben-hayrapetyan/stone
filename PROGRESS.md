@@ -360,6 +360,7 @@
 | A canvas change is saved when the canvas is left right after it (452) | Done 2026-12-13 |
 | An open canvas shows a change made to its file outside Stone, and keeps it (453) | Done 2026-12-13 |
 | A canvas card finds its note as a link does (454) | Done 2026-12-13 |
+| A canvas deleted outside Stone while open is not made again by a change to it (455) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6132,6 +6133,18 @@
     first; `tests/ui/canvas-card-case.test.ts`, a card written `trips/keep` showing and opening `Trips/Keep.md`,
     failing first on the Mac.
     Gates: GATES454
+
+455. **A canvas deleted outside Stone while open is not made again by a change to it** (2026-12-13). Found by
+    hand after 453: a board deleted on disk while open came back with the next card moved, undoing a deletion made
+    on purpose elsewhere, and one renamed elsewhere came back under its old name beside the new one. A note deleted
+    while open was already held back (the deleted-on-disk mark). A canvas is now written only over a board that is
+    there: a change to one that is gone is refused, saying "… is no longer on disk, so this change was not saved."
+    (`writeCanvas` in `src/main/canvas.ts`); a new board is still made, by `createCanvas`, through the same file
+    write. Decision 269's test had `writeCanvas` make a board that was not there; it no longer asks that.
+    Tests: `tests/unit/canvas-gone.test.ts`, a change to a board that is gone refused with nothing made, failing
+    first, and one written over and one made new; `tests/ui/canvas-deleted.test.ts`, an open board deleted on disk
+    and a card moved after, failing first on the Mac; `tests/unit/unreadable-files.test.ts` changed as said.
+    Gates: GATES455
 
 ## Friction log
 
