@@ -221,6 +221,9 @@ export async function startClipper(
  * you get that, highlight nothing and you get the page. The longest article is
  * the body: a news site lists its most-read stories above the one being read,
  * each an article of its own, and the first gave a headline (decision 402).
+ * A selection is copied from the element it lies within, so rows selected in a
+ * table came without the table and items in a list without the list, the grid
+ * and the numbers lost; each is put back in a bare copy of it (decision 406).
  */
 export function bookmarkletSource(port: number, token: string): string {
   const script = `
@@ -229,7 +232,19 @@ export function bookmarkletSource(port: number, token: string): string {
   var html = '';
   if (sel && sel.rangeCount && String(sel).trim()) {
     var box = document.createElement('div');
-    for (var i = 0; i < sel.rangeCount; i++) box.appendChild(sel.getRangeAt(i).cloneContents());
+    for (var i = 0; i < sel.rangeCount; i++) {
+      var range = sel.getRangeAt(i);
+      var part = document.createElement('div');
+      part.appendChild(range.cloneContents());
+      var around = range.commonAncestorContainer;
+      while (around && /^(TR|THEAD|TBODY|TFOOT|TABLE|UL|OL)$/.test(around.nodeName)) {
+        var shell = around.cloneNode(false);
+        while (part.firstChild) shell.appendChild(part.firstChild);
+        part.appendChild(shell);
+        around = /^(TABLE|UL|OL)$/.test(around.nodeName) ? null : around.parentNode;
+      }
+      while (part.firstChild) box.appendChild(part.firstChild);
+    }
     html = box.innerHTML;
   } else {
     var articles = document.querySelectorAll('article');

@@ -311,6 +311,7 @@
 | A mark around blocks goes into each (403) | Done 2026-12-12 |
 | An equation MathJax 2 drew comes in as its TeX (404) | Done 2026-12-12 |
 | A Notion callout is read within its own figure (405) | Done 2026-12-12 |
+| A clipped selection keeps its table or list (406) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5464,6 +5465,18 @@
     unclosed callouts, read in under two seconds where it took nearly eight; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
     Gates: GATES405
+
+406. **A clipped selection keeps its table or list** (2026-12-12, follows 402). A browser copies a selection from the
+    element it lies within, so rows selected inside a table came without the table, and items inside a list
+    without the list: the clip's cells came in as paragraphs, the grid lost, and a numbered list's items as
+    bullets, their numbers lost. The bookmarklet now puts what it copied back in a bare copy of each table part or
+    list it lay within, up to the table or the list, which keeps a list's `start`; a selection of words within one
+    cell, item or paragraph comes in as before.
+    Tests: `tests/ui/clip-selection.test.ts`, failing first: it runs the bookmarklet in Stone's own page, which is
+    a browser's, against a table and a list built there, with a selection made as a reader makes one, and posts
+    what it sends to the clipper. A unit test would need a browser's page, which Stone has none of without a new
+    dependency.
+    Gates: GATES406
 
 ## Friction log
 
