@@ -128,6 +128,7 @@ function TrashRow({
     <div className="trashrow" aria-selected={selected} onClick={onSelect}>
       <div className="trashrow__main">
         <b className="truncate">{entry.title}</b>
+        {entry.from !== null && <div className="trashrow__from truncate">{entry.from || 'Vault root'}</div>}
         <span>
           {entry.kind === 'folder' && `folder · ${entry.notes} note${entry.notes === 1 ? '' : 's'} · `}
           deleted {relativeDay(toISODate(new Date(entry.deletedAt)))} · {sizeText(entry.size)}

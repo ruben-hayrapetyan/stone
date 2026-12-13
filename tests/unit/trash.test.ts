@@ -75,7 +75,7 @@ describe('trashing and restoring a note', () => {
     expect(trashed).toBe('.trash/Site 2026-11-30T12-00-00.md')
     expect(contents()).toEqual({})
     expect(await listTrash(vault)).toEqual([
-      { relPath: trashed, title: 'Site', kind: 'note', notes: 1, deletedAt: NOON.getTime(), size: 7 }
+      { relPath: trashed, title: 'Site', kind: 'note', notes: 1, deletedAt: NOON.getTime(), size: 7, from: 'Projects' }
     ])
     expect(await restoreFromTrash(vault, trashed, 'Inbox')).toBe('Projects/Site.md')
     expect(contents()).toEqual({ 'Projects/Site.md': '# Site\n' })
@@ -117,7 +117,7 @@ describe('trashing and restoring a folder', () => {
     expect(trashed).toBe('.trash/Archive 2026-11-30T12-00-00')
     expect(contents()).toEqual({ 'Keep.md': 'keep' })
     expect(await listTrash(vault)).toEqual([
-      { relPath: trashed, title: 'Archive', kind: 'folder', notes: 2, deletedAt: NOON.getTime(), size: 10 }
+      { relPath: trashed, title: 'Archive', kind: 'folder', notes: 2, deletedAt: NOON.getTime(), size: 10, from: '' }
     ])
     expect(await restoreFromTrash(vault, trashed, 'Inbox')).toBe('Archive')
     expect(contents()).toEqual({ 'Archive/Old.md': 'old', 'Archive/2025/Plan.md': 'plan', 'Archive/image.png': 'png', 'Keep.md': 'keep' })

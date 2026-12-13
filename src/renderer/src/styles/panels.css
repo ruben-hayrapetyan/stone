@@ -1066,6 +1066,12 @@ body.is-resizing * {
   color: var(--text-ghost);
 }
 
+/* Where the entry came from, so two of one name read apart (decision 511). */
+.trashrow__from {
+  font-size: var(--t-2xs);
+  color: var(--text-muted);
+}
+
 /* ------------------------------------------------------- database views */
 
 .dbview {

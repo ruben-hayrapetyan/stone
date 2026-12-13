@@ -416,6 +416,7 @@
 | Views name notes by file (508) | Done 2026-12-13 |
 | A timeline places notes by the date property it is set to (509) | Done 2026-12-13 |
 | A canvas text card is drawn as markdown (510) | Done 2026-12-13 |
+| The trash shows the folder each entry came from (511) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7003,6 +7004,16 @@
     while edited, failing first on the Mac (the card drew none of them); `tests/unit/ime-guards.test.ts` lists the
     card's editor, where its Escape moved, and the canvas, whose own Escape leaves a field's keys alone.
     Gates: GATES510
+
+511. **The trash shows the folder each entry came from** (2026-12-13, the user's answer to the open question). The
+    trash listed a deleted note by its name alone, so two notes named "Bob" from different folders looked alike
+    there, though each is restored to its own folder. The trash already kept each entry's place beside it, for
+    Restore; the list now reads it, and each row shows the folder under the name, "Vault root" for an entry from the
+    top. An entry with no record, put in `.trash` by another app, shows no folder rather than a guess.
+    Tests: `tests/unit/trash-origins.test.ts`, two notes of one name from two folders, a note from the top, a nested
+    folder, and entries with no record or an empty one; `tests/unit/trash.test.ts`'s listings now hold the folder;
+    `tests/ui/trash-origins.test.ts`, three rows, failing first on the Mac (no folder shown).
+    Gates: GATES511
 
 ## Friction log
 

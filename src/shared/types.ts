@@ -347,6 +347,8 @@ export interface TrashEntry {
   notes: number
   deletedAt: number
   size: number
+  /** The folder it was deleted from, '' for the vault's top; null when the trash has no record (decision 511). */
+  from: string | null
 }
 
 /** What a trashed item holds, to look at before restoring it: a note's text, or the notes in a folder. */

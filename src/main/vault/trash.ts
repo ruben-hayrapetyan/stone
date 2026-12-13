@@ -30,6 +30,8 @@ export interface TrashedItem {
   notes: number
   deletedAt: number
   size: number
+  /** The folder it was deleted from, '' for the vault's top; null when the trash has no record (decision 511). */
+  from: string | null
 }
 
 const STAMP = /^(.*) (\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})(?: \d+)?$/
@@ -112,12 +114,14 @@ export async function listTrash(vaultPath: string): Promise<TrashedItem[]> {
     if (!isNote && !entry.isDirectory()) continue
     const stat = await fs.stat(full)
     const measured = isNote ? { notes: 1, size: stat.size } : await measure(full)
+    const origin = (await fs.readFile(`${full}${ORIGIN}`, 'utf8').catch(() => '')).trim()
     out.push({
       relPath: `.trash/${entry.name}`,
       title: titleOf(entry.name),
       kind: isNote ? 'note' : 'folder',
       ...measured,
-      deletedAt: deletedAtOf(entry.name) ?? stat.mtimeMs
+      deletedAt: deletedAtOf(entry.name) ?? stat.mtimeMs,
+      from: origin ? path.posix.dirname(origin).replace(/^\.$/, '') : null
     })
   }
   return out.sort((a, b) => b.deletedAt - a.deletedAt)
