@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { markdownPath } from '@shared/markdown-link'
+import { decodeEntities } from './html-entities'
 
 /**
  * An Evernote note's pictures and files. An export holds each as a `<resource>` beside the note's content, its
@@ -30,13 +31,6 @@ const EXTENSIONS: Record<string, string> = {
   'application/pdf': '.pdf'
 }
 
-const decodeXml = (text: string): string =>
-  text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -50,7 +44,7 @@ export function enexResources(note: string): EnexResource[] {
     const data = Buffer.from((tagText(inner, 'data') ?? '').replace(/\s+/g, ''), 'base64')
     const written = tagText(inner, 'file-name')
     // The name alone: one with folders in it could have put the file outside the attachments folder.
-    const fileName = written === null ? null : decodeXml(written.trim()).split(/[\\/]/).pop()!
+    const fileName = written === null ? null : decodeEntities(written.trim()).split(/[\\/]/).pop()!
     const hash = crypto.createHash('md5').update(data).digest('hex')
     return { hash, mime: (tagText(inner, 'mime') ?? '').trim(), fileName, data }
   })

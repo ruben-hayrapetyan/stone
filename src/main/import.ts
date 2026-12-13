@@ -4,6 +4,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
+import { decodeEntities } from './html-entities'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import {
@@ -152,14 +153,6 @@ function parseEnex(xml: string): EnexNote[] {
   return notes
 }
 
-function decodeEntities(input: string): string {
-  return input
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-}
 
 async function chooseSource(kind: ImportKind): Promise<string | null> {
   const win = BrowserWindow.getFocusedWindow()

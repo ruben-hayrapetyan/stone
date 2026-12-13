@@ -290,6 +290,7 @@
 | A note's excerpt leaves out the markup the editor hides (382) | Done 2026-12-12 |
 | A quote inside a quote survives HTML import (383) | Done 2026-12-12 |
 | A heading holding a picture, a line break or sitting in a quote survives HTML import (384) | Done 2026-12-12 |
+| An Evernote note's title, tags and file names read their entities as XML does (385) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5166,6 +5167,16 @@
     Tests: `tests/unit/html-headings.test.ts`, failing first, with a random suite over headings with breaks; a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES384
+
+385. **An Evernote note's title, tags and file names read their entities as XML does** (2026-12-12, follows 376).
+    An export is XML, and its names were read by two decoders of their own. The one for titles and tags read
+    `&amp;` first, so a title holding the text `&lt;` came in as `<`, and it knew neither `&apos;` nor a
+    character written as its number, so "Café '24" written `Caf&#233; &apos;24` came in so. The one for a
+    file's name knew no numbers either. Both now use decision 376's `decodeEntities`, which reads each entity
+    once.
+    Tests: `tests/unit/enex-names.test.ts`, the file name, failing first; `tests/ui/evernote-names.test.ts`, the
+    title, failing first.
+    Gates: GATES385
 
 ## Friction log
 
