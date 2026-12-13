@@ -35,7 +35,15 @@ import { Vault } from './vault/store'
 import { detectCloudTargets, syncAdvice } from './cloud'
 import { applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
 import { loadSettings, peekSettings, saveSettings, settingsFile, settingsProblem } from './settings'
-import { forgetRecentVault, readVaultSettings, rememberOpenedVault, saveSettingsFor, settingsFor, vaultSettingsFile, watchVaultSettings } from './vault-settings'
+import {
+  forgetRecentVault,
+  readVaultSettings,
+  rememberOpenedVault,
+  saveSettingsFor,
+  settingsFor,
+  vaultSettingsFile,
+  watchStoneFiles
+} from './vault-settings'
 import { listTextFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
 import { applyElsewhere } from './lsp-files'
@@ -175,11 +183,16 @@ export function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> 
   })
 }
 
-/** Remember a vault just opened, and tell its windows when its own settings file changes. */
+/** Remember a vault just opened, and tell its windows when its own settings or comments file changes. */
 export async function vaultOpened(vaultPath: string): Promise<void> {
   await rememberOpenedVault(vaultPath)
-  watchVaultSettings(vaultPath, (changed) => {
-    void readVaultSettings(changed).then(({ problem }) => broadcast('settings:changed', { vaultPath: changed, problem }))
+  watchStoneFiles(vaultPath, {
+    settings: (changed) => {
+      void readVaultSettings(changed).then(({ problem }) =>
+        broadcast('settings:changed', { vaultPath: changed, problem })
+      )
+    },
+    comments: (changed) => broadcast('comments:changed', { vaultPath: changed })
   })
 }
 

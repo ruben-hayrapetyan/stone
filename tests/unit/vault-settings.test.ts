@@ -9,15 +9,17 @@ vi.mock('electron', () => ({ app: { getPath: () => path.join(folder, 'user-data'
 /** A stand-in for chokidar's watcher, so a test says exactly which events it reports. */
 interface FakeWatcher {
   root: string
+  options: { ignored: (candidate: string) => boolean }
   handlers: Map<string, (...args: unknown[]) => void>
   on: (event: string, handler: (...args: unknown[]) => void) => FakeWatcher
 }
 const fake = vi.hoisted(() => ({ watchers: [] as FakeWatcher[] }))
 vi.mock('chokidar', () => ({
   default: {
-    watch: (root: string): FakeWatcher => {
+    watch: (root: string, options: FakeWatcher['options']): FakeWatcher => {
       const watcher: FakeWatcher = {
         root,
+        options,
         handlers: new Map(),
         on(event, handler) {
           watcher.handlers.set(event, handler)
@@ -108,7 +110,7 @@ describe('saveSettingsFor', () => {
   })
 })
 
-describe('watchVaultSettings', () => {
+describe('watchStoneFiles', () => {
   const report = (event: string, at: string): void => {
     fake.watchers.at(-1)!.handlers.get('all')!(event, at)
   }
@@ -122,45 +124,78 @@ describe('watchVaultSettings', () => {
     vi.useRealTimers()
   })
 
+  const listen = (): { settings: ReturnType<typeof vi.fn>; comments: ReturnType<typeof vi.fn> } => {
+    const heard = { settings: vi.fn(), comments: vi.fn() }
+    vaultSettings.watchStoneFiles(vault, heard)
+    return heard
+  }
+  const commentsFile = (): string => path.join(vault, '.stone', 'comments.json')
+
   it('reads the settings again when the watcher reports their file', () => {
-    const changed = vi.fn()
-    vaultSettings.watchVaultSettings(vault, changed)
+    const heard = listen()
     report('add', vaultSettings.vaultSettingsFile(vault))
-    expect(changed).toHaveBeenCalledWith(vault)
+    expect(heard.settings).toHaveBeenCalledWith(vault)
+    expect(heard.comments).not.toHaveBeenCalled()
+  })
+
+  it('reads the comments again when the watcher reports their file, as a sync changed them (decision 472)', () => {
+    const heard = listen()
+    report('change', commentsFile())
+    expect(heard.comments).toHaveBeenCalledWith(vault)
+    expect(heard.settings).not.toHaveBeenCalled()
+  })
+
+  it('watches the settings and comments files in .stone, and nothing else there (decision 472)', () => {
+    listen()
+    const { ignored } = fake.watchers.at(-1)!.options
+    expect(ignored(vaultSettings.vaultSettingsFile(vault))).toBe(false)
+    expect(ignored(commentsFile())).toBe(false)
+    expect(ignored(path.join(vault, '.stone'))).toBe(false)
+    expect(ignored(path.join(vault, '.stone', 'snapshots'))).toBe(true)
+    expect(ignored(path.join(vault, 'Notes'))).toBe(true)
+  })
+
+  it('looks again for comments a second after a .stone folder appears, as for the settings (decision 472)', () => {
+    const heard = listen()
+    fs.mkdirSync(path.join(vault, '.stone'))
+    report('addDir', path.join(vault, '.stone'))
+    fs.writeFileSync(commentsFile(), '[]')
+    vi.advanceTimersByTime(1000)
+    expect(heard.comments).toHaveBeenCalledTimes(1)
+    expect(heard.settings).not.toHaveBeenCalled()
   })
 
   it('looks again a second after a .stone folder appears, since chokidar never reports a file written just after its folder', () => {
-    const changed = vi.fn()
-    vaultSettings.watchVaultSettings(vault, changed)
+    const heard = listen()
     fs.mkdirSync(path.join(vault, '.stone'))
     report('addDir', path.join(vault, '.stone'))
     fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{"inboxFolder": "Inbox"}')
-    expect(changed).not.toHaveBeenCalled()
+    expect(heard.settings).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1000)
-    expect(changed).toHaveBeenCalledTimes(1)
-    expect(changed).toHaveBeenCalledWith(vault)
+    expect(heard.settings).toHaveBeenCalledTimes(1)
+    expect(heard.settings).toHaveBeenCalledWith(vault)
+    expect(heard.comments).not.toHaveBeenCalled()
   })
 
   it('finds nothing to read on that second look when the new .stone folder holds no settings file, as when a snapshot made it', () => {
-    const changed = vi.fn()
-    vaultSettings.watchVaultSettings(vault, changed)
+    const heard = listen()
     fs.mkdirSync(path.join(vault, '.stone', 'snapshots'), { recursive: true })
     report('addDir', path.join(vault, '.stone'))
     vi.advanceTimersByTime(5000)
-    expect(changed).not.toHaveBeenCalled()
+    expect(heard.settings).not.toHaveBeenCalled()
+    expect(heard.comments).not.toHaveBeenCalled()
   })
 
   it('takes no second look for any other folder', () => {
-    const changed = vi.fn()
-    vaultSettings.watchVaultSettings(vault, changed)
+    const heard = listen()
     report('addDir', path.join(vault, 'Notes'))
     vi.advanceTimersByTime(5000)
-    expect(changed).not.toHaveBeenCalled()
+    expect(heard.settings).not.toHaveBeenCalled()
   })
 
   it('watches each vault once', () => {
-    vaultSettings.watchVaultSettings(vault, vi.fn())
-    vaultSettings.watchVaultSettings(vault, vi.fn())
+    listen()
+    listen()
     expect(fake.watchers.map((watcher) => watcher.root)).toEqual([vault])
   })
 })

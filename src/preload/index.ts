@@ -215,7 +215,15 @@ const api = {
       call<Comment>('comments:add', relPath, anchor, body),
     update: (id: string, patch: { body?: string; resolved?: boolean }) =>
       call<Comment | null>('comments:update', id, patch),
-    remove: (id: string) => call<boolean>('comments:remove', id)
+    remove: (id: string) => call<boolean>('comments:remove', id),
+    /** A vault's comments file changed on disk, by Stone or by a sync. */
+    onChanged: (handler: (vaultPath: string) => void) => {
+      const listener = (_e: unknown, value: { vaultPath: string }): void => handler(value.vaultPath)
+      ipcRenderer.on('comments:changed', listener)
+      return (): void => {
+        ipcRenderer.removeListener('comments:changed', listener)
+      }
+    }
   },
 
   exporter: {

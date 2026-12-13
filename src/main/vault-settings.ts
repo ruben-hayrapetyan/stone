@@ -85,16 +85,30 @@ async function writeSettingsFor(vaultPath: string | null, patch: Partial<Setting
 
 const watchers = new Map<string, FSWatcher>()
 
-/** How long after a `.stone` folder appears its settings are read again; see `watchVaultSettings`. */
+/** How long after a `.stone` folder appears its files are read again; see `watchStoneFiles`. */
 const SECOND_LOOK_MS = 1000
 
-/** Call `changed` whenever the vault's settings file is written, created or removed. */
-export function watchVaultSettings(vaultPath: string, changed: (vaultPath: string) => void): void {
+/** Who hears that a vault's own settings or comments file was written, created or removed. */
+export interface StoneFileListeners {
+  settings: (vaultPath: string) => void
+  comments: (vaultPath: string) => void
+}
+
+/**
+ * Watch a vault's `.stone/settings.json` and `.stone/comments.json`. Comments are kept in the vault so they travel
+ * with it, and an open Comments panel did not show those a sync or another window wrote until another note was
+ * opened (decision 472).
+ */
+export function watchStoneFiles(vaultPath: string, heard: StoneFileListeners): void {
   if (watchers.has(vaultPath)) return
-  const file = vaultSettingsFile(vaultPath)
+  const files = new Map([
+    [path.resolve(vaultSettingsFile(vaultPath)), heard.settings],
+    [path.resolve(vaultPath, '.stone', 'comments.json'), heard.comments]
+  ])
+  const stoneFolder = path.resolve(vaultPath, '.stone')
   // The vault and its `.stone` folder are watched too, and nothing else in them:
   // a file in a folder that does not exist yet is not something a watcher can see arrive.
-  const watched = new Set([vaultPath, path.dirname(file), file].map((p) => path.resolve(p)))
+  const watched = new Set([path.resolve(vaultPath), stoneFolder, ...files.keys()])
   const watcher = chokidar.watch(vaultPath, {
     ignoreInitial: true,
     depth: 1,
@@ -103,13 +117,13 @@ export function watchVaultSettings(vaultPath: string, changed: (vaultPath: strin
   })
   watcher.on('all', (event, changedPath) => {
     const at = path.resolve(changedPath)
-    if (at === path.resolve(file)) changed(vaultPath)
+    files.get(at)?.(vaultPath)
     // chokidar reads a new folder before it starts watching it, so a file written between the two is never
     // reported (decision 140). By a second later it is watching, and a second look finds the file. A folder
     // made for snapshots has none, and a read for nothing would drop a first key waiting for its second (143).
-    if (event === 'addDir' && at === path.resolve(path.dirname(file))) {
+    if (event === 'addDir' && at === stoneFolder) {
       setTimeout(() => {
-        if (existsSync(file)) changed(vaultPath)
+        for (const [file, listener] of files) if (existsSync(file)) listener(vaultPath)
       }, SECOND_LOOK_MS)
     }
   })

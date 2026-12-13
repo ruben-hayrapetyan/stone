@@ -480,6 +480,15 @@ function CommentsPanel() {
     void loadComments()
   }, [relPath, loadComments])
 
+  // Comments written by a sync or another window are shown as they arrive, not when another note is opened (472).
+  useEffect(
+    () =>
+      window.stone.comments.onChanged((vaultPath) => {
+        if (vaultPath === useStone.getState().vaultPath) void loadComments()
+      }),
+    [loadComments]
+  )
+
   if (!relPath) return <p className="panel__empty">Open a note to comment on it.</p>
 
   const open = comments.filter((c) => !c.resolved)

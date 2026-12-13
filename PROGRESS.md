@@ -377,6 +377,7 @@
 | A vault's settings and its comments take changes made at once (469) | Done 2026-12-13 |
 | Notes and boards written at once in one folder each keep their own text (470) | Done 2026-12-13 |
 | Files picked to embed are embedded when one of them cannot be (471) | Done 2026-12-13 |
+| An open Comments panel shows comments written by a sync or another window (472) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6388,6 +6389,18 @@
     Tests: `tests/ui/attachment-pick-failure.test.ts`, three files picked with the middle one unreadable, failing
     first on the Mac.
     Gates: GATES471
+
+472. **An open Comments panel shows comments written by a sync or another window** (2026-12-13). Noted earlier this
+    week, fixed after 469 made comment changes safe at once. Comments are kept in the vault's
+    `.stone/comments.json` so they travel with it, but the panel read them only when a note was opened: one added,
+    resolved or removed by a sync, or by another window on the same vault, did not show until the next note. The
+    watcher that already watched the vault's `.stone/settings.json` now watches `comments.json` beside it
+    (`watchStoneFiles` in `src/main/vault-settings.ts`, which was `watchVaultSettings`), with the same second look
+    when the `.stone` folder is new, and the open panel reads its note's comments again when it hears of a change.
+    Tests: `tests/unit/vault-settings.test.ts`, the comments file reported to its own listener, let through the
+    watcher's filter, and found on the second look, failing first; `tests/ui/comments-outside-change.test.ts`, a
+    comment added, resolved and removed on disk while the panel is open, failing first on the Mac.
+    Gates: GATES472
 
 ## Friction log
 
