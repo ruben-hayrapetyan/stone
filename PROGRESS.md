@@ -6799,6 +6799,20 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
 
+- **Should a link to a canvas open the board?** (2026-12-13, decision 323) `[[Board.canvas]]` followed says
+  "is a canvas, not a note: open it from the canvas view", while links to pictures, PDFs, sounds and films open them.
+  Answered 2026-12-13: yes; following a link to a canvas opens the board.
+
+- **Should Go to file list boards?** (2026-12-13) Go to file finds notes and code or text files but not `.canvas`
+  files, which open only from the canvas view.
+  Answered 2026-12-13: yes; boards are listed and open in the canvas view.
+
+- **How is a picture path without a leading slash read?** (2026-12-13, decision 370) `![](../Images/pic.png)` is
+  read from the vault's root, where it climbs out and is refused, while a markdown link to a note is read from the
+  note's own folder. Stone writes its own pastes from the root, `![](/Attachments/pic.png)`.
+  Answered 2026-12-13: from the note's folder, as CommonMark and Obsidian read it, falling back to the vault's root
+  so a hand-written `Attachments/pic.png` still shows.
+
 - **Should a vault's own settings stop naming library folders?** (2026-12-13, security) Decision 79 lets a vault's
   `.stone/settings.json` set `libraryFolders`, and a library folder is trusted as the vault is: the app shows
   pictures from it, and in `copy` mode a scan copies its documents into the vault. So a vault someone shares, say a
@@ -6807,53 +6821,71 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   runners and plugins out of a vault's reach for this reason; the recommendation is to do the same for library
   folders, which are paths on one computer and mean little in a shared vault anyway. It changes where an existing
   setting lives, so it waits for an answer.
+  Answered 2026-12-13: library folders live only in the app's settings; a vault's own settings no longer name them.
 
 - **Should an exported page name files by the path on this computer?** (2026-12-13, decision 439) A picture too large
   to take into an exported HTML page, and any other file it links, is written as a `file:///Users/…` address: it
   opens on this computer, and shows the user's folders, their name among them, to anyone the page is sent to.
   Writing the vault's own path instead would change what such links do on this computer, so it is left.
+  Answered 2026-12-13: no; the export writes a folder, the page with its files beside it, linked relatively, as a
+  browser's "save complete page" does.
 
 - **Should search leave out notes with a word written `-word`?** (2026-12-13) Obsidian takes `-word` as "without
   this word"; Stone has no such operator and searches `-word` as one more word, so `café -résumé` ranks a note with
   both words first. Adding the operator would be new, so it is left.
+  Answered 2026-12-13: yes, as Obsidian: `-word` leaves out notes holding the word, and `"-word"` in quotes still
+  searches the text.
 
 - **Should a canvas text card show its markdown formatted?** (2026-12-13) A text card shows what was typed as it
   was typed, `# Goals` and `**Ship**` included, where Obsidian draws it as markdown. Drawing it would be new, so it
   is left.
+  Answered 2026-12-13: yes; a text card is drawn as markdown, and editing it shows the source.
 
 - **Should the trash say where a note came from?** (2026-12-13) The trash lists a deleted note by its name, so two
   notes named "Bob" from different folders look alike there, though each is restored to its own folder. The folder
   is recorded beside each note; showing it would be new, so it is left.
+  Answered 2026-12-13: yes; each row shows the folder it came from under its name.
 
 - **Does a cancelled task count toward a note's whole?** (2026-12-13, decision 428) A note's line "1/5 tasks" and a
   view's tasks column count a cancelled task in the whole but never as done, so a note whose tasks are all done
   but one cancelled reads "4/5" for good. Obsidian Tasks takes a cancelled task as finished. Leaving it out of the
   whole, or counting it as finished, changes what every such note shows, so it is left until decided.
+  Answered 2026-12-13: no; a cancelled task is left out of the whole, so four done and one cancelled reads 4/4.
 
 - **Should the timeline place notes by another date property?** (2026-12-13) A view's timeline places a note by its
   `date:` property, or a date in its name, and puts every other note under "No date": a view of projects with
   `due:` days shows them all there. Choosing the property the timeline reads would be new, so it is left.
+  Answered 2026-12-13: yes; a timeline setting, saved with the view, picks the date property that places notes,
+  `date:` by default.
 
 - **Should a link by name in a markdown import lead to the imported note?** (2026-12-13, decisions 346 and 417) An
   imported Obsidian vault links mostly by name, `[[Ideas]]`, and decision 346 left those as written. Where the
   vault already holds an "Ideas", the imported one is written as "Ideas 2" (417), and `[[Ideas]]` in the imported
   notes leads to the vault's own note, never to it. Pointing such a link by path at the imported note, as links by
   path already are, would fix that, but it rewrites links 346 chose to keep. Left until decided.
+  Answered 2026-12-13: yes; only links whose note was renamed on import are rewritten, keeping their words, e.g.
+  `[[Ideas]]` to `[[Imported/Ideas 2|Ideas]]`.
 
 - **Should a large picture written into a page as `data:` come in as a file?** (2026-12-13) A clipped or imported
   page's picture held in its `src` as `data:image/png;base64,…` comes into the note as written, so a 2 MB picture is
   a 2 MB line of the note. Writing it to the attachments folder and linking it, as a pasted picture is, would be
   new behaviour for the converter. Left as written until decided.
+  Answered 2026-12-13: yes; such pictures are written to the attachments folder and linked, as a pasted picture is
+  (small icons may stay inline).
 
 - **Should a vault search that runs too long be stopped?** (2026-12-13) The vault search runs a typed regular
   expression on Stone's main process, and one such as `(a+)+b` over a long run of a's takes time that grows
   exponentially; until it ends, Stone doesn't answer. VS Code's search uses an engine that can't do that. A worker
   with a time limit, or a linear-time engine, would remove it; both are more than a fix. Left until decided.
+  Answered 2026-12-13: yes; the search runs off the main process, in a worker stopped after a few seconds with a
+  message. No new dependency.
 
 - **Should a Notion HTML page's properties come in as frontmatter?** (2026-12-13, follows 396 and 410) From
   Notion's markdown export, a page's `Status: Done` lines come in as frontmatter (decision 345); from its HTML
   export, the same properties are a table at the top of the note, which 396 kept, since nothing is lost. Reading
   the table as frontmatter would make the two alike. Left until decided.
+  Answered 2026-12-13: yes; the table at the top of an HTML page is read as frontmatter, so both exports give the same
+  note.
 
 - **How should a Notion page's properties be told from its first paragraph?** (2026-12-13, follows 345) The
   markdown import reads every `Name: value` line just under a page's title as a property. Only a database's
@@ -6862,39 +6894,51 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   database's folder, the one with a `.csv` of its name beside it, would end that; but a database page exported
   on its own comes with no `.csv`, and would lose its properties to its body. The recommendation is the
   database-folder rule, with a page exported alone read as now. Left until decided.
+  Answered 2026-12-13: the database-folder rule: properties are read only for pages in a database's folder, and a page
+  exported on its own is read as now.
 
 - **Should Notion's dates come in as dates?** (2026-12-13) Notion writes a date property as `December 1, 2026`, and
   it comes in as that text, which Stone's views sort and filter as words, not as a day. Reading Notion's forms
   into `2026-12-01` is new reading rather than a fix. Left until decided.
+  Answered 2026-12-13: yes; Notion's date forms, with or without a time, become `2026-12-01`, and ranges keep start
+  and end.
 
 - **Should an Evernote web clip keep its address?** (2026-12-13) A note Evernote clipped from the web holds the
   page's address in `<source-url>`, and the import leaves it out, while Stone's own clips keep theirs as
   `source:`. Left until decided.
+  Answered 2026-12-13: yes, as `source:` in the note's frontmatter, as Stone's own clips do.
 
 - **Are `#Home` and `#home` one tag?** (2026-12-11, decision 215) Search's `tag:home` finds both, as Obsidian
   does, but the tag list counts them apart (`home · 1`, `Home · 1`) and renaming `home` leaves `Home` as it is.
   Taking case as Obsidian does means choosing which spelling the list shows and the rename writes, so it is left
   until decided, with the nested tags question below.
+  Answered 2026-12-13: one tag, as in Obsidian: listed once under its most-used spelling, counted together and renamed
+  together.
 
 - **Should lists and tasks inside a quote or a callout draw as lists and count as tasks?** (2026-12-11) `> - [ ]
   in a quote` and a task inside `> [!note]` show as raw `- [ ]` text: no bullet, no checkbox to tick, and the
   note's count, the tree's badge and the task views leave them out. GitHub and Obsidian draw them as checkboxes.
   Drawing lists inside quotes is new rendering rather than a fix, so it is left until decided.
+  Answered 2026-12-13: yes; they are drawn with bullets and tickable checkboxes, and counted in the note's tasks and
+  the task views.
 
 - **Do a comment's words count?** (2026-12-12, decision 260) The word count under a note and in the status bar
   counts the words of `%%` comments and `<!-- -->`, while the excerpt leaves comments out (decision 180) and
   decision 202 counts only "the words a reader sees". Leaving them out would lower the count of every note with
   comments, so it is left until decided.
+  Answered 2026-12-13: no; only the words a reader sees are counted.
 
 - **Is a stray `%` in a link's path taken as written?** (2026-12-12, decision 264) `[the sale](50%off.md)`
   holds a `%` that starts no escape. Following it, backlinks, renaming and now the index read it as no link
   (decision 194); an embedded attachment, `![](50%off.png)`, takes the path as written and shows the file.
   Taking it as written would make the link reach a note named `50%off`, as a browser reads such an address;
   it is left until decided, since it changes four readers.
+  Answered 2026-12-13: yes, in all four readers, so `[the sale](50%off.md)` reaches the note `50%off`.
 
 - **Does a search of nothing but spaces search?** (2026-12-12, decision 275) In VS Code a query of two spaces
   finds every double space, so Replace all can make them one. Stone's search view and vault both take such a
   query as no search; the rest of a query is now searched as typed.
+  Answered 2026-12-13: yes, as VS Code: a query of spaces finds those spaces, in the search view and in Replace.
 
 - **Is `#123` a tag?** (2026-12-12) The index, the editor and task lines all read `#` followed by any letters or
   digits as a tag, so "fixed in #123" or "ranked #1" adds `123` and `1` to the tag list and colours them as tags.
@@ -6936,6 +6980,9 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   `[[Note#Part#Detail]]`, so `## C# notes` cannot be named in a link: `[[Note#C# notes]]` looks for "notes" under
   "C". Obsidian drops such characters from a heading link and compares what is left. Stone could do the same,
   or let an escaped `\#` stand for one. It is left until decided.
+  Answered 2026-12-13: as Obsidian: headings are compared with `#`, `:`, `|`, `^` and the like dropped, so `[[Note#C
+  notes]]` and `[[Note#Part Detail]]` reach `## C# notes` and `## Part: Detail`, and the links Stone writes drop them
+  too.
 
 - **Should a link or tag inside an HTML comment count?** (2026-12-12, decision 302) Stone's index, Problems and
   rename read `[[Plan]]` and `#tag` inside `<!-- -->` as they read them anywhere, but leave them out inside
@@ -6943,12 +6990,15 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   backlinks and the graph while no reader of the note sees it. Treating comments as asides would be consistent,
   but it changes what the index holds for notes that use them to park text. So it is left until decided. A task
   in one counts too (found 2026-12-12): `- [ ]` inside `<!-- -->` adds to the note's task count.
+  Answered 2026-12-13: no; `<!-- -->` is treated as a `%%` aside, so its links, tags and tasks do not count.
 
 - **Should Stone read setext headings?** (2026-12-12, decision 294) CommonMark, GitHub and VS Code read words
   underlined with `===` or `---` as a heading, and READMEs are often written so. Stone's editor turns that reading
   off, so that a `-` typed under a paragraph does not flicker it to heading size, and every other reader now agrees
   with the editor. Reading them would mean drawing them in the editor too, without the flicker, and a paragraph
   followed by `---` would no longer be followed by a rule. So it is left until decided.
+  Answered 2026-12-13: yes, drawn only once the underline is finished so typing does not flicker; a paragraph followed
+  by `---` is then a heading.
 
 - **Should a clipped page's video iframe come in as a link?** (2026-12-12, decision 374) A YouTube or Vimeo film
   is set in a page as an `<iframe>`, which the clipper and the importers drop with the page's other iframes,
@@ -6956,16 +7006,21 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Keeping an iframe that allows full screen, as players do and adverts rarely do, would bring the film in as its
   address, as decision 374 does for `<video>`. It is a guess about which iframes matter, so it is left until
   decided.
+  Answered 2026-12-13: yes, for known video hosts (YouTube, Vimeo and a few others), as their address; other iframes
+  are still dropped.
 
 - **Should a heading's own permalink be dropped from a clip?** (2026-12-12) Documentation sites put a link to the
   heading itself inside it, so a clip of Python's docs reads `## Title[¶](https://…#title)` and one of MDN
   `## [Title](https://…#title)`. Dropping a link inside a heading that leads to a place in the same page would
   clean them, but a heading may link there on purpose, so it is left until decided.
+  Answered 2026-12-13: yes; a link inside a heading to that same place on the page is dropped, its words kept. Other
+  links in headings stay.
 
 - **Should markdown's characters in a clipped page's text be escaped?** (2026-12-12) A page's words come in as
   written, so text that reads `*not bold*` or `_term_` on the page turns to italics in the note. Escaping them
   would keep the page's look, but would fill clips with backslashes where nothing needed them, so it is left
   until decided.
+  Answered 2026-12-13: only where needed: a backslash only where the text would otherwise turn into formatting.
 
 - **Should a task repeat by the Obsidian Tasks rules Stone cannot read?** (2026-12-12) Stone repeats a task
   daily, weekly, monthly or yearly, every so many of those, or on weekdays. A task written `🔁 every Monday` shows
@@ -6974,6 +7029,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   month, but "on Monday", "on the 1st" and "when done" stay in the task's text, and "when done" counts from the
   due day, not the day it was ticked. Reading these rules as Obsidian Tasks does would be new scheduling rather
   than a fix, so it is left until decided.
+  Answered 2026-12-13: yes; weekday names, "on the 1st" or "on the last", and "when done" (counted from the day
+  ticked) are read as Obsidian Tasks schedules them.
 
 - **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
   Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next
@@ -6982,6 +7039,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   file, as it refuses a settings file it cannot read (decision 269); read it as Windows-1252 and save it as
   UTF-8; or read and write it as Windows-1252, as VS Code can. Each changes what a save does, so it is left until
   decided.
+  Answered 2026-12-13: refuse to write it: it is shown read-only with a notice and left out of link rewrites, and a
+  command converts it to UTF-8 on request.
 
 - **Does a tag take in the tags nested under it?** (2026-12-11) Renaming `#proj` renames `#proj/alpha` with it,
   as Obsidian does. Search's `tag:proj`, Show notes tagged and the tag counts take `#proj` alone, so showing
@@ -7001,6 +7060,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   is marked when Plan has no heading "Nope", and `[[Missing]]` is listed as a note not written yet; `[t](Plan.md#nope)`
   and `[t](Missing.md)` are not checked at all. Doing it means the check reads paths beside the note and matches
   `#set-up` against a heading "Set up", so it is left until decided.
+  Answered 2026-12-13: yes; paths are read from the note's folder and headings by text or slug, as following the link
+  does.
 
 - **What should clicking a link to a file that is not a note do?** (2026-12-11, decision 194) `[report](files/
   report.pdf)` does nothing when clicked. An embedded file opens with the system's own app, but doing that
@@ -7015,17 +7076,22 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   32, which leaves the file untouched). After a rename from the title the two differ, so the old heading
   appears under the new title. Changing it with the name would edit the note's text on a rename, which
   nothing else does. Left as it is until decided.
+  Answered 2026-12-13: yes, only when the first heading matched the old name exactly.
 
 - **Should views name notes by file?** (2026-12-11, decision 184) The tree, tabs, palette, quick open and now the
   side panels name a note by its file. A view's cards, rows and timeline name it by its `title`, the first
   heading, so `T1.md`, `T1 copy.md` and `T1 copy 2.md`, all headed "# T1", read the same there. `title` is also
   a property saved views filter and sort by, so naming rows by file means either changing what `title` holds
   in every saved view or showing a name that is not the `title` column. Left as it is until decided.
+  Answered 2026-12-13: yes; cards, rows and the timeline show the file name, and the `title` property keeps its
+  meaning, so saved views are unchanged.
 
 - **Should something turn Git off for a vault once it is allowed?** (2026-12-11, the second audit's git 18;
   decision 168) Show Git for this vault adds the repository to the app's settings, and only editing
   `gitRepositories` by hand takes it out. VS Code has `git.enabled`, per workspace. A command "Stop showing Git
   for this vault" would be new, so it waits for a yes.
+  Answered 2026-12-13: yes; a command "Stop showing Git for this vault", in the palette and the Source Control panel's
+  menu.
 
 - **Should each block of a language with no notebook be its own program to a language server?** (2026-12-11,
   the second audit's run 15; decision 158) Decision 90 shows a server every block of a language in a note as one
@@ -7034,6 +7100,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   of 'main'". Showing those languages' blocks one at a time, or each as its own document, changes decision 90's
   rule that moving between blocks does not rewrite what the server sees. Left as decision 90 has it until
   decided.
+  Answered 2026-12-13: yes; for languages with no notebook session each block is its own document, and notebook
+  languages stay one program.
 
 - **Should a JavaScript block run on its own have `require`?** (2026-12-11, the second audit's run 11; decision 157)
   A block run on its own is an ES module (`.mjs`, so `import` and top-level `await` work without a package.json),
@@ -7042,6 +7110,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   Adding one means changing every block run on its own: a `require` defined by Stone clashes with the usual
   `const require = createRequire(import.meta.url)`, and the other ways change the command a vault's settings may
   have replaced. Left as Node has it until decided.
+  Answered 2026-12-13: only when it is used: a block that uses `require` without defining it gets one from
+  `createRequire`.
 
 - **Should shell blocks in a notebook read input?** (2026-12-11, the second audit's run 8; decision 155) A bash or
   zsh block in a notebook note runs with its standard input closed, so `read` gets nothing and the block goes on
@@ -7051,6 +7121,8 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   the user types), which is new work rather than a fix, and there is no prompt to say when to ask, since `read
   -p` prints its prompt only to a terminal. Until decided, decision 96's "not covered" should be read as
   including shell sessions.
+  Answered 2026-12-13: yes; while a shell block runs, an input line under its output sends what is typed to it,
+  through a named pipe.
 
 Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
 test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three

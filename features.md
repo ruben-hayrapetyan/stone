@@ -100,6 +100,55 @@ backlinks, notebook sessions and folder breadcrumbs.
 - [ ] Commands to switch to the next or previous terminal and to clear one, as VS Code's (found by the second
   audit, shell 22; the keyboard reach it also found is decision 175). Not started: it would be new.
 
+## Answered questions, 2026-12-13
+
+The user answered every open question in PROGRESS.md; each answer is recorded under its question there. In the
+order they will be done, the riskiest first:
+
+**Batch E, safety and privacy**
+- [ ] Library folders are named only in the app's settings, never by a vault's own.
+- [ ] A note exported as HTML is a folder: the page, and the files it shows or links beside it, linked relatively.
+- [ ] The vault's regex search runs in a worker, stopped after a few seconds with a message.
+- [ ] A note that is not UTF-8 is read-only with a notice, left out of link rewrites, and converted on request.
+
+**Batch F, links and reading**
+- [ ] Heading links compare headings with `#`, `:`, `|`, `^` and the like dropped, as Obsidian does.
+- [ ] A stray `%` in a link's path is taken as written, by every reader.
+- [ ] A picture path without a leading slash is read from the note's folder, then from the vault's root.
+- [ ] A link to a canvas opens the board, and Go to file lists boards.
+- [ ] `<!-- -->` is an aside: its links, tags and tasks do not count.
+- [ ] Problems checks markdown links as it checks wikilinks.
+- [ ] `#Home` and `#home` are one tag, listed under the most-used spelling and renamed together.
+- [ ] Setext headings are read, and drawn only once their underline is finished.
+- [ ] Lists and tasks inside quotes and callouts are drawn and counted.
+
+**Batch G, tasks, search and counts**
+- [ ] A cancelled task is left out of a note's whole.
+- [ ] Obsidian Tasks repeat rules: weekday names, "on the 1st" or "on the last", and "when done".
+- [ ] Search takes `-word` as "without", and a query of only spaces searches.
+- [ ] The word count leaves comments out.
+
+**Batch H, import and clip**
+- [ ] Links whose note was renamed on import lead to the imported note.
+- [ ] `data:` pictures in a clipped or imported page are written to the attachments folder.
+- [ ] Notion: HTML properties as frontmatter, properties read only in a database's folder, dates as `2026-12-01`.
+- [ ] Evernote: a web clip's `<source-url>` kept as `source:`.
+- [ ] Clips: video iframes from known hosts as links, heading permalinks dropped, markdown characters escaped
+  where they would turn into formatting.
+
+**Batch I, views, canvas, trash and rename**
+- [ ] Views name notes by file, the `title` property unchanged.
+- [ ] A timeline setting picks the date property that places notes.
+- [ ] A canvas text card is drawn as markdown.
+- [ ] The trash shows the folder each note came from.
+- [ ] Renaming from the title changes a first heading that matched the old name.
+
+**Batch J, code**
+- [ ] A command "Stop showing Git for this vault".
+- [ ] Blocks of a language with no notebook session are each their own document to a language server.
+- [ ] A JavaScript block that uses `require` without defining it gets one.
+- [ ] A running shell block in a notebook takes typed input.
+
 ## Left out on purpose
 
 Remote containers, test runners, port forwarding, Emmet and run
