@@ -705,7 +705,8 @@ function BoardShape({
           }}
         >
           <header className="board__head">
-            <span className="eyebrow">{group.key || 'No value'}</span>
+            {/* Ungrouped, "No value" said that every note lacked something (decision 426). */}
+            <span className="eyebrow">{group.key || (groupBy ? 'No value' : 'All notes')}</span>
             <span className="board__count">{group.notes.length}</span>
           </header>
           <div className="board__cards">

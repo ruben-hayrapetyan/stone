@@ -331,6 +331,7 @@
 | A note added from a filtered view reads back with the filters' values (423) | Done 2026-12-13 |
 | Clicking a table cell and clicking away leaves the note as it was (424) | Done 2026-12-13 |
 | A gallery card's cover spans the card (425) | Done 2026-12-13 |
+| A board with nothing to group by heads its column "All notes" (426) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5744,6 +5745,14 @@
     Tests: `tests/ui/view-gallery-covers.test.ts`, a gallery of two notes, one with a cover colour, whose covers
     span their cards, failing first against the commit before (175 pixels short).
     Gates: GATES425
+
+426. **A board with nothing to group by heads its column "All notes"** (2026-12-13). Found by hand with stone-ctl. A
+    board not yet grouped shows every note in one column, which was headed "No value", the heading of a grouped
+    board's column for notes without a value, so it said that every note lacked something. It is now headed "All
+    notes"; a grouped board's column for notes without a value is still "No value".
+    Tests: `tests/ui/view-board-heading.test.ts`, a board before and after it is grouped by status, its first case
+    failing first against the commit before.
+    Gates: GATES426
 
 ## Friction log
 
