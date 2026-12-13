@@ -103,7 +103,6 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/canvas-removal.ts',
   'src/renderer/src/lib/canvas-card.ts',
   'src/renderer/src/lib/pending-writes.ts',
-  'src/renderer/src/lib/changed-span.ts',
   'src/renderer/src/lib/file-versions.ts',
   'src/renderer/src/lib/canvas-edges.ts',
   'src/renderer/src/lib/canvas-groups.ts',

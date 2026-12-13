@@ -17,7 +17,7 @@ import { publishCursor } from '../editor/status-feed'
 import { describeError } from '../lib/errors'
 import { readFromDisk, textFileSaves } from '../text-file-saves'
 import { onFileChanged } from '../file-changes'
-import { changedSpan } from '../lib/changed-span'
+import { mirrorChange } from '../editor/store-sync'
 
 /** A change read in from disk: it is the file already, and writing it back would only echo it. */
 const fromDisk = Annotation.define<boolean>()
@@ -45,7 +45,7 @@ export function TextFilePane({ absPath }: { absPath: string }) {
         .then((text) => {
           if (!alive || !view || textFileSaves.busy(absPath)) return
           readFromDisk(absPath, text)
-          const span = changedSpan(view.state.doc.toString(), text)
+          const span = mirrorChange(view.state.doc.toString(), text)
           const annotations = [fromDisk.of(true), Transaction.addToHistory.of(false)]
           if (span) view.dispatch({ changes: span, annotations })
         })

@@ -6199,12 +6199,14 @@
     so a line added by a sync, a formatter or another editor did not appear, and the next keystroke wrote the file
     as Stone had it over the change. The watcher's event of 453 now covers every file other than a note
     (`file-changed`, heard through `src/renderer/src/file-changes.ts`), and an open text file reads itself again on
-    it, except while a write of its own is held or on its way; only the span that changed is put in
-    (`changedSpan` in `src/renderer/src/lib/changed-span.ts`), so the caret stays where it was, and it is neither
-    written back nor made a step to undo.
-    Tests: `tests/unit/changed-span.test.ts`, examples and a random suite, failing first;
-    `tests/ui/text-file-outside-change.test.ts`, a line added on disk shown and kept through typing after it,
-    failing first on the Mac.
+    it, except while a write of its own is held or on its way; only the span that changed is put in, so the caret
+    stays where it was, and it is neither written back nor made a step to undo. The span was found by `changedSpan`
+    in a module of its own, with its own tests, which after 468 turned out to be the note editor's `mirrorChange`
+    (`src/renderer/src/editor/store-sync.ts`, decision 130) written again; the pane uses that, and the copy and its
+    tests are gone.
+    Tests: `tests/unit/changed-span.test.ts`, examples and a random suite, failing first (removed with the copy;
+    `tests/unit/store-sync.test.ts` covers `mirrorChange`); `tests/ui/text-file-outside-change.test.ts`, a line
+    added on disk shown and kept through typing after it, failing first on the Mac.
     Gates: GATES457
 
 458. **A text file deleted outside Stone while open is not made again by typing in it** (2026-12-13, as 455 for
