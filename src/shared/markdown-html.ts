@@ -217,6 +217,8 @@ const HARD_BREAK = '\u0002'
 const HOLD_OPEN = '\u{E000}'
 const HOLD_CLOSE = '\u{E001}'
 const HELD_RE = /\u{E000}(\d+)\u{E001}/gu
+// A tag print has written, with the attributes the marks' rules must not read.
+const WRITTEN_TAG_RE = /<[a-z][a-z0-9]*\s[^>]*>/g
 
 /**
  * Inline spans.
@@ -293,6 +295,9 @@ function inline(text: string, options: MarkdownOptions): string {
       new RegExp(String.raw`\[([^\]]+)\]\((${ESCAPED_LINK_INSIDE})\)`, 'g'),
       (_, label: string, inside: string) => `<a href="${escapeHtml(destinationOf(inside))}">${label}</a>`
     )
+    // Held from the marks' rules, which read an address as text: italics around a link to a Wikipedia page printed
+    // with its `_`, and a `*` in an address took an `</em>` into the link's `href` (decision 393).
+    .replace(WRITTEN_TAG_RE, (tag: string) => hold(tag, tag))
     // Emphasis only where the marks hug the words, as the editor reads it: `2 * 3 * 4` is arithmetic (decision 231).
     // Bold may hold italics, and be written with underscores around whole words, as the editor draws it (decision 378).
     .replace(BOLD_STARS_RE, '<strong>$1</strong>')
@@ -340,7 +345,12 @@ function inline(text: string, options: MarkdownOptions): string {
       return url === null ? before + candidate : `${before}<a href="${url}">${url}</a>${candidate.slice(url.length)}`
     })
 
-  return work.replace(HELD_RE, (_, i: string) => held[Number(i)])
+  // A held tag may hold what was held before it, as an escape in a link's address.
+  for (let last = ''; work !== last; ) {
+    last = work
+    work = work.replace(HELD_RE, (_, i: string) => held[Number(i)])
+  }
+  return work
 }
 
 /** `<address>`, from escaped text, without its brackets and linked when it is a web address; else as typed. */

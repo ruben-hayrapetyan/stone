@@ -298,6 +298,7 @@
 | A GitHub alert comes in as a callout of its kind (390) | Done 2026-12-12 |
 | A printed highlight is read as the editor reads it (391) | Done 2026-12-12 |
 | Printed struck text is read as the editor reads it (392) | Done 2026-12-12 |
+| Marks around a printed link leave its address alone (393) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5284,6 +5285,16 @@
     case in `tests/ui/html-export.test.ts`, failing first against the commit before.
     Gates: GATES392
 
+393. **Marks around a printed link leave its address alone** (2026-12-12, follows 391). Print read italics, bold,
+    struck text and highlights after it had written links and pictures as HTML, so the marks' rules read their
+    addresses as text. Italics or bold around a link to a Wikipedia page, whose address holds underscores, came out
+    of print, PDF and HTML export with their `_` or `__`; a `*` in an address took an `</em>` into the link's
+    `href`, so the link went somewhere else; and a picture's description written `_draft_` took an `<em>` into its
+    `alt`. The tags print has written are now held from the marks' rules, as code is, and put back last.
+    Tests: `tests/unit/print-link-marks.test.ts`, failing first, with a random suite over addresses; a case in
+    `tests/ui/html-export.test.ts`, failing first against the commit before.
+    Gates: GATES393
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -5654,6 +5665,14 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   written, so text that reads `*not bold*` or `_term_` on the page turns to italics in the note. Escaping them
   would keep the page's look, but would fill clips with backslashes where nothing needed them, so it is left
   until decided.
+
+- **Should a task repeat by the Obsidian Tasks rules Stone cannot read?** (2026-12-12) Stone repeats a task
+  daily, weekly, monthly or yearly, every so many of those, or on weekdays. A task written `🔁 every Monday` shows
+  as repeating, but ticking it leaves no next one, without a word. Of `🔁 every week on Monday`, `🔁 every month
+  on the 1st` and `🔁 every week when done`, Stone reads the first two words and moves the task on by a week or a
+  month, but "on Monday", "on the 1st" and "when done" stay in the task's text, and "when done" counts from the
+  due day, not the day it was ticked. Reading these rules as Obsidian Tasks does would be new scheduling rather
+  than a fix, so it is left until decided.
 
 - **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
   Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next
