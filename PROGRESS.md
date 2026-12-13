@@ -409,6 +409,7 @@
 | Only a Notion database's pages have properties (501) | Done 2026-12-13 |
 | Notion's dates come in as dates (502) | Done 2026-12-13 |
 | An Evernote web clip keeps the page it came from (503) | Done 2026-12-13 |
+| A clipped page's film from a video host comes in as its address (504) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6896,6 +6897,18 @@
     Tests: `tests/unit/enex-source.test.ts`, with a random suite over addresses; `tests/ui/evernote-source.test.ts`, a
     clip imported from an export, failing first on the Mac.
     Gates: GATES503
+
+504. **A clipped page's film from a video host comes in as its address** (2026-12-13, the user's answer to the open
+    question; follows 374). A page sets a YouTube or Vimeo film in an `<iframe>`, which the clipper and the importers
+    dropped with the page's other iframes, most of them adverts, so a clipped talk lost its film without a trace. A
+    player from YouTube, Vimeo, Dailymotion, Loom or TED now comes in as the film's own page, on a line of its own as
+    a `<video>`'s address does (374): `https://www.youtube.com/watch?v=…`, keeping where the player starts, an
+    unlisted Vimeo film's key and a YouTube playlist. A player a page loads late is read from its `data-src`. Other
+    iframes, and a host's frames that are no film, are still dropped (`videoFrames` in the new, fully covered
+    `src/main/html-video.ts`).
+    Tests: `tests/unit/html-video.test.ts`, with a random suite over YouTube films; `tests/ui/clip-video.test.ts`, a
+    clip holding a film and an advert, failing first on the Mac.
+    Gates: GATES504
 
 ## Friction log
 

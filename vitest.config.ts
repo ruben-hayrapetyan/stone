@@ -28,6 +28,7 @@ export const FULLY_COVERED = [
   'src/main/html-entities.ts',
   'src/main/html-inline.ts',
   'src/main/html-unseen.ts',
+  'src/main/html-video.ts',
   'src/main/enex-tasks.ts',
   'src/shared/control-geometry.ts',
   'src/renderer/src/control/target.ts',
