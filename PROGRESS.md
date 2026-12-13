@@ -349,6 +349,7 @@
 | A note keeps the pictures and files it shows when their folder is renamed or moved (441) | Done 2026-12-13 |
 | Templates are listed from a template folder named in another case (442) | Done 2026-12-13 |
 | A note restored into a folder renamed by case is given back by the folder's spelling (443) | Done 2026-12-13 |
+| The vault search finds its query inside a word too, as Replace all does (444) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5960,6 +5961,20 @@
     Tests: `tests/unit/vault-case-renames.test.ts` "gives back a note restored into it by the folder's own
     spelling", on a disk that ignores case, failing first on the Mac.
     Gates: GATES443
+
+444. **The vault search finds its query inside a word too, as Replace all does** (2026-12-13). Found by hand,
+    searching for symbols. A plain search took its notes from the word index, which finds a word by its start or
+    by a word one letter off (decision 176), so `talo` found nothing in a note about a catalog, nor `+` in one
+    about C++, though the note held them, as VS Code's search and Obsidian's would find; and Replace all, which
+    reads every note, would have changed them there, so its count named notes the list did not show. The notes the
+    word index ranks still come first; after them come the other notes that hold the query, by how many matches
+    each holds, picked from the text the vault already keeps of each note and read again for their rows
+    (`foundInsideWords` in `src/main/vault/store.ts`). A whole-word search, and `path:` and the other operators,
+    still narrow it.
+    Tests: `tests/unit/vault-search-inside-words.test.ts`, text and a symbol inside words, the list against
+    Replace all's count, the word index's notes first, and a whole word and a `path:` narrowing it, all failing
+    first.
+    Gates: GATES444
 
 ## Friction log
 

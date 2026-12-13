@@ -707,7 +707,38 @@ export class Vault extends EventEmitter {
         matches: found.shown,
         count: found.count
       })
-      if (hits.length >= limit) break
+      if (hits.length >= limit) return hits
+    }
+    return matcher ? [...hits, ...(await this.foundInsideWords(matcher, inScope, hits, limit))] : hits
+  }
+
+  /**
+   * The notes the word index missed that hold the query all the same. It finds a word by its start, so `talo` in
+   * "catalog" and `+` in "C++" found nothing, though Replace all, which reads every note, changed them (decision 444).
+   * The text as last read picks the notes to read again.
+   */
+  private async foundInsideWords(
+    matcher: RegExp,
+    inScope: (meta: NoteMeta) => boolean,
+    listed: SearchHit[],
+    limit: number
+  ): Promise<SearchHit[]> {
+    const skip = new Set(listed.map((hit) => hit.relPath))
+    const hits: SearchHit[] = []
+    for (const meta of this.notes.values()) {
+      if (listed.length + hits.length >= limit) break
+      if (skip.has(meta.relPath) || !inScope(meta) || !matcher.test(this.contents.get(meta.relPath) ?? '')) continue
+      const found = await this.matchesIn(meta, matcher)
+      if (found.count === 0) continue
+      hits.push({
+        relPath: meta.relPath,
+        title: meta.title,
+        score: found.count,
+        excerpt: meta.excerpt,
+        matchedTerms: [],
+        matches: found.shown,
+        count: found.count
+      })
     }
     return hits
   }
