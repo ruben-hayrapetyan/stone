@@ -471,6 +471,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   const slugs = new Set<string>()
 
   let fence: FenceOpening | null = null
+  /** How far the open fence is indented, which its lines lose, as CommonMark takes it off them (decision 380). */
+  let fenceIndent = 0
   let fenceLang = ''
   /** Inside a `%%` block, whose lines are dropped rather than rendered. */
   let inComment = false
@@ -479,7 +481,10 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   let fenceBody: string[] = []
   let mathBody: string[] | null = null
   const lists: ListFrame[] = []
-  /** A blank line in a list, which ends it only if what follows is no part of it. */
+  /**
+   * The item above has ended its text, at a blank line or a block indented under it; the list goes on only at
+   * another item or an indented line.
+   */
   let listGap = false
   let quote: { tone: string; title: string | null; body: string[] } | null = null
   let table: { rows: string[][]; align: CellAlign[] } | null = null
@@ -540,6 +545,15 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     closeLists()
   }
 
+  /**
+   * The list, unless a block starting at `text` is indented under its item, where it belongs. A code block, a quote
+   * or a table there closed the list and printed after it (decision 380).
+   */
+  const closeListsAbove = (text: string): void => {
+    if (lists.length > 0 && INDENTED_RE.test(text)) listGap = true
+    else closeLists()
+  }
+
   for (const raw of lines) {
     let line = raw.replace(/\t/g, '    ')
 
@@ -578,7 +592,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
         fence = null
         fenceBody = []
       } else {
-        fenceBody.push(line)
+        fenceBody.push(line.replace(new RegExp(`^ {0,${fenceIndent}}`), ''))
       }
       continue
     }
@@ -625,8 +639,12 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     // off for the block and means nothing at all out here — see `fenceInfo`.
     const opening = fenceOpening(line)
     if (opening) {
-      closeBlocks()
+      flushParagraph()
+      flushTable()
+      flushQuote()
+      closeListsAbove(line)
       fence = opening
+      fenceIndent = line.length - line.trimStart().length
       fenceLang = fenceInfo(opening.info).name
       continue
     }
@@ -649,7 +667,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     if (quoted) {
       flushParagraph()
       flushTable()
-      closeLists()
+      closeListsAbove(line)
       if (!quote) {
         // A type may hold a hyphen, as Obsidian's custom callouts do (decision 324).
         const callout = /^\[!([\w-]+)\][+-]?\s*(.*)$/.exec(quoted[1])
@@ -669,7 +687,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     // ---- tables
     if (/^\s*\|.*\|\s*$/.test(line)) {
       flushParagraph()
-      closeLists()
+      closeListsAbove(line)
       const cells = splitRow(line)
       if (TABLE_RULE_RE.test(line.trim())) {
         if (table) table.align = alignmentsOf(line)

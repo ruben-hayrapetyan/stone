@@ -285,6 +285,7 @@
 | A mail link writes a mail, and a www. link reaches its page (377) | Done 2026-12-12 |
 | Bold holding italics, or written with underscores, prints as bold (378) | Done 2026-12-12 |
 | A rule written `* * *` or `----` prints as a rule (379) | Done 2026-12-12 |
+| A code block, quote or table under a list item prints in the item (380) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5109,6 +5110,18 @@
     Tests: `tests/unit/print-rules.test.ts`, failing first, with a random suite over marks and the spaces between
     them; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
     Gates: GATES379
+
+380. **A code block, quote or table under a list item prints in the item** (2026-12-12, found while checking
+    decision 373). Print and HTML export closed every open list at a code block, a quote or a table, so a
+    step-by-step note printed each step's code after the list with its indent kept, and the next step began a
+    list of its own. A block indented under an open item now goes into it, and after it the list goes on only
+    at another item or an indented line, as after a blank line (373). A code block loses its fence's indent from
+    each line, as CommonMark takes it, at the top of a note too. A line right after the item's last paragraph
+    still joins it, as CommonMark's lazy lines do.
+    Tests: `tests/unit/print-list-blocks.test.ts`, failing first, with a random suite over items that hold code
+    or not, with blank lines between or not; a case in `tests/ui/html-export.test.ts`, failing first against the
+    commit before.
+    Gates: GATES380
 
 ## Friction log
 
