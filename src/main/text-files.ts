@@ -58,6 +58,10 @@ export async function readTextFile(file: string, vaultPath: string | null, allow
 /** Writes with the line ending the file already has, since the editor holds plain line breaks (decision 147). */
 export async function writeTextFile(file: string, text: string, vaultPath: string | null, allowed: string[]): Promise<void> {
   const target = await checked(file, vaultPath, allowed)
-  const before = await fs.readFile(target, 'utf8').catch(() => null)
+  const missing = (error: NodeJS.ErrnoException): string | null => (error.code === 'ENOENT' ? null : '')
+  const before = await fs.readFile(target, 'utf8').catch(missing)
+  // A file deleted outside Stone while it was open was made again by the next keystroke, undoing the deletion; a note
+  // and a canvas are held back the same way (decision 458). Each file Stone edits here is one it has opened.
+  if (before === null) throw new Error(`"${path.basename(file)}" is no longer on disk, so this change was not saved.`)
   await fs.writeFile(target, writtenLike(text, before), 'utf8')
 }

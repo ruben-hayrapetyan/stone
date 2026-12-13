@@ -363,6 +363,7 @@
 | A canvas deleted outside Stone while open is not made again by a change to it (455) | Done 2026-12-13 |
 | A text file's typing is saved when Stone quits right after it (456) | Done 2026-12-13 |
 | An open text file shows a change made to it outside Stone, and keeps it (457) | Done 2026-12-13 |
+| A text file deleted outside Stone while open is not made again by typing in it (458) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6169,6 +6170,16 @@
     `tests/ui/text-file-outside-change.test.ts`, a line added on disk shown and kept through typing after it,
     failing first on the Mac.
     Gates: GATES457
+
+458. **A text file deleted outside Stone while open is not made again by typing in it** (2026-12-13, as 455 for
+    canvases). Found reading the text-file pane after 456: a code or text file deleted by a sync or in Finder while
+    open was written back by the next keystroke, undoing the deletion. Every file Stone edits this way is one it
+    has opened, so a write to one that is gone is now refused, saying "… is no longer on disk, so this change was
+    not saved." (`writeTextFile` in `src/main/text-files.ts`).
+    Tests: `tests/unit/text-file-gone.test.ts`, a write to a file that is gone refused with nothing made, failing
+    first, and one written while it is there; `tests/ui/text-file-deleted.test.ts`, an open file deleted on disk
+    and typed in after, failing first on the Mac.
+    Gates: GATES458
 
 ## Friction log
 
