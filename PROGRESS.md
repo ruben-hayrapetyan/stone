@@ -347,6 +347,7 @@
 | A note exported as HTML takes in no picture from outside the vault (439) | Done 2026-12-13 |
 | A link in a note's properties follows the note it names through a rename or move (440) | Done 2026-12-13 |
 | A note keeps the pictures and files it shows when their folder is renamed or moved (441) | Done 2026-12-13 |
+| Templates are listed from a template folder named in another case (442) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5939,6 +5940,16 @@
     names), failing first; `tests/unit/vault-file-moves.test.ts`, a folder renamed and one moved into another
     against a temporary vault, both failing first.
     Gates: GATES441
+
+442. **Templates are listed from a template folder named in another case** (2026-12-13, follows 435). Found by
+    hand on the Mac. The templates offered for a new note were the notes whose path began with the template
+    setting as typed, and the index keeps each path as the disk spells it, so on a disk that ignores case a vault
+    whose folder is `templates`, as many Obsidian vaults have it, under Stone's default `Templates` offered none,
+    though the folder was found for everything else. The folder is now read by its own spelling first
+    (`templates` in `src/main/vault/store.ts`, with `spelledOnDisk` from 435).
+    Tests: `tests/unit/vault-case-renames.test.ts` "lists the templates in it", on a disk that ignores case,
+    failing first on the Mac; `tests/unit/doc-tree.test.ts` now awaits the list.
+    Gates: GATES442
 
 ## Friction log
 

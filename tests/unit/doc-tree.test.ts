@@ -59,6 +59,6 @@ describe('the templates offered for a new note (decision 331)', () => {
   it('come with their numbers in counting order', async () => {
     const vault = new Vault()
     await vault.open(root)
-    expect(vault.templates('Templates').map((t) => t.title)).toEqual(['Week 1', 'Week 2', 'Week 10'])
+    expect((await vault.templates('Templates')).map((t) => t.title)).toEqual(['Week 1', 'Week 2', 'Week 10'])
   })
 })

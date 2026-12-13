@@ -1135,8 +1135,12 @@ export class Vault extends EventEmitter {
   // ------------------------------------------------------------- templates
 
   /** Notes living in the template folder, which are offered when creating. */
-  templates(folder: string): NoteMeta[] {
-    const prefix = `${folder.replace(/\/+$/, '')}/`
+  async templates(folder: string): Promise<NoteMeta[]> {
+    if (!this.vaultPath) return []
+    // By the folder's own spelling: a vault's `templates` under the setting `Templates` offered none (decision 442).
+    const typed = path.join(this.vaultPath, ...folder.split('/').filter(Boolean))
+    const spelled = await spelledOnDisk(this.vaultPath, typed).catch(() => typed)
+    const prefix = `${toRelPath(this.vaultPath, spelled)}/`
     return [...this.notes.values()]
       .filter((n) => n.relPath.startsWith(prefix))
       .sort((a, b) => compareNames(a.title, b.title))

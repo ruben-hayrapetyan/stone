@@ -109,6 +109,14 @@ describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk tha
     expect('markdown' in saved ? saved.markdown : '').toMatch(/^!\[shot\.png\]\(\/Work\/shot%20.*\.png\)$/)
   })
 
+  // Templates were listed by the setting's spelling, so a vault's `templates` folder under the default `Templates`
+  // offered none on a Mac, though the folder was found for everything else (decision 442).
+  it('lists the templates in it', async () => {
+    fs.writeFileSync(path.join(root, 'Work', 'Meeting.md'), '# Meeting\n')
+    await vault.open(root)
+    expect((await vault.templates('work')).map((note) => note.relPath)).toEqual(['Work/Meeting.md'])
+  })
+
   it('does not report a listed note gone when it is saved through another case of its path', async () => {
     fs.writeFileSync(path.join(root, 'Work', 'Tags.md'), '# Tags\n')
     await vault.open(root)
