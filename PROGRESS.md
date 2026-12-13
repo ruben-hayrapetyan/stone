@@ -352,6 +352,7 @@
 | The vault search finds its query inside a word too, as Replace all does (444) | Done 2026-12-13 |
 | Tab nests a list item under a numbered one past its number (445) | Done 2026-12-13 |
 | A folder named in Settings is saved trimmed, part by part (446) | Done 2026-12-13 |
+| An import and the library's copies stay inside the vault (447) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6028,6 +6029,18 @@
     "saves a folder trimmed part by part once typing is done", both fields, failing first against the commit
     before with the folder saved as typed.
     Gates: GATES446
+
+447. **An import and the library's copies stay inside the vault** (2026-12-13, follows 438). Found reading the
+    writers of the attachments folder after 438. An import copies the export's pictures into the attachments
+    folder, and the library copies a document there from a folder in copy mode; a vault's own settings can name
+    that folder, and both wrote wherever the name led, so a vault whose settings said `../Outside` had an import or
+    a library scan make that folder beside the vault and fill it. The folder an import goes to was not held inside
+    either. Each is now refused when it would leave the vault, through one `insideFolder` in
+    `src/main/vault/fs.ts`, which the inbox of 438 now uses too.
+    Tests: `tests/unit/library-copy-inside.test.ts`, a document refused with nothing made outside, failing first,
+    and one copied into a folder inside; `tests/ui/import-outside-folder.test.ts`, a markdown import with a picture
+    into such a vault refused with nothing made outside, failing first against the commit before.
+    Gates: GATES447
 
 ## Friction log
 

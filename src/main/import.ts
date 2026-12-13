@@ -2,7 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
-import { ensureDir, sanitizeFilename, uniquePath } from './vault/fs'
+import { ensureDir, insideFolder, sanitizeFilename, uniquePath } from './vault/fs'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
@@ -153,7 +153,7 @@ export async function runImport(
   const source = await chooseSource(kind)
   if (!source) return null
 
-  const targetDir = path.join(vaultPath, ...destination.split('/').filter(Boolean))
+  const targetDir = insideFolder(vaultPath, destination)
   await ensureDir(targetDir)
 
   const warnings: string[] = []
@@ -307,7 +307,7 @@ async function placeMedia(
 ): Promise<Map<string, PlacedMedia>> {
   const placed = new Map<string, PlacedMedia>()
   if (resources.length === 0) return placed
-  const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
+  const assetDir = insideFolder(vaultPath, attachmentsFolder)
   await ensureDir(assetDir)
   for (const resource of resources) {
     // A picture shown twice is one resource written twice in the export.
@@ -339,7 +339,7 @@ async function placeAssets(
   const placed = new Map<string, string>()
   const assets = await walk(source, isImportedFile)
   if (assets.length === 0) return placed
-  const assetDir = path.join(vaultPath, ...attachmentsFolder.split('/').filter(Boolean))
+  const assetDir = insideFolder(vaultPath, attachmentsFolder)
   await ensureDir(assetDir)
   for (const asset of assets) {
     const extension = path.extname(asset)

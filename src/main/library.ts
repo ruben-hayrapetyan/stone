@@ -4,6 +4,7 @@ import { app } from 'electron'
 import MiniSearch from 'minisearch'
 import type { DocumentKind, LibraryDoc, LibraryFolder } from '@shared/types'
 import { extractPdfText } from './lib/pdf-text'
+import { insideFolder } from './vault/fs'
 
 /**
  * The document library.
@@ -323,7 +324,7 @@ export async function importDocument(
   attachmentsFolder: string,
   absPath: string
 ): Promise<{ relPath: string }> {
-  const dir = path.join(vaultPath, attachmentsFolder)
+  const dir = insideFolder(vaultPath, attachmentsFolder)
   await fs.mkdir(dir, { recursive: true })
 
   const ext = path.extname(absPath)

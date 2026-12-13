@@ -27,6 +27,17 @@ export function assertInsideVault(vaultPath: string, absPath: string): void {
   if (!isInsideVault(vaultPath, absPath)) throw new Error(`Refusing to touch a path outside the vault: ${absPath}`)
 }
 
+/**
+ * A folder a setting names, as a path in the vault, refused when it leads out of it. A vault's own settings can name
+ * the inbox and the attachments folder, and `../Outside` had a task list, an import's pictures and the library's
+ * copies written beside the vault (decisions 438 and 447).
+ */
+export function insideFolder(vaultPath: string, folder: string): string {
+  const absPath = path.join(vaultPath, ...folder.split('/').filter(Boolean))
+  assertInsideVault(vaultPath, absPath)
+  return absPath
+}
+
 /** The write-once archive, relative to `.stone`. */
 const BACKUPS_DIR = 'backups'
 
