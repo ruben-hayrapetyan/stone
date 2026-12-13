@@ -16,8 +16,9 @@ const WRAPPER_NAME_RE = /^(?:(?:language|lang|highlight-source)-([\w#+-]+)|highl
 // `data-language="ts"` or `data-lang="ts"`, on the block or its `<code>`.
 const DATA_LANGUAGE_RE = /\sdata-lang(?:uage)?\s*=\s*["']([\w#+-]+)["']/i
 
-// What Sphinx, Hexo and Astro write where they name no language.
-const NO_LANGUAGE = new Set(['default', 'none', 'plaintext'])
+// What Sphinx, Hexo, Astro, Prism and Rouge write where they name no language, and Notion's "Plain Text", which a
+// class reads as "Plain" (decision 416).
+const NO_LANGUAGE = new Set(['default', 'none', 'plaintext', 'plain'])
 
 const WRAPPER_RE = /<(?:div|figure)\b([^>]*)>/gi
 const CLASS_RE = /\sclass\s*=\s*["']([^"']*)["']/i
@@ -41,8 +42,8 @@ function dataLanguage(attributes: string, codeAttributes: string): string | unde
  * nearest of the wrappers that open just before it names, else none.
  */
 export function codeLanguage(wrappers: string, attributes: string, codeAttributes: string): string {
-  const own = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)
-  if (own) return own[1]
+  const own = (CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes))?.[1]
+  if (own) return NO_LANGUAGE.has(own.toLowerCase()) ? '' : own
   const named = dataLanguage(attributes, codeAttributes)
   if (named) return named
   const classes = [...wrappers.matchAll(WRAPPER_RE)].map((wrapper) => CLASS_RE.exec(wrapper[1])?.[1] ?? '')

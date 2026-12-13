@@ -3,8 +3,8 @@
  * each to-do came in as a plain list item, and whether it was done was lost (PROGRESS.md decision 395); a callout
  * came in as its icon and a paragraph, the box lost (decision 396); a link to another page of the export still
  * named its `.html` file, which the vault does not hold (decision 397); a callout of another shape swallowed
- * the page up to the next callout's end (decision 405); and a multi-select's values ran together as one word
- * (decision 410).
+ * the page up to the next callout's end (decision 405); a multi-select's values ran together as one word
+ * (decision 410); and code given no language came in as code in a language called "Plain" (decision 416).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -36,7 +36,10 @@ beforeAll(() => {
     'Trip 0123456789abcdef0123456789abcdef.html': page,
     'Kit 0123456789abcdef0123456789abcdee.html': `<html><body><p>Before.</p>${callout}<p>After.</p></body></html>`,
     'Mixed 0123456789abcdef0123456789abcded.html': `<html><body>${wordsAlone}<p>Between.</p>${callout}</body></html>`,
-    'Tagged 0123456789abcdef0123456789abcdec.html': `<html><body>${properties}<p>Body.</p></body></html>`
+    'Tagged 0123456789abcdef0123456789abcdec.html': `<html><body>${properties}<p>Body.</p></body></html>`,
+    'Code 0123456789abcdef0123456789abcdeb.html':
+      '<html><body><pre class="code"><code class="language-Plain Text">plain words</code></pre>' +
+      '<pre class="code"><code class="language-Python">x = 1</code></pre></body></html>'
   })
   writeVault(vault, { 'Home.md': '# Home\n' })
   ok(dir, 'launch', '--vault', vault)
@@ -76,6 +79,13 @@ describe('a multi-select’s values in Notion’s HTML export (decision 410)', (
   it('come in apart', () => {
     const note = fs.readFileSync(path.join(vault, 'Imported', 'Tagged.md'), 'utf8')
     expect(note).toContain('| Tags | Urgent, Work |')
+  })
+})
+
+describe('code given no language in Notion’s HTML export (decision 416)', () => {
+  it('comes in with none, and code given one keeps it', () => {
+    const note = fs.readFileSync(path.join(vault, 'Imported', 'Code.md'), 'utf8')
+    expect(note).toContain('```\nplain words\n```\n\n```Python\nx = 1\n```')
   })
 })
 

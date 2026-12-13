@@ -321,6 +321,7 @@
 | A quotation written with `<q>` keeps its quote marks (413) | Done 2026-12-13 |
 | A picture selected alone is clipped as that picture (414) | Done 2026-12-13 |
 | A clipped page's addresses are read against its base (415) | Done 2026-12-13 |
+| Code given no language comes in with none, from Notion and Prism (416) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5599,6 +5600,17 @@
     against a fake page, as `clip-main-part` runs it, sending the base. A scenario would have to give Stone's own
     page a `<base>`, which would move its own addresses.
     Gates: GATES415
+
+416. **Code given no language comes in with none, from Notion and Prism** (2026-12-13, follows 389 and 401).
+    Notion's HTML export names every code block given no language, its default, `language-Plain Text`, which a
+    class reads as `language-Plain`, so each came in as code in a language called "Plain"; Prism's
+    `language-none` and Rouge's `language-plaintext` on the block itself came in as languages called "none" and
+    "plaintext". The names a wrapper or an attribute gives for no language were already read as none (389,
+    401); a block's own class now is too, and "plain" is one of them. A language Notion does name, such as
+    `language-Python`, keeps the case Notion writes it in, which Stone reads as any other when it runs the block.
+    Tests: `tests/unit/html-code-plain.test.ts`, failing first; and a case in `tests/ui/notion-html.test.ts`,
+    failing first against the commit before.
+    Gates: GATES416
 
 ## Friction log
 
