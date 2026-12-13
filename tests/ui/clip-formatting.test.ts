@@ -6,8 +6,9 @@
  * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), a task list lost its
  * checkboxes (decision 381), a reply's own words after the quote it answered fell out of its quote (decision
  * 383), a title holding a logo ended at the logo (decision 384), what the page hid came in as words (decision
- * 386), code lost its blank lines and its first line's indent (decision 387), and code set beside its line
- * numbers brought the numbers in as code of their own (decision 388).
+ * 386), code lost its blank lines and its first line's indent (decision 387), code set beside its line numbers
+ * brought the numbers in as code of their own (decision 388), and a README's code lost the language GitHub names
+ * around it (decision 389).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -114,6 +115,13 @@ describe('a clipped page’s code beside its line numbers (decision 388)', () =>
     const note = await clip('Numbered', html)
     expect(note).toContain('```\na()\nb()\n```')
     expect(note).not.toContain('1\n2')
+  })
+})
+
+describe('a clipped README’s code (decision 389)', () => {
+  it('keeps the language GitHub names around it', async () => {
+    const html = '<div class="highlight highlight-source-python notranslate"><pre>print(1)</pre></div>'
+    expect(await clip('Readme code', html)).toContain('```python\nprint(1)\n```')
   })
 })
 

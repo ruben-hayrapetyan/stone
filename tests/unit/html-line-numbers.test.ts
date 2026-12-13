@@ -17,7 +17,8 @@ describe('a code block beside its line numbers (decision 388)', () => {
 
   it('reads numbers written as lines and the code’s own language', () => {
     const hexo = numbered('<span class="line">1</span><br><span class="line">2</span>', 'a()<br>b()')
-    expect(htmlToMarkdown(`<figure class="highlight js">${hexo}</figure>`)).toBe('```\na()\nb()\n```')
+    // The figure's language, read since decision 389.
+    expect(htmlToMarkdown(`<figure class="highlight js">${hexo}</figure>`)).toBe('```js\na()\nb()\n```')
     const rouge =
       '<table class="rouge-table"><tbody><tr><td class="gutter gl"><pre class="lineno">7\n8\n</pre></td>' +
       '<td class="code"><pre class="language-ruby">puts 1\nputs 2\n</pre></td></tr></tbody></table>'

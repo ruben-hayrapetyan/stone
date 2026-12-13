@@ -294,6 +294,7 @@
 | What a page does not show stays out of a clip or an import (386) | Done 2026-12-12 |
 | A code block taken from HTML keeps its blank lines and its first line's indent (387) | Done 2026-12-12 |
 | Code set beside its line numbers comes in as the code alone (388) | Done 2026-12-12 |
+| A code block keeps the language a page names on a wrapper around it (389) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5213,6 +5214,18 @@
     Tests: `tests/unit/html-line-numbers.test.ts`, failing first, with a random suite over starts and lengths; a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES388
+
+389. **A code block keeps the language a page names on a wrapper around it** (2026-12-12). Stone runs a block by
+    its fence's language. Most highlighters name it on the `<pre>` or its `<code>`, but GitHub
+    (`highlight-source-python`), Jekyll's Rouge and MkDocs (`language-ruby`), Sphinx (`highlight-python3`) and
+    Hexo (`<figure class="highlight js">`) name it on a wrapper around them, so a clipped README's Python came in
+    with no language and could not be run. The wrappers that open just before a `<pre>` are now read, the nearest
+    first, in `src/main/html-code-language.ts`. A language the block names itself still wins; Sphinx's `default`
+    and `none`, Hexo's `plaintext` and GitHub's grammar names such as `highlight-text-html-basic` are no language.
+    Decision 388's Hexo example now comes in as `js`.
+    Tests: `tests/unit/html-code-wrappers.test.ts`, failing first, with a random suite over languages and depths;
+    a case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES389
 
 ## Friction log
 

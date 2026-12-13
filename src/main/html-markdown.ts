@@ -12,6 +12,7 @@
  */
 
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
+import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
 import { inlineMarks, restoreTags } from './html-inline'
 import { withoutUnseen } from './html-unseen'
@@ -32,9 +33,6 @@ function boxedItem(_match: string, item: string, wrappers: string, attributes: s
   if (!/\stype\s*=\s*["']?checkbox\b/i.test(spaced)) return `${item}${wrappers}`
   return `${item}${wrappers}${/\schecked(?![\w-])/i.test(spaced) ? '[x]' : '[ ]'} `
 }
-
-// The language a highlighter names in a class, `language-python` or `lang-js`, for the fence to carry.
-const CODE_LANGUAGE_RE = /\b(?:language|lang)-([\w#+-]+)/i
 
 /** A fence longer than any run of backticks in the code, so the code cannot close it early. */
 function fenceFor(code: string): string {
@@ -143,7 +141,8 @@ const SPACE = '[ \\t\\n\\r\\f]'
 // What a `<pre>` holds runs to its end or to the next `<pre>`: read to the end of the page, a page of `<pre>` left
 // open took each of them that far.
 const PRE_INSIDE = String.raw`(?:(?!<\/?pre\b)[\s\S])*`
-const PRE_RE = new RegExp(String.raw`<pre\b([^>]*)>(${PRE_INSIDE})<\/pre>`, 'gi')
+// With the wrappers that open just before it, where a page may name its language (decision 389).
+const PRE_RE = new RegExp(String.raw`((?:<(?:div|figure)\b[^>]*>\s*)*)<pre\b([^>]*)>(${PRE_INSIDE})<\/pre>`, 'gi')
 // Any other tag is passed over whole: a browser reads an attribute's spaces as they are written (decision 353).
 const SOURCE_SPACE_RE = new RegExp(
   String.raw`(<pre\b[^>]*>${PRE_INSIDE}<\/pre>)|${SPACE}*(${BLOCK_TAG})${SPACE}*|(<[^>]*>)|${SPACE}+`,
@@ -287,13 +286,12 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   // below removed (decision 333).
   // A `<br>` in code was stripped with the other tags, joining the lines it divided (decision 375).
   // Only the blank lines around it go: trimmed whole, a sample lost its first line's indent (decision 387).
-  out = out.replace(PRE_RE, (_m, attributes: string, inner: string) => {
+  out = out.replace(PRE_RE, (_m, wrappers: string, attributes: string, inner: string) => {
     const code = inner.replace(BREAK_RE, '\n').replace(/<[^>]+>/g, '').replace(/^(?:[ \t]*\n)+/, '').trimEnd()
     const codeAttributes = /^\s*<code([^>]*)>/i.exec(inner)?.[1] ?? ''
-    const named = CODE_LANGUAGE_RE.exec(attributes) ?? CODE_LANGUAGE_RE.exec(codeAttributes)
     const fence = fenceFor(decodeEntities(code))
     const held = code.replace(/^[ \t]*$/gm, BLANK_CODE_LINE)
-    return `\n\n${fence}${named?.[1] ?? ''}\n${held}\n${fence}\n\n`
+    return `${wrappers}\n\n${fence}${codeLanguage(wrappers, attributes, codeAttributes)}\n${held}\n${fence}\n\n`
   })
   out = out.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_m, inner: string) => {
     const code = inner.replace(BREAK_RE, ' ').replace(/<[^>]+>/g, '')
