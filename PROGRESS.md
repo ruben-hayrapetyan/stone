@@ -289,6 +289,7 @@
 | A clipped task list keeps its checkboxes (381) | Done 2026-12-12 |
 | A note's excerpt leaves out the markup the editor hides (382) | Done 2026-12-12 |
 | A quote inside a quote survives HTML import (383) | Done 2026-12-12 |
+| A heading holding a picture, a line break or sitting in a quote survives HTML import (384) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5154,6 +5155,17 @@
     Tests: `tests/unit/html-quotes.test.ts`, failing first, with a random suite over depths; a case in
     `tests/ui/clip-formatting.test.ts`, failing first.
     Gates: GATES383
+
+384. **A heading holding a picture, a line break or sitting in a quote survives HTML import** (2026-12-12). The
+    clipper and the importers set a picture on a line of its own, so a README's title holding its logo, `<h1><img>
+    Stone</h1>`, came in as a heading holding the picture and "Stone" as a paragraph under it; a line break in a
+    heading did the same. Headings were read after quotes, which strip the tags of what they hold, so a heading
+    in a quote came in as plain quoted text. A heading is now one line, its pictures and breaks in it, and is
+    read before quotes, so a quoted one keeps its level. A table in a quote still comes out of it; that is rare
+    and its own step.
+    Tests: `tests/unit/html-headings.test.ts`, failing first, with a random suite over headings with breaks; a
+    case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES384
 
 ## Friction log
 

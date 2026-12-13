@@ -296,6 +296,15 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
   })
 
+  // Headings before quotes, which strip the tags of what they hold: a quoted heading lost its level (decision 384).
+  out = out.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
+    // A picture or a line break in it was a line of its own, which ended the heading there (decision 384).
+    const words = inner.replace(/<[^>]+>/g, '').replace(/\s*\n\s*/g, ' ').trim()
+    // A heading is bold already, and a bold around all of it only says so again.
+    const text = words.replace(/^\*\*((?:(?!\*\*)[\s\S])+)\*\*$/, '$1')
+    return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n'
+  })
+
   out = out.replace(/<hr[^>]*>/gi, '\n\n---\n\n')
   // The innermost quote first: the outer one ended at the inner one's end, so a reply's own words after the quote
   // it answered fell out of its quote (decision 383).
@@ -303,12 +312,6 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     last = out
     out = out.replace(INNERMOST_QUOTE_RE, (_m, inner: string) => quoteBlock(inner))
   }
-
-  out = out.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
-    // A heading is bold already, and a bold around all of it only says so again.
-    const text = inner.replace(/<[^>]+>/g, '').trim().replace(/^\*\*((?:(?!\*\*)[\s\S])+)\*\*$/, '$1')
-    return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n'
-  })
 
   // The cells of a table that is no grid of words stand apart, as paragraphs.
   out = writeTables(blockStarts(convertLists(blockBreaks(out)).replace(/<[^>]+>/g, '')))
