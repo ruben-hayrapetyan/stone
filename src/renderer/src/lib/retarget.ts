@@ -53,6 +53,16 @@ export function movingFiles(move: (relPath: string) => string, vaultFiles: strin
 }
 
 /**
+ * Whether a tab's target is inside `folder`: a note by its vault path, or a code or text file open by its whole path
+ * in the vault (`vaultFiles` is that prefix). A folder sent to the trash closed its notes' tabs and passed the files
+ * by, which stayed open on a file in the trash (decision 476).
+ */
+export function inFolder(target: string, folder: string, vaultFiles: string | null): boolean {
+  if (target.startsWith(`${folder}/`)) return true
+  return vaultFiles !== null && target.startsWith(`${vaultFiles}${folder}/`)
+}
+
+/**
  * The closed tabs after a move, each with its history where it went, so Reopen closed tab finds the note under its new
  * name rather than taking it for gone (decision 461). The same list when none of them moved.
  */

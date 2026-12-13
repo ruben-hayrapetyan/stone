@@ -32,7 +32,7 @@ import { openVaultFile } from './open-file'
 import { describeError } from './lib/errors'
 import { folderForNewNote } from './lib/new-note-folder'
 import { treeSelection } from './tree-selection'
-import { movedClosedTabs, movedFavorites, movedUnsaved, movingFiles, retargetOpenNotes } from './lib/retarget'
+import { inFolder, movedClosedTabs, movedFavorites, movedUnsaved, movingFiles, retargetOpenNotes } from './lib/retarget'
 import { movePath, type Move } from '@shared/path-move'
 import { notesMoved } from './lib/doc-moves'
 import { createSaveQueue } from './lib/save-queue'
@@ -1518,7 +1518,9 @@ export const useStone = create<StoneState>((set, get) => ({
       await get().flushSaves()
       const { trashed } = await window.stone.folders.remove(relPath)
       set((state) => {
-        const inside = (path: string): boolean => path.startsWith(`${relPath}/`)
+        // Code and text files open by their whole paths go with it too (decision 476).
+        const vaultFiles = state.vaultPath ? docTarget(`${state.vaultPath}/`) : null
+        const inside = (path: string): boolean => inFolder(path, relPath, vaultFiles)
         const docs = Object.fromEntries(Object.entries(state.docs).filter(([path]) => !inside(path)))
         const panes = state.panes.map((pane) => {
           const tabs = pane.tabs.filter((tab) => !inside(tab.relPath))

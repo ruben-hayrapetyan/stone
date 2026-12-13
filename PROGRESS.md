@@ -381,6 +381,7 @@
 | Notes of one title made at once are all kept (473) | Done 2026-12-13 |
 | Renaming in a dialog refuses a taken name (474) | Done 2026-12-13 |
 | A note exported as Markdown or HTML holds what was just typed (475) | Done 2026-12-13 |
+| An open code file goes with its folder to the trash (476) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6476,6 +6477,18 @@
     Tests: `tests/ui/export-unsaved-typing.test.ts`, words typed and the note exported at once as Markdown and as
     HTML through the menu, each failing first on the Mac.
     Gates: GATES475
+
+476. **An open code file goes with its folder to the trash** (2026-12-13, follows 467). Found by hand after 475. A
+    folder moved to the trash in Stone closed the tabs of its notes, which are open by their vault paths, and passed
+    by a code or text file in it, open by its whole path: its tab stayed open on a file now in the trash, and typing
+    in it failed with "“Doomed” is no longer there. Something outside Stone may have moved or deleted it", though
+    Stone had. Such a file's tab now closes with the notes' (`inFolder` in `src/renderer/src/lib/retarget.ts`, used
+    by `deleteFolder`); its typing is saved before the folder goes, as before, so it is in the trash with it. A
+    library document outside the vault is left alone.
+    Tests: `tests/unit/tabs-in-folder.test.ts`, examples and a random suite, failing first;
+    `tests/ui/code-file-folder-trashed.test.ts`, a code file typed in and its folder trashed, the tab closed and the
+    typing in the trash, failing first on the Mac.
+    Gates: GATES476
 
 ## Friction log
 
