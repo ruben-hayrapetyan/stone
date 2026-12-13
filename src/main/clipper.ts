@@ -30,6 +30,11 @@ const MAX_BODY = 8 * 1024 * 1024
 export interface ClipRequest {
   title?: string
   url?: string
+  /**
+   * The address the page reads its own addresses against: its `<base href>`, where it has one. Read against `url`,
+   * a picture on a page whose base is elsewhere came in at an address that isn't there (decision 415).
+   */
+  base?: string
   /** The page, or the user's selection within it, as HTML. */
   html?: string
   /** Plain text, used when the caller could not give HTML. */
@@ -80,7 +85,7 @@ function readBody(req: http.IncomingMessage): Promise<string> {
 
 /** Turn a clip payload into the note body, keeping the source in frontmatter. */
 export function clipToMarkdown(clip: ClipRequest): string {
-  if (clip.html?.trim()) return htmlToMarkdown(clip.html, { rewriteUrl: fromPage(clip.url) })
+  if (clip.html?.trim()) return htmlToMarkdown(clip.html, { rewriteUrl: fromPage(clip.base || clip.url) })
   return (clip.text ?? '').trim()
 }
 
@@ -268,7 +273,7 @@ export function bookmarkletSource(port: number, token: string): string {
   fetch('http://127.0.0.1:${port}/clip', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Stone-Token': '${token}' },
-    body: JSON.stringify({ title: document.title, url: location.href, html: html })
+    body: JSON.stringify({ title: document.title, url: location.href, base: document.baseURI, html: html })
   })
     .then(function(r){ return r.json(); })
     .then(function(d){ if (!d.ok) throw new Error(d.error); })

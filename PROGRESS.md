@@ -320,6 +320,7 @@
 | A very long table comes in (412) | Done 2026-12-12 |
 | A quotation written with `<q>` keeps its quote marks (413) | Done 2026-12-13 |
 | A picture selected alone is clipped as that picture (414) | Done 2026-12-13 |
+| A clipped page's addresses are read against its base (415) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5586,6 +5587,18 @@
     Tests: a case in `tests/ui/clip-selection.test.ts`, failing first against the commit before with the page
     around the picture.
     Gates: GATES414
+
+415. **A clipped page's addresses are read against its base** (2026-12-13). A page's `<base href>` is what its
+    browser reads its addresses against, and a clip read them against the page's own address, so a page at
+    `/blog/post` with `<base href="/">`, as single-page sites write, had its picture `assets/chart.png` clipped as
+    `/blog/assets/chart.png`, which isn't there, and its links the same. The bookmarklet now sends
+    `document.baseURI`, the page's address where it has no base, and the clip reads addresses against it; a
+    client that sends none has them read against the page's address, as before. A bookmarklet dragged to the
+    bar before this sends none until it is dragged again.
+    Tests: `tests/unit/clip-base.test.ts`, failing first: the clip read against the base, and the bookmarklet run
+    against a fake page, as `clip-main-part` runs it, sending the base. A scenario would have to give Stone's own
+    page a `<base>`, which would move its own addresses.
+    Gates: GATES415
 
 ## Friction log
 
