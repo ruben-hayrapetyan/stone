@@ -3,7 +3,8 @@
  * and the HTML export did not, so an embed came out as a bare link with its `!` left in front. And a note that
  * begins with its title as a heading printed that title twice, once above the note and once as its first line
  * (decision 208). A list with blank lines between its items came out as one list per item (decision 373). Bold
- * holding italics, or written with underscores, came out with its marks (decision 378).
+ * holding italics, or written with underscores, came out with its marks (decision 378), and a rule written
+ * `* * *` as a list (decision 379).
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -19,7 +20,8 @@ beforeAll(() => {
     'Long.md': '# Long\n\nIntro.\n\n## Part 1\n\nFirst part.\n\n## Part 2\n\nSecond part.\n',
     'Emb.md': 'Top.\n\n![[Long#Part 2]]\n\n![[Long#Part 9]]\n\nEnd.\n',
     'Steps.md': '1. Mix.\n\n2. Bake.\n\n   Wait an hour.\n\n   - and cool\n\n3. Eat.\n',
-    'Bold.md': 'A **bold *new* plan** and a __firm__ one.\n'
+    'Bold.md': 'A **bold *new* plan** and a __firm__ one.\n',
+    'Rules.md': 'Above.\n\n* * *\n\nBetween.\n\n-----\n\nBelow.\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -66,5 +68,13 @@ describe('a note exported as HTML (decision 207)', () => {
     expect(ok(dir, 'eval', "window.stone.exporter.html('Bold.md')").value).toBe(file)
     const body = fs.readFileSync(file, 'utf8').split('<body>')[1]
     expect(body).toContain('A <strong>bold <em>new</em> plan</strong> and a <strong>firm</strong> one.')
+  })
+
+  it('draws a rule written with spaces between its marks, or more than three (decision 379)', () => {
+    const file = path.join(out, 'Rules.html')
+    ok(dir, 'dialogs', '--answer', JSON.stringify(file))
+    expect(ok(dir, 'eval', "window.stone.exporter.html('Rules.md')").value).toBe(file)
+    const body = fs.readFileSync(file, 'utf8').split('<body>')[1].replace(/\n/g, '')
+    expect(body).toContain('<p>Above.</p><hr /><p>Between.</p><hr /><p>Below.</p>')
   })
 })

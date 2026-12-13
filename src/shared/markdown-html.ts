@@ -704,7 +704,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
       continue
     }
 
-    if (/^\s*(?:---|\*\*\*|___)\s*$/.test(line)) {
+    // Three or more of one mark, as the editor and CommonMark read a rule; `* * *` printed as a list (decision 379).
+    if (/^\s*([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(line)) {
       closeBlocks()
       out.push('<hr />')
       continue

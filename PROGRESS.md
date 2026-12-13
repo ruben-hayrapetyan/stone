@@ -284,6 +284,7 @@
 | Entities in imported HTML read as a browser reads them (376) | Done 2026-12-12 |
 | A mail link writes a mail, and a www. link reaches its page (377) | Done 2026-12-12 |
 | Bold holding italics, or written with underscores, prints as bold (378) | Done 2026-12-12 |
+| A rule written `* * *` or `----` prints as a rule (379) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5101,6 +5102,13 @@
     Tests: `tests/unit/print-bold.test.ts`, failing first, with a random suite over bold holding italics written
     either way; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
     Gates: GATES378
+
+379. **A rule written `* * *` or `----` prints as a rule** (2026-12-12). Print and HTML export knew only `---`,
+    `***` and `___` as a rule, so `----` printed as words, and `* * *` and `- - -` as a list holding stars or
+    dashes, where the editor, as CommonMark, draws a rule for three or more of one mark with spaces between.
+    Tests: `tests/unit/print-rules.test.ts`, failing first, with a random suite over marks and the spaces between
+    them; a case in `tests/ui/html-export.test.ts`, failing first against the commit before.
+    Gates: GATES379
 
 ## Friction log
 
