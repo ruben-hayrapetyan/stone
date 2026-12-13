@@ -323,6 +323,7 @@
 | A clipped page's addresses are read against its base (415) | Done 2026-12-13 |
 | Code given no language comes in with none, from Notion and Prism (416) | Done 2026-12-13 |
 | A link between imported notes leads to the note written, where a name is taken (417) | Done 2026-12-13 |
+| An Evernote note is dated by the local clock (418) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5626,6 +5627,16 @@
     `tests/unit/enex-links.test.ts`; and `tests/ui/import-taken-names.test.ts`, failing first: a second Evernote
     notebook's link, and two Notion pages of one title.
     Gates: GATES417
+
+418. **An Evernote note is dated by the local clock** (2026-12-13, follows 193 and 197). Evernote writes when a note
+    was created in UTC, `20240102T013000Z`, and the import took the UTC day for the note's `date:`, so a note
+    written on the evening of 1 January in New York came in dated 2 January, as Evernote never showed it, and a
+    journal kept in Evernote came in with its evening entries a day late. The day is now the one on the local
+    clock, as Stone names days (193, 197). A task's due day already kept its own zone (363).
+    Tests: `tests/unit/enex-created-date.test.ts`, with the clock in New York, failing first, with a random suite
+    over moments; the fields test in `tests/unit/enex-notes.test.ts` now gives a note created at midday, whose day
+    is the same in every zone. The import writes the day it is given, so no scenario is added.
+    Gates: GATES418
 
 ## Friction log
 

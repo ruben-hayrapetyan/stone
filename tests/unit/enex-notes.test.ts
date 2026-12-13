@@ -64,7 +64,7 @@ describe('an Evernote note’s fields (decision 408)', () => {
   it('are read from it alone, past its content and its tasks', () => {
     const block =
       '<title> Caf&#233; </title><content><![CDATA[<en-note><title>No</title></en-note>]]></content>' +
-      `<created>20240102T030405Z</created><tag>big plans</tag><tag>work</tag>${task}`
+      `<created>20240102T120405Z</created><tag>big plans</tag><tag>work</tag>${task}`
     expect(enexTitle(block)).toBe('Café')
     const note = enexNote(block)
     expect(note).toMatchObject({ title: 'Café', created: '2024-01-02', tags: ['big-plans', 'work'] })

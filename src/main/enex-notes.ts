@@ -6,6 +6,7 @@
 import { decodeEntities } from './html-entities'
 import { enexResources, type EnexResource } from './enex-media'
 import { enexTasks, type EnexTask } from './enex-tasks'
+import { toISODate } from '@shared/nl-date'
 
 export interface EnexNote {
   title: string
@@ -72,18 +73,29 @@ export function enexTitle(block: string): string {
   return titleOf(ownFields(block))
 }
 
+/**
+ * The day on the local clock of a moment Evernote writes in UTC, `20240102T013000Z`. The UTC day put a note written
+ * on an evening in New York on the next day (decision 418).
+ */
+function localDay(stamp: string): string | null {
+  const parts = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/.exec(stamp)?.slice(1).map(Number)
+  if (!parts) return null
+  const [year, month, day, hours, minutes, seconds] = parts
+  return toISODate(new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds)))
+}
+
 /** The note whose inside is `block`. */
 export function enexNote(block: string): EnexNote {
   const own = ownFields(block)
   const content = /<content>([\s\S]*?)<\/content>/.exec(block)?.[1] ?? ''
-  const created = /<created>(\d{8})T/.exec(own)?.[1] ?? null
+  const created = localDay(/<created>([^<]*)<\/created>/.exec(own)?.[1] ?? '')
   const tags = [...own.matchAll(/<tag>([\s\S]*?)<\/tag>/g)].map((tag) => tag[1].trim())
   return {
     title: titleOf(own),
     content: content.replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, ''),
     resources: enexResources(block),
     tasks: enexTasks(block),
-    created: created ? `${created.slice(0, 4)}-${created.slice(4, 6)}-${created.slice(6, 8)}` : null,
+    created,
     tags: tags.map((tag) => decodeEntities(tag).replace(/\s+/g, '-'))
   }
 }
