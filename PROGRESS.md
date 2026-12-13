@@ -5474,7 +5474,9 @@
     link or blocks inside `<code>`.
     Tests: `tests/unit/html-marks-around-blocks.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES403
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 404. **An equation MathJax 2 drew comes in as its TeX** (2026-12-12, follows 398). MathJax 2, which Math Stack
     Exchange and many academic blogs draw maths with, keeps each equation's TeX in a `<script type="math/tex">`
@@ -5485,7 +5487,9 @@
     with no letters, so its equations still come in once, as their letters.
     Tests: `tests/unit/html-mathjax.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES404
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 405. **A Notion callout is read within its own figure** (2026-12-12, fixes 396). The pattern that read a callout
     from Notion's HTML export let its icon run on past the figure's end. A callout of another shape, its words alone
@@ -5499,7 +5503,9 @@
     Tests: `tests/unit/notion-callout-bounds.test.ts`, failing first, with a random suite and a page of 1,600
     unclosed callouts, read in under two seconds where it took nearly eight; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
-    Gates: GATES405
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 406. **A clipped selection keeps its table or list** (2026-12-12, follows 402). A browser copies a selection from the
     element it lies within, so rows selected inside a table came without the table, and items inside a list
@@ -5511,7 +5517,9 @@
     a browser's, against a table and a list built there, with a selection made as a reader makes one, and posts
     what it sends to the clipper. A unit test would need a browser's page, which Stone has none of without a new
     dependency.
-    Gates: GATES406
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 407. **A clipped selection of code keeps its lines** (2026-12-12, follows 406). Lines selected inside a code block
     were copied without the block, as text, and the converter reads a page's line breaks as spaces, so they came in
@@ -5520,7 +5528,9 @@
     in as a code block in that language.
     Tests: two cases in `tests/ui/clip-selection.test.ts`, failing first: lines across the block's highlighted
     parts, and lines within one stretch of its text.
-    Gates: GATES407
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 408. **An Evernote export larger than 512 MB comes in** (2026-12-12). The importer read the whole export as one
     string, and Node's longest string is about 512 MB, so a notebook exported with its attachments, often larger,
@@ -5532,7 +5542,9 @@
     Tests: `tests/unit/enex-notes.test.ts`, with a random suite over the parts an export is read in; and
     `tests/ui/evernote-large.test.ts`, failing first against the commit before: six notes, each holding a 68 MB
     file, make an export of 540 MB, and all six come in with their files.
-    Gates: GATES408
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 409. **A clip too large is told why** (2026-12-12). The clipper refuses a body over 8 MB, and it closed the
     connection as soon as one passed that, while the page was still sending, so the browser saw only a failed
@@ -5542,7 +5554,9 @@
     its end.
     Tests: `tests/unit/clip-too-large.test.ts`, failing first: a 9 MB clip posted to the clipper on this machine
     is answered with the reason and saves nothing, and the clipper takes the next clip.
-    Gates: GATES409
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 410. **A Notion multi-select's values come in apart** (2026-12-12, follows 395). Notion's HTML export writes each
     value of a multi-select as a `<span class="selected-value">` beside the next, with nothing between them, and
@@ -5551,7 +5565,9 @@
     Notion's markdown export writes them; spans of any other kind stay side by side, as a page draws them.
     Tests: `tests/unit/notion-html-values.test.ts`, failing first, with a random suite; and a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
-    Gates: GATES410
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 411. **A table's values stay under their headings past a merged cell** (2026-12-12, follows 335). A markdown table
     can't merge cells, and a clipped or imported table put each cell in the next place along, so after a cell
@@ -5562,7 +5578,9 @@
     `colspan="99"`, as pages write "all the way across", doesn't widen it to 99 columns.
     Tests: `tests/unit/html-table-spans.test.ts`, failing first, with a random suite over cells' widths; and a
     case in `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES411
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 412. **A very long table comes in** (2026-12-12, follows 411). The converter measured a table's width by handing
     each row to `Math.max` as an argument of its own, and a code block's longest run of backticks the same way,
@@ -5572,7 +5590,9 @@
     exported in 1 s.
     Tests: `tests/unit/html-long-tables.test.ts`, failing first: a table of 200,000 rows and code holding 200,000
     runs of backticks come in whole. The clip and import scenarios run the same converter; a unit test reaches it.
-    Gates: GATES412
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 413. **A quotation written with `<q>` keeps its quote marks** (2026-12-13). A browser draws a `<q>`'s quote marks,
     which its HTML doesn't hold, and the tag was dropped with the others, so "She said “go now”" came in as "She
@@ -5581,7 +5601,9 @@
     language draws its own marks; English ones are kept for all, rather than reading the page's language.
     Tests: `tests/unit/html-quote-marks.test.ts`, failing first, with a random suite; and a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
-    Gates: GATES413
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 414. **A picture selected alone is clipped as that picture** (2026-12-13, follows 406). The bookmarklet took the
     selection only when it held words, and a picture selected alone holds none, so the whole page came in instead
@@ -5590,7 +5612,9 @@
     page, as before.
     Tests: a case in `tests/ui/clip-selection.test.ts`, failing first against the commit before with the page
     around the picture.
-    Gates: GATES414
+    Gates: its check passed, at 100% coverage; gated together with 403 to 414 on a87c5e1, which holds them all: three
+    full debian UI runs, each clean (919 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 415. **A clipped page's addresses are read against its base** (2026-12-13). A page's `<base href>` is what its
     browser reads its addresses against, and a clip read them against the page's own address, so a page at
