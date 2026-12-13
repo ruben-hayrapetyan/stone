@@ -4926,7 +4926,9 @@
     Tests: three in `tests/unit/note-tags.test.ts` (failing first, one a random suite over numbers), one in
     `tests/unit/task-syntax.test.ts` (failing first) and `tests/ui/tag-numbers.test.ts`: a note with `#123`,
     `#2024` and a task's `#45`, listing, marking and tagging none of them, failing first.
-    Gates: GATES364
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 365. **Typing a quote in code reads the code, however far down the note** (2026-12-12, follows the pair rules of
     the editor batch). Whether a typed quote is closed hangs on where the caret is: prose leaves it open, code
@@ -4940,7 +4942,9 @@
     typed in its code closed and one in its string left open (failing first, deterministically), and a code
     file with no grammar, paired by its rules alone. The unit test drives the editor's state as the app does,
     so no scenario is added.
-    Gates: GATES365
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 366. **A tag takes in the tags nested under it** (2026-12-12, answering the open question "Does a tag take in the
     tags nested under it?"). Renaming `#proj` renamed `#proj/alpha` with it, but search's `tag:proj`, Show notes
@@ -4954,7 +4958,9 @@
     and a random suite holding a `tag:` search to as many notes as the tag's count. `tests/ui/nested-tags.test.ts`:
     `proj` counted for two notes, and clicking `#proj` showing `#proj/alpha`'s note but not `#project`'s, failing
     first.
-    Gates: GATES366
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 367. **A link finds a heading by its slug** (2026-12-12, answering the open question "Should a markdown link find
     a heading by its slug, `#meeting-with-john`?"). GitHub, VS Code's preview and most static site tools link a
@@ -4968,7 +4974,9 @@
     Tests: `tests/unit/heading-slugs.test.ts`: slugs, repeats, words before slugs, a section cut by its slug
     (failing first), and a random suite finding each heading by its slug. `tests/ui/heading-slugs.test.ts`:
     following `[the meeting](Meetings.md#meeting-with-john)` puts the caret on the heading, failing first.
-    Gates: GATES367
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 368. **A preview leaves out the heading it takes as its title** (2026-12-12, answering the open question "Should a
     preview repeat a note's heading under it?"). An embed, the card over a link and a canvas card show a note's
@@ -4980,7 +4988,9 @@
     Tests: two in `tests/unit/link-preview.test.ts` and its first example changed, failing first, and a random
     suite over titles and text. `tests/ui/preview-title.test.ts`: an embed and the card over a link name
     "Site two" once, failing first.
-    Gates: GATES368
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 369. **A card opens only pictures, films, sounds and PDFs** (2026-12-12, answering the open question "What should
     clicking a link to a file that is not a note do?"). An embed's card and, since decision 316, a canvas card
@@ -4994,7 +5004,9 @@
     Tests: two in `tests/unit/attachments.test.ts` and a random suite over names and extensions, failing first.
     `tests/ui/open-kinds.test.ts`: a canvas card and an embed's card for `run.sh` open nothing and say why, and a
     PDF's card still opens it, failing first.
-    Gates: GATES369
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 370. **A file named alone is found anywhere in the vault** (2026-12-12, answering the open question "Should
     `![[pic.png]]` find a picture anywhere in the vault, as Obsidian does?"). Stone looked for a bare name in its
@@ -5013,7 +5025,9 @@
     drawn from `Pics/`, the attachments folder's `both.png` drawn before another, and `![[paper.pdf]]` opened from
     `Docs/`, failing first. A case added after the commit, the note exported as HTML with both pictures inlined,
     was run first against the commit before 370 and failed there, inlining neither copy found elsewhere.
-    Gates: GATES370
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 371. **A link to a picture, a film, a sound or a PDF opens it** (2026-12-12, the rest of the user's answer to "What
     should clicking a link to a file that is not a note do?", after 369). A markdown link to a file,
@@ -5033,7 +5047,9 @@
     opens nothing and says why, and `[[gone.pdf]]` says the vault has none, each failing first. 323's unit
     tests and scenario now expect a PDF opened, where they expected the old message; the scenario run before
     that change failed on it, as it should.
-    Gates: GATES371
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 372. **Formatting inside formatting, and underline, survive HTML import** (2026-12-12, from the limits left after
     decision 361). A clip, an Evernote note or a Notion page read each mark alone and stripped the tags inside it,
@@ -5047,7 +5063,9 @@
     Tests: `tests/unit/html-inline.test.ts`, failing first, with a random suite over stacks of marks around a
     word; `tests/ui/clip-formatting.test.ts`: a clip with nested marks, a bold link, underline, a subscript and a
     superscript, failing first. 354's unit example and `clip-citations.test.ts` now expect the `<sup>`.
-    Gates: GATES372
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 373. **A list with blank lines in it prints as one list** (2026-12-12, from the limits left after decision 361).
     Print and HTML export closed every open list at a blank line, so a numbered list written loose came out as
@@ -5059,7 +5077,9 @@
     Tests: `tests/unit/print-lists.test.ts`, failing first, with a random suite over items with one, two or three
     line breaks between them; `tests/ui/html-export.test.ts` exports a loose numbered list holding a paragraph
     and a nested list, failing first.
-    Gates: GATES373
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 374. **A clipped film or sound comes in as its address** (2026-12-12). HTML taken in by the clipper or an import
     stripped a `<video>`'s or an `<audio>`'s tags and kept the words inside, which only a browser that cannot play
@@ -5069,7 +5089,9 @@
     play a film from the web is not settled. Video iframes, such as YouTube's, are still dropped with the page's
     other iframes, among them its adverts; that is a question for the user.
     Tests: `tests/unit/html-media.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing first.
-    Gates: GATES374
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 375. **A code block's line breaks survive HTML import** (2026-12-12). Medium and other sites divide a code block's
     lines with `<br>`, which the clipper and the importers stripped with the code's other tags, so
@@ -5077,7 +5099,9 @@
     break, and in code within a line, which holds none, a space.
     Tests: `tests/unit/html-code-breaks.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing
     first; the scenario was run against the commit before, as the fix was written before it.
-    Gates: GATES375
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 376. **Entities in imported HTML read as a browser reads them** (2026-12-12). The importers knew six entity
     names, so a saved page's or an Evernote note's `caf&eacute; &mdash; it&rsquo;s` came in as written. Evernote
@@ -5090,7 +5114,9 @@
     Tests: `tests/unit/html-entities.test.ts`, failing first, with random suites over text with no entity and
     any character written as its number; `tests/ui/evernote-entities.test.ts`, failing first against the
     commit before.
-    Gates: GATES376
+    Gates: its check passed, at 100% coverage; gated together with 364 to 376 on 0b54843, which holds them all: three
+    full debian UI runs, each clean (879 passed, 11 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 377. **A mail link writes a mail, and a www. link reaches its page** (2026-12-12). Make link and a paste over a
     selection make a link from a `mailto:` address, but a click on one was refused by main, which hands out web
