@@ -11,8 +11,9 @@
  * around it (decision 389), a README's alert came in as a paragraph naming its kind (decision 390), a page
  * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), a card's
  * title ran into its summary as one link's words (decision 399), a link that runs the page's script came in as
- * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), and a
- * mark around whole paragraphs ran them together (decision 403).
+ * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), a mark
+ * around whole paragraphs ran them together (decision 403), and an equation MathJax 2 drew came in twice over
+ * without its TeX (decision 404).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -175,6 +176,16 @@ describe('a clipped mark around whole paragraphs (decision 403)', () => {
   it('goes into each, which stay apart', async () => {
     const html = '<em><p>Editor’s note.</p><p>Read on.</p></em><p>The story.</p>'
     expect(await clip('Note', html)).toContain('*Editor’s note.*\n\n*Read on.*\n\nThe story.')
+  })
+})
+
+describe('a clipped equation drawn by MathJax 2 (decision 404)', () => {
+  it('comes in as its TeX', async () => {
+    const drawn =
+      '<span class="MathJax_CHTML" id="MathJax-Element-1-Frame"><span aria-hidden="true">E=mc2</span>' +
+      '<span class="MJX_Assistive_MathML"><math><mi>E</mi></math></span></span>'
+    const html = `<p>So ${drawn}<script type="math/tex" id="MathJax-Element-1">E=mc^2</script> holds.</p>`
+    expect(await clip('MathJax', html)).toContain('So $E=mc^2$ holds.')
   })
 })
 

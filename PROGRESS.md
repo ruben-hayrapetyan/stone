@@ -309,6 +309,7 @@
 | A code block's language named in an attribute comes in (401) | Done 2026-12-12 |
 | The bookmarklet clips a page's longest article (402) | Done 2026-12-12 |
 | A mark around blocks goes into each (403) | Done 2026-12-12 |
+| An equation MathJax 2 drew comes in as its TeX (404) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5437,6 +5438,17 @@
     Tests: `tests/unit/html-marks-around-blocks.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES403
+
+404. **An equation MathJax 2 drew comes in as its TeX** (2026-12-12, follows 398). MathJax 2, which Math Stack
+    Exchange and many academic blogs draw maths with, keeps each equation's TeX in a `<script type="math/tex">`
+    after its drawing. The script was dropped with every other, and the drawing and the MathML it holds for screen
+    readers both came in, as `E=mc2E=mc2`. The script now comes in as the TeX, between `$`, or `$$` for one marked
+    `mode=display`, and the drawing, framed `MathJax-Element-1-Frame` in all three of MathJax 2's outputs, is
+    dropped with its preview. MathJax 3 keeps no TeX in the page, only MathML for screen readers beside a drawing
+    with no letters, so its equations still come in once, as their letters.
+    Tests: `tests/unit/html-mathjax.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES404
 
 ## Friction log
 
