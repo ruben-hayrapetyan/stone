@@ -87,6 +87,19 @@ describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk tha
     expect(listed()).toEqual(['Work/Plan.md'])
   })
 
+  // A task added to the inbox took the list for a new one when the inbox's setting and its folder differed in case,
+  // and wrote a fresh `# Tasks` over the list's tasks (decision 436).
+  it('adds a task to the task list there, keeping the tasks it held', async () => {
+    fs.writeFileSync(path.join(root, 'Work', 'Tasks.md'), '# Tasks\n\n- [ ] Earlier task\n')
+    await vault.open(root)
+    const added = await vault.appendTask('work', '- [ ] New task')
+    expect(fs.readFileSync(path.join(root, 'Work', 'Tasks.md'), 'utf8')).toBe(
+      '# Tasks\n\n- [ ] Earlier task\n- [ ] New task\n'
+    )
+    expect(added).toEqual({ relPath: 'Work/Tasks.md' })
+    expect(listed()).toEqual(['Work/Tasks.md'])
+  })
+
   it('does not report a listed note gone when it is saved through another case of its path', async () => {
     fs.writeFileSync(path.join(root, 'Work', 'Tags.md'), '# Tags\n')
     await vault.open(root)

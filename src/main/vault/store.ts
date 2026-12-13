@@ -1113,12 +1113,15 @@ export class Vault extends EventEmitter {
     taskLine: string
   ): Promise<{ relPath: string } | { error: string }> {
     if (!this.vaultPath) return { error: 'No vault is open.' }
-    const dir = path.join(this.vaultPath, ...folder.split('/').filter(Boolean))
-    await ensureDir(dir)
-    const absPath = path.join(dir, 'Tasks.md')
+    const typed = path.join(this.vaultPath, ...folder.split('/').filter(Boolean))
+    await ensureDir(typed)
+    // The folder by its own spelling, and the list by what is on disk: an inbox typed in another case took the
+    // list for a new one, as the vault lists it by the folder's spelling, and wrote a fresh one over its tasks
+    // (decision 436).
+    const absPath = path.join(await spelledOnDisk(this.vaultPath, typed), 'Tasks.md')
     const relPath = toRelPath(this.vaultPath, absPath)
 
-    if (!this.notes.has(relPath)) {
+    if (!(await exists(absPath))) {
       await writeNoteAtomic(absPath, '# Tasks\n\n')
       await this.reloadFile(absPath)
     }

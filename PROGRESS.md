@@ -341,6 +341,7 @@
 | An exported or printed note draws a cancelled task as cancelled, and one under way as under way (433) | Done 2026-12-13 |
 | A note or folder renamed by its case alone is listed once, on a disk that ignores case (434) | Done 2026-12-13 |
 | A note moved or made in a folder typed in another case takes the folder's spelling (435) | Done 2026-12-13 |
+| A task added to an inbox typed in another case keeps the tasks its list held (436) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5866,6 +5867,15 @@
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a note moved into `work` and one
     made there, and a listed note saved through another case of its path, failing first on the Mac.
     Gates: GATES435
+
+436. **A task added to an inbox typed in another case keeps the tasks its list held** (2026-12-13, follows 435).
+    Found reading the vault's other uses of a typed folder. A task from the web clipper goes to `Tasks.md` in the
+    inbox folder of the settings, `Notes` unless set, and the vault took the list for a new one whenever it had not
+    listed it by that path: with a folder `notes` on a disk that ignores case, it wrote a fresh `# Tasks` over the
+    list, and every task in it was lost. The list is now looked for on disk, by the folder's own spelling.
+    Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a task added to `work` beside a
+    list in `Work`, failing first on the Mac with the earlier task gone.
+    Gates: GATES436
 
 ## Friction log
 
