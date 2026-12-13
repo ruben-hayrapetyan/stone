@@ -288,6 +288,7 @@
 | A code block, quote or table under a list item prints in the item (380) | Done 2026-12-12 |
 | A clipped task list keeps its checkboxes (381) | Done 2026-12-12 |
 | A note's excerpt leaves out the markup the editor hides (382) | Done 2026-12-12 |
+| A quote inside a quote survives HTML import (383) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5145,6 +5146,14 @@
     Tests: `tests/unit/excerpt-markup.test.ts`, failing first, with a random suite over words in Stone's tags;
     a case in `tests/ui/excerpt-code.test.ts`, the palette's line, failing first against the commit before.
     Gates: GATES382
+
+383. **A quote inside a quote survives HTML import** (2026-12-12). A forum reply or a mail quotes the message it
+    answers inside its own quote. The clipper and the importers ended the outer quote at the inner one's end, so
+    the inner came in quoted once and the reply's own words after it came in as plain text. Quotes are now read
+    innermost first, so each line is quoted once for every quote around it.
+    Tests: `tests/unit/html-quotes.test.ts`, failing first, with a random suite over depths; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first.
+    Gates: GATES383
 
 ## Friction log
 

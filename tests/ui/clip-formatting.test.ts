@@ -3,8 +3,9 @@
  * (PROGRESS.md decision 372). Each mark was read alone, so `<b>bold <i>both</i></b>` came in without its italics,
  * and `H<sub>2</sub>O` as "H2O". The clip is posted to Stone's own clipper on this machine, as the bookmarklet
  * posts it. A film came in as the words for a browser that cannot play it, with nothing leading to it (decision
- * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), and a task list lost its
- * checkboxes (decision 381).
+ * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), a task list lost its
+ * checkboxes (decision 381), and a reply's own words after the quote it answered fell out of its quote (decision
+ * 383).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -70,6 +71,13 @@ describe('a clipped page’s task list (decision 381)', () => {
     const counts = (): { taskCount: number; doneCount: number } | null =>
       ok(dir, 'eval', `window.stone.notes.get(${JSON.stringify(relPath)})`).value as never
     expect(await until(counts, (found) => found !== null, 15_000)).toMatchObject({ taskCount: 2, doneCount: 1 })
+  })
+})
+
+describe('a clipped reply that quotes what it answers (decision 383)', () => {
+  it('comes in nested, the reply’s words after the inner quote still quoted', async () => {
+    const html = '<blockquote><p>Bob wrote:</p><blockquote><p>Done?</p></blockquote><p>Yes.</p></blockquote>'
+    expect(await clip('Reply', html)).toContain('> Bob wrote:\n>\n> > Done?\n>\n> Yes.')
   })
 })
 

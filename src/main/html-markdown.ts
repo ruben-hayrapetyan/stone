@@ -109,6 +109,8 @@ function quoteBlock(inner: string): string {
   return `\n\n${lines.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`
 }
 
+const INNERMOST_QUOTE_RE = /<blockquote\b[^>]*>((?:(?!<blockquote\b)[\s\S])*?)<\/blockquote>/gi
+
 // A tag that starts or ends a block, around which a browser shows no space.
 const BLOCK_NAMES = [
   'p|div|ul|ol|li|h[1-6]|blockquote|pre|hr|br',
@@ -294,9 +296,13 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     return text === href.trim() ? address : `[${escapeBrackets(text)}](${address})`
   })
 
-  out = out
-    .replace(/<hr[^>]*>/gi, '\n\n---\n\n')
-    .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, inner: string) => quoteBlock(inner))
+  out = out.replace(/<hr[^>]*>/gi, '\n\n---\n\n')
+  // The innermost quote first: the outer one ended at the inner one's end, so a reply's own words after the quote
+  // it answered fell out of its quote (decision 383).
+  for (let last = ''; out !== last; ) {
+    last = out
+    out = out.replace(INNERMOST_QUOTE_RE, (_m, inner: string) => quoteBlock(inner))
+  }
 
   out = out.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
     // A heading is bold already, and a bold around all of it only says so again.
