@@ -4713,7 +4713,10 @@
     Tests: two in `tests/unit/task-syntax.test.ts` (failing first; the random suite draws words, tokens and every
     kind of line break, as random characters almost never give one) and `tests/ui/clip-task-lines.test.ts`: a
     task of three lines posted to the clipper, written as one task with its priority and tag, failing first.
-    Gates: GATES351
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 352. **The words beside bold, italics, strikes and links taken from HTML keep their spaces** (2026-12-12, follows
     338). Pages often write the space inside a mark, `<b>Note: </b>text` or `read<a href="..."> the guide </a>`.
@@ -4725,7 +4728,10 @@
     standing beside a mark, and a mark holding only an empty element; one is a random suite over words, spaces
     and marks, read against the text a browser shows) and `tests/ui/html-mark-spaces.test.ts`: a page with a
     bold label and a link, imported with their spaces, failing first.
-    Gates: GATES352
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 353. **A picture or link with a space in its address, taken from HTML, stays one** (2026-12-12, follows 340). A
     page may write `<img src="My Photo.png">`, and the converter wrote the address as given; markdown ends an
@@ -4737,7 +4743,10 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over file names) and
     `tests/ui/html-address-spaces.test.ts`: a page showing `My Photo.png`, imported with its picture pointed at
     the copied file, failing first.
-    Gates: GATES353
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 354. **A clipped page's citations stay links to the page** (2026-12-12, follows 339). Wikipedia, and most pages
     that cite, write a citation as a link whose text is `[1]`. The converter wrote it as `[[1]](...)`, and Stone
@@ -4747,7 +4756,10 @@
     Tests: two in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over brackets) and
     `tests/ui/clip-citations.test.ts`: a page with a citation clipped, linking the page and no note, failing
     first.
-    Gates: GATES354
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 355. **A Notion callout comes in as a callout** (2026-12-12). Notion's markdown export writes a callout as an
     `<aside>` block around its text, and the importer kept it; Stone does not draw HTML in a note, so each callout
@@ -4757,7 +4769,10 @@
     written (`src/main/notion-blocks.ts`, FULLY_COVERED).
     Tests: `tests/unit/notion-blocks.test.ts` (failing first against a stub, with a random suite over lines)
     and `tests/ui/notion-callouts.test.ts`: a page with a callout imported as one, failing first.
-    Gates: GATES355
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 356. **An imported folder brings every file beside its notes** (2026-12-12, follows 340). A folder import, of
     markdown or of a Notion export, copied pictures and PDFs alone, so a vault's voice recordings and films, and
@@ -4770,7 +4785,10 @@
     Tests: three in `tests/unit/import-paths.test.ts` (failing first against today's rule, one a random suite
     over kinds) and `tests/ui/import-files.test.ts`: a folder with a recording, a document and a database's
     table imported, each link leading to its file, failing first.
-    Gates: GATES356
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 357. **An Evernote checklist comes in as tasks** (2026-12-12). Evernote 10, the app Evernote ships today, writes a
     checklist as a list styled `--en-todo`, each item styled `--en-checked:true` or `false`. The importer read
@@ -4781,7 +4799,10 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over checked items) and
     `tests/ui/evernote-checklists.test.ts`: an Evernote 10 checklist imported, Stone listing one task done and
     one open, failing first.
-    Gates: GATES357
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 358. **The words of blocks side by side, taken from HTML, stay apart** (2026-12-12, follows 338). The converter
     broke a paragraph only where a `<p>`, `<div>`, section, heading or table part closed. Evernote writes the
@@ -4794,7 +4815,10 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite over blocks) and
     `tests/ui/evernote-lines.test.ts`: an Evernote note whose first line is bare text, imported with its lines
     apart, failing first.
-    Gates: GATES358
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 359. **A linked picture taken from HTML stays a picture in its link** (2026-12-12, follows 354). 354 escaped the
     square brackets in a link's text, and the picture rule runs first, so a link holding a picture, as a page
@@ -4805,7 +4829,10 @@
     Tests: three in `tests/unit/html-markdown.test.ts` (failing first, one a random suite rendering a linked
     picture through Stone's own markdown) and `tests/ui/clip-linked-pictures.test.ts`: a clipped page's
     thumbnail, a picture in its link, failing first.
-    Gates: GATES359
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 360. **A list item's later blocks, taken from HTML, stay in the item** (2026-12-12, follows 334 and 358). Only an
     item's first line was set past its marker. Its second paragraph, a step's code, or a list after its words
@@ -4822,7 +4849,10 @@
     Tests: five in `tests/unit/html-markdown.test.ts` (failing first, one a random suite reading the result
     with the editor's markdown parser) and `tests/ui/clip-list-steps.test.ts`: a clipped page of steps keeping
     each step's code in the step, failing first.
-    Gates: GATES360
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 361. **A highlight taken from HTML stays a highlight** (2026-12-12). Evernote 10 writes a highlight as a span
     styled `--en-highlight`, older notes as one styled `-evernote-highlight:true`, and a page as `<mark>`; the
@@ -4833,7 +4863,10 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (failing first, one a random suite rendering the result
     through Stone's own markdown), 352's empty marks with an empty highlight among them, and
     `tests/ui/evernote-highlights.test.ts`: an Evernote 10 highlight imported as one, failing first.
-    Gates: GATES361
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 362. **A clipped picture that loads late comes in as the picture** (2026-12-12). A news page or a blog loads its
     pictures as they scroll into view: until then a picture's `src` holds a placeholder, often a one-pixel
@@ -4845,7 +4878,10 @@
     Tests: four in `tests/unit/html-markdown.test.ts` (three failing first, one a random suite over the order of
     the attributes) and `tests/ui/clip-lazy-pictures.test.ts`: a clipped article's picture below the fold,
     failing first with the placeholder.
-    Gates: GATES362
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 363. **An Evernote note's tasks come in where the note shows them** (2026-12-12, follows 357). Evernote 10 keeps
     a note's tasks beside its content, each a `<task>` naming its group, and marks each group's place in the
@@ -4861,7 +4897,10 @@
     Tests: `tests/unit/enex-tasks.test.ts` (failing first against a stub, with a random suite over groups and
     orders) and `tests/ui/evernote-tasks.test.ts`: a note with a done and an open task imported, Stone listing
     each and its due date, and the note taking no task's date, failing first.
-    Gates: GATES363
+    Gates: its check passed, at 100% coverage; gated together with 351 to 363 on 057f1c0, which holds them all: three
+    full debian UI runs, the third in place of the Mac suite, since the Mac's load stayed over 6. The second and third
+    were clean (859 passed, 11 skipped). The first passed 858 and timed out once, in `run-input`'s "sends each line
+    to input()" after 20 s while the box was loaded; that test passed ten times in ten alone.
 
 364. **A number after `#` is no tag** (2026-12-12, answering the open question "Is `#123` a tag?"). The index, the
     editor and task lines read `#` and any letters or digits as a tag, so "fixed in #123" or "ranked #1" added
