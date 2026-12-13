@@ -289,7 +289,9 @@ const api = {
   canvas: {
     list: () => call<CanvasFile[]>('canvas:list'),
     read: (relPath: string) => call<CanvasData>('canvas:read', relPath),
-    write: (relPath: string, data: CanvasData) => call<boolean>('canvas:write', relPath, data),
+    /** `base` is the board the change was made on, so a change made on disk since is kept (decision 465). */
+    write: (relPath: string, data: CanvasData, base?: CanvasData) =>
+      call<{ conflictCopy?: string }>('canvas:write', relPath, data, base),
     create: (folder: string, name: string) => call<{ relPath: string }>('canvas:create', folder, name),
     remove: (relPath: string) => call<boolean>('canvas:delete', relPath)
   },

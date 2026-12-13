@@ -127,6 +127,17 @@ export async function keepOutOfGit(dir: string): Promise<void> {
   await fs.writeFile(path.join(dir, '.gitignore'), "# Stone's own copies, kept out of version control.\n*\n", { flag: 'wx' }).catch(() => undefined)
 }
 
+/**
+ * A file as it is on disk, kept beside it under a name that says so, for a change made outside Stone while one made
+ * in Stone waited to be written: a code file's (decision 464) and a board's (465). Returns that name.
+ */
+export async function keepConflictCopy(target: string, text: string): Promise<string> {
+  const { dir, name, ext } = path.parse(target)
+  const copy = `${name} (conflict ${fileStamp(new Date())})${ext}`
+  await fs.writeFile(path.join(dir, copy), text, 'utf8')
+  return copy
+}
+
 export interface WriteResult {
   ok: boolean
   mtime: number

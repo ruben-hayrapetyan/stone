@@ -1017,10 +1017,9 @@ export function registerIpc(): void {
     return readCanvas(vault.vaultPath, relPath)
   })
 
-  handle('canvas:write', async (relPath: string, data: CanvasData) => {
+  handle('canvas:write', async (relPath: string, data: CanvasData, base?: CanvasData) => {
     if (!vault.vaultPath) throw new Error('No vault is open.')
-    await writeCanvas(vault.vaultPath, relPath, data)
-    return true
+    return writeCanvas(vault.vaultPath, relPath, data, base)
   })
 
   handle('canvas:create', async (folder: string, name: string) => {

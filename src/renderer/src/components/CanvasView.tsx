@@ -11,7 +11,7 @@ import { cardNote } from '@shared/canvas-retarget'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
-import { canvasSaves } from '../canvas-saves'
+import { boardFromDisk, canvasSaves } from '../canvas-saves'
 import { fileVersions, onFileChanged } from '../file-changes'
 import { isShownKind } from '@shared/attachments'
 
@@ -136,6 +136,7 @@ export function CanvasView() {
       .then(() => window.stone.canvas.read(relPath))
       .then((next) => {
         if (!wanted) return
+        boardFromDisk(relPath, next)
         setData(next)
         setSelected([])
         // Each board opens on its own cards: one switched to kept the last one's pan (decision 431).
@@ -159,6 +160,7 @@ export function CanvasView() {
         .read(relPath)
         .then((next) => {
           if (canvasSaves.busy(relPath) || latest.current.relPath !== relPath) return
+          boardFromDisk(relPath, next)
           if (JSON.stringify(next) !== JSON.stringify(latest.current.data)) setData(next)
         })
         .catch(() => undefined)

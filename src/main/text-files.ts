@@ -1,10 +1,9 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { isTextFile, skipFolder } from '@shared/text-files'
-import { toRelPath } from './vault/fs'
+import { keepConflictCopy, toRelPath } from './vault/fs'
 import { isIgnored } from './vault/skip-list'
 import { withLf, writtenLike } from '@shared/line-endings'
-import { fileStamp } from '@shared/file-stamp'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain
@@ -78,12 +77,4 @@ export async function writeTextFile(
   const conflictCopy = base !== undefined && withLf(before) !== base ? await keepConflictCopy(target, before) : null
   await fs.writeFile(target, writtenLike(text, before), 'utf8')
   return conflictCopy ? { conflictCopy } : {}
-}
-
-/** The file as it is on disk, kept beside it under a name that says so; returns that name. */
-async function keepConflictCopy(target: string, text: string): Promise<string> {
-  const { dir, name, ext } = path.parse(target)
-  const copy = `${name} (conflict ${fileStamp(new Date())})${ext}`
-  await fs.writeFile(path.join(dir, copy), text, 'utf8')
-  return copy
 }

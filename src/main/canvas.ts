@@ -2,8 +2,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
 import { withoutByteOrderMark } from '@shared/line-endings'
-import { canvasText } from '@shared/canvas-text'
-import { assertInsideVault, ensureDir, exists, toAbsPath } from './vault/fs'
+import { canvasText, sameBoard } from '@shared/canvas-text'
+import { assertInsideVault, ensureDir, exists, keepConflictCopy, toAbsPath } from './vault/fs'
 
 /**
  * Canvas files.
@@ -65,8 +65,13 @@ export async function listCanvases(vaultPath: string): Promise<CanvasFile[]> {
 export async function readCanvas(vaultPath: string, relPath: string): Promise<CanvasData> {
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
+  return boardIn(await fs.readFile(abs, 'utf8').catch(() => ''))
+}
+
+/** The cards and arrows a canvas file's text holds, or none for text that is not a board. */
+function boardIn(text: string): CanvasData {
   try {
-    const parsed = JSON.parse(withoutByteOrderMark(await fs.readFile(abs, 'utf8'))) as Partial<CanvasData>
+    const parsed = JSON.parse(withoutByteOrderMark(text)) as Partial<CanvasData>
     return {
       nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
       edges: Array.isArray(parsed.edges) ? parsed.edges : []
@@ -86,11 +91,17 @@ function holdsBoard(text: string): boolean {
   }
 }
 
+/**
+ * `base` is the board the change was made on: a file that no longer holds it was changed outside Stone meanwhile, by a
+ * sync or another app, and that change is kept in a conflict copy beside it, as a note's is, where the write went over
+ * it with nothing said (decision 465).
+ */
 export async function writeCanvas(
   vaultPath: string,
   relPath: string,
-  data: CanvasData
-): Promise<void> {
+  data: CanvasData,
+  base?: CanvasData
+): Promise<{ conflictCopy?: string }> {
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
   const missing = (error: NodeJS.ErrnoException): string | null => (error.code === 'ENOENT' ? null : '')
@@ -105,7 +116,9 @@ export async function writeCanvas(
   if (current.trim() && !holdsBoard(current)) {
     throw new Error(`"${path.basename(relPath)}" could not be read, so Stone won't change it until it is fixed.`)
   }
+  const conflictCopy = base && !sameBoard(boardIn(current), base) ? await keepConflictCopy(abs, current) : null
   await writeBoardFile(abs, canvasText(current, data))
+  return conflictCopy ? { conflictCopy } : {}
 }
 
 /** Through a temporary file beside it, so a board is never left half written. */

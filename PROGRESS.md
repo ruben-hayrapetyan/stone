@@ -370,6 +370,7 @@
 | A canvas card keeps the note it finds through a rename in Stone (462) | Done 2026-12-13 |
 | A copy of a note holds what was just typed in it (463) | Done 2026-12-13 |
 | A change made on disk to a text file while it was typed in is kept (464) | Done 2026-12-13 |
+| A change made on disk to a board while a change to it waited is kept (465) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6286,6 +6287,21 @@
     `tests/ui/text-file-conflict.test.ts`, an open code file changed on disk while typing waits, failing first on
     the Mac.
     Gates: GATES464
+
+465. **A change made on disk to a board while a change to it waited is kept** (2026-12-13). Found by hand after 464,
+    the same window on a canvas: a board reads a change made outside Stone (decision 453), but not while a change of
+    its own waits to be written, and the write then went over it; a card a sync brought from another machine while
+    one was being moved here was lost with nothing said. Each write now carries the board its change was made on,
+    what the view last read or wrote (`boardFromDisk` in `src/renderer/src/canvas-saves.ts`), and a file that no
+    longer holds it is kept beside itself as `Board (conflict <time>).canvas`, which the list of boards offers, with
+    the notice (`writeCanvas` in `src/main/canvas.ts`; the copy is made by `keepConflictCopy`, moved for it from
+    `text-files.ts` to `src/main/vault/fs.ts`). Two boards are the same when their cards are, whatever order a
+    card's keys were written in (`sameBoard` in `src/shared/canvas-text.ts`), since Obsidian may write them in
+    another. A rename's change to the cards carries no board and writes as before.
+    Tests: `tests/unit/same-board.test.ts`, examples and a random suite, and `tests/unit/canvas-conflict.test.ts`,
+    the copy kept and named, none made for keys in another order or with no board given, all failing first;
+    `tests/ui/canvas-conflict.test.ts`, a card moved while one is added on disk, failing first on the Mac.
+    Gates: GATES465
 
 ## Friction log
 
