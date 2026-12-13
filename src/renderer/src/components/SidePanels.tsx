@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
+import { linkedRows } from '@shared/link-lines'
 import { missingPart, previewOf } from '@shared/link-preview'
 import { treeLabel } from '../lib/tree-label'
 import { headingsOf, shownHeadings } from '../lib/quick-query'
@@ -270,22 +271,21 @@ function LinksPanel() {
     </button>
   )
 
-  /** A note that links here, as the lines that link, each opening the note there. */
-  const linkRows = (source: NoteMeta): ReactElement | ReactElement[] => {
-    const lines = linked.filter((mention) => mention.relPath === source.relPath)
-    if (lines.length === 0) return row(source)
-    return lines.map((mention) => (
-      <button
-        key={`${mention.relPath}:${mention.line}`}
-        type="button"
-        className="panelrow"
-        onClick={() => void openNote(mention.relPath, { line: mention.line })}
-      >
-        <b className="truncate">{treeLabel(source.relPath)}</b>
-        <span className="panelrow__sub">{mention.text}</span>
-      </button>
-    ))
-  }
+  // Each line that links here, opening the note there; counted as listed (decision 432).
+  const rows = linkedRows(mentioned, linked)
+
+  /** A line that links here, opening its note at that line. */
+  const lineRow = (source: NoteMeta, mention: Mention): ReactElement => (
+    <button
+      key={`${mention.relPath}:${mention.line}`}
+      type="button"
+      className="panelrow"
+      onClick={() => void openNote(mention.relPath, { line: mention.line })}
+    >
+      <b className="truncate">{treeLabel(source.relPath)}</b>
+      <span className="panelrow__sub">{mention.text}</span>
+    </button>
+  )
 
   return (
     <>
@@ -305,12 +305,12 @@ function LinksPanel() {
       )}
 
       <div className="panel__section eyebrow">
-        {mentioned.length} linked {mentioned.length === 1 ? 'mention' : 'mentions'}
+        {rows.length} linked {rows.length === 1 ? 'mention' : 'mentions'}
       </div>
-      {mentioned.length === 0 && (
+      {rows.length === 0 && (
         <p className="panel__empty">Nothing links here yet.</p>
       )}
-      {mentioned.map(linkRows)}
+      {rows.map(({ source, line }) => (line ? lineRow(source, line) : row(source)))}
 
       <div className="panel__section eyebrow">
         {mentions.length} unlinked {mentions.length === 1 ? 'mention' : 'mentions'}

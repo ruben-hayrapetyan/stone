@@ -337,6 +337,7 @@
 | The editor doesn't mark a cancelled task's past day as overdue (429) | Done 2026-12-13 |
 | An arrow between cards in a canvas group shows over the group (430) | Done 2026-12-13 |
 | A canvas opens with its cards in view (431) | Done 2026-12-13 |
+| The Links panel counts the linked mentions it lists (432) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5816,6 +5817,15 @@
     switched to, failing first against the commit before.
     Gates: GATES431
 
+432. **The Links panel counts the linked mentions it lists** (2026-12-13). Found by hand with stone-ctl. Since
+    decision 67 the panel lists each line that links here, but its count still counted the notes, so a note
+    linking from two lines read "1 linked mention" over two rows, where unlinked mentions are counted by the line.
+    The rows and the count now come from one list (`linkedRows` in `src/shared/link-lines.ts`).
+    Tests: `tests/unit/link-rows.test.ts`, failing first as the rule was missing, with a random suite over notes
+    and lines; `tests/ui/link-mention-count.test.ts`, a note linking from two lines and one from one, failing first
+    against the commit before.
+    Gates: GATES432
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -6090,6 +6100,14 @@ on a quiet machine, half pressing Enter before any row showed, all opened the no
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
 
 ## Open questions
+
+- **Should search leave out notes with a word written `-word`?** (2026-12-13) Obsidian takes `-word` as "without
+  this word"; Stone has no such operator and searches `-word` as one more word, so `café -résumé` ranks a note with
+  both words first. Adding the operator would be new, so it is left.
+
+- **Should a canvas text card show its markdown formatted?** (2026-12-13) A text card shows what was typed as it
+  was typed, `# Goals` and `**Ship**` included, where Obsidian draws it as markdown. Drawing it would be new, so it
+  is left.
 
 - **Should the trash say where a note came from?** (2026-12-13) The trash lists a deleted note by its name, so two
   notes named "Bob" from different folders look alike there, though each is restored to its own folder. The folder

@@ -62,3 +62,18 @@ export function linkLines(content: string, pointsHere: (name: string) => boolean
   })
   return found
 }
+
+/**
+ * The rows the Links panel lists for the notes linking here: each line that links, or the note alone until its lines
+ * are read. Its count counted the notes, so a note linking from two lines read "1 linked mention" over two rows,
+ * where unlinked mentions are counted by the line (decision 432).
+ */
+export function linkedRows<Source extends { relPath: string }, Line extends { relPath: string }>(
+  sources: readonly Source[],
+  lines: readonly Line[]
+): { source: Source; line: Line | null }[] {
+  return sources.flatMap((source): { source: Source; line: Line | null }[] => {
+    const own = lines.filter((line) => line.relPath === source.relPath)
+    return own.length > 0 ? own.map((line) => ({ source, line })) : [{ source, line: null }]
+  })
+}
