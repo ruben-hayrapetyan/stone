@@ -9,7 +9,7 @@ import type {
   ViewKind,
   ViewRollup
 } from '@shared/types'
-import { formatProperty } from '@shared/properties'
+import { cellDraft, formatProperty } from '@shared/properties'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
 import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView } from '@shared/view-query'
@@ -503,7 +503,7 @@ function Cell({
         className="dbtable__cell--editable"
         onClick={(e) => {
           e.stopPropagation()
-          setDraft(raw == null ? '' : String(Array.isArray(raw) ? raw.join(', ') : raw))
+          setDraft(cellDraft(raw))
           setEditing(true)
         }}
       >
@@ -515,6 +515,9 @@ function Cell({
   const commit = (): void => {
     setEditing(false)
     const trimmed = draft.trim()
+    // Left as it was, nothing is written: a value's text can hold less than the value, a time or a mapping's
+    // order, and a click on the cell is no reason to change the note (decision 424).
+    if (trimmed === cellDraft(raw)) return
     onCommit(trimmed === '' ? null : trimmed, Array.isArray(raw) ? 'multi' : type)
   }
 

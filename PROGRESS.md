@@ -329,6 +329,7 @@
 | A view sorted by when notes were edited puts them in that order (421) | Done 2026-12-13 |
 | A board grouped by a date names its columns by the day (422) | Done 2026-12-13 |
 | A note added from a filtered view reads back with the filters' values (423) | Done 2026-12-13 |
+| Clicking a table cell and clicking away leaves the note as it was (424) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5721,6 +5722,19 @@
     typed values; `tests/ui/view-new-rows.test.ts`, a note made from a view filtered by `Done: yes` and
     `#general`, failing first against the commit before.
     Gates: GATES423
+
+424. **Clicking a table cell and clicking away leaves the note as it was** (2026-12-13, follows 224). Found by hand
+    with stone-ctl. A table cell's editor started with the value as String() gives it, and YAML reads `due:
+    2026-12-20` as a date: the cell's date field opened empty, since it can't show "Sun Dec 20 2026 …", and
+    clicking away wrote `due: Sat Dec 19 2026 19:00:00 GMT-0500 (Eastern Standard Time)` into the note, the day
+    before and no longer a date. A mapping's cell wrote "[object Object]" in place of the mapping, and a list's
+    blank items came back as empty ones. The editor now starts with the value as the cell shows it (`cellDraft`
+    in `src/shared/properties.ts`), and a cell left as it was writes nothing, since a value's text can hold less
+    than the value, such as a date's time.
+    Tests: `tests/unit/view-cell-drafts.test.ts`, failing first against the code as it was, with a random suite
+    over days from 1900 to 2999; `tests/ui/view-cell-drafts.test.ts`, a date cell and a mapping's cell clicked
+    and left, failing first against the commit before.
+    Gates: GATES424
 
 ## Friction log
 

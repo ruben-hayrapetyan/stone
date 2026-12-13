@@ -74,6 +74,14 @@ export function valueToStrings(value: unknown): string[] {
 }
 
 /**
+ * What a table cell's editor starts with: the value as the cell shows it. From String(), a date's field opened empty
+ * and leaving it wrote "Sun Dec 20 2026 …" into the note, and a mapping's wrote "[object Object]" (decision 424).
+ */
+export function cellDraft(raw: unknown): string {
+  return valueToStrings(raw).join(', ')
+}
+
+/**
  * Build the vault's property schema from every note's frontmatter.
  *
  * A text key whose values repeat across notes but never exceed a handful of
