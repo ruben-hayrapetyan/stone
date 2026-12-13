@@ -324,6 +324,7 @@
 | Code given no language comes in with none, from Notion and Prism (416) | Done 2026-12-13 |
 | A link between imported notes leads to the note written, where a name is taken (417) | Done 2026-12-13 |
 | An Evernote note is dated by the local clock (418) | Done 2026-12-13 |
+| A task repeating by none, or by more than a date holds, is ticked off (419) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5637,6 +5638,16 @@
     over moments; the fields test in `tests/unit/enex-notes.test.ts` now gives a note created at midday, whose day
     is the same in every zone. The import writes the day it is given, so no scenario is added.
     Gates: GATES418
+
+419. **A task repeating by none, or by more than a date holds, is ticked off** (2026-12-13, follows 221). Ticked, a
+    task repeating "every 0 days" left a copy due the same day, so it never went away, and one repeating "every
+    99999999999 days", which quick-add takes since the count is a number, left a copy due `NaN-NaN-NaN`, written
+    into the note. `nextOccurrence` now gives no next day for either, a count of none or a day past the year 9999,
+    and its own comment already says why: a rule it can't read must reschedule nothing. The task is then ticked
+    off as one that doesn't repeat, as quick-add reads "every 0 days" as no repeat.
+    Tests: `tests/unit/task-repeat-counts.test.ts`, failing first, with a random suite over counts of days,
+    around the last day of 9999 too.
+    Gates: GATES419
 
 ## Friction log
 

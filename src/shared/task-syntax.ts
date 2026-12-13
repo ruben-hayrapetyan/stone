@@ -254,6 +254,8 @@ export function nextOccurrence(from: string, rule: string): string | null {
   const every = /^every\s+(\d+)?\s*(day|week|month|year)s?$/.exec(normalized)
   const unit = every ? every[2] : null
   const count = every ? Number(every[1] ?? 1) : 1
+  // A count of none left a copy due the same day, so the task never went away (decision 419).
+  if (count === 0) return null
 
   if (normalized === 'weekdays' || normalized === 'every weekday') {
     // Friday and Saturday both land on the following Monday.
@@ -274,6 +276,8 @@ export function nextOccurrence(from: string, rule: string): string | null {
     return null
   }
 
+  // Past the year 9999, or past what a Date holds, the copy was written due `NaN-NaN-NaN` (decision 419).
+  if (!(date.getFullYear() <= 9999)) return null
   const next = toISODate(date)
   // Preserve a time component so a 09:00 standup stays at 09:00.
   return from.includes('T') ? `${next}T${from.slice(11, 16)}` : next
