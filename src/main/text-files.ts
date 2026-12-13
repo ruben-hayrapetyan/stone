@@ -4,6 +4,7 @@ import { isTextFile, skipFolder } from '@shared/text-files'
 import { toRelPath } from './vault/fs'
 import { isIgnored } from './vault/skip-list'
 import { withLf, writtenLike } from '@shared/line-endings'
+import { fileStamp } from '@shared/file-stamp'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain
@@ -55,13 +56,34 @@ export async function readTextFile(file: string, vaultPath: string | null, allow
   return withLf(await fs.readFile(await checked(file, vaultPath, allowed), 'utf8'))
 }
 
-/** Writes with the line ending the file already has, since the editor holds plain line breaks (decision 147). */
-export async function writeTextFile(file: string, text: string, vaultPath: string | null, allowed: string[]): Promise<void> {
+/**
+ * Writes with the line ending the file already has, since the editor holds plain line breaks (decision 147). `base` is
+ * the text the typing was made on: a file that no longer holds it was changed outside Stone meanwhile, by a formatter,
+ * a sync or `git`, and that change is kept in a conflict copy beside it, as a note's is, where the write went over it
+ * with nothing said (decision 464).
+ */
+export async function writeTextFile(
+  file: string,
+  text: string,
+  vaultPath: string | null,
+  allowed: string[],
+  base?: string
+): Promise<{ conflictCopy?: string }> {
   const target = await checked(file, vaultPath, allowed)
   const missing = (error: NodeJS.ErrnoException): string | null => (error.code === 'ENOENT' ? null : '')
   const before = await fs.readFile(target, 'utf8').catch(missing)
   // A file deleted outside Stone while it was open was made again by the next keystroke, undoing the deletion; a note
   // and a canvas are held back the same way (decision 458). Each file Stone edits here is one it has opened.
   if (before === null) throw new Error(`"${path.basename(file)}" is no longer on disk, so this change was not saved.`)
+  const conflictCopy = base !== undefined && withLf(before) !== base ? await keepConflictCopy(target, before) : null
   await fs.writeFile(target, writtenLike(text, before), 'utf8')
+  return conflictCopy ? { conflictCopy } : {}
+}
+
+/** The file as it is on disk, kept beside it under a name that says so; returns that name. */
+async function keepConflictCopy(target: string, text: string): Promise<string> {
+  const { dir, name, ext } = path.parse(target)
+  const copy = `${name} (conflict ${fileStamp(new Date())})${ext}`
+  await fs.writeFile(path.join(dir, copy), text, 'utf8')
+  return copy
 }

@@ -369,6 +369,7 @@
 | Reopen closed tab finds a note renamed after its tab closed (461) | Done 2026-12-13 |
 | A canvas card keeps the note it finds through a rename in Stone (462) | Done 2026-12-13 |
 | A copy of a note holds what was just typed in it (463) | Done 2026-12-13 |
+| A change made on disk to a text file while it was typed in is kept (464) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6270,6 +6271,21 @@
     Tests: `tests/ui/unsaved-copies.test.ts`, a note duplicated and the vault exported straight after typing, each
     failing first on the Mac.
     Gates: GATES463
+
+464. **A change made on disk to a text file while it was typed in is kept** (2026-12-13). Found by hand after 463. A
+    code or text file reads a change made outside Stone (decision 457), but not while its typing waits to be
+    written, since the read would undo the typing; the write then went over the change, a formatter's, a sync's or
+    `git`'s, with nothing said. A note's is kept as a conflict copy (decision 122). Each write now carries the text
+    its typing was made on, what the pane last read or wrote (`readFromDisk` in
+    `src/renderer/src/text-file-saves.ts`), and a file that no longer holds it is kept beside itself as
+    `name (conflict <time>).ext` before the typing is written, with the note's notice, less its Compare, which
+    reads notes only (`writeTextFile` in `src/main/text-files.ts`). Stone's own edits elsewhere, a rename's from a
+    language server, carry no such text and write as before.
+    Tests: `tests/unit/text-file-conflict.test.ts`, the copy kept and named (a name starting with a dot too), and
+    none made when the disk holds the text in another line ending or no text is given, failing first;
+    `tests/ui/text-file-conflict.test.ts`, an open code file changed on disk while typing waits, failing first on
+    the Mac.
+    Gates: GATES464
 
 ## Friction log
 

@@ -15,7 +15,7 @@ import { docTarget, useStone } from '../store'
 import { registerEditor, unregisterEditor } from '../editor/insert'
 import { publishCursor } from '../editor/status-feed'
 import { describeError } from '../lib/errors'
-import { textFileSaves } from '../text-file-saves'
+import { readFromDisk, textFileSaves } from '../text-file-saves'
 import { onFileChanged } from '../file-changes'
 import { changedSpan } from '../lib/changed-span'
 
@@ -44,6 +44,7 @@ export function TextFilePane({ absPath }: { absPath: string }) {
         .read(absPath)
         .then((text) => {
           if (!alive || !view || textFileSaves.busy(absPath)) return
+          readFromDisk(absPath, text)
           const span = changedSpan(view.state.doc.toString(), text)
           const annotations = [fromDisk.of(true), Transaction.addToHistory.of(false)]
           if (span) view.dispatch({ changes: span, annotations })
@@ -55,6 +56,7 @@ export function TextFilePane({ absPath }: { absPath: string }) {
       .read(absPath)
       .then(async (text) => {
         if (!alive || !host.current) return
+        readFromDisk(absPath, text)
         const language = new Compartment()
         view = new EditorView({
           parent: host.current,

@@ -1498,7 +1498,9 @@ export function registerIpc(): void {
 
   handle('files:list', async () => (vault.vaultPath ? await listTextFiles(vault.vaultPath) : []))
   handle('files:read', (file: string) => readTextFile(file, vault.vaultPath, settingsFiles()))
-  handle('files:write', (file: string, text: string) => writeTextFile(file, text, vault.vaultPath, settingsFiles()))
+  handle('files:write', (file: string, text: string, base?: string) =>
+    writeTextFile(file, text, vault.vaultPath, settingsFiles(), base)
+  )
 
   handle('settings:files', async (which: 'app' | 'vault') => {
     if (which === 'app') return settingsFile()

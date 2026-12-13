@@ -425,7 +425,9 @@ const api = {
   files: {
     list: () => call<string[]>('files:list'),
     read: (file: string) => call<string>('files:read', file),
-    write: (file: string, text: string) => call<void>('files:write', file, text)
+    /** `base` is the text the typing was made on, so a change made on disk since is kept (decision 464). */
+    write: (file: string, text: string, base?: string) =>
+      call<{ conflictCopy?: string }>('files:write', file, text, base)
   },
 
   code: {
