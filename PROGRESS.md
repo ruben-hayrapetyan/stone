@@ -279,6 +279,7 @@
 | A link to a picture, a film, a sound or a PDF opens it (371) | Done 2026-12-12 |
 | Formatting inside formatting, and underline, survive HTML import (372) | Done 2026-12-12 |
 | A list with blank lines in it prints as one list (373) | Done 2026-12-12 |
+| A clipped film or sound comes in as its address (374) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5005,6 +5006,16 @@
     and a nested list, failing first.
     Gates: GATES373
 
+374. **A clipped film or sound comes in as its address** (2026-12-12). HTML taken in by the clipper or an import
+    stripped a `<video>`'s or an `<audio>`'s tags and kept the words inside, which only a browser that cannot play
+    it shows, so a clip read "Your browser does not support the video tag." where the film had been, and nothing
+    led to the film. Its address, its own or its first `<source>`'s, now comes in on a line of its own, resolved
+    against the page as a link is; one with no address leaves nothing. It is not embedded, as whether a note can
+    play a film from the web is not settled. Video iframes, such as YouTube's, are still dropped with the page's
+    other iframes, among them its adverts; that is a question for the user.
+    Tests: `tests/unit/html-media.test.ts` and a case in `tests/ui/clip-formatting.test.ts`, each failing first.
+    Gates: GATES374
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -5357,6 +5368,13 @@ click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
   off, so that a `-` typed under a paragraph does not flicker it to heading size, and every other reader now agrees
   with the editor. Reading them would mean drawing them in the editor too, without the flicker, and a paragraph
   followed by `---` would no longer be followed by a rule. So it is left until decided.
+
+- **Should a clipped page's video iframe come in as a link?** (2026-12-12, decision 374) A YouTube or Vimeo film
+  is set in a page as an `<iframe>`, which the clipper and the importers drop with the page's other iframes,
+  most of them adverts and trackers. So a clipped talk keeps its words and loses the film without a trace.
+  Keeping an iframe that allows full screen, as players do and adverts rarely do, would bring the film in as its
+  address, as decision 374 does for `<video>`. It is a guess about which iframes matter, so it is left until
+  decided.
 
 - **What does Stone do with a note that is not UTF-8?** (2026-12-12) Older Windows tools saved text as
   Windows-1252, in which "Café" ends in a byte that is no UTF-8. Stone reads such a note as "Caf�", and the next

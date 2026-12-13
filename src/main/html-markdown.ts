@@ -208,6 +208,18 @@ function pictureAddress(tag: string): string {
   return late || attributeOf(tag, 'src')?.trim() || sizes.trim().split(/[\s,]+/)[0]
 }
 
+// The spaces after it are taken too, or the words that follow would start their line with one.
+const MEDIA_RE = /<(video|audio)\b([^>]*)>([\s\S]*?)<\/\1>\s*/gi
+
+/**
+ * A film's or a sound's address: its own, then its first source's. Its tags were stripped and the words inside it
+ * kept, which only a browser that cannot play it shows, and nothing led to it (decision 374).
+ */
+function mediaAddress(attributes: string, inner: string): string | undefined {
+  const source = /<source\b[^>]*>/i.exec(inner)?.[0] ?? ''
+  return attributeOf(attributes, 'src')?.trim() || attributeOf(source, 'src')?.trim()
+}
+
 // A picture written in a link's text and a code span, each passed over whole, or a lone square bracket.
 const LINK_TEXT_PART_RE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)|(`+)[\s\S]*?\1|[[\]]/g
 
@@ -265,6 +277,10 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     if (!address) return ''
     const alt = attributeOf(tag, 'alt') ?? ''
     return `\n![${escapeBrackets(alt)}](${markdownAddress(rewrite(address, 'image'))})\n`
+  })
+  out = out.replace(MEDIA_RE, (_m, _name, attributes: string, inner: string) => {
+    const address = mediaAddress(attributes, inner)
+    return address ? `\n\n${markdownAddress(rewrite(address, 'link'))}\n\n` : ''
   })
   out = inlineMarks(out.replace(/<br\s*\/?>/gi, '\n'), (href, text) => {
     if (!text) return ''
