@@ -28,6 +28,9 @@ const MARK_RE = new RegExp(String.raw`<(${NAMES})\b[^>]*>(${NOTHING_INLINE})<\/\
 const LINK_RE = new RegExp(String.raw`<a\b[^>]*?href=["']([^"']+)["'][^>]*>(${NOTHING_INLINE})<\/a>`, 'gi')
 // An anchor that only names a place in the page, which reads as its words.
 const PLACE_RE = /<a\b(?![^>]*?href=["'][^"']+["'])[^>]*>([\s\S]*?)<\/a>/gi
+// A link that runs the page's script, as a menu's or a "Show more" button's does, which goes nowhere outside the
+// page and came in as a link Stone could only fail to open (decision 400).
+const SCRIPT_LINK_RE = /<a\b[^>]*?\shref=["']\s*javascript:[^>]*>([\s\S]*?)<\/a>/gi
 
 const wordsOf = (inner: string): string => inner.replace(/<[^>]+>/g, '').trim()
 
@@ -72,7 +75,7 @@ function withoutRepeats(html: string): string {
  * writes a link from its address and its words. Stone's own tags come out held, for `restoreTags`.
  */
 export function inlineMarks(html: string, link: (href: string, words: string) => string): string {
-  let out = withoutRepeats(linksIntoBlocks(html.replace(PLACE_RE, '$1')))
+  let out = withoutRepeats(linksIntoBlocks(html.replace(PLACE_RE, '$1').replace(SCRIPT_LINK_RE, '$1')))
   for (let last = ''; out !== last; ) {
     last = out
     out = out

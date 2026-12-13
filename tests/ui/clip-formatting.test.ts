@@ -9,8 +9,9 @@
  * 386), code lost its blank lines and its first line's indent (decision 387), code set beside its line numbers
  * brought the numbers in as code of their own (decision 388), a README's code lost the language GitHub names
  * around it (decision 389), a README's alert came in as a paragraph naming its kind (decision 390), a page
- * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), and a
- * card's title ran into its summary as one link's words (decision 399).
+ * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), a card's
+ * title ran into its summary as one link's words (decision 399), and a link that runs the page's script came in
+ * as a link (decision 400).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -152,6 +153,13 @@ describe('a clipped list of posts, each a card (decision 399)', () => {
     expect(await clip('Posts', html)).toContain(
       '### [Title](https://example.com/post)\n\n[Summary of it.](https://example.com/post)'
     )
+  })
+})
+
+describe('a clipped link that runs the page’s script (decision 400)', () => {
+  it('comes in as its words', async () => {
+    const html = '<p>Open the <a href="javascript:void(0)">menu</a> for more.</p>'
+    expect(await clip('Menu', html)).toContain('Open the menu for more.')
   })
 })
 

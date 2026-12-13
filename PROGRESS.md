@@ -305,6 +305,7 @@
 | A link between pages of Notion's HTML export leads to its note (397) | Done 2026-12-12 |
 | A clipped equation comes in as its TeX (398) | Done 2026-12-12 |
 | A link around blocks goes into each (399) | Done 2026-12-12 |
+| A link that runs the page's script comes in as its words (400) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5360,6 +5361,15 @@
     Tests: `tests/unit/html-card-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
     Gates: GATES399
+
+400. **A link that runs the page's script comes in as its words** (2026-12-12). A page writes a menu's or a "Show
+    more" button's link as `javascript:void(0)`, which came in as a link to that: one that goes nowhere outside the
+    page, and that Stone could only fail to open. Such a link now comes in as its words, as an anchor that only
+    names a place in the page already does; an address that merely holds `javascript:` further along is a page's
+    and stays a link.
+    Tests: `tests/unit/html-script-links.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES400
 
 ## Friction log
 
