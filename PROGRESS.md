@@ -411,6 +411,7 @@
 | An Evernote web clip keeps the page it came from (503) | Done 2026-12-13 |
 | A clipped page's film from a video host comes in as its address (504) | Done 2026-12-13 |
 | The sticky-lines timing test times the fastest of five runs (505) | Done 2026-12-13 |
+| A clipped heading's link to its own place is dropped (506) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6920,6 +6921,18 @@
     150 at decision 166).
     Tests: `tests/unit/md-structure.test.ts`.
     Gates: GATES505
+
+506. **A clipped heading's link to its own place is dropped** (2026-12-13, the user's answer to the open question).
+    Documentation sites put a link to each heading inside it, so a clip of Python's docs read
+    `## Title[¶](https://…#title)` and one of MDN `## [Title](https://…#title)`. A link inside a heading that leads to
+    the heading's own place is now dropped: its words kept, as MDN's title, or nothing when it is only a mark (`¶`,
+    `#`, an icon, an invisible space). The heading's place is its `id`, one named inside it, or one on the tags just
+    before it: Python's docs give it to the section the heading opens, older pages to an empty anchor. A link in a
+    heading to another place or page stays, and so does a paragraph's link to itself (`withoutPermalinks` in the
+    new, fully covered `src/main/html-permalinks.ts`, run on clips and imports alike).
+    Tests: `tests/unit/html-permalinks.test.ts`, with a random suite over headings; `tests/ui/clip-permalinks.test.ts`,
+    a clip of a page with both kinds and a heading's link to a book, failing first on the Mac.
+    Gates: GATES506
 
 ## Friction log
 
