@@ -405,6 +405,7 @@
 | The word count leaves comments out (497) | Done 2026-12-13 |
 | A link by name to a note renamed on import leads to it (498) | Done 2026-12-13 |
 | A clipped or imported `data:` picture is written as a file (499) | Done 2026-12-13 |
+| A Notion HTML page's properties come in as frontmatter (500) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6846,6 +6847,18 @@
     Tests: `tests/unit/data-pictures.test.ts`, with a random suite over sizes; `tests/ui/data-pictures.test.ts`, a
     clip and a markdown import, each failing first on the Mac.
     Gates: GATES499
+
+500. **A Notion HTML page's properties come in as frontmatter** (2026-12-13, the user's answer to the open question;
+    follows 345, 396 and 410). From Notion's markdown export a page's `Status: Done` lines come in as frontmatter
+    (345); from its HTML export the same properties were a table at the top of the note's body (396). The table is
+    now read as frontmatter by the same rule (`notionHtmlProperties` in the new, fully covered
+    `src/main/notion-page.ts`), and taken out of the body, so both exports give the same frontmatter: a
+    multi-select's values apart (410), a date without the `@` the HTML export puts before it, and a checkbox as Yes
+    or No, as the markdown export writes it. The page's title heading is still kept, as 396 left it. Decision 410's
+    scenario looked for the tags in the table and now finds them in the frontmatter.
+    Tests: `tests/unit/notion-html-properties.test.ts`, with a random suite; `tests/ui/notion-html-properties.test.ts`,
+    a page imported from the HTML export, failing first on the Mac.
+    Gates: GATES500
 
 ## Friction log
 

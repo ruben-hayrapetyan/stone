@@ -78,7 +78,8 @@ describe('a callout of another shape in Notion’s HTML export (decision 405)', 
 describe('a multi-select’s values in Notion’s HTML export (decision 410)', () => {
   it('come in apart', () => {
     const note = fs.readFileSync(path.join(vault, 'Imported', 'Tagged.md'), 'utf8')
-    expect(note).toContain('| Tags | Urgent, Work |')
+    // In the frontmatter since decision 500, which reads the properties table as the markdown export's lines.
+    expect(note).toContain('tags: [Urgent, Work]')
   })
 })
 

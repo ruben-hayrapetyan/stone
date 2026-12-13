@@ -13,6 +13,7 @@ export const FULLY_COVERED = [
   'src/main/enex-media.ts',
   'src/main/enex-notes.ts',
   'src/main/import-paths.ts',
+  'src/main/notion-page.ts',
   'src/main/page-files.ts',
   'src/main/vault/regex-search.ts',
   'src/main/vault/legacy-text.ts',

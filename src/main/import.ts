@@ -17,6 +17,7 @@ import {
 } from './import-paths'
 import { notionProperty } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
+import { notionFrontmatter, notionHtmlProperties } from './notion-page'
 import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { withTasks } from './enex-tasks'
 import { enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
@@ -107,8 +108,7 @@ function convertNotionNote(raw: string, title: string, noteDir: string, notesAt:
   // with a leading bullet character on some exports.
   body = body.replace(/^\s*[•‣]\s*\[( |x)\]/gim, (m) => m.replace(/[•‣]\s*/, '- '))
 
-  const frontmatter = props.length > 0 ? `---\n${props.join('\n')}\n---\n\n` : ''
-  return `${frontmatter}${body}\n`
+  return `${notionFrontmatter(props)}${body}\n`
 }
 
 /** Strip HTML to text, preserving paragraph and list structure. */
@@ -238,8 +238,11 @@ export async function runImport(
     const exportDir = exportDirOf(source, file)
     let body: string
     if (ext === '.html' || ext === '.htm') {
-      const markdown = htmlToMarkdown(raw)
-      body = `${kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown}\n`
+      // A Notion page's properties table is its frontmatter, as from the markdown export (decision 500).
+      const page = kind === 'notion' ? notionHtmlProperties(raw) : { properties: [], html: raw }
+      const markdown = htmlToMarkdown(page.html)
+      const linked = kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown
+      body = `${notionFrontmatter(page.properties)}${linked}\n`
     }
     else if (kind === 'notion') body = convertNotionNote(raw, title, exportDir, notesAt)
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
