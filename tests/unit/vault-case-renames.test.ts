@@ -100,6 +100,15 @@ describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk tha
     expect(listed()).toEqual(['Work/Tasks.md'])
   })
 
+  // A picture pasted into a note was linked by the attachments setting's case, a folder no case-sensitive disk has,
+  // so the note's picture broke once synced to Linux, pushed to Git or published (decision 437).
+  it('links a picture saved there by the folder’s own spelling', async () => {
+    await vault.open(root)
+    const saved = await vault.saveAttachment('work', new Uint8Array([137, 80, 78, 71]), 'shot.png')
+    expect('relPath' in saved ? saved.relPath : saved.error).toMatch(/^Work\/shot .*\.png$/)
+    expect('markdown' in saved ? saved.markdown : '').toMatch(/^!\[shot\.png\]\(\/Work\/shot%20.*\.png\)$/)
+  })
+
   it('does not report a listed note gone when it is saved through another case of its path', async () => {
     fs.writeFileSync(path.join(root, 'Work', 'Tags.md'), '# Tags\n')
     await vault.open(root)

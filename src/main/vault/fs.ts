@@ -214,7 +214,9 @@ export async function saveAttachment(
   }
 
   await fs.writeFile(target, data)
-  return toRelPath(vaultPath, target)
+  // Linked by the folder's own spelling: a setting typed in another case named a folder no case-sensitive disk has,
+  // and the picture broke once the note was synced to Linux, pushed to Git or published (decision 437).
+  return toRelPath(vaultPath, await spelledOnDisk(vaultPath, target))
 }
 
 // ---------------------------------------------------------------- snapshots

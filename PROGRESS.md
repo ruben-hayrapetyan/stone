@@ -342,6 +342,7 @@
 | A note or folder renamed by its case alone is listed once, on a disk that ignores case (434) | Done 2026-12-13 |
 | A note moved or made in a folder typed in another case takes the folder's spelling (435) | Done 2026-12-13 |
 | A task added to an inbox typed in another case keeps the tasks its list held (436) | Done 2026-12-13 |
+| A picture pasted into a note links to the attachments folder by the folder's own spelling (437) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5876,6 +5877,16 @@
     Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a task added to `work` beside a
     list in `Work`, failing first on the Mac with the earlier task gone.
     Gates: GATES436
+
+437. **A picture pasted into a note links to the attachments folder by the folder's own spelling** (2026-12-13,
+    follows 435). Found reading the vault's other uses of a typed folder. A pasted or dropped picture is saved in
+    the attachments folder of the settings, `Attachments` unless set, and was linked by that case. With a folder
+    `attachments` on a disk that ignores case the picture landed there and showed, but the link named a folder no
+    case-sensitive disk has, so the picture broke once the note was synced to Linux, pushed to Git or published. It
+    is now linked as the disk spells the folder (`saveAttachment` in `src/main/vault/fs.ts`).
+    Tests: `tests/unit/vault-case-renames.test.ts` (on a disk that ignores case), a picture saved to `work` beside a
+    folder `Work`, failing first on the Mac.
+    Gates: GATES437
 
 ## Friction log
 
