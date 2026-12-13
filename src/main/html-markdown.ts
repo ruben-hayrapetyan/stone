@@ -14,8 +14,7 @@
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
 import { decodeEntities } from './html-entities'
 import { inlineMarks, restoreTags } from './html-inline'
-
-const BLOCK_JUNK = /<(script|style|noscript|svg|iframe|form|nav|footer|aside)[\s\S]*?<\/\1>/gi
+import { withoutUnseen } from './html-unseen'
 
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
 const ITEM_TODO_RE = /(<li\b[^>]*)>((?:\s|<(?:div|p|span)\b[^>]*>)*)<en-todo\b([^>]*?)\/?>(?:<\/en-todo>)?/gi
@@ -240,12 +239,7 @@ const escapeBrackets = (text: string): string =>
 export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}): string {
   const rewrite = options.rewriteUrl ?? ((url: string) => url)
 
-  let out = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(BLOCK_JUNK, '')
-    .replace(/<head[\s\S]*?<\/head>/gi, '')
-
-  out = markTables(out)
+  let out = markTables(withoutUnseen(html))
 
   if (options.evernoteTodos) {
     // A to-do that starts a list item makes the item a task, not a task in a list nested in it (decision 357).

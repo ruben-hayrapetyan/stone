@@ -5,7 +5,8 @@
  * posts it. A film came in as the words for a browser that cannot play it, with nothing leading to it (decision
  * 374), a code block whose lines a `<br>` divided came in as one line (decision 375), a task list lost its
  * checkboxes (decision 381), a reply's own words after the quote it answered fell out of its quote (decision
- * 383), and a title holding a logo ended at the logo (decision 384).
+ * 383), a title holding a logo ended at the logo (decision 384), and what the page hid came in as words (decision
+ * 386).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -85,6 +86,16 @@ describe('a clipped page’s title holding a logo (decision 384)', () => {
   it('comes in as one heading', async () => {
     const note = await clip('Readme', '<h1><img src="/logo.png" alt="Logo"> Stone</h1><p>Notes.</p>')
     expect(note).toContain('# ![Logo](https://x.com/logo.png) Stone\n\nNotes.')
+  })
+})
+
+describe('what a clipped page hides (decision 386)', () => {
+  it('stays out of the note', async () => {
+    const html =
+      '<p>Shown</p><div hidden><div>Cookie notice</div></div><template><p>Row</p></template><p>After</p>'
+    const note = await clip('Hidden', html)
+    expect(note).toContain('Shown\n\nAfter')
+    expect(note).not.toMatch(/Cookie|Row/)
   })
 })
 

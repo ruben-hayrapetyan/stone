@@ -291,6 +291,7 @@
 | A quote inside a quote survives HTML import (383) | Done 2026-12-12 |
 | A heading holding a picture, a line break or sitting in a quote survives HTML import (384) | Done 2026-12-12 |
 | An Evernote note's title, tags and file names read their entities as XML does (385) | Done 2026-12-12 |
+| What a page does not show stays out of a clip or an import (386) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5177,6 +5178,20 @@
     Tests: `tests/unit/enex-names.test.ts`, the file name, failing first; `tests/ui/evernote-names.test.ts`, the
     title, failing first.
     Gates: GATES385
+
+386. **What a page does not show stays out of a clip or an import** (2026-12-12). The clipper takes a page's
+    article as it stands, hidden parts and all, so a notice marked `hidden`, a `<template>`, a `<dialog>` that is
+    not open and a span styled `display:none` came in as words. The page's furniture (`<nav>`, `<svg>`, `<aside>`
+    and the rest) ended at the first close of its name, so one holding another of its kind left its tail in the
+    note. And comments were taken out before anything else, so a comment opener written in a script's string ate
+    the page up to the next comment. `src/main/html-unseen.ts` now reads comments, the text of scripts and styles,
+    and tags in one pass from the left, as a browser reads, and takes each of these out through its own close.
+    Text marked `hidden="until-found"` is kept: it is folded text a search opens, as Wikipedia folds a section on
+    a phone. A hidden element that never closes takes only its tag, so nothing shown is lost; a comment or a script
+    left open takes the rest of the page, as in a browser.
+    Tests: `tests/unit/html-unseen.test.ts`, failing first, with a random suite over nesting; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first.
+    Gates: GATES386
 
 ## Friction log
 
