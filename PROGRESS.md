@@ -417,6 +417,7 @@
 | A timeline places notes by the date property it is set to (509) | Done 2026-12-13 |
 | A canvas text card is drawn as markdown (510) | Done 2026-12-13 |
 | The trash shows the folder each entry came from (511) | Done 2026-12-13 |
+| Renaming from the title renames a first heading that was the old name (512) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -7014,6 +7015,20 @@
     folder, and entries with no record or an empty one; `tests/unit/trash.test.ts`'s listings now hold the folder;
     `tests/ui/trash-origins.test.ts`, three rows, failing first on the Mac (no folder shown).
     Gates: GATES511
+
+512. **Renaming from the title renames a first heading that was the old name** (2026-12-13, the user's answer to
+    the open question; follows 32 and 190). A first heading that repeats the note's name is hidden under the title
+    (decision 32); renamed from the title, the two differed, so the old name appeared under the new one. Now the
+    first line below any frontmatter, when it is a `#` heading whose words are exactly the old name, takes the new
+    name, its closing hashes kept. As the answer asked, a heading in other case, words or marks is the note's own and
+    stays, and only the title's rename does it: the tree's and the rename dialog's leave the text, as every other
+    rename does. The change is made in the open editor once the rename has gone through, so Undo takes it back and
+    it is saved as typing is; `renameNote` now gives where the note went.
+    Tests: `tests/unit/title-heading.test.ts`, the heading at the top and below frontmatter, closing hashes and line
+    endings, and each heading left alone, with random suites of names; `tests/ui/title-heading.test.ts`, a rename
+    on disk and in the editor, Undo, and a heading that says something else, failing first on the Mac (the heading
+    stayed `# Old`).
+    Gates: GATES512
 
 ## Friction log
 

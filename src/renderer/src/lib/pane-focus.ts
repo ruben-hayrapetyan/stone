@@ -26,6 +26,14 @@ export function focusPaneEditorAt(paneIndex: number, relPath: string, line: numb
   })
 }
 
+/** Act on a pane's editor for a note once it shows it, as a rename's change to the note's text does. */
+export function withPaneEditor(paneIndex: number, relPath: string, act: (view: EditorView) => void): void {
+  whenEditorShows(paneIndex, relPath, (content) => {
+    const view = EditorView.findFromDOM(content)
+    if (view) act(view)
+  })
+}
+
 function whenEditorShows(paneIndex: number, relPath: string, act: (content: HTMLElement) => void): void {
   // A note's editor, or a code or text file's.
   const selector = `[data-pane-index="${paneIndex}"] [data-doc-key="${CSS.escape(relPath)}"] .cm-content`

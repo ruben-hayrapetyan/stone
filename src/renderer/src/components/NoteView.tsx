@@ -28,13 +28,14 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { HoverPreview } from './SidePanels'
 import { exportNoteToPdf } from '../export-note'
 import { relativeDay, toISODate } from '../lib/dates'
-import { dayTitle, folderOf, treeLabel } from '../lib/tree-label'
+import { dayTitle, folderOf, noteFileName, treeLabel } from '../lib/tree-label'
 import { cleanNoteName, namesInFolder, noteNameProblem, renameOutcome, takenBesides } from '../lib/note-name'
 import { describeError } from '../lib/errors'
 import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
 import { convertToUtf8 } from '../not-utf8'
-import { focusPaneEditor } from '../lib/pane-focus'
+import { focusPaneEditor, withPaneEditor } from '../lib/pane-focus'
+import { renamedHeading } from '@shared/title-heading'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
 import { moveNoteTo } from '../move-note'
@@ -128,12 +129,27 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
       ? null
       : noteNameProblem(title, takenBesides(namesInFolder(notes.map((n) => n.relPath), folderOf(relPath)), name))
 
+  /**
+   * Rename the note to what the title holds, and a first heading that was exactly its old name with it, in the editor
+   * so Undo takes it back (decision 512). Gives where the note went, or null when it was not renamed.
+   */
+  const renameFromTitle = async (): Promise<string | null> => {
+    const to = await renameNote(relPath, cleanNoteName(title))
+    if (to !== null && to !== relPath) {
+      withPaneEditor(paneIndex, to, (view) => {
+        const change = renamedHeading(view.state.doc.toString(), name, noteFileName(to))
+        if (change) view.dispatch({ changes: change })
+      })
+    }
+    return to
+  }
+
   const commitTitle = (): void => {
     if (titleSettled.current) {
       titleSettled.current = false
       return
     }
-    if (renameOutcome(title, name, titleProblem, 'leave') === 'rename') void renameNote(relPath, cleanNoteName(title))
+    if (renameOutcome(title, name, titleProblem, 'leave') === 'rename') void renameFromTitle()
     else setTitle(name)
   }
 
@@ -376,7 +392,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
                 titleSettled.current = true
                 // On into the note, as Enter at the end of a title line does.
                 if (outcome === 'rename') {
-                  void renameNote(relPath, cleanNoteName(title)).then(() => focusPaneEditor(paneIndex, useStone.getState().activeRelPath))
+                  void renameFromTitle().then(() => focusPaneEditor(paneIndex, useStone.getState().activeRelPath))
                 } else {
                   setTitle(name)
                   focusPaneEditor(paneIndex, relPath)

@@ -370,7 +370,8 @@ interface StoneState {
   /** Ask, then move a folder and everything in it to the vault trash, with Undo. */
   /** `quiet` also skips the question, which was asked once for all of them. */
   deleteFolder: (relPath: string, quiet?: boolean) => Promise<string | null>
-  renameNote: (relPath: string, title: string) => Promise<void>
+  /** Where the note went, or null when it could not be renamed. */
+  renameNote: (relPath: string, title: string) => Promise<string | null>
   moveNote: (relPath: string, folder: string) => Promise<void>
   renameFolder: (relPath: string, name: string) => Promise<void>
   /** Move a folder and all in it into another folder, '' for the vault root. */
@@ -1548,10 +1549,12 @@ export const useStone = create<StoneState>((set, get) => ({
   async renameNote(relPath, title) {
     try {
       // Open tabs follow the file; opening it as well took the reader away from the note in front (decision 114).
-      await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.rename(relPath, title))
+      const to = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.rename(relPath, title))
       await get().refreshVault()
+      return to
     } catch (err) {
       get().toast(describeError(err), 'error')
+      return null
     }
   },
 

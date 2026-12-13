@@ -197,6 +197,7 @@ export const FULLY_COVERED = [
   'src/shared/print-markers.ts',
   'src/shared/table-model.ts',
   'src/shared/text-colour.ts',
+  'src/shared/title-heading.ts',
   'src/shared/attachments.ts',
   'src/shared/board-links.ts',
   'src/shared/sections.ts',
