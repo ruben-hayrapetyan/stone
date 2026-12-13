@@ -106,25 +106,25 @@ The user answered every open question in PROGRESS.md; each answer is recorded un
 order they will be done, the riskiest first:
 
 **Batch E, safety and privacy**
-- [ ] Library folders are named only in the app's settings, never by a vault's own.
-- [ ] A note exported as HTML is a folder: the page, and the files it shows or links beside it, linked relatively.
-- [ ] The vault's regex search runs in a worker, stopped after a few seconds with a message.
-- [ ] A note that is not UTF-8 is read-only with a notice, left out of link rewrites, and converted on request.
+- [x] Library folders are named only in the app's settings, never by a vault's own.
+- [x] A note exported as HTML is a folder: the page, and the files it shows or links beside it, linked relatively.
+- [x] The vault's regex search runs in a worker, stopped after a few seconds with a message.
+- [x] A note that is not UTF-8 is read-only with a notice, left out of link rewrites, and converted on request.
 
 **Batch F, links and reading**
-- [ ] Heading links compare headings with `#`, `:`, `|`, `^` and the like dropped, as Obsidian does.
-- [ ] A stray `%` in a link's path is taken as written, by every reader.
-- [ ] A picture path without a leading slash is read from the note's folder, then from the vault's root.
-- [ ] A link to a canvas opens the board, and Go to file lists boards.
-- [ ] `<!-- -->` is an aside: its links, tags and tasks do not count.
-- [ ] Problems checks markdown links as it checks wikilinks.
-- [ ] `#Home` and `#home` are one tag, listed under the most-used spelling and renamed together.
-- [ ] Setext headings are read, and drawn only once their underline is finished.
-- [ ] Lists and tasks inside quotes and callouts are drawn and counted.
+- [x] Heading links compare headings with `#`, `:`, `|`, `^` and the like dropped, as Obsidian does.
+- [x] A stray `%` in a link's path is taken as written, by every reader.
+- [x] A picture path without a leading slash is read from the note's folder, then from the vault's root.
+- [x] A link to a canvas opens the board, and Go to file lists boards.
+- [x] `<!-- -->` is an aside: its links, tags and tasks do not count.
+- [x] Problems checks markdown links as it checks wikilinks.
+- [x] `#Home` and `#home` are one tag, listed under the most-used spelling and renamed together.
+- [x] Setext headings are read, and drawn only once their underline is finished.
+- [x] Lists and tasks inside quotes and callouts are drawn and counted.
 
 **Batch G, tasks, search and counts**
-- [ ] A cancelled task is left out of a note's whole.
-- [ ] Obsidian Tasks repeat rules: weekday names, "on the 1st" or "on the last", and "when done".
+- [x] A cancelled task is left out of a note's whole.
+- [x] Obsidian Tasks repeat rules: weekday names, "on the 1st" or "on the last", and "when done".
 - [ ] Search takes `-word` as "without", and a query of only spaces searches.
 - [ ] The word count leaves comments out.
 

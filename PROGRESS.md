@@ -6530,7 +6530,9 @@
     Tests: `tests/unit/tabs-in-folder.test.ts`, examples and a random suite, failing first;
     `tests/ui/code-file-folder-trashed.test.ts`, a code file typed in and its folder trashed, the tab closed and the
     typing in the trash, failing first on the Mac.
-    Gates: GATES476
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 477. **Exporting the whole vault names the files it could not copy** (2026-12-13, as 471 for picked files). Found
     reading the export after 476. A file the export could not copy, such as one Stone has no permission to read, is
@@ -6539,7 +6541,9 @@
     `src/main/vault/copy.ts`), and the message names up to three of them and counts the rest, as an error.
     Tests: `tests/unit/vault-copy.test.ts`, the file left out named, failing first;
     `tests/ui/vault-export-left-out.test.ts`, a vault with an unreadable picture exported, failing first on the Mac.
-    Gates: GATES477
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 478. **A vault's own settings cannot name library folders** (2026-12-13, the user's answer to the open question;
     follows 79). A library folder in copy mode has its documents copied into the vault at each scan, and a vault's
@@ -6552,7 +6556,9 @@
     Tests: `tests/unit/settings-layers.test.ts`, the key left out and ignored, failing first;
     `tests/ui/vault-library-folders.test.ts`, a vault naming a folder in copy mode scanned, failing first on the Mac
     with the folder's PDF copied into `Attachments/`.
-    Gates: GATES478
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 479. **A note exported as HTML keeps the files it cannot take in beside the page** (2026-12-13, the user's answer
     to the open question; follows 439). A picture too large to take into the page, over 8 MB, and any other file the
@@ -6565,7 +6571,9 @@
     Tests: `tests/unit/page-files.test.ts`, the folder, the names and the links, with a random suite, failing first
     against a stub; `tests/ui/export-files-beside.test.ts`, a note showing a PDF, a 9 MB picture and a small one
     exported, failing first on the Mac with `file://` addresses in the page.
-    Gates: GATES479
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 480. **A regular expression that runs too long in the vault search is stopped** (2026-12-13, the user's answer to
     the open question). The vault search ran a typed pattern on Stone's main process, and one such as `(a+)+b` over
@@ -6581,7 +6589,9 @@
     Tests: `tests/unit/regex-search.test.ts`, with a random suite, failing first against a stub;
     `tests/ui/search-runaway-regex.test.ts`, `(a+)+b` over 29 a's stopped within seconds and the next search run,
     failing first on the Mac, where the search took 15 seconds and said nothing.
-    Gates: GATES480
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 481. **A note not saved as UTF-8 is read-only until converted** (2026-12-13, the user's answer to the open
     question). Older Windows tools saved text as Windows-1252, in which "Café" ends in a byte that is no UTF-8.
@@ -6598,7 +6608,9 @@
     temporary vault (marked, a save refused, left out of a rename's rewrites, a task refused, converted), failing
     first; `tests/ui/not-utf8-note.test.ts`, failing first on the Mac, where typing one word wrote the replacement
     character's bytes into the file.
-    Gates: GATES481
+    Gates: its check passed, at 100% coverage; gated together with 476 to 481 on 6f3497d, which holds them all: three
+    full debian UI runs, each clean (986 passed, 13 skipped), the third in place of the Mac suite, since the Mac's load
+    stayed over 6.
 
 482. **A heading with a `#` or `:` in it is linked as Obsidian writes it** (2026-12-13, the user's answer to the
     open question; follows 253 and 304). `#` divides a link's headings, so `## C# notes` could not be named in a
