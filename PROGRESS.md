@@ -328,6 +328,7 @@
 | A view's tag filter takes a tag typed with its `#` (420) | Done 2026-12-13 |
 | A view sorted by when notes were edited puts them in that order (421) | Done 2026-12-13 |
 | A board grouped by a date names its columns by the day (422) | Done 2026-12-13 |
+| A note added from a filtered view reads back with the filters' values (423) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -5708,6 +5709,18 @@
     suite over days from 1900 to 2999; `tests/ui/view-group-values.test.ts`, a board of jobs grouped by their due
     day, failing first against the commit before.
     Gates: GATES422
+
+423. **A note added from a filtered view reads back with the filters' values** (2026-12-13, follows 191). A view's
+    New button writes each `is` filter's value into the note it makes, so the note stays in the view. They were
+    written as typed, where a table cell quotes them (191): a view of `status is Done: yes` made a note whose
+    frontmatter did not parse, so it had no properties and left the view at once; `channel is #general` gave one
+    whose channel YAML read as empty; and two filters on one property wrote the key twice, which YAML refuses.
+    Each value is now written as a cell writes it, by its property's type and each key once (`newRowFrontmatter`
+    in `src/shared/view-query.ts`).
+    Tests: `tests/unit/view-new-rows.test.ts`, failing first against the code as it was, with a random suite over
+    typed values; `tests/ui/view-new-rows.test.ts`, a note made from a view filtered by `Done: yes` and
+    `#general`, failing first against the commit before.
+    Gates: GATES423
 
 ## Friction log
 

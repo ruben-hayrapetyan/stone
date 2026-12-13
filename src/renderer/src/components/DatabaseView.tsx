@@ -12,7 +12,7 @@ import type {
 import { formatProperty } from '@shared/properties'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
-import { BUILT_IN, builtInValue, groupRows, runView } from '@shared/view-query'
+import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView } from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
@@ -935,16 +935,7 @@ export function DatabaseView() {
    */
   const addRow = async (groupKey?: string): Promise<void> => {
     if (!view) return
-    const seed: string[] = []
-    for (const filter of view.filters) {
-      if (filter.op === 'is' && filter.value.trim() && !BUILT_IN.includes(filter.property)) {
-        seed.push(`${filter.property}: ${filter.value.trim()}`)
-      }
-    }
-    if (view.groupBy && groupKey && !BUILT_IN.includes(view.groupBy)) {
-      seed.push(`${view.groupBy}: ${groupKey}`)
-    }
-    const content = seed.length > 0 ? `---\n${seed.join('\n')}\n---\n\n` : ''
+    const content = newRowFrontmatter(view, groupKey, typeOf)
     const created = await newNote(view.folder || undefined)
     if (created && content) {
       await window.stone.notes.save(created, content)

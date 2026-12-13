@@ -11,6 +11,7 @@ import type { NoteMeta, PropertyType, SavedView, ViewFilter, ViewSort } from './
 import { compareProperty, valueToStrings } from './properties'
 import { toISODate } from './nl-date'
 import { ownEntry } from './own-entry'
+import { setProperty } from './frontmatter'
 
 /** Columns every note has, alongside whatever frontmatter provides. */
 export const BUILT_IN = ['title', 'folder', 'tag', 'edited', 'tasks']
@@ -107,6 +108,24 @@ export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: stri
   return [...map.entries()]
     .map(([key, notes]) => ({ key, notes }))
     .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))
+}
+
+/**
+ * The frontmatter a note added to a view starts with: the value of each `is` filter and of the column it was added
+ * to, so it doesn't vanish the moment it is made. Empty when there is nothing to write.
+ */
+export function newRowFrontmatter(
+  view: SavedView,
+  groupKey: string | undefined,
+  typeOf: (k: string) => PropertyType
+): string {
+  const values: [string, string][] = view.filters
+    .filter((filter) => filter.op === 'is' && filter.value.trim() && !BUILT_IN.includes(filter.property))
+    .map((filter) => [filter.property, filter.value.trim()])
+  if (view.groupBy && groupKey && !BUILT_IN.includes(view.groupBy)) values.push([view.groupBy, groupKey])
+  // Written as a cell writes them, quoted where YAML would misread them and each key once: as typed, `Done: yes`
+  // broke the note's frontmatter and a filter and a column on one property wrote the key twice (decision 423).
+  return values.reduce((content, [key, value]) => setProperty(content, key, value, typeOf(key)), '')
 }
 
 /** Filter, then sort — the rows a view resolves to. */
