@@ -308,6 +308,7 @@
 | A link that runs the page's script comes in as its words (400) | Done 2026-12-12 |
 | A code block's language named in an attribute comes in (401) | Done 2026-12-12 |
 | The bookmarklet clips a page's longest article (402) | Done 2026-12-12 |
+| A mark around blocks goes into each (403) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5423,6 +5424,19 @@
     script against a page of fakes, as a browser runs it. The bookmarklet runs in the user's browser, not in Stone,
     so no scenario of Stone's can drive it, and Stone has no browser page to run it in without a new dependency.
     Gates: GATES402
+
+403. **A mark around blocks goes into each** (2026-12-12, follows 399). A page may put its bold or italics around
+    whole paragraphs, a list or a table, as an editor's note in italics, and a mark's words were read with their
+    tags stripped, so its paragraphs ran together, `*Editor's note.Read on.*`, and a list or a table in it was lost.
+    A mark around blocks is now the same mark in each block, as a link around blocks already was (decision 399),
+    and both now go into a table's cells too, where a link around a table had written its brackets around the
+    whole table. The two share one rule in `src/main/html-inline.ts`, run innermost first with the marks, so a mark
+    inside a link spreads before the link does. Found by feeding the converter random nested HTML and checking
+    that every word comes in, apart from its neighbours; what remained was HTML no browser writes, a link inside a
+    link or blocks inside `<code>`.
+    Tests: `tests/unit/html-marks-around-blocks.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES403
 
 ## Friction log
 

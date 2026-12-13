@@ -34,24 +34,23 @@ const SCRIPT_LINK_RE = /<a\b[^>]*?\shref=["']\s*javascript:[^>]*>([\s\S]*?)<\/a>
 
 const wordsOf = (inner: string): string => inner.replace(/<[^>]+>/g, '').trim()
 
-// A link and the tags of the blocks a page may put inside one, as a list of posts makes each post a card.
-const LINK_ANYWHERE_RE = /<a\b([^>]*?href=["'][^"']+["'][^>]*)>((?:(?!<\/?a\b)[\s\S])*?)<\/a>/gi
+// The tags of the blocks a page may put inside a link or a mark, as a list of posts makes each post a card, and the
+// characters `html-markdown.ts` leaves where a table of words starts, ends, and starts a row or ends a cell.
 const BLOCK_NAMES = [
   'p|div|ul|ol|li|h[1-6]|blockquote|table|thead|tbody|tfoot|tr|td|th|caption',
   'section|article|header|main|figure|figcaption|address|details|summary|dl|dt|dd'
 ].join('|')
-const BLOCK_TAG_RE = new RegExp(String.raw`(<\/?(?:${BLOCK_NAMES})\b[^>]*>)`, 'i')
+const BLOCK_EDGE_RE = new RegExp(String.raw`(<\/?(?:${BLOCK_NAMES})\b[^>]*>|[\u{E010}-\u{E013}])`, 'iu')
 
 /**
- * A link around blocks as the same link in each, around the words of each. Read whole, a card's title ran into its
- * summary as one link's words, the title no longer a heading (decision 399).
+ * What a link or a mark around blocks holds, with the same link or mark in each block, around the words of each;
+ * null if it holds no block. Read whole, a card's title ran into its summary as one link's words, the title no
+ * longer a heading (decision 399), and a mark's paragraphs ran together, a list or a table in it lost (decision 403).
  */
-function linksIntoBlocks(html: string): string {
-  return html.replace(LINK_ANYWHERE_RE, (whole, attributes: string, inner: string) => {
-    if (!BLOCK_TAG_RE.test(inner)) return whole
-    const parts = inner.split(BLOCK_TAG_RE)
-    return parts.map((part, at) => (at % 2 === 1 || part.trim() === '' ? part : `<a${attributes}>${part}</a>`)).join('')
-  })
+function intoBlocks(inner: string, open: string, close: string): string | null {
+  if (!BLOCK_EDGE_RE.test(inner)) return null
+  const parts = inner.split(BLOCK_EDGE_RE)
+  return parts.map((part, at) => (at % 2 === 1 || part.trim() === '' ? part : `${open}${part}${close}`)).join('')
 }
 
 /** The page without a mark inside the same mark, which adds nothing, and would write `****x****`. */
@@ -75,12 +74,16 @@ function withoutRepeats(html: string): string {
  * writes a link from its address and its words. Stone's own tags come out held, for `restoreTags`.
  */
 export function inlineMarks(html: string, link: (href: string, words: string) => string): string {
-  let out = withoutRepeats(linksIntoBlocks(html.replace(PLACE_RE, '$1').replace(SCRIPT_LINK_RE, '$1')))
+  let out = withoutRepeats(html.replace(PLACE_RE, '$1').replace(SCRIPT_LINK_RE, '$1'))
   for (let last = ''; out !== last; ) {
     last = out
     out = out
-      .replace(LINK_RE, (_m, href: string, inner: string) => link(href, wordsOf(inner)))
+      .replace(LINK_RE, (_m, href: string, inner: string) => {
+        return intoBlocks(inner, `<a href="${href}">`, '</a>') ?? link(href, wordsOf(inner))
+      })
       .replace(MARK_RE, (_m, name: string, inner: string) => {
+        const spread = intoBlocks(inner, `<${name}>`, `</${name}>`)
+        if (spread !== null) return spread
         const words = wordsOf(inner)
         const [open, close] = WRITTEN[KIND[name.toLowerCase()]]
         return words ? `${open}${words}${close}` : ''

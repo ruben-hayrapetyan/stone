@@ -11,7 +11,8 @@
  * around it (decision 389), a README's alert came in as a paragraph naming its kind (decision 390), a page
  * wrapped in a form came in empty (decision 394), an equation came in three times over (decision 398), a card's
  * title ran into its summary as one link's words (decision 399), a link that runs the page's script came in as
- * a link (decision 400), and code from an Astro or a Next.js blog lost the language it names (decision 401).
+ * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), and a
+ * mark around whole paragraphs ran them together (decision 403).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -167,6 +168,13 @@ describe('a clipped code block whose language is named in an attribute (decision
   it('keeps its language, as from Astro’s highlighter', async () => {
     const html = '<pre class="astro-code github-dark" tabindex="0" data-language="python"><code>print(1)</code></pre>'
     expect(await clip('Astro', html)).toContain('```python\nprint(1)\n```')
+  })
+})
+
+describe('a clipped mark around whole paragraphs (decision 403)', () => {
+  it('goes into each, which stay apart', async () => {
+    const html = '<em><p>Editor’s note.</p><p>Read on.</p></em><p>The story.</p>'
+    expect(await clip('Note', html)).toContain('*Editor’s note.*\n\n*Read on.*\n\nThe story.')
   })
 })
 
