@@ -394,6 +394,7 @@
 | An HTML comment is an aside: what is in one does not count (486) | Done 2026-12-13 |
 | A task with an aside in it is ticked from the task list (487) | Done 2026-12-13 |
 | Problems checks a markdown link as it checks a wikilink (488) | Done 2026-12-13 |
+| `#Home` and `#home` are one tag (489) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6690,6 +6691,18 @@
     note's folder, its own headings and what is passed over, with a random suite, failing first;
     `tests/ui/markdown-link-problems.test.ts`, the Problems panel, failing first on the Mac, where it listed nothing.
     Gates: GATES488
+
+489. **`#Home` and `#home` are one tag** (2026-12-13, the user's answer to the open question; follows 215 and 366).
+    Search's `tag:home` found both, as Obsidian does, but the tag list counted them apart (`home · 2`, `Home · 1`)
+    and renaming `home` left `#Home` as it was. Tags that differ only in case are now counted together, a note once,
+    and listed under the spelling most notes use, the one that sorts first by code unit when as many use each, so
+    main and the renderer agree (`countTags`); a tag holds the tags nested under it in any case (`isWithinTag`), and
+    a rename reaches every spelling, in the text and the frontmatter (`renameTagIn`), so renaming `home` to `Home`
+    brings a vault to one spelling. A note's own tags still show as it writes them.
+    Tests: `tests/unit/tag-case.test.ts`, the count, the spelling, nesting and the rename, with a random suite,
+    failing first; `tests/ui/tag-case.test.ts`, main's tag list and rename, failing first on the Mac, where the
+    list said `home · 2` and the rename reached two notes.
+    Gates: GATES489
 
 ## Friction log
 

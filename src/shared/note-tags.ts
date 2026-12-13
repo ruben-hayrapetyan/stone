@@ -21,9 +21,10 @@ export const TAG_NAME = String.raw`(?![\p{Nd}/]*(?![${TAG_CHARS}]))[${TAG_CHARS}
 
 const WHOLE_TAG_RE = new RegExp(`^${TAG_NAME}$`, 'u')
 
-/** Whether `tag` is `parent` or a tag nested under it, as `proj/alpha` is under `proj` (decision 366). */
+/** Whether `tag` is `parent` or a tag nested under it, as `proj/alpha` is under `proj` (decision 366), in any case. */
 export function isWithinTag(tag: string, parent: string): boolean {
-  return tag === parent || tag.startsWith(`${parent}/`)
+  const [inner, outer] = [tag.toLowerCase(), parent.toLowerCase()]
+  return inner === outer || inner.startsWith(`${outer}/`)
 }
 
 /** A tag, after each tag it is nested under that is a tag of its own: `proj`, `proj/alpha`, `proj/alpha/one`. */
@@ -34,16 +35,27 @@ function withGroups(tag: string): string[] {
 
 /**
  * Every tag with the number of notes it holds, most first. A note counts once toward each tag its tags are nested
- * under, as a `tag:` search holds it (decision 366).
+ * under, as a `tag:` search holds it (decision 366). Tags that differ only in case are one, as in Obsidian, listed
+ * under the spelling most notes use, the one that sorts first when as many use each (decision 489).
  */
 export function countTags(noteTags: Iterable<readonly string[]>): { tag: string; count: number }[] {
-  const counts = new Map<string, number>()
+  const spellings = new Map<string, Map<string, number>>()
   for (const tags of noteTags) {
-    for (const tag of new Set(tags.flatMap(withGroups))) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+    const inNote = new Map<string, string>()
+    for (const tag of tags.flatMap(withGroups)) if (!inNote.has(tag.toLowerCase())) inNote.set(tag.toLowerCase(), tag)
+    for (const [key, tag] of inNote) {
+      const used = spellings.get(key) ?? new Map<string, number>()
+      spellings.set(key, used.set(tag, (used.get(tag) ?? 0) + 1))
+    }
   }
-  return [...counts.entries()]
-    .map(([tag, count]) => ({ tag, count }))
+  return [...spellings.values()]
+    .map((used) => ({ tag: mostUsed(used), count: [...used.values()].reduce((sum, notes) => sum + notes, 0) }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
+/** The spelling most notes use, by code unit when as many use each, so main and the renderer agree. */
+function mostUsed(used: Map<string, number>): string {
+  return [...used].sort(([a, n], [b, m]) => m - n || Number(a > b) - Number(a < b))[0][0]
 }
 
 const TAGS_KEY = /^(tags[ \t]*:)(.*)$/
@@ -66,10 +78,11 @@ export function frontmatterTags(value: unknown): string[] {
 /** The note with tag `from`, and the tags nested under it, renamed to `to`. */
 export function renameTagIn(raw: string, from: string, to: string): string {
   const name = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const inText = new RegExp(`(^|\\s)#${name}(?![${TAG_LETTERS}])`, 'gu')
-  const inList = new RegExp(`(^|[\\s,\\[])(["']?)(#?)${name}(?=/|["']?[ \\t\\r]*(?:,|\\]|$))`, 'gu')
+  // In any case, as the tag list counts them (decision 489).
+  const inText = new RegExp(`(^|\\s)#${name}(?![${TAG_LETTERS}])`, 'giu')
+  const inList = new RegExp(`(^|[\\s,\\[])(["']?)(#?)${name}(?=/|["']?[ \\t\\r]*(?:,|\\]|$))`, 'giu')
   // In a string of tags a space also ends one, as it parts them (decision 328).
-  const inString = new RegExp(`(^|[\\s,])(["']?)(#?)${name}(?=/|[ \\t]|["']?[ \\t\\r]*(?:,|$))`, 'gu')
+  const inString = new RegExp(`(^|[\\s,])(["']?)(#?)${name}(?=/|[ \\t]|["']?[ \\t\\r]*(?:,|$))`, 'giu')
   const front = frontmatterBlock(raw)
   return renameInFrontmatter(front, inList, inString, to) + renameInText(raw.slice(front.length), inText, to)
 }
