@@ -16,6 +16,7 @@ import { blockBreaks, blockStarts, convertLists } from './html-blocks'
 import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
 import { inlineMarks, restoreTags } from './html-inline'
+import { texMaths } from './html-maths'
 import { withoutUnseen } from './html-unseen'
 
 // An older note's to-do at the start of a list item, past the blocks Evernote wraps an item's text in.
@@ -293,7 +294,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .replace(EVERNOTE_HIGHLIGHT_RE, '<mark>$1</mark>')
     .replace(ITEM_BOX_RE, boxedItem)
     .replace(NOTION_BOX_RE, (_m, item: string, state: string) => `${item}${state === 'on' ? '[x]' : '[ ]'} `)
-  out = collapseSpaces(edgeSpacesOutside(evernoteCode(out))).replace(EN_CRYPT_RE, encryptedBlock)
+  out = texMaths(collapseSpaces(edgeSpacesOutside(evernoteCode(out)))).replace(EN_CRYPT_RE, encryptedBlock)
 
   // Fenced code first: everything below would otherwise chew up the markup
   // that happens to be *inside* a code sample. Its entities stay encoded until

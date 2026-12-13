@@ -67,11 +67,16 @@ function attributesOf(text: string): Map<string, string> {
   return found
 }
 
-/** Whether a browser shows nothing of what a token opens. */
+// KaTeX's drawing of an equation, which it also writes as MathML naming its TeX: kept, an equation came in twice
+// over (decision 398).
+const DRAWN_MATHS_RE = /(?:^|\s)katex-html(?:\s|$)/
+
+/** Whether a browser shows nothing of what a token opens, or shows only what the page also writes as text. */
 function unseen({ name, closing, attributes }: Token): boolean {
   if (closing) return false
   if (name === '' || RAW_TEXT.has(name) || FURNITURE.has(name)) return true
   const found = attributesOf(attributes)
+  if (DRAWN_MATHS_RE.test(found.get('class') ?? '')) return true
   const hidden = found.get('hidden')
   // Folded text that a search opens, as Wikipedia folds a section on a phone, is part of the page.
   if (hidden !== undefined && hidden.toLowerCase() !== 'until-found') return true

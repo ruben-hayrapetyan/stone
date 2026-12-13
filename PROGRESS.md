@@ -303,6 +303,7 @@
 | A to-do in Notion's HTML export comes in as a task (395) | Done 2026-12-12 |
 | A callout in Notion's HTML export comes in as a callout (396) | Done 2026-12-12 |
 | A link between pages of Notion's HTML export leads to its note (397) | Done 2026-12-12 |
+| A clipped equation comes in as its TeX (398) | Done 2026-12-12 |
 
 ## Decisions
 
@@ -5337,6 +5338,18 @@
     Tests: `tests/unit/notion-html-links.test.ts`, failing first, with a random suite; a case in
     `tests/ui/notion-html.test.ts`, failing first against the commit before.
     Gates: GATES397
+
+398. **A clipped equation comes in as its TeX** (2026-12-12). KaTeX, which Notion's HTML export and many blogs draw
+    maths with, writes each equation three times over: as MathML for screen readers, as its TeX in an
+    `<annotation>` within it, and as the letters it draws, hidden from screen readers. All three came in, run
+    together as `E=mc2E=mc^2E=mc2`. Stone draws `$…$` and `$$…$$` with KaTeX itself, so an equation that names its
+    TeX now comes in as that TeX, between `$` in its sentence or `$$` on lines of its own when it is marked
+    `display="block"`, as KaTeX marks one shown apart; KaTeX's drawing is dropped with what the page hides. MathML
+    that names no TeX, as MathJax's mostly does, comes in as its letters, as before. Wikipedia hides its MathML and
+    shows a picture whose words are the TeX, which comes in as that picture.
+    Tests: `tests/unit/html-maths.test.ts`, failing first, with a random suite; a case in
+    `tests/ui/clip-formatting.test.ts`, failing first against the commit before.
+    Gates: GATES398
 
 ## Friction log
 
