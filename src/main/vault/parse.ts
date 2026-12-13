@@ -202,8 +202,8 @@ export function parseNote(
 
     const task = parseTaskLine(line, relPath, absLine, today)
     if (task) {
-      // Its line as written, comments kept, so ticking it finds the line again (decision 466).
-      tasks.push({ ...task, raw: withoutAsides(source) })
+      // Its line as written, asides and comments kept, so ticking it finds the line again (decisions 466 and 487).
+      tasks.push({ ...task, raw: source })
     } else {
       const h = HEADING_RE.exec(line)
       const text = h ? headingText(h[2]) : ''

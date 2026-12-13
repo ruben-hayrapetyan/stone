@@ -392,6 +392,7 @@
 | A markdown picture's path is read from its note's folder (484) | Done 2026-12-13 |
 | A link to a canvas opens the board; Go to file lists boards (485) | Done 2026-12-13 |
 | An HTML comment is an aside: what is in one does not count (486) | Done 2026-12-13 |
+| A task with an aside in it is ticked from the task list (487) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6664,6 +6665,16 @@
     `tests/ui/html-comment-asides.test.ts`, the index and the task count under a note's title, failing first on
     the Mac, where it said 0/2 tasks.
     Gates: GATES486
+
+487. **A task with an aside in it is ticked from the task list** (2026-12-13). Found while doing 486. Since 466 main
+    finds a task by its line as it was indexed, but the index kept that line with its `%%` asides cut, so
+    `- [ ] Call Sam %%about the deal%%` matched no line in the note, and ticking it from the task list, the start
+    page or a view said "That task has moved. Reload the note." The index now keeps a task's line exactly as
+    written; its text, tags and dates are still read with the asides and HTML comments cut.
+    Tests: `tests/unit/task-raw-line.test.ts`, tasks with asides and comments found at their lines, below
+    frontmatter too, with a random suite, failing first; `tests/ui/task-aside-tick.test.ts`, the tick, failing
+    first on the Mac with that message.
+    Gates: GATES487
 
 ## Friction log
 
