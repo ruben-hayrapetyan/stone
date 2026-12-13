@@ -277,7 +277,7 @@ export function SearchView() {
             <button
               type="button"
               className="btn btn--sm"
-              disabled={!draft.trim() || hits.length === 0}
+              disabled={!draft || hits.length === 0}
               onClick={() => void replacePlan(replacement).then(setPlan)}
             >
               Replace all
@@ -289,13 +289,13 @@ export function SearchView() {
       <div className="searchview__meta">
         {searching
           ? 'Searching…'
-          : draft.trim()
+          : draft
             ? searchSummary(hits)
             : 'Results appear as you type.'}
       </div>
 
       <div className="searchview__list">
-        {!searching && draft.trim() && hits.length === 0 && (
+        {!searching && draft && hits.length === 0 && (
           <div className="empty">
             <div className="empty__inner">
               <p className="empty__title">Nothing found</p>

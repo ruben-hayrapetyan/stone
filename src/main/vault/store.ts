@@ -707,7 +707,8 @@ export class Vault extends EventEmitter {
    */
   async search(query: string, options: SearchOptions = {}): Promise<SearchHit[]> {
     const limit = options.limit ?? 40
-    if (!query.trim()) return []
+    // Spaces are searched as typed, so two of them find every double space, as in VS Code (decision 496).
+    if (!query) return []
 
     const scope = extractOperators(query, Boolean(options.regex))
     // A `-word` leaves out the notes holding it, by the text as last read (decision 495).

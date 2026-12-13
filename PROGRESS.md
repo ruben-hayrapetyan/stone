@@ -401,6 +401,7 @@
 | Obsidian Tasks repeat rules are scheduled as it schedules them (493) | Done 2026-12-13 |
 | A repeating task ticked done in the note leaves the next one (494) | Done 2026-12-13 |
 | A search leaves out the notes holding a `-word` (495) | Done 2026-12-13 |
+| A query of nothing but spaces searches (496) | Done 2026-12-13 |
 
 ## Decisions
 
@@ -6800,6 +6801,15 @@
     all, with a random suite, failing first; `tests/ui/search-without.test.ts`, `tea -toast` in the search view,
     failing first on the Mac.
     Gates: GATES495
+
+496. **A query of nothing but spaces searches** (2026-12-13, the user's answer to the open question; follows 275).
+    Stone's search view and vault took a query of spaces as no search, so two spaces could not find every double
+    space, and Replace all could not make them one, as VS Code does. The vault's search, the store's search and
+    replace, and the search view now take only an empty query as none; spaces are searched as typed.
+    Tests: `tests/unit/search-only-spaces.test.ts`, a temporary vault's rows and Replace all for two spaces, failing
+    first; `tests/ui/search-only-spaces.test.ts`, two spaces typed in the search view, and Replace all making them
+    one, failing first on the Mac.
+    Gates: GATES496
 
 ## Friction log
 

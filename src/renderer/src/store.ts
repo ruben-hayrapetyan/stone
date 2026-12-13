@@ -1675,7 +1675,8 @@ export const useStone = create<StoneState>((set, get) => ({
   async runSearch(query, options) {
     const merged = { ...get().searchOptions, ...options }
     set({ searchQuery: query, searchOptions: merged, searching: true })
-    if (!query.trim()) {
+    // A query of spaces searches for them, as in VS Code (decision 496).
+    if (!query) {
       set({ searchHits: [], searching: false })
       return
     }
@@ -1698,7 +1699,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async replacePlan(replacement) {
     const { searchQuery, searchOptions } = get()
-    if (!searchQuery.trim()) return null
+    if (!searchQuery) return null
     try {
       return await window.stone.search.replacePlan(searchQuery, replacement, searchOptions)
     } catch (err) {
@@ -1709,7 +1710,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async replaceAll(replacement) {
     const { searchQuery, searchOptions } = get()
-    if (!searchQuery.trim()) return
+    if (!searchQuery) return
     try {
       await get().flushSaves()
       const result = await window.stone.search.replaceAll(searchQuery, replacement, searchOptions)
