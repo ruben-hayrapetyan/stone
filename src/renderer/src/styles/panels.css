@@ -1125,6 +1125,14 @@ body.is-resizing * {
   font-weight: 500;
 }
 
+/* A view with changes not yet saved, marked as an editor tab is (decision 575). */
+.dbview__unsaved {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .dbview__tools {
   display: flex;
   align-items: center;

@@ -480,6 +480,7 @@
 | Settings' Export the vault does what the command does (572) | Done 2026-12-14 |
 | An arrow on a board is chosen by a click and deleted with Delete (573) | Done 2026-12-14 |
 | A shell block's input line takes the keys while it runs, and gives them back (574) | Done 2026-12-14 |
+| A view keeps its unsaved changes until they are saved or discarded (575) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7982,6 +7983,19 @@
     the block, the code unchanged, and the keys back in the note after, failing first on the Mac.
     Gates: GATES574
 
+575. **A view keeps its unsaved changes until they are saved or discarded** (2026-12-14, the user's answer to the third
+    audit's canvas-views 13). Changing a database view, making it a board, grouping it or filtering it, made a draft
+    with a "Save view" button, held by the view on screen; switching to another view, or away from the views and back,
+    dropped it without a word, and the view was a table again. Each view now keeps its draft while Stone runs, by its
+    id, shown again when the view is (`useViewDrafts` in `lib/view-drafts.ts`). A view with a draft has a dot on its
+    tab, as an editor tab with unsaved typing does; a new view stays among the tabs until it is saved; a draft that
+    comes back to what is saved is dropped; and a "Discard" button beside "Save view" puts the view back as it was
+    saved, since leaving it no longer does.
+    Tests: `tests/unit/view-drafts.test.ts`, with a random suite, failing first (no module);
+    `tests/ui/view-drafts.test.ts`, a view made a board kept across another view and across leaving the views, its tab
+    marked, Discard, and a new view kept among the tabs, failing first on the Mac.
+    Gates: GATES575
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8301,9 +8315,9 @@ Medium:
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7, decision 573), naming,
   moving and deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a
   card (10, decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns
-  for values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag
-  (14, decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16,
-  decision 532), "Add a property" with a name the note has (17, decision 530).
+  for values no note has (12, decision 534), a view's unsaved changes (13, decision 575), a note added from a view
+  filtered by tag (14, decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a
+  relation (16, decision 532), "Add a property" with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),

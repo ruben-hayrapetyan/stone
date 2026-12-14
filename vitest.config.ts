@@ -113,6 +113,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/search-summary.ts',
   'src/renderer/src/lib/size-text.ts',
   'src/renderer/src/lib/canvas-removal.ts',
+  'src/renderer/src/lib/view-drafts.ts',
   'src/renderer/src/lib/canvas-card.ts',
   'src/renderer/src/lib/pending-writes.ts',
   'src/renderer/src/lib/file-versions.ts',

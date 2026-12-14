@@ -45,6 +45,7 @@ import { ContextMenu, useContextMenu } from './ContextMenu'
 import { composing } from '../lib/composing'
 import { holdDraft, type Draft } from '../lib/drafts'
 import { deleteViewWithUndo } from '../view-delete'
+import { shownView, useViewDrafts, viewTabs } from '../lib/view-drafts'
 // A view names a note by its file, as the tree and tabs do; its `title` is still what it sorts and filters by
 // (decision 508).
 import { treeLabel } from '../lib/tree-label'
@@ -909,10 +910,13 @@ export function DatabaseView() {
   const toast = useStone((s) => s.toast)
 
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<SavedView | null>(null)
+  const drafts = useViewDrafts((s) => s.drafts)
+  const holdDraft = useViewDrafts((s) => s.hold)
+  const dropDraft = useViewDrafts((s) => s.drop)
 
   const views = settings?.savedViews ?? []
-  const view = draft ?? views.find((v) => v.id === activeViewId) ?? views[0] ?? null
+  const view = shownView(views, drafts, activeViewId)
+  const draft = view ? (drafts[view.id] ?? null) : null
 
   const columns = useMemo(
     () => [...BUILT_IN, ...schema.map((p) => p.key)],
@@ -968,7 +972,14 @@ export function DatabaseView() {
   )
 
   const commit = (next: SavedView): void => {
-    setDraft(next)
+    holdDraft(next, views)
+  }
+
+  const startView = (): void => {
+    const next = newView()
+    holdDraft(next, views)
+    setActiveView(next.id)
+    setEditing(true)
   }
 
   /**
@@ -1001,11 +1012,16 @@ export function DatabaseView() {
 
   const persist = (): void => {
     if (draft) void saveView(draft)
-    setDraft(null)
+    if (draft) dropDraft(draft.id)
     setEditing(false)
   }
 
-  if (views.length === 0 && !draft) {
+  const discard = (): void => {
+    if (draft) dropDraft(draft.id)
+    setEditing(false)
+  }
+
+  if (!view) {
     return (
       <div className="empty">
         <div className="empty__inner">
@@ -1018,10 +1034,7 @@ export function DatabaseView() {
           <button
             type="button"
             className="btn btn--primary"
-            onClick={() => {
-              setDraft(newView())
-              setEditing(true)
-            }}
+            onClick={startView}
           >
             <IconPlus size={13} />
             New view
@@ -1031,36 +1044,31 @@ export function DatabaseView() {
     )
   }
 
-  if (!view) return null
-
   return (
     <div className="dbview">
       <div className="dbview__head">
         <div className="dbview__tabs">
-          {views.map((saved) => (
+          {viewTabs(views, drafts).map(({ view: tab, unsaved }) => (
             <button
-              key={saved.id}
+              key={tab.id}
               type="button"
               className="dbview__tab"
-              aria-selected={saved.id === view.id}
+              aria-selected={tab.id === view.id}
               onClick={() => {
-                setDraft(null)
                 setEditing(false)
-                setActiveView(saved.id)
+                setActiveView(tab.id)
               }}
             >
-              <span>{saved.icon}</span>
-              {saved.name}
+              <span>{tab.icon}</span>
+              {tab.name}
+              {unsaved && <span className="dbview__unsaved" role="img" aria-label="Unsaved changes" />}
             </button>
           ))}
           <button
             type="button"
             className="dbview__tab dbview__tab--add"
             aria-label="New view"
-            onClick={() => {
-              setDraft(newView())
-              setEditing(true)
-            }}
+            onClick={startView}
           >
             <IconPlus size={13} />
           </button>
@@ -1070,9 +1078,14 @@ export function DatabaseView() {
           {/* First of the tools, so that nothing moves into its place when it goes: it stood where the trash button
               then stood, and a double-click on it deleted the view it saved (third audit, canvas-views 5). */}
           {draft && (
-            <button type="button" className="btn btn--primary btn--sm" onClick={persist}>
-              Save view
-            </button>
+            <>
+              <button type="button" className="btn btn--primary btn--sm" onClick={persist}>
+                Save view
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={discard}>
+                Discard
+              </button>
+            </>
           )}
 
           <div className="dbview__kinds">
@@ -1110,7 +1123,10 @@ export function DatabaseView() {
             type="button"
             className="btn btn--ghost btn--sm btn--icon"
             aria-label="Delete view"
-            onClick={() => void deleteViewWithUndo(view)}
+            onClick={() => {
+              dropDraft(view.id)
+              void deleteViewWithUndo(view)
+            }}
           >
             <IconTrash size={13} />
           </button>
