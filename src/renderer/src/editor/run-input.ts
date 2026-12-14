@@ -31,6 +31,8 @@ export function inputRow(key: string): { root: HTMLElement; update: (state: RunS
   // A session block asks one line at a time and the row goes away between
   // asks; someone answering a run of prompts should not have to click back in.
   let answering = false
+  // Where the keys were when the line took them, to give them back when it closes (decision 574).
+  let tookFrom: HTMLElement | null = null
 
   const send = (text: string | null): void => {
     answering = document.activeElement === field
@@ -55,10 +57,23 @@ export function inputRow(key: string): { root: HTMLElement; update: (state: RunS
   const update = (state: RunState): void => {
     const open = state.status === 'running' && state.input !== null
     const opening = open && root.hidden
+    const closing = !open && !root.hidden
+    // Read before the row hides, which can take the focus away with it.
+    const hadKeys = document.activeElement === field
     root.hidden = !open
     // A program that asks takes the keys, as VS Code's input box does, or the answer is typed into the code
-    // (decision 155). A block run on its own is only listening, and leaves the caret where it is.
-    if (opening && (answering || state.input === 'asked')) field.focus()
+    // (decision 155); so does a shell block in a notebook, which reads for as long as it runs and does not say when
+    // (decision 574). A block run on its own is only listening, and leaves the caret where it is.
+    if (opening && (answering || state.input === 'asked' || state.input === 'reading')) {
+      tookFrom ??= document.activeElement instanceof HTMLElement && !root.contains(document.activeElement)
+        ? document.activeElement
+        : null
+      field.focus()
+    }
+    if (closing && state.status !== 'running') {
+      if (hadKeys && tookFrom?.isConnected) tookFrom.focus()
+      tookFrom = null
+    }
     if (!open && state.status !== 'running') answering = false
   }
 

@@ -114,8 +114,11 @@ interface Session {
   inputPath: string | null
 }
 
-/** Where a block is: waiting its turn, waiting for its session, running, or waiting for a line of input. */
-export type SessionPhase = 'queued' | 'starting' | 'running' | 'input' | 'listening'
+/**
+ * Where a block is: waiting its turn, waiting for its session, running, waiting for a line of input, or a shell block
+ * reading what is typed for as long as it runs.
+ */
+export type SessionPhase = 'queued' | 'starting' | 'running' | 'input' | 'reading'
 
 const sessions = new Map<string, Session>()
 
@@ -595,7 +598,7 @@ function pump(session: Session): void {
     }, () => {
       if (!cell.input) return
       cell.listening = true
-      cell.onPhase('listening')
+      cell.onPhase('reading')
     }),
     // What the block writes to its error stream comes after what it printed before (third audit, files-search 11).
     err: scanner(

@@ -683,8 +683,10 @@ export interface CodeRunPhase {
    * `running` — the block is in.
    * `input` — a session block is waiting for a line the user types.
    * `listening` — a block run on its own takes what the user types for as long as it runs.
+   * `reading` — a shell block in a notebook does, and its line takes the keys, as it was run to be typed into
+   * (decision 574).
    */
-  phase: 'queued' | 'starting' | 'running' | 'input' | 'listening'
+  phase: 'queued' | 'starting' | 'running' | 'input' | 'listening' | 'reading'
 }
 
 /** A live per-note language session, as the note's blocks need to see it. */

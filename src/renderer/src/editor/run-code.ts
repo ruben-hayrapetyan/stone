@@ -84,10 +84,11 @@ export interface RunState {
   message: string | null
   /**
    * Whether what the user types can reach the program: `open` for a block run
-   * on its own, the whole time it runs; `asked` while a session block waits in
+   * on its own, the whole time it runs; `reading` for a shell block in a
+   * notebook, the whole time it runs; `asked` while a session block waits in
    * `input()`.
    */
-  input: 'open' | 'asked' | null
+  input: 'open' | 'reading' | 'asked' | null
 }
 
 export type RunKind = 'run' | 'diagram'
@@ -294,6 +295,7 @@ function listen(): void {
     if (state.runId !== id) return
     if (phase === 'input') patch(key, { status: 'running', input: 'asked' })
     else if (phase === 'listening') patch(key, { status: 'running', input: 'open' })
+    else if (phase === 'reading') patch(key, { status: 'running', input: 'reading' })
     else patch(key, { status: phase, input: state.input === 'asked' ? null : state.input })
   })
 

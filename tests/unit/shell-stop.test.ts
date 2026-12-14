@@ -33,7 +33,7 @@ async function run(shell: string, notePath: string, code: string, stop = false) 
     overrides: {},
     onChunk: (_stream, text) => (out += text),
     onPhase: (phase) => {
-      if (stop && phase === 'listening') setTimeout(() => cancelSessionRun(id), 500)
+      if (stop && phase === 'reading') setTimeout(() => cancelSessionRun(id), 500)
     }
   })
   return { result, out }

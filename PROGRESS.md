@@ -479,6 +479,7 @@
 | An import runs once at a time and shows that it is running (571) | Done 2026-12-14 |
 | Settings' Export the vault does what the command does (572) | Done 2026-12-14 |
 | An arrow on a board is chosen by a click and deleted with Delete (573) | Done 2026-12-14 |
+| A shell block's input line takes the keys while it runs, and gives them back (574) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7968,6 +7969,19 @@
     `canvas-group-arrows` read the drawn line by its class.
     Gates: GATES573
 
+574. **A shell block's input line takes the keys while it runs, and gives them back** (2026-12-14, the user's answer to
+    the third audit's files-search 9). A bash or zsh block in a notebook shows its input line for its whole run, since a
+    shell does not say when it reads (decision 516), but the caret stayed in the note, so an answer for `read` was typed
+    into the code: `hello` made the block `helloread -r line`. The session now names a shell block's phase `reading`,
+    apart from `listening`, a block run on its own, which still leaves the caret where it is (decision 155); the line
+    takes the keys when such a block starts, as VS Code's terminal does, and gives them back to where they were when it
+    ends, so typing after a quick block goes on in the note (`inputRow` in `editor/run-input.ts`). The 30 s limit stays,
+    as the user answered.
+    Tests: `tests/unit/shell-input.test.ts`, the phase a shell block in a notebook names, failing first, and
+    `shell-stop.test.ts` waiting for it; `tests/ui/shell-input-focus.test.ts`, an answer typed without a click going to
+    the block, the code unchanged, and the keys back in the note after, failing first on the Mac.
+    Gates: GATES574
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8294,8 +8308,8 @@ Medium:
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),
   stopping a shell block, and `read` stopped at 30 s (8, the stopping in decision 542; the time limit asked), focus for
-  a shell block's input (9), outputs after a block added above on disk (10, decision 540), shell input and tracebacks
-  run into the line before (11, decision 539).
+  a shell block's input (9, decision 574), outputs after a block added above on disk (10, decision 540), shell input and
+  tracebacks run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision

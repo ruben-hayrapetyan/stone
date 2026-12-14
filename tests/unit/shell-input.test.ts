@@ -36,7 +36,7 @@ async function typedInto(shell: string, notePath: string, code: string, lines: (
     onChunk: (_stream, text) => (out += text),
     onPhase: (phase) => {
       phases.push(phase)
-      if (phase !== 'listening') return
+      if (phase !== 'reading') return
       lines.forEach((line, at) => setTimeout(() => expect(sendSessionInput(id, line)).toBe(true), 100 * (at + 1)))
     }
   })
@@ -44,12 +44,12 @@ async function typedInto(shell: string, notePath: string, code: string, lines: (
 }
 
 describe.each(['bash', 'zsh'])('a %s block in a notebook (decision 516)', (shell) => {
-  it.runIf(installed(shell))('says it listens, and reads the lines typed under it', async () => {
+  it.runIf(installed(shell))('says it reads, apart from a block run on its own, and reads the lines typed under it', async () => {
     const { result, out, phases } = await typedInto(shell, `/v/${shell}-Read.md`, 'read -r name\necho "Hello, $name"', [
       'Ann\n'
     ])
     expect([result.code, out]).toEqual([0, 'Hello, Ann\n'])
-    expect(phases).toContain('listening')
+    expect(phases).toContain('reading')
   }, 30_000)
 
   it.runIf(installed(shell))('reads to the end of its input once the input is ended', async () => {
