@@ -1,6 +1,7 @@
 import { it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { saveEvidence } from './evidence'
@@ -133,3 +134,19 @@ export const KEYS = IS_MAC
  * server with it) and the application menu's own items.
  */
 export const onMacIt = it.runIf(IS_MAC)
+
+/**
+ * A port nothing on this machine holds now, from the system, for a scenario's clipper. One picked from a fixed range
+ * could be held by another scenario's clipper or by a connection the system gave it to, so the clipper never started
+ * and the scenario waited on it in vain (decision 607).
+ */
+export function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer()
+    probe.on('error', reject)
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as net.AddressInfo
+      probe.close(() => resolve(port))
+    })
+  })
+}

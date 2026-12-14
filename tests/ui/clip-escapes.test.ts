@@ -5,13 +5,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until } from './ctl'
+import { ctl, freePort, newSession, ok, until } from './ctl'
 
 const { dir, vault } = newSession()
-const port = 48_000 + Math.floor(Math.random() * 2000)
+// A port of its own, which the system says is free, as the app starts (decision 607).
+let port = 0
 const token = 'scenario-token'
 
-beforeAll(() => {
+beforeAll(async () => {
+  port = await freePort()
   const settings = { clipperEnabled: true, clipperPort: port, clipperToken: token }
   ok(dir, 'launch', '--vault', vault, '--settings', JSON.stringify(settings))
 }, 120_000)

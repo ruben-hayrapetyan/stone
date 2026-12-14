@@ -7,16 +7,17 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { ctl, freePort, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 const from = fs.mkdtempSync(path.join(os.tmpdir(), 'stone-written-tags-'))
 const enex = path.join(from, 'Work.enex')
-// A port of its own, so the settings scenario's clipper on the default one cannot answer.
-const port = 44_000 + Math.floor(Math.random() * 2000)
+// A port of its own, which the system says is free, as the app starts (decision 607).
+let port = 0
 const token = 'scenario-token'
 
-beforeAll(() => {
+beforeAll(async () => {
+  port = await freePort()
   const tags = ['R&amp;D', '#urgent', '2026-01-05'].map((tag) => `<tag>${tag}</tag>`).join('')
   const content = '<content><![CDATA[<en-note><div>Budget</div></en-note>]]></content>'
   const note = `<note><title>Plans</title>${content}${tags}</note>`

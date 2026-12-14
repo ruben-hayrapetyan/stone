@@ -6,16 +6,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { ctl, freePort, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
-const port = 48_000 + Math.floor(Math.random() * 2000)
+// A port of its own, which the system says is free, as the app starts (decision 607).
+let port = 0
 const token = 'scenario-token'
 const exported = path.join(dir, 'exported')
 const big = Buffer.alloc(4096, 9)
 const icon = Buffer.alloc(40, 3).toString('base64')
 
-beforeAll(() => {
+beforeAll(async () => {
+  port = await freePort()
   writeVault(exported, { 'Report.md': `# Report\n\n![graph](data:image/png;base64,${big.toString('base64')})\n` })
   const settings = { clipperEnabled: true, clipperPort: port, clipperToken: token }
   ok(dir, 'launch', '--vault', vault, '--settings', JSON.stringify(settings))

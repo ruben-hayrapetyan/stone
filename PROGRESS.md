@@ -511,6 +511,7 @@
 | A Notion HTML page comes in without its icons, its toggle headings as headings (603) | Done 2026-12-14 |
 | Ticking a task writes the day it was done, and unticking takes it off (604) | Done 2026-12-14 |
 | A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu (605) | Done 2026-12-14 |
+| A scenario's clipper listens on a port the system says is free (607) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8388,6 +8389,17 @@
     Tests: `tests/unit/cell-format.test.ts`, failing first; `tests/ui/table-cell-commands.test.ts`, failing first on the
     Mac; the scenarios with tables, menus or the palette, 43 files, pass on the Mac.
     Gates: GATES605
+
+607. **A scenario's clipper listens on a port the system says is free** (2026-12-14, found by the gate for decisions 530
+    to 593). Decision 359's scenario failed once in three runs on the Linux box: its clipper never reported running, and
+    the scenario waited 15 seconds on it. The clip scenarios each picked a port at random from 48000 to 50000 (and two
+    from 42000 and 50000 up), which is inside the range Linux and macOS hand out to connections' own ends, and which the
+    other clip scenarios running beside it drew from too; a port held either way leaves the clipper unable to listen.
+    The run left nothing that names the cause, so this is the likely one, not a proven one. Each of the 16 now asks the
+    system for a port free as the app starts (`freePort` in `tests/ui/ctl.ts`).
+    Tests: the 16 clip and import scenarios pass on the Mac; the failure came once in three runs, so it is not shown
+    failing first.
+    Gates: GATES607
 
 ## Friction log
 

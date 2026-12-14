@@ -3,13 +3,15 @@
  * `AC/DC – Wikipedia` was written as `ACDC – Wikipedia.md` and `Either/or: a guide` as `Eitheror a guide.md`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until } from './ctl'
+import { ctl, freePort, newSession, ok, until } from './ctl'
 
 const { dir, vault } = newSession()
-const port = 50_000 + Math.floor(Math.random() * 2000)
+// A port of its own, which the system says is free, as the app starts (decision 607).
+let port = 0
 const token = 'scenario-token'
 
-beforeAll(() => {
+beforeAll(async () => {
+  port = await freePort()
   const settings = { clipperEnabled: true, clipperPort: port, clipperToken: token }
   ok(dir, 'launch', '--vault', vault, '--settings', JSON.stringify(settings))
 }, 120_000)
