@@ -6,8 +6,10 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
+  fromSavedPage,
   importedFolders,
   isPassedOver,
+  keptFromSavedPage,
   isImportedFile,
   isNoteFile,
   notionLinks,
@@ -15,6 +17,7 @@ import {
   relinkMarkdownNotes,
   pipesEscapedInTables,
   relinkNotePaths,
+  savedPageFolders,
   stripNotionHash
 } from '../../src/main/import-paths'
 import { splitRow } from '../../src/renderer/src/editor/table'
@@ -344,5 +347,33 @@ describe('a link the import writes in a table row, for any links (third audit, i
         expect(pipesEscapedInTables(escaped)).toBe(escaped)
       })
     )
+  })
+})
+
+// A page saved by a browser, `Article.html` with `Article_files/`, brought its scripts and styles in as attachments and
+// an advert's frame as a note (decision 600).
+describe('a page saved with its files (decision 600)', () => {
+  const pages = savedPageFolders(['Article.html', 'News/Today.htm', 'Notes.md'])
+
+  it('has its files in the folder named after it, beside it', () => {
+    expect([...pages].sort()).toEqual(['Article_files', 'News/Today_files'])
+  })
+
+  it('brings no note from that folder, only the pictures, sound and video the page shows', () => {
+    expect(fromSavedPage('Article_files/ad-frame.html', pages)).toBe(true)
+    expect(fromSavedPage('News/Today_files/deep/frame.htm', pages)).toBe(true)
+    for (const kept of ['photo.png', 'Photo.JPEG', 'logo.svg', 'clip.mp4', 'talk.m4a']) {
+      expect(keptFromSavedPage(`Article_files/${kept}`, pages)).toBe(true)
+    }
+    for (const left of ['style.css', 'app.js', 'font.woff2', 'data.json']) {
+      expect(keptFromSavedPage(`Article_files/${left}`, pages)).toBe(false)
+    }
+  })
+
+  it('leaves every other file as it was: beside the page, in a folder named otherwise, or with no page', () => {
+    for (const other of ['style.css', 'Article files/app.js', 'Other_files/app.js', 'Article_filesx/app.js']) {
+      expect(fromSavedPage(other, pages)).toBe(false)
+      expect(keptFromSavedPage(other, pages)).toBe(true)
+    }
   })
 })

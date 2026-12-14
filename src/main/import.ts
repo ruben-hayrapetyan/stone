@@ -9,15 +9,18 @@ import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import {
   freeNames,
+  fromSavedPage,
   importedFolders,
   isImportedFile,
   isNoteFile,
+  keptFromSavedPage,
   notionLinks,
   notionPageLink,
   pageFolders,
   pipesEscapedInTables,
   relinkMarkdownNotes,
   relinkNotePaths,
+  savedPageFolders,
   stripNotionHash
 } from './import-paths'
 import { notionProperty, notionPropertyLine } from './notion-properties'
@@ -190,7 +193,11 @@ export async function runImport(
     return { imported, skipped, folder: destination, warnings }
   }
 
-  const files = await walk(source, (name) => isNoteFile(name, kind))
+  const pathOf = (file: string): string => toPosix(path.relative(source, file))
+  const found = await walk(source, (name) => isNoteFile(name, kind))
+  // A page a browser saved with its files keeps them to itself, its frames no notes (decision 600).
+  const savedPages = savedPageFolders(found.map(pathOf))
+  const files = found.filter((file) => !fromSavedPage(pathOf(file), savedPages))
   if (files.length === 0) {
     return {
       imported: 0,
@@ -201,11 +208,12 @@ export async function runImport(
   }
 
   // The files that came with the notes are placed first, so that each note's links to them can follow.
-  const placed = await placeAssets(kind, source, vaultPath, attachmentsFolder, warnings)
+  const placed = await placeAssets(kind, source, vaultPath, attachmentsFolder, warnings, (relPath) =>
+    keptFromSavedPage(relPath, savedPages)
+  )
   const { folders, names } = await plannedPlaces(targetDir, source, files, kind)
   const notesAt = notePlaces(source, destination, files, folders, names)
   // Which pages have properties: those in a database's folder, named by its table (decision 501).
-  const pathOf = (file: string): string => toPosix(path.relative(source, file))
   const pagePaths = files.map(pathOf)
   const tables = kind === 'notion' ? (await walk(source, (name) => /\.csv$/i.test(name))).map(pathOf) : []
 
@@ -372,10 +380,12 @@ async function placeAssets(
   source: string,
   vaultPath: string,
   attachmentsFolder: string,
-  warnings: string[]
+  warnings: string[],
+  keeps: (relPath: string) => boolean
 ): Promise<Map<string, string>> {
   const placed = new Map<string, string>()
-  const assets = await walk(source, (name) => isImportedFile(name, kind))
+  const found = await walk(source, (name) => isImportedFile(name, kind))
+  const assets = found.filter((asset) => keeps(toPosix(path.relative(source, asset))))
   if (assets.length === 0) return placed
   const assetDir = insideFolder(vaultPath, attachmentsFolder)
   await ensureDir(assetDir)

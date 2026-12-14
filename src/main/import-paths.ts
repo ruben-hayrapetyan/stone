@@ -210,6 +210,30 @@ export const NOTE_FILE_RE = /\.(md|markdown|html?)$/i
 const NOT_BROUGHT_RE = /\.canvas$|^(?:thumbs\.db|desktop\.ini)$/i
 
 /**
+ * The folders of the pages a browser saved with their files: `Article.html` beside `Article_files/`, as "Save page,
+ * complete" writes them, by their paths in the import. What such a folder holds is the page's, not notes and
+ * attachments of their own: its stylesheet and script came in as attachments, and an advert's frame as a note
+ * (decision 600).
+ */
+export function savedPageFolders(relPaths: readonly string[]): Set<string> {
+  const pages = relPaths.flatMap((relPath) => /^(.+)\.html?$/i.exec(relPath)?.[1] ?? [])
+  return new Set(pages.map((page) => `${page}_files`))
+}
+
+/** Whether a file is in a saved page's folder, and so is no note. */
+export function fromSavedPage(relPath: string, folders: ReadonlySet<string>): boolean {
+  return [...folders].some((folder) => relPath.startsWith(`${folder}/`))
+}
+
+// What a saved page shows of its files; its scripts, styles and fonts are how a browser drew it.
+const PAGE_MEDIA_RE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|mp3|m4a|ogg|oga|wav|mp4|m4v|webm|mov)$/i
+
+/** Whether a file may come in beside the notes as far as saved pages go: one of a page's, when the page shows it. */
+export function keptFromSavedPage(relPath: string, folders: ReadonlySet<string>): boolean {
+  return !fromSavedPage(relPath, folders) || PAGE_MEDIA_RE.test(relPath)
+}
+
+/**
  * Whether a folder import brings a file beside its notes. It brought pictures and PDFs alone, so a vault's voice
  * recordings and films, the documents a Notion page links and a Notion database's table were left behind without a
  * word (decision 356).

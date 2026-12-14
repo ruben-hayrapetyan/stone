@@ -505,6 +505,7 @@
 | A wikilink to a heading or a block reads Target › Second section in the editor (597) | Done 2026-12-14 |
 | A table cell draws inline maths and breaks its line at <br> (598) | Done 2026-12-14 |
 | A data: picture in a code block stays in the code (599) | Done 2026-12-14 |
+| A page saved with its files comes in as one note with its pictures (600) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8308,6 +8309,18 @@
     import and clip tests, 28 files, pass.
     Gates: GATES599
 
+600. **A page saved with its files comes in as one note with its pictures** (2026-12-14, the third audit's import-clip
+    23, low). A browser's "Save page, complete" writes `Article.html` and `Article_files/`, and a folder import brought
+    the page's `style.css` and `app.js` into Attachments and its advert's frame in as the note
+    `Imported/HTML/Article_files/ad-frame.md`. A folder named after a page beside it, `Article_files` beside
+    `Article.html` or `.htm`, is now the page's own: nothing in it comes in as a note, and only the pictures, sound and
+    video in it come in beside the notes (`savedPageFolders`, `fromSavedPage` and `keptFromSavedPage` in
+    `src/main/import-paths.ts`). Files outside such a folder come in as before (decision 356).
+    Tests: `tests/unit/import-paths.test.ts`, failing first, with `import-paths.ts` at 100% from its examples;
+    `tests/ui/import-saved-page.test.ts`, failing first on the Mac; the import scenarios, 44 files, and the import unit
+    tests pass on the Mac.
+    Gates: GATES600
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8649,7 +8662,7 @@ Medium:
 Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, decision 598), canvas-views 18 to 25
   (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
   decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
-  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599), each in its file.
+  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600), each in its file.
 
 ## Open questions
 
