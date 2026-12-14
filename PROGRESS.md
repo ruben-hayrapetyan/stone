@@ -470,6 +470,7 @@
 | Two Notion pages of one name keep their subpages apart (562) | Done 2026-12-14 |
 | A paragraph indented with no-break spaces stays a paragraph (563) | Done 2026-12-14 |
 | Bold beside punctuation comes in as bold (564) | Done 2026-12-14 |
+| A table inside a list item, a quote or a callout stays in it (565) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7839,6 +7840,23 @@
     failing first on the Mac with the converter and again with the editor alone undone.
     Gates: GATES564
 
+565. **A table inside a list item, a quote or a callout stays in it** (2026-12-14, the third audit's import-clip 15). A
+    table is marked as one line before lists and quotes are written (`markTables`) and becomes rows only at the end
+    (`writeTables`), so the item's indent and the quote's `> ` went before the marked line alone: `<li>Install the
+    tools:<table>…</table></li>` put the table at the margin between `1. Install the tools:` and `2. Run the build.`,
+    which ended the list, and a table in a quote, a GitHub alert or a Notion callout split it or came out under it.
+    `writeTables` in `main/html-markdown.ts` now reads the quotes' marks, the indent and an item's marker at the start
+    of the table's line (`continuation`) and writes each row, and the blank lines around the table, behind them, as
+    decisions 337 and 360 keep a quote's lists and an item's later blocks. A table that starts an item starts on the
+    item's line, since an item opening with a blank line is empty. A space alone before a line's words is the page's own
+    and is no indent, since an item's words are two spaces in at least. Repeated blank lines of a quote are written as
+    one, as repeated blank lines outside a quote already were.
+    Tests: `tests/unit/html-nested-tables.test.ts`, a table in an item, first in an item, in a list in a list, in a
+    quote, an alert, a Notion callout and a quoted list, each read by the editor's parser inside its container, failing
+    first, the margin kept, and a random suite of lists and quotes nested; `tests/ui/clip-nested-tables.test.ts`, the
+    audit's two clipped pages, each table drawn, failing first on the Mac.
+    Gates: GATES565
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8171,9 +8189,9 @@ Medium:
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
-  punctuation (14, decision 564), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16),
-  Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings (20),
-  progress and a second click (21).
+  punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
+  (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
+  (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

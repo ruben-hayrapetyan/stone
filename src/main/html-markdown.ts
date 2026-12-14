@@ -106,15 +106,39 @@ function markTables(html: string): string {
 
 const cellText = (cell: string): string => cell.replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')
 
-/** Each marked table as a markdown table, its first row the header and each cell on one line. */
+// The start of a line inside quotes and list items: the quotes' marks, the indent, and an item's marker.
+const CONTAINERS_RE = /^((?:[ \t]*>[ \t]?)*)([ \t]*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?/
+
+/**
+ * What each line of a block inside the quotes and list items a line starts in is written after: the quotes' marks,
+ * and the indent of an item's words. A space alone is the page's own, one its source's line breaks left, where an
+ * item's words are two spaces in at least.
+ */
+function continuation(lineStart: string): string {
+  const [, quotes, indent, marker = ''] = CONTAINERS_RE.exec(lineStart)!
+  const kept = marker || indent.length > 1 ? indent : ''
+  return quotes + kept + ' '.repeat(marker.length)
+}
+
+/**
+ * Each marked table as a markdown table, its first row the header and each cell on one line, inside the quotes and
+ * list items its line is in. The quote's `> ` and the item's indent had gone before the marked line alone, so the
+ * rows came out at the margin, ending the list or splitting the quote in two (third audit, import 15).
+ */
 function writeTables(text: string): string {
-  return text.replace(/\u{E010}([^\u{E011}]*)\u{E011}/gu, (_m, grid: string) => {
+  return text.replace(/\u{E010}([^\u{E011}]*)\u{E011}/gu, (_m, grid: string, at: number) => {
+    const lineStart = text.slice(text.lastIndexOf('\n', at) + 1, at)
+    const prefix = continuation(lineStart)
+    const blank = prefix.trimEnd()
+    // A table that starts an item starts on the item's line: an item opening with a blank line is empty.
+    const startsItem = prefix.length === lineStart.length && CONTAINERS_RE.exec(lineStart)![3] !== undefined
     const rows = grid.split(ROW).slice(1).map((row) => row.split(CELL_END).slice(0, -1).map(cellText))
     const width = most(rows.map((cells) => cells.length))
     const line = (cells: string[]): string =>
-      `| ${Array.from({ length: width }, (_, i) => cells[i] ?? '').join(' | ')} |`
+      `${prefix}| ${Array.from({ length: width }, (_, i) => cells[i] ?? '').join(' | ')} |`
     const rule = line(Array<string>(width).fill('---'))
-    return `\n\n${[line(rows[0]), rule, ...rows.slice(1).map(line)].join('\n')}\n\n`
+    const table = [line(rows[0]), rule, ...rows.slice(1).map(line)].join('\n')
+    return `${startsItem ? table.slice(prefix.length) : `\n${blank}\n${table}`}\n${blank}\n${prefix}`
   })
 }
 
@@ -403,6 +427,8 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .map((line) => line.replace(/[ \t]+$/g, ''))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
+    // Blank lines of a quote, as a table inside one writes, read as one, as blank lines outside it do.
+    .replace(/^([> ]*>)\n(?:\1\n)+/gm, '$1\n')
     .trim()
     // With the indent or the quote's `> ` written before it, so a blank line is blank.
     .replace(new RegExp(`[ \t]*${BLANK_CODE_LINE}`, 'gu'), '')
