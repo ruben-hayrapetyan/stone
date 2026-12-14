@@ -5,7 +5,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { boardFor, isBoardName, noBoardMessage } from '../../src/shared/board-links'
+import { boardChoiceLabel, boardFor, isBoardName, noBoardMessage } from '../../src/shared/board-links'
 
 const boards = ['Boards/Plan.canvas', 'Plan.canvas', 'Work/Deep/Plan.canvas', 'Work/Map.canvas']
 
@@ -67,5 +67,23 @@ describe('the board a link names, for any boards (decision 485)', () => {
         expect(found.split('/').length).toBeLessThanOrEqual(wanted.split('/').length)
       })
     )
+  })
+})
+
+describe('a board’s name in the canvas view’s list (decision 583)', () => {
+  const listed = ['Work/Plan.canvas', 'Home/Plan.canvas', 'Plan.canvas', 'Work/Deep/Map.canvas']
+
+  it('is the name alone when no other board has it', () => {
+    expect(boardChoiceLabel('Work/Deep/Map.canvas', listed)).toBe('Map')
+  })
+
+  it('has its folder beside it when another board has the name, as the trash tells two notes apart', () => {
+    expect(boardChoiceLabel('Work/Plan.canvas', listed)).toBe('Plan — Work')
+    expect(boardChoiceLabel('Home/Plan.canvas', listed)).toBe('Plan — Home')
+    expect(boardChoiceLabel('Plan.canvas', listed)).toBe('Plan — Vault root')
+  })
+
+  it('names a board not in the list by its name alone', () => {
+    expect(boardChoiceLabel('Gone/Plan.canvas', [])).toBe('Plan')
   })
 })

@@ -17,4 +17,18 @@ export function boardFor(name: string, boards: string[]): string | null {
   return named[0] ?? null
 }
 
+const boardName = (relPath: string): string => relPath.slice(relPath.lastIndexOf('/') + 1).replace(/\.canvas$/i, '')
+
+/**
+ * A board's name in the canvas view's list, with its folder beside it when another board has the name, "Vault root"
+ * for one at the top, as the trash tells two notes of one name apart (decisions 511 and 583).
+ */
+export function boardChoiceLabel(relPath: string, boards: string[]): string {
+  const name = boardName(relPath)
+  const shared = boards.some((board) => board !== relPath && boardName(board) === name)
+  if (!shared) return name
+  const folder = relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : 'Vault root'
+  return `${name} — ${folder}`
+}
+
 export const noBoardMessage = (name: string): string => `No board named "${name.slice(name.lastIndexOf('/') + 1)}".`

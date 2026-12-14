@@ -488,6 +488,7 @@
 | A line typed into a running block shows before the block's answer (580) | Done 2026-12-14 |
 | A new board is named where it is made (581) | Done 2026-12-14 |
 | The canvas view comes back to the board it left (582) | Done 2026-12-14 |
+| Two boards of one name are told apart in the canvas view's list (583) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8105,6 +8106,16 @@
     in the tree, failing first on the Mac; the canvas scenarios, 32 files, pass on the Mac.
     Gates: GATES582
 
+583. **Two boards of one name are told apart in the canvas view's list** (2026-12-14, the third audit's canvas-views 18,
+    low). `Work/Plan.canvas` and `Home/Plan.canvas` were both "Plan" in the list, with nothing to say which was which.
+    Each now has its folder beside the name, "Plan — Work" and "Plan — Home", and "Vault root" for one at the top, as
+    the trash tells two notes of one name apart (decision 511); a board alone in its name is listed by the name alone
+    (`boardChoiceLabel` in `src/shared/board-links.ts`). The list is a plain select, so the folder goes on the same line
+    rather than under the name.
+    Tests: `tests/unit/board-links.test.ts`, failing first, with `board-links.ts` at 100% from its examples;
+    `tests/ui/canvas-board-names.test.ts`, failing first on the Mac; the board list scenarios pass on the Mac.
+    Gates: GATES583
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8443,8 +8454,8 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582), files-search 12 to 18, import-clip 22 to 27, each in its
-  file.
+Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583), files-search 12 to 18, import-clip 22
+  to 27, each in its file.
 
 ## Open questions
 

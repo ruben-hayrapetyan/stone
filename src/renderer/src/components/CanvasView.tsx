@@ -9,6 +9,7 @@ import { boardLabel } from './TreeBoardRow'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
+import { boardChoiceLabel } from '@shared/board-links'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, placesMoved, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
@@ -445,7 +446,7 @@ export function CanvasView() {
         >
           {files.map((file) => (
             <option key={file.relPath} value={file.relPath}>
-              {file.name}
+              {boardChoiceLabel(file.relPath, files.map((other) => other.relPath))}
             </option>
           ))}
           {/* A board deleted or moved on disk while open stays shown, named so, as VS Code keeps an editor whose file
