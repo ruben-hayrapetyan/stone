@@ -9,6 +9,7 @@ import { buildNoteTree, counted, definingNotes as findDefiningNotes, folderFiles
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
 import {
+  IconBoard,
   IconChevronRight,
   IconCopy,
   IconFolder,
@@ -39,12 +40,12 @@ import { treeIndent } from '../lib/tree-indent'
 import { folded } from '@shared/folded'
 import { useBoards } from '../boards'
 import { TreeBoardRow } from './TreeBoardRow'
-import { moveBoardTo, trashBoard } from '../board-files'
+import { askNewBoard, createBoardAndOpen, moveBoardTo, newBoardProblem, trashBoard } from '../board-files'
 import { showBoard } from '../open-board'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   folder: string
   /** The template a new note starts from. */
   template?: string
@@ -509,6 +510,7 @@ export function Sidebar() {
       next.folder === '' || folderList.includes(next.folder) || notes.some((n) => n.relPath.startsWith(`${next.folder}/`))
     if (searching || !hasTree || !inTree) {
       if (next.kind === 'folder') void newFolder(next.folder)
+      else if (next.kind === 'board') void askNewBoard(next.folder).catch((err) => toast(describeError(err), 'error'))
       else if (next.template) void newNoteFromTemplate(next.template)
       else void newNote(next.folder)
       return
@@ -519,13 +521,19 @@ export function Sidebar() {
   }
 
   const namingProblem = (current: Naming, raw: string): string | null =>
-    current.kind === 'note'
+    current.kind === 'board'
+      ? newBoardProblem(current.folder, raw)
+      : current.kind === 'note'
       ? noteNameProblem(raw, namesInFolder(notes.map((n) => n.relPath), current.folder))
       : folderNameProblem(raw, foldersIn(folderList, current.folder))
 
   const finishNaming = async (current: Naming, name: string | null): Promise<void> => {
     setNaming(null)
     if (name === null) return
+    if (current.kind === 'board') {
+      await createBoardAndOpen(current.folder, name).catch((err) => toast(describeError(err), 'error'))
+      return
+    }
     if (current.kind === 'note') {
       if (current.template) await createFromTemplate(cleanNoteName(name), current.template, current.folder)
       else await createNote(cleanNoteName(name), current.folder)
@@ -574,6 +582,12 @@ export function Sidebar() {
         label: 'New note here',
         icon: <IconPlus size={13} />,
         run: () => startNaming({ kind: 'note', folder: path })
+      },
+      {
+        id: 'new-board',
+        label: 'New board here',
+        icon: <IconBoard size={13} />,
+        run: () => startNaming({ kind: 'board', folder: path })
       },
       {
         id: 'new-folder',

@@ -2,6 +2,8 @@ import { canvasSaves } from './canvas-saves'
 import { useStone, type TextRequest } from './store'
 import { useBoards } from './boards'
 import { moveChoices, moveTarget } from './lib/move-targets'
+import { boardNameProblem, boardsIn, cleanBoardName } from './lib/note-name'
+import { showBoard } from './open-board'
 
 /**
  * Moves a board to the vault trash, as a note goes, with an Undo unless the caller says it for several (decision
@@ -41,7 +43,41 @@ async function relocate(from: string, to: string): Promise<string> {
 
 /** Gives a board a new name in its folder; returns where it is now. */
 export function renameBoard(relPath: string, name: string): Promise<string> {
-  return relocate(relPath, join(parentOf(relPath), `${name.trim()}.canvas`))
+  return relocate(relPath, join(parentOf(relPath), `${cleanBoardName(name)}.canvas`))
+}
+
+/** Why a new board can't have a name in a folder, among the boards there, or null (decision 581). */
+export function newBoardProblem(folder: string, raw: string): string | null {
+  return boardNameProblem(raw, boardsIn(useBoards.getState().boards, folder))
+}
+
+/** Makes a board with the name given, in a folder, '' for the top (decision 581). */
+export async function createBoard(folder: string, name: string): Promise<string> {
+  const { relPath } = await window.stone.canvas.create(folder, cleanBoardName(name))
+  const add = (boards: string[]): string[] => (boards.includes(relPath) ? boards : [...boards, relPath])
+  useBoards.setState((state) => ({ boards: add(state.boards) }))
+  return relPath
+}
+
+/** Makes a board from the tree and opens it, as a note made there opens. */
+export async function createBoardAndOpen(folder: string, name: string): Promise<void> {
+  showBoard(await createBoard(folder, name))
+}
+
+/** Asks a new board's name in a dialog, where the tree has no row to name it in, as a new note's is asked. */
+export async function askNewBoard(folder: string): Promise<void> {
+  const title = folder ? `New board in ${folder.split('/').pop()}` : 'New board'
+  let request: TextRequest = { title, placeholder: 'Board name', confirmLabel: 'Create board' }
+  for (;;) {
+    const answer = await useStone.getState().askText(request)
+    if (answer === null) return
+    const error = newBoardProblem(folder, answer)
+    if (error === null) {
+      await createBoardAndOpen(folder, answer)
+      return
+    }
+    request = { ...request, value: answer, error }
+  }
 }
 
 /** Moves a board into a folder, '' for the vault's top; returns where it is now. */

@@ -486,6 +486,7 @@
 | A board is moved to the trash from the file tree (578) | Done 2026-12-14 |
 | A board is renamed and moved from the file tree (579) | Done 2026-12-14 |
 | A line typed into a running block shows before the block's answer (580) | Done 2026-12-14 |
+| A new board is named where it is made (581) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8077,6 +8078,22 @@
     own output leave the lines typed out of it.
     Gates: GATES580
 
+581. **A new board is named where it is made** (2026-12-14, the last part of the user's answer to the third audit's
+    canvas-views 8). "+ Canvas" made `Canvas.canvas`, then `Canvas 2.canvas`, without asking, and listed both as
+    "Canvas", and a folder in the tree had no way to make a board. A folder's menu now has New board here, which names
+    the board in a box in the tree, as a note is named, and opens it; where the tree has no row for the box, a dialog
+    asks, as for a note. The canvas view's "+ Canvas" and its empty state's New canvas ask the name in place of the
+    button, Enter making it, Escape making nothing and leaving the box keeping a good name, and the board is listed by
+    that name (`NewBoardButton.tsx`). A board's name follows a note's rules, said for a board, and is refused when a
+    board in the folder has it, in any case (`boardNameProblem`, `cleanBoardName` and `boardsIn` in
+    `src/renderer/src/lib/note-name.ts`); a rename from decision 579 uses the same rules, and a typed `.canvas` is no
+    longer doubled.
+    Tests: `tests/unit/note-name.test.ts`, failing first, with `note-name.ts` at 100% from its examples;
+    `tests/ui/board-naming.test.ts`, a board named in the tree from a folder's menu and refused a name a board there
+    has, one named in the canvas view and listed by it, and Escape making nothing, failing first on the Mac; the tree
+    and canvas scenarios, 52 files, pass on the Mac.
+    Gates: GATES581
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8394,11 +8411,12 @@ Medium:
   (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17, decision 555), task boxes on a
   right-click and cancelled tasks (18, decision 556).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7, decision 573), naming,
-  moving and deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a
-  card (10, decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns
-  for values no note has (12, decision 534), a view's unsaved changes (13, decision 575), a note added from a view
-  filtered by tag (14, decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a
-  relation (16, decision 532), "Add a property" with a name the note has (17, decision 530).
+  moving and deleting boards (8, decisions 576 to 579 and 581), a board deleted on disk while open (9, decision 536),
+  Backspace in Settings deleting a card (10, decision 531), folders holding only boards, pictures or PDFs read as empty
+  (11, decision 535), board columns for values no note has (12, decision 534), a view's unsaved changes (13, decision
+  575), a note added from a view filtered by tag (14, decision 532), a day with a time in a date field (15, decision
+  533), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the note has (17, decision
+  530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),

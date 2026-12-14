@@ -3,7 +3,16 @@ import { useStone } from '../store'
 import { actedOn } from '../lib/tree-multi'
 import { rememberTrashed, trashRows, undoLastTrash } from '../tree-bulk'
 import { useTreeSelection } from '../tree-selection'
-import { cleanNoteName, folderNameProblem, foldersIn, namesInFolder, noteNameProblem, takenBesides } from '../lib/note-name'
+import {
+  boardNameProblem,
+  boardsIn,
+  cleanNoteName,
+  folderNameProblem,
+  foldersIn,
+  namesInFolder,
+  noteNameProblem,
+  takenBesides
+} from '../lib/note-name'
 import { onTreeRequest } from '../lib/tree-requests'
 import { parentFolder } from '../lib/tree-folders'
 import { focusRowInPlace, rowIndex, type RowAction } from '../lib/tree-keys'
@@ -74,11 +83,8 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
 
   const problemFor = (target: RenameTarget, raw: string): string | null => {
     const parent = parentFolder(target.path)
-    if (target.kind === 'board') {
-      // A board is named as a note is, among the boards beside it (decision 579).
-      const taken = namesInFolder(boards, parent).map((name) => name.replace(/\.canvas$/i, ''))
-      return noteNameProblem(raw, takenBesides(taken, nameOf(target)))
-    }
+    // A board is named among the boards beside it (decisions 579 and 581).
+    if (target.kind === 'board') return boardNameProblem(raw, takenBesides(boardsIn(boards, parent), nameOf(target)))
     return target.kind === 'note'
       ? noteNameProblem(raw, takenBesides(namesInFolder(notes.map((n) => n.relPath), parent), nameOf(target)))
       : folderNameProblem(raw, takenBesides(foldersIn(folders, parent), nameOf(target)))

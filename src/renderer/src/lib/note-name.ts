@@ -23,19 +23,25 @@ export function cleanNoteName(raw: string): string {
   return collapse(raw).replace(/\.md$/i, '').trim()
 }
 
+/** A board's name as it will be used: as a note's, without a typed `.canvas` (decision 581). */
+export function cleanBoardName(raw: string): string {
+  return collapse(raw).replace(/\.canvas$/i, '').trim()
+}
+
 function collapse(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim()
 }
 
 /** What no file or folder name may be, in words for the person typing it. */
-function nameRuleBroken(raw: string, name: string, kind: 'note' | 'folder'): string | null {
+function nameRuleBroken(raw: string, name: string, kind: 'note' | 'board' | 'folder'): string | null {
   // Looked for before spaces are collapsed, which would turn a tab into a space.
   if (CONTROL.test(raw)) return 'A name can’t contain control characters.'
   if (name === '') return `A ${kind} needs a name.`
   if (/[\\/]/.test(name)) return 'A name can’t contain / or \\.'
   const forbidden = forbiddenCharacter(name)
   if (forbidden) return `A name can’t contain ${LINK_MEANING[forbidden] ?? forbidden}`
-  if (name.startsWith('.')) return `A name can’t start with a dot: the ${kind === 'note' ? 'file' : 'folder'} would be hidden.`
+  const hidden = kind === 'folder' ? 'folder' : 'file'
+  if (name.startsWith('.')) return `A name can’t start with a dot: the ${hidden} would be hidden.`
   if (name.length > MAX_NAME_LENGTH) return `That name is too long; keep it to ${MAX_NAME_LENGTH} characters.`
   if (nameBytes(name) > MAX_NAME_BYTES) return 'That name is too long for a file; keep it shorter.'
   return null
@@ -46,6 +52,14 @@ export function noteNameProblem(raw: string, taken: string[]): string | null {
   const name = cleanNoteName(raw)
   const clash = taken.find((existing) => existing.toLowerCase() === name.toLowerCase())
   return nameRuleBroken(raw, name, 'note') ?? (clash === undefined ? null : `There’s already a note called “${clash}” here.`)
+}
+
+/** The same for a board; `taken` are the boards already in the folder, by name (decision 581). */
+export function boardNameProblem(raw: string, taken: string[]): string | null {
+  const name = cleanBoardName(raw)
+  const clash = taken.find((existing) => existing.toLowerCase() === name.toLowerCase())
+  const clashed = clash === undefined ? null : `There’s already a board called “${clash}” here.`
+  return nameRuleBroken(raw, name, 'board') ?? clashed
 }
 
 /** The same for a new folder; `.md` is part of a folder's name, not an extension to drop. */
@@ -87,6 +101,11 @@ export function foldersIn(folderPaths: string[], parent: string): string[] {
 }
 
 /** The names of the notes directly inside a folder ('' for the vault root), without `.md`. */
+/** The boards directly in a folder, '' for the root, by name without `.canvas` (decision 581). */
+export function boardsIn(boardPaths: string[], folder: string): string[] {
+  return namesInFolder(boardPaths, folder).map((name) => name.replace(/\.canvas$/i, ''))
+}
+
 export function namesInFolder(relPaths: string[], folder: string): string[] {
   const prefix = folder === '' ? '' : `${folder}/`
   return relPaths

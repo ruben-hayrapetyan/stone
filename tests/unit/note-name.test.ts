@@ -1,6 +1,18 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { cleanNoteName, folderNameProblem, foldersIn, inlineOutcome, renameOutcome, takenBesides, namesInFolder, noteNameProblem } from '../../src/renderer/src/lib/note-name'
+import {
+  boardNameProblem,
+  boardsIn,
+  cleanBoardName,
+  cleanNoteName,
+  folderNameProblem,
+  foldersIn,
+  inlineOutcome,
+  namesInFolder,
+  noteNameProblem,
+  renameOutcome,
+  takenBesides
+} from '../../src/renderer/src/lib/note-name'
 
 describe('cleanNoteName', () => {
   it('trims space and a typed .md, since the extension is added for you', () => {
@@ -217,5 +229,30 @@ describe('renameOutcome, for any name typed', () => {
         else expect(outcome).toBe({ create: 'rename', stay: 'stay', cancel: 'cancel' }[inlineOutcome(raw, problem, how)])
       })
     )
+  })
+})
+
+describe('naming a board (decision 581)', () => {
+  it('takes the name as a note’s, without a typed .canvas, which is added for you', () => {
+    expect(cleanBoardName('  Road   map.canvas ')).toBe('Road map')
+    expect(cleanBoardName('Plan.md')).toBe('Plan.md')
+  })
+
+  it('accepts an ordinary name and refuses what no file name may be, calling it a board', () => {
+    expect(boardNameProblem('Road map', [])).toBeNull()
+    expect(boardNameProblem('  ', [])).toBe('A board needs a name.')
+    expect(boardNameProblem('a/b', [])).toBe('A name can’t contain / or \\.')
+    expect(boardNameProblem('.hidden', [])).toBe('A name can’t start with a dot: the file would be hidden.')
+  })
+
+  it('refuses a board already in the folder, whatever its case, naming it as it is', () => {
+    expect(boardNameProblem('main', ['Main'])).toBe('There’s already a board called “Main” here.')
+    expect(boardNameProblem('Main.canvas', ['Main'])).toBe('There’s already a board called “Main” here.')
+  })
+
+  it('lists the boards directly in a folder, or at the root, by name', () => {
+    const boards = ['Top.canvas', 'Boards/Main.canvas', 'Boards/Old/Gone.canvas']
+    expect(boardsIn(boards, 'Boards')).toEqual(['Main'])
+    expect(boardsIn(boards, '')).toEqual(['Top'])
   })
 })

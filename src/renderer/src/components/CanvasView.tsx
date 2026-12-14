@@ -3,7 +3,9 @@ import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from 
 import { useStone } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
 import { freeSpot, MIN_ZOOM, openingView } from '../lib/canvas-place'
-import { IconNote, IconPlus, IconTrash } from '../ui/icons'
+import { IconNote, IconTrash } from '../ui/icons'
+import { NewBoardButton } from './NewBoardButton'
+import { boardLabel } from './TreeBoardRow'
 import { CanvasNotePicker } from './CanvasNotePicker'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
@@ -107,6 +109,12 @@ export function CanvasView() {
 
   // A link or Go to file asks for a board (decision 485).
   useEffect(() => onBoardAsked(setRelPath), [])
+
+  // Listed by the name it was given, where every new board was "Canvas" (decision 581).
+  const showCreated = (created: string): void => {
+    setFiles((f) => [{ relPath: created, name: boardLabel(created), mtime: Date.now() }, ...f])
+    setRelPath(created)
+  }
 
   // A picture saved over on disk is drawn anew, by an address that counts its changes (decision 460).
   const [, setFilesSeen] = useState(0)
@@ -416,19 +424,7 @@ export function CanvasView() {
             It saves as a <code>.canvas</code> file in your vault, in the open JSON Canvas format,
             so it opens in Obsidian too.
           </p>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => {
-              void window.stone.canvas.create('', 'Canvas').then(({ relPath: created }) => {
-                setFiles((f) => [{ relPath: created, name: 'Canvas', mtime: Date.now() }, ...f])
-                setRelPath(created)
-              })
-            }}
-          >
-            <IconPlus size={13} />
-            New canvas
-          </button>
+          <NewBoardButton label="New canvas" primary onCreated={showCreated} />
         </div>
       </div>
     )
@@ -457,18 +453,7 @@ export function CanvasView() {
           )}
         </select>
 
-        <button
-          type="button"
-          className="btn btn--sm"
-          onClick={() => {
-            void window.stone.canvas.create('', 'Canvas').then(({ relPath: created }) => {
-              setFiles((f) => [{ relPath: created, name: 'Canvas', mtime: Date.now() }, ...f])
-              setRelPath(created)
-            })
-          }}
-        >
-          <IconPlus size={12} /> Canvas
-        </button>
+        <NewBoardButton label="Canvas" onCreated={showCreated} />
 
         <div className="canvasview__tools">
           <button type="button" className="btn btn--sm" onClick={addText}>

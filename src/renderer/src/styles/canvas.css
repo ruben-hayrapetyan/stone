@@ -22,6 +22,30 @@
   border-bottom: 1px solid var(--border-hair);
 }
 
+/* A new board's name, asked in place of its button; why a name can't be used shows under it (decision 581). */
+.canvasview__naming {
+  position: relative;
+  display: inline-flex;
+}
+
+.canvasview__naming .field {
+  width: 200px;
+}
+
+.canvasview__naming-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  color: var(--red);
+  background: var(--bg-page);
+  border: 1px solid var(--red);
+  border-radius: var(--r-sm);
+}
+
 .canvasview__tools {
   display: flex;
   align-items: center;
