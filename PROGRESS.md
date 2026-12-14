@@ -471,6 +471,7 @@
 | A paragraph indented with no-break spaces stays a paragraph (563) | Done 2026-12-14 |
 | Bold beside punctuation comes in as bold (564) | Done 2026-12-14 |
 | A table inside a list item, a quote or a callout stays in it (565) | Done 2026-12-14 |
+| A data: picture is a file when wrapped, given a charset, or described with brackets (566) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7857,6 +7858,20 @@
     audit's two clipped pages, each table drawn, failing first on the Mac.
     Gates: GATES565
 
+566. **A data: picture is a file when wrapped, given a charset, or described with brackets** (2026-12-14, the third
+    audit's import-clip 16). Decision 499 writes a `data:` picture over a kilobyte to the attachments folder, but only
+    one written as `data:image/png;base64,` with plain base64 and plain words: a picture whose base64 a page wraps at 76
+    columns, or ends with the line break Jupyter's HTML export writes, came in with its breaks as `%0A`;
+    `data:image/png;charset=utf-8;base64,` carries a parameter; and `alt="Figure [1] sales"` is escaped to `\[1\]`.
+    Each stayed a line of some 6,500 characters. `picturesAsFiles` in `shared/data-pictures.ts` now reads escaped
+    characters in a picture's words, any parameters of its kind, and a break written as `%0A`, `%0D`, `%09` or `%20` in
+    its base64, which it takes away before the bytes are sized and written. The file is named by the words as the page
+    wrote them, `Figure [1] sales.png`, and the link keeps the words escaped.
+    Tests: `tests/unit/data-pictures.test.ts`, the three ways, failing first; `tests/ui/data-pictures.test.ts`, a clip
+    holding the audit's three pictures, each written as a file of its bytes and no line of the note long, failing first
+    on the Mac.
+    Gates: GATES566
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8190,8 +8205,8 @@ Medium:
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
   punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
-  (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
-  (20), progress and a second click (21).
+  (16, decision 566), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's
+  three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

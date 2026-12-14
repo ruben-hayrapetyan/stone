@@ -9,7 +9,14 @@ import { markdownPath } from './markdown-link'
 /** Pictures smaller than this many bytes stay in the note: an icon is not worth a file. */
 export const SMALLEST_FILE = 1024
 
-const DATA_PICTURE = /!\[([^\]\n]*)\]\(<?data:image\/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)>?\)/gi
+// Its words, which may hold escaped brackets; its kind, with any parameters, as `;charset=utf-8`; and its base64, which
+// a page may wrap, the breaks written as `%0A`. Each of the three had kept a picture in the note (third audit, import 16).
+const DATA_PICTURE = new RegExp(
+  String.raw`!\[((?:\\.|[^\]\\\n])*)\]\(<?data:image\/([a-z0-9.+-]+)(?:;[a-z0-9-]+=[^;,)>\s]*)*;base64,` +
+    String.raw`((?:[A-Za-z0-9+/=]|%0[AD]|%09|%20)+)>?\)`,
+  'gi'
+)
+const ENCODED_SPACE = /%[0-9A-F]{2}/gi
 const EXTENSIONS: Record<string, string> = { jpeg: 'jpg', 'svg+xml': 'svg' }
 
 /** Writes a picture's bytes, given as base64, under a name like the one given, and says where it went. */
@@ -18,13 +25,15 @@ export type PictureWriter = (base64: string, name: string) => Promise<string>
 /** The note with each of its large `data:` pictures written by `write` and linked where it went. */
 export async function picturesAsFiles(markdown: string, write: PictureWriter): Promise<string> {
   const written = new Map<string, string>()
-  for (const [, alt, type, base64] of markdown.matchAll(DATA_PICTURE)) {
+  for (const [, alt, type, wrapped] of markdown.matchAll(DATA_PICTURE)) {
     const extension = extensionOf(type)
+    const base64 = wrapped.replace(ENCODED_SPACE, '')
     if (decodedSize(base64) < SMALLEST_FILE || !extension || written.has(base64)) continue
-    written.set(base64, await write(base64, `${alt.trim() || 'picture'}.${extension}`))
+    const name = alt.replace(/\\(.)/g, '$1').trim() || 'picture'
+    written.set(base64, await write(base64, `${name}.${extension}`))
   }
-  return markdown.replace(DATA_PICTURE, (whole, alt: string, _type: string, base64: string) => {
-    const place = written.get(base64)
+  return markdown.replace(DATA_PICTURE, (whole, alt: string, _type: string, wrapped: string) => {
+    const place = written.get(wrapped.replace(ENCODED_SPACE, ''))
     return place === undefined ? whole : `![${alt}](${markdownPath(place)})`
   })
 }

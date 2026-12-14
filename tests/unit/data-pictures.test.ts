@@ -69,3 +69,29 @@ describe('a data: picture, for any size (decision 499)', () => {
     )
   })
 })
+
+describe('a data: picture written in other ways (third audit, import 16)', () => {
+  it('is a file when its base64 is wrapped, its breaks written as %0A, as a page wraps it at 76 columns', async () => {
+    const { write, calls } = writer()
+    const wrapped = BIG.replace(/.{76}/g, '$&%0A') + '%0D%0A'
+    expect(await picturesAsFiles(`![Plot](<data:image/png;base64,${wrapped}>)`, write)).toBe(
+      '![Plot](/Attachments/Plot.png)'
+    )
+    expect(calls).toEqual([[SMALLEST_FILE, 'Plot.png']])
+  })
+
+  it('is a file when its kind carries a parameter, as a charset or a name', async () => {
+    const { write, calls } = writer()
+    const note = `![A](data:image/png;charset=utf-8;base64,${BIG}) ![B](data:image/PNG;name=b.png;base64,${base64Of(1500)})`
+    expect(await picturesAsFiles(note, write)).toBe('![A](/Attachments/A.png) ![B](/Attachments/B.png)')
+    expect(calls.map(([, name]) => name)).toEqual(['A.png', 'B.png'])
+  })
+
+  it('is a file when its words hold escaped brackets, named by the words as the page wrote them', async () => {
+    const { write, calls } = writer()
+    expect(await picturesAsFiles(`![Figure \\[1\\] sales](data:image/png;base64,${BIG})`, write)).toBe(
+      '![Figure \\[1\\] sales](/Attachments/Figure%20%5B1%5D%20sales.png)'
+    )
+    expect(calls).toEqual([[SMALLEST_FILE, 'Figure [1] sales.png']])
+  })
+})
