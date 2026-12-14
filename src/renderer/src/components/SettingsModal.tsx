@@ -531,16 +531,9 @@ export function SettingsModal() {
               <button
                 type="button"
                 className="btn btn--sm"
-                onClick={() => {
-                  void window.stone.exporter
-                    .vault()
-                    .then((result) => {
-                      if (result) {
-                        toast(`${result.count} notes exported to ${result.folder}.`, 'success')
-                      }
-                    })
-                    .catch((err: Error) => toast(err.message, 'error'))
-                }}
+                // The command's own run: called here directly, the export left out the typing not yet written and
+                // said nothing of a file it could not copy (decisions 463, 477 and 572).
+                onClick={() => void COMMANDS.find((command) => command.id === 'export-vault')!.run({ query: '' })}
               >
                 Choose a folder
               </button>

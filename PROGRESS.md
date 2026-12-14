@@ -477,6 +477,7 @@
 | A markdown folder's plain text file comes in as a file (569) | Done 2026-12-14 |
 | An import says how many notes it could not read, and counts the problems it doesn't name (570) | Done 2026-12-14 |
 | An import runs once at a time and shows that it is running (571) | Done 2026-12-14 |
+| Settings' Export the vault does what the command does (572) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7941,6 +7942,15 @@
     shown, the button disabled and each note written once, failing first on the Mac, where the second import ran
     alongside and 35 pictures could not be written.
     Gates: GATES571
+
+572. **Settings' Export the vault does what the command does** (2026-12-14, found reading the settings beside
+    import-clip 21). Settings' "Export the vault" button called the exporter itself, so it missed what the command
+    `export-vault` learned since: the typing not yet written went without (decision 463), a file the copy left out went
+    unsaid while the message counted the notes as a success (decision 477), and nothing showed it running. The button
+    now runs the command, as the start page runs its commands (`SettingsModal.tsx`).
+    Tests: `tests/ui/settings-export.test.ts`, typing in a note and exporting from Settings with an unreadable picture,
+    the copy holding the typing and the message naming the picture, failing first on the Mac.
+    Gates: GATES572
 
 ## Friction log
 
