@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { sanitizeFilename } from '@shared/file-names'
 import { nameKey } from '@shared/link-index'
-import { decodePath } from '@shared/markdown-link'
+import { LINK_INSIDE, decodePath, linkDestination } from '@shared/markdown-link'
 
 // Notion appends a 32-character hash to every file and folder name of an export.
 const NOTION_HASH_RE = /\s+[0-9a-f]{32}(?=$|\.)/i
@@ -112,8 +112,10 @@ function placesByName(placed: ReadonlyMap<string, string>): Map<string, string |
   return byName
 }
 
-// Notion's markdown export links a page's `.md` file and its HTML export the page's `.html` (decision 397).
-const NOTION_LINK_RE = /\[([^\]]+)\]\(([^)]+\.(?:md|html))\)/g
+// Notion's markdown export links a page's `.md` file and its HTML export the page's `.html` (decision 397). Its
+// address is read as Stone reads one: it had ended at the first `)`, and Notion leaves a title's brackets in it, so a
+// link to "Budget (2024)" stayed pointed into the export (third audit, import 6).
+const NOTION_LINK_RE = new RegExp(String.raw`\[([^\]]+)\]\((${LINK_INSIDE})\)`, 'g')
 const PAGE_EXTENSION_RE = /\.(?:md|html)$/i
 
 /**
@@ -124,9 +126,9 @@ const PAGE_EXTENSION_RE = /\.(?:md|html)$/i
  * is named as before, and a web page is left alone: `https://example.org/spec.md` had become `[[spec]]`.
  */
 export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
-  return body.replace(NOTION_LINK_RE, (whole, label: string, href: string) => {
-    const written = decodePath(href)
-    if (/^[a-z][a-z0-9+.-]*:/i.test(written)) return whole
+  return body.replace(NOTION_LINK_RE, (whole, label: string, inside: string) => {
+    const written = decodePath(linkDestination(inside).href)
+    if (/^[a-z][a-z0-9+.-]*:/i.test(written) || !PAGE_EXTENSION_RE.test(written)) return whole
     const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(PAGE_EXTENSION_RE, '')))
     if (put !== undefined) return `[[${put}|${label}]]`
     const name = stripNotionHash(path.posix.basename(written).replace(PAGE_EXTENSION_RE, ''))

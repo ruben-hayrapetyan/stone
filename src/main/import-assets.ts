@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { resolveAssetPath } from '@shared/attachments'
-import { decodePath, markdownPath } from '@shared/markdown-link'
+import { LINK_INSIDE, decodePath, linkDestination, markdownPath } from '@shared/markdown-link'
 
 /**
  * The links of an imported note to the files that came with it. An export keeps a page's pictures and files beside
@@ -8,8 +8,10 @@ import { decodePath, markdownPath } from '@shared/markdown-link'
  * note's link to one, written from the note's folder in the export, then led nowhere (decision 340).
  */
 
-// A link or a picture, its address written without angle brackets or a title.
-const LINK_RE = /(!?\[[^\]\n]*\]\()([^)\s]+)\)/g
+// A link or a picture, its address bare or in angle brackets, with a title or none, as Stone reads one (decision 292).
+// The address had ended at its first `)` and could not be in angle brackets or have a title, so such pictures stayed
+// pointed into the export (third audit, import 6 and 8).
+const LINK_RE = new RegExp(String.raw`(!?\[[^\]\n]*\]\()(${LINK_INSIDE})\)`, 'g')
 
 /**
  * The note's links to files that came with it, each pointed at where the import put the file, from the vault's root
@@ -17,11 +19,12 @@ const LINK_RE = /(!?\[[^\]\n]*\]\()([^)\s]+)\)/g
  * in the vault by its path within the export.
  */
 export function relinkAssets(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
-  return body.replace(LINK_RE, (whole: string, opening: string, address: string) => {
-    const written = decodePath(address)
+  return body.replace(LINK_RE, (whole: string, opening: string, inside: string) => {
+    const { href, title } = linkDestination(inside)
+    const written = decodePath(href)
     if (/^[a-z][a-z0-9+.-]*:/i.test(written) || written.startsWith('/')) return whole
     const put = placed.get(path.posix.join(noteDir, written))
-    return put === undefined ? whole : `${opening}${markdownPath(put)})`
+    return put === undefined ? whole : `${opening}${markdownPath(put)}${title})`
   })
 }
 

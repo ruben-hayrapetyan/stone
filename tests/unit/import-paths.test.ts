@@ -135,6 +135,16 @@ describe('a Notion page’s links to the export’s pages (decision 349)', () =>
     expect(notionLinks(`[It](Elsewhere%20${hash}.md)`, '', pages)).toBe('[[Elsewhere|It]]')
   })
 
+  it('lead to a page whose name holds brackets, as Notion leaves them in the address (third audit, import 6)', () => {
+    const budget = new Map([[`budget (2024) ${hash}`, 'Imported/Budget (2024)']])
+    expect(notionLinks(`[Budget (2024)](Budget%20(2024)%20${hash}.md)`, '', budget)).toBe(
+      '[[Imported/Budget (2024)|Budget (2024)]]'
+    )
+    expect(notionLinks(`[Budget](<Budget (2024) ${hash}.html> "Budget")`, '', budget)).toBe(
+      '[[Imported/Budget (2024)|Budget]]'
+    )
+  })
+
   it('leave a web page as it was written', () => {
     const body = '[Spec](https://example.org/spec.md)'
     expect(notionLinks(body, '', pages)).toBe(body)

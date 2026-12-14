@@ -462,6 +462,7 @@
 | A note exported as HTML shows its maths set, as MathML (554) | Done 2026-12-14 |
 | The contents block lists the Outline's headings, by the words the page shows (555) | Done 2026-12-14 |
 | A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do (556) | Done 2026-12-14 |
+| An import reads a link's address as Stone does: brackets, angle brackets and a title (557) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7721,6 +7722,19 @@
     note and a cancelled task sent back to to do, each failing first on the Mac.
     Gates: GATES556
 
+557. **An import reads a link's address as Stone does: brackets, angle brackets and a title** (2026-12-14, the third
+    audit's import-clip 6 and 8). The import's links to its pages and files ended an address at its first `)` and could
+    read neither angle brackets nor a title. Notion leaves a title's brackets in a page's address, so Home's `[Budget
+    (2024)](Budget%20(2024)%20<hash>.md)` stayed pointed into the export, and following it made a new, empty note; the
+    page's picture, and a folder's `![](<assets/angle two.png>)`, `![chart](assets/titled2.png "The chart")` and
+    `![](img/Screenshot%20(2).png)`, showed "Missing" though each file came. `relinkAssets` in `main/import-assets.ts`
+    and `notionLinks` in `main/import-paths.ts` now read the address with `LINK_INSIDE`, as the editor reads one
+    (decision 292), and a picture keeps its title.
+    Tests: `tests/unit/import-assets.test.ts` and `tests/unit/import-paths.test.ts`, each form of address, failing
+    first; `tests/ui/import-link-addresses.test.ts`, a Notion import whose link to "Budget (2024)" opens the imported
+    page and whose picture names its file, and a folder's three pictures naming theirs, failing first on the Mac.
+    Gates: GATES557
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8049,11 +8063,11 @@ Medium:
   stopping a shell block, and `read` stopped at 30 s (8, the stopping in decision 542; the time limit asked), focus for
   a shell block's input (9), outputs after a block added above on disk (10, decision 540), shell input and tracebacks
   run into the line before (11, decision 539).
-- Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
-  (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
-  24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),
-  bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16),
-  Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
+- Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
+  notes (7), picture links in angle brackets or with a title (8, decision 557), Notion property names with `?`, brackets
+  or accents (9), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space
+  indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures
+  (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
   (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.

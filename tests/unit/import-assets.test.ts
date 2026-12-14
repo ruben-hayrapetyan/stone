@@ -15,6 +15,27 @@ const placed = new Map([
   ['Shared/map.png', 'Attachments/map.png']
 ])
 
+describe('an imported note’s links to its files, however written (third audit, import 6 and 8)', () => {
+  const files = new Map([
+    ['assets/angle two.png', 'Attachments/angle two.png'],
+    ['assets/titled2.png', 'Attachments/titled2.png'],
+    ['img/Screenshot (2).png', 'Attachments/Screenshot (2).png'],
+    [`Budget (2024) ${hash}/chart.png`, 'Attachments/chart.png']
+  ])
+
+  it('lead where the import put them from angle brackets, keeping a title', () => {
+    expect(relinkAssets('![](<assets/angle two.png>)', '', files)).toBe('![](/Attachments/angle%20two.png)')
+    expect(relinkAssets('![chart](assets/titled2.png "The chart")', '', files)).toBe(
+      '![chart](/Attachments/titled2.png "The chart")'
+    )
+  })
+
+  it('lead where the import put them when the path holds brackets', () => {
+    expect(relinkAssets('![](img/Screenshot%20(2).png)', '', files)).toBe('![](/Attachments/Screenshot%20%282%29.png)')
+    expect(relinkAssets(`![](Budget%20(2024)%20${hash}/chart.png)`, '', files)).toBe('![](/Attachments/chart.png)')
+  })
+})
+
 describe('an imported note’s links to its files (decision 340)', () => {
   it('lead where the import put them, from the vault’s root', () => {
     const body = `![](Trip%20${hash}/Untitled.png)\n\n[The plan](Trip%20${hash}/plan.pdf)\n`
