@@ -3,7 +3,15 @@ import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
 import { withoutByteOrderMark } from '@shared/line-endings'
 import { canvasText, sameBoard } from '@shared/canvas-text'
-import { assertInsideVault, ensureDir, exists, keepConflictCopy, tempBeside, toAbsPath } from './vault/fs'
+import {
+  assertInsideVault,
+  ensureDir,
+  exists,
+  isInsideVault,
+  keepConflictCopy,
+  tempBeside,
+  toAbsPath
+} from './vault/fs'
 
 /**
  * Canvas files.
@@ -66,6 +74,22 @@ export async function readCanvas(vaultPath: string, relPath: string): Promise<Ca
   const abs = toAbsPath(vaultPath, relPath)
   assertInsideVault(vaultPath, abs)
   return boardIn(await fs.readFile(abs, 'utf8').catch(() => ''))
+}
+
+/**
+ * The files a board's cards name that are not in the vault, for their cards to say so where they looked like cards
+ * for files there (decision 585). A folder, or a path out of the vault, can't be shown on a card either.
+ */
+export async function missingFiles(vaultPath: string, files: string[]): Promise<string[]> {
+  const gone = await Promise.all(
+    files.map(async (file) => {
+      const abs = toAbsPath(vaultPath, file)
+      if (!isInsideVault(vaultPath, abs)) return true
+      const stat = await fs.stat(abs).catch(() => null)
+      return !stat?.isFile()
+    })
+  )
+  return files.filter((_, at) => gone[at])
 }
 
 /** The cards and arrows a canvas file's text holds, or none for text that is not a board. */

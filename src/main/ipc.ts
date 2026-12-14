@@ -97,7 +97,7 @@ import {
   inspectSession
 } from './code-session'
 import { listThemes, readTheme } from './themes'
-import { createCanvas, listCanvases, readCanvas, writeCanvas } from './canvas'
+import { createCanvas, listCanvases, missingFiles, readCanvas, writeCanvas } from './canvas'
 import {
   configurePluginHost,
   discoverPlugins,
@@ -1056,6 +1056,10 @@ export function registerIpc(): void {
     if (!vault.vaultPath) throw new Error('No vault is open.')
     return createCanvas(vault.vaultPath, folder, name)
   })
+
+  handle('canvas:missing', async (files: string[]) =>
+    vault.vaultPath && Array.isArray(files) ? missingFiles(vault.vaultPath, files.map(String)) : []
+  )
 
   handle('canvas:move', async (from: string, to: string) => {
     const result = await vault.movePath(from, to)

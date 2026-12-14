@@ -314,6 +314,8 @@ const api = {
     write: (relPath: string, data: CanvasData, base?: CanvasData) =>
       call<{ conflictCopy?: string }>('canvas:write', relPath, data, base),
     create: (folder: string, name: string) => call<{ relPath: string }>('canvas:create', folder, name),
+    /** Which of the files a board's cards name are not in the vault (decision 585). */
+    missing: (files: string[]) => call<string[]>('canvas:missing', files),
     /** Renames or moves a board; the links and cards that show it follow (decision 579). */
     move: (from: string, to: string) => call<{ relPath: string }>('canvas:move', from, to),
     /** Into the vault trash; gives the board's place there, for Undo. */

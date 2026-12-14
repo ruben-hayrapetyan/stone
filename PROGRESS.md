@@ -490,6 +490,7 @@
 | The canvas view comes back to the board it left (582) | Done 2026-12-14 |
 | Two boards of one name are told apart in the canvas view's list (583) | Done 2026-12-14 |
 | A checkbox written True shows ticked in the Properties panel (584) | Done 2026-12-14 |
+| A card for a missing PDF or board says it is gone (585) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8127,6 +8128,18 @@
     `tests/ui/properties-checkbox-case.test.ts`, failing first on the Mac; the Properties scenarios pass on the Mac.
     Gates: GATES584
 
+585. **A card for a missing PDF or board says it is gone** (2026-12-14, the third audit's canvas-views 22, low).
+    `Docs/spec.pdf` and `Gone.canvas`, neither in the vault, showed their names as cards for files there do; only a
+    missing note's card said "This note is no longer in the vault." Main now says which of the files a board's cards
+    name are not there, a folder or a path out of the vault counted with them (`missingFiles` in `src/main/canvas.ts`,
+    through `canvas:missing`), asked again as any of them comes or goes (`useMissingFiles` in
+    `src/renderer/src/canvas-missing.ts`). Such a card says "This file is no longer in the vault.", or "This board …"
+    for a board, in place of its picture for a picture.
+    Tests: `tests/unit/canvas-missing-files.test.ts`, against a temporary vault, failing first;
+    `tests/ui/canvas-missing-cards.test.ts`, a missing PDF and board, and a PDF deleted and written again while its
+    board is open, failing first on the Mac; the canvas scenarios, 34 files, pass on the Mac.
+    Gates: GATES585
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8465,8 +8478,8 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584), files-search 12 to
-  18, import-clip 22 to 27, each in its file.
+Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585),
+  files-search 12 to 18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 

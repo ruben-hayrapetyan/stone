@@ -18,6 +18,7 @@ import { boardFromDisk, canvasSaves } from '../canvas-saves'
 import { fileVersions, onFileChanged } from '../file-changes'
 import { isShownKind } from '@shared/attachments'
 import { onBoardAsked, openingBoard, rememberBoard } from '../open-board'
+import { useMissingFiles } from '../canvas-missing'
 
 /**
  * The canvas.
@@ -77,6 +78,10 @@ export function CanvasView() {
   const [files, setFiles] = useState<CanvasFile[]>([])
   const [relPath, setRelPath] = useState<string | null>(null)
   const [data, setData] = useState<CanvasData>({ nodes: [], edges: [] })
+  // A missing note's card is known from the notes; a PDF's or a board's is asked of the disk (decision 585).
+  const missing = useMissingFiles(
+    data.nodes.flatMap((node) => (node.type === 'file' && fileCard(node.file).kind !== 'note' ? [node.file] : []))
+  )
   const [selected, setSelected] = useState<string[]>([])
   // An arrow is chosen alone, apart from the cards, as a file may give a card and an arrow one id (decision 573).
   const [chosenArrow, setChosenArrow] = useState<string | null>(null)
@@ -676,7 +681,11 @@ export function CanvasView() {
                 {card && card.kind !== 'note' && (
                   <>
                     <div className="cnode__title truncate">{card.name}</div>
-                    {card.kind === 'picture' && (
+                    {node.type === 'file' && missing.has(node.file) ? (
+                      <div className="cnode__excerpt">
+                        {card.kind === 'canvas' ? 'This board' : 'This file'} is no longer in the vault.
+                      </div>
+                    ) : card.kind === 'picture' && (
                       <img
                         className="cnode__picture"
                         src={fileVersions.url(card.src, card.name)}
