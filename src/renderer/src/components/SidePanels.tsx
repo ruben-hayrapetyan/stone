@@ -13,6 +13,7 @@ import { useStone, type SidePanel } from '../store'
 import { CodePanel } from './CodePanel'
 import { DocsPanel } from './DocsPanel'
 import { ProblemsPanel } from './ProblemsPanel'
+import { OutgoingLinks } from './OutgoingLinks'
 import { HistoryPanel } from './VersionsPanel'
 import {
   IconBook,
@@ -315,6 +316,8 @@ function LinksPanel() {
         <p className="panel__empty">Nothing links here yet.</p>
       )}
       {rows.map(({ source, line }) => (line ? lineRow(source, line) : row(source)))}
+
+      <OutgoingLinks />
 
       <div className="panel__section eyebrow">
         {mentions.length} unlinked {mentions.length === 1 ? 'mention' : 'mentions'}

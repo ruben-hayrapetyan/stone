@@ -512,6 +512,7 @@
 | Ticking a task writes the day it was done, and unticking takes it off (604) | Done 2026-12-14 |
 | A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu (605) | Done 2026-12-14 |
 | A scenario's clipper listens on a port the system says is free (607) | Done 2026-12-14 |
+| The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8400,6 +8401,18 @@
     Tests: the 16 clip and import scenarios pass on the Mac; the failure came once in three runs, so it is not shown
     failing first.
     Gates: GATES607
+
+606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
+    the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the
+    links to it. Under its linked mentions it now has "N links from this note": the notes the note links to or embeds,
+    each once, in the order first linked, reached by name, alias or path and through a heading or block in them, and
+    then the names it links to that no note has yet, which make the note on a click, as following the link does. Its own
+    headings, pictures and other files are left out (`outgoingLinks` in `src/shared/outgoing-links.ts`, read from the
+    index the renderer already has, in `components/OutgoingLinks.tsx`).
+    Tests: `tests/unit/outgoing-links.test.ts`, failing first, with a random suite, and the module at 100% from its
+    examples and on the `FULLY_COVERED` list; `tests/ui/links-outgoing.test.ts`, failing first on the Mac; the scenarios
+    with side panels, 17 files, pass on the Mac.
+    Gates: GATES606
 
 ## Friction log
 
