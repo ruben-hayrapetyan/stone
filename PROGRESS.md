@@ -481,6 +481,7 @@
 | An arrow on a board is chosen by a click and deleted with Delete (573) | Done 2026-12-14 |
 | A shell block's input line takes the keys while it runs, and gives them back (574) | Done 2026-12-14 |
 | A view keeps its unsaved changes until they are saved or discarded (575) | Done 2026-12-14 |
+| A board goes into the trash and comes back as itself (576) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7995,6 +7996,23 @@
     `tests/ui/view-drafts.test.ts`, a view made a board kept across another view and across leaving the views, its tab
     marked, Discard, and a new view kept among the tabs, failing first on the Mac.
     Gates: GATES575
+
+576. **A board goes into the trash and comes back as itself** (2026-12-14, the first part of the user's answer to the
+    third audit's canvas-views 8: boards are files in the tree, trashed there). The trash took notes and folders. A
+    board trashed as a note went in as `Main.canvas <stamp>.md`, was listed as a note, and came back as
+    `Main.canvas.canvas`; trashed as a folder it went in without an extension and was not listed, as the list passed
+    over every file that was not a note. A file that is not a note now goes in under its own extension, `Main
+    2026-12-14T10-00-00.canvas`, is listed as a file by its name, `Main.canvas`, and comes back as itself, beside a
+    board that took its place (`trashFile` in `main/vault/trash.ts`); the list keeps leaving out a stray file Stone did
+    not stamp, and the record beside each entry, which a folder's, `Archive <stamp>.origin`, would otherwise pass for. A
+    file without an extension, or a note found in the trash without a record, comes back under the extension its entry
+    has, where everything without a record came back as a note. Emptying the trash says how many items went, as it
+    counted folders as well as notes.
+    Tests: `tests/unit/trash-files.test.ts`, a board trashed, listed and restored, beside one that took its place,
+    without a record, a file named like a record, a link and stray files left out, a file without an extension, and the
+    count on emptying, failing first (no `trashFile`); `trash.test.ts` and `trash-origins.test.ts` unchanged and
+    passing. The tree's Delete on a board, which uses it, comes in a later decision with its scenario.
+    Gates: GATES576
 
 ## Friction log
 

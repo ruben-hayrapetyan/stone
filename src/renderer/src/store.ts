@@ -1784,7 +1784,8 @@ export const useStone = create<StoneState>((set, get) => ({
     try {
       const removed = await window.stone.trash.empty()
       await get().loadTrash()
-      get().toast(`${removed} note${removed === 1 ? '' : 's'} deleted for good.`, 'success')
+      // Counted by what was in the trash, folders and boards as well as notes.
+      get().toast(`${removed} item${removed === 1 ? '' : 's'} deleted for good.`, 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
     }

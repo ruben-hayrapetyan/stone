@@ -340,9 +340,9 @@ export interface PluginCommand {
 export interface TrashEntry {
   /** Path inside `.trash`, relative to the vault. */
   relPath: string
-  /** The note's or folder's name before deletion. */
+  /** The note's or folder's name before deletion; a file's, such as a board's, with its extension. */
   title: string
-  kind: 'note' | 'folder'
+  kind: 'note' | 'file' | 'folder'
   /** How many notes it holds: 1 for a note. */
   notes: number
   /** How many other files it holds, boards, pictures and PDFs: 0 for a note. */
