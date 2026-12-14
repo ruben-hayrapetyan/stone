@@ -654,3 +654,31 @@ describe('a picture that loads late, for any order of its attributes (decision 3
     )
   })
 })
+
+describe('a line indented with no-break spaces (third audit, import 13)', () => {
+  const nbsp = '\u00a0'.repeat(4)
+
+  it('stays a paragraph, its indent kept as no-break spaces, which markdown reads as no indent', () => {
+    const html =
+      '<p>Before.</p><p>&nbsp;&nbsp;&nbsp;&nbsp;Indented with <b>bold</b> and ' +
+      '<a href="https://example.com/x">a link</a>.</p>'
+    const markdown = htmlToMarkdown(html)
+    expect(markdown).toBe(`Before.\n\n${nbsp}Indented with **bold** and [a link](https://example.com/x).`)
+    const blocks: string[] = []
+    editorParser.parse(markdown).iterate({ enter: (node) => void blocks.push(node.name) })
+    expect(blocks).toContain('StrongEmphasis')
+    expect(blocks).not.toContain('CodeBlock')
+    expect(htmlToMarkdown('<div>Zero</div><div>&#160;&#xA0;&nbsp;&nbsp;One</div>')).toBe(`Zero\n\n${nbsp}One`)
+  })
+
+  it('stays a paragraph in a quote', () => {
+    expect(htmlToMarkdown('<blockquote><p>&nbsp;&nbsp;&nbsp;&nbsp;Quoted</p></blockquote>')).toBe(`> ${nbsp}Quoted`)
+  })
+
+  it('keeps plain spaces in code, and a no-break space within a line is a plain one', () => {
+    expect(htmlToMarkdown('<pre>&nbsp;&nbsp;&nbsp;&nbsp;x = 1</pre>')).toBe('```\n    x = 1\n```')
+    const tildes = '<pre>~~~\n&nbsp;&nbsp;&nbsp;&nbsp;y = 2</pre><p>Then.</p>'
+    expect(htmlToMarkdown(tildes)).toBe('```\n~~~\n    y = 2\n```\n\nThen.')
+    expect(htmlToMarkdown('<p>a&nbsp;b</p>')).toBe('a b')
+  })
+})

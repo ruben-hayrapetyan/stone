@@ -14,7 +14,8 @@
  * a link (decision 400), code from an Astro or a Next.js blog lost the language it names (decision 401), a mark
  * around whole paragraphs ran them together (decision 403), an equation MathJax 2 drew came in twice over
  * without its TeX (decision 404), a table's values after a cell spanning columns or rows moved a column over
- * (decision 411), and a quotation lost the quote marks a browser draws for it (decision 413).
+ * (decision 411), a quotation lost the quote marks a browser draws for it (decision 413), and a paragraph indented
+ * with no-break spaces came in as code (decision 563).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -60,6 +61,14 @@ describe('a clipped page’s formatting (decision 372)', () => {
     expect(note).toContain(
       '**Water *is*** H<sub>2</sub>O, <u>always</u>, as [**this** page](https://x.com/w) says<sup>1</sup>.'
     )
+  })
+})
+
+describe('a clipped paragraph indented with no-break spaces (decision 563)', () => {
+  it('stays a paragraph, its marks and links read, its indent kept as no-break spaces', async () => {
+    const html = '<p>Before.</p><p>&nbsp;&nbsp;&nbsp;&nbsp;Indented with <b>bold</b>.</p>'
+    const note = await clip('Indent', html)
+    expect(note).toContain(`Before.\n\n${'\u00a0'.repeat(4)}Indented with **bold**.`)
   })
 })
 

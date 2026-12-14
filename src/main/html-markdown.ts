@@ -186,6 +186,34 @@ function collapseSpaces(html: string): string {
   )
 }
 
+const NO_BREAK_SPACE = String.raw`(?:&nbsp;|&#0*160;|&#x0*a0;|\u00a0)`
+// A line's no-break spaces at its start, after any quote marks.
+const NO_BREAK_INDENT_RE = new RegExp(String.raw`^((?:> ?)*)(${NO_BREAK_SPACE}+)`, 'i')
+const FENCE_LINE_RE = /^(?:> ?)*(`{3,}|~{3,})/
+
+/**
+ * Each line's leading no-break spaces, outside code, written as the character itself. Read as plain spaces, four of
+ * them, as Evernote and Word write a Tab and many pages indent, made the paragraph code, its marks and links shown as
+ * written (third audit, import 13); markdown counts no no-break space as an indent, and the line still shows one. In
+ * code they are the plain spaces they look like.
+ */
+function noBreakIndents(markdown: string): string {
+  let fence: string | null = null
+  return markdown
+    .split('\n')
+    .map((line) => {
+      const mark = FENCE_LINE_RE.exec(line)?.[1]
+      if (mark && fence === null) fence = mark
+      else if (mark && mark[0] === fence?.[0] && mark.length >= fence.length) fence = null
+      else if (fence !== null) return line
+      if (mark) return line
+      return line.replace(NO_BREAK_INDENT_RE, (_m, quote: string, spaces: string) => {
+        return quote + '\u00a0'.repeat(spaces.match(new RegExp(NO_BREAK_SPACE, 'gi'))!.length)
+      })
+    })
+    .join('\n')
+}
+
 export interface HtmlToMarkdownOptions {
   /** Rewrite a resolved image or link URL, e.g. to a vault-relative path. */
   rewriteUrl?: (url: string, kind: 'image' | 'link') => string
@@ -371,7 +399,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   // The cells of a table that is no grid of words stand apart, as paragraphs.
   out = writeTables(blockStarts(convertLists(blockBreaks(out)).replace(/<[^>]+>/g, '')))
 
-  const markdown = decodeEntities(out)
+  const markdown = decodeEntities(noBreakIndents(out))
     .split('\n')
     .map((line) => line.replace(/[ \t]+$/g, ''))
     .join('\n')

@@ -468,6 +468,7 @@
 | A Notion date with a 24-hour time comes in as a date (560) | Done 2026-12-14 |
 | A Notion relation comes in as links to where its pages went (561) | Done 2026-12-14 |
 | Two Notion pages of one name keep their subpages apart (562) | Done 2026-12-14 |
+| A paragraph indented with no-break spaces stays a paragraph (563) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7804,6 +7805,18 @@
     apart and linked, failing first on the Mac.
     Gates: GATES562
 
+563. **A paragraph indented with no-break spaces stays a paragraph** (2026-12-14, the third audit's import-clip 13).
+    Evernote and Word write a Tab as no-break spaces, and many pages indent a paragraph with them. The converter read
+    every `&nbsp;` as a plain space (decision 338's step reads them so, for search and wrapping), so a paragraph behind
+    four of them came in as code, its bold and its links shown as written. `htmlToMarkdown` in `main/html-markdown.ts`
+    now writes a line's leading no-break spaces, after any quote marks and outside a fenced block, as the character
+    itself (`noBreakIndents`): markdown counts no no-break space as an indent, and the line still shows one. Within a
+    line, and in code, they stay plain spaces.
+    Tests: `tests/unit/html-markdown.test.ts`, a paragraph, a line after another, a quote and code, each read by the
+    editor's parser as no code, failing first; `tests/ui/clip-formatting.test.ts`, a clipped paragraph indented so,
+    failing first on the Mac.
+    Gates: GATES563
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8135,9 +8148,10 @@ Medium:
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
-  561), two Notion pages of one name (12, decision 562), no-break space indents (13), bold beside punctuation (14),
-  tables in list items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name
-  (17), symbolic links (18), `.txt` files (19), the import's three warnings (20), progress and a second click (21).
+  561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
+  punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments
+  without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings (20), progress and a second
+  click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
