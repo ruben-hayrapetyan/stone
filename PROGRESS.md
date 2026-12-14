@@ -450,6 +450,7 @@
 | Stopping a shell block in a notebook keeps its session (542) | Done 2026-12-14 |
 | A table is as wide as its header, and a longer row's last cells stay as written (543) | Done 2026-12-14 |
 | A table in a callout or a quote is drawn as a table (544) | Done 2026-12-14 |
+| A link in a table cell is followed on a click and shows its card on a hover (545) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7540,6 +7541,18 @@
     and edited, failing first on the Mac.
     Gates: GATES544
 
+545. **A link in a table cell is followed on a click and shows its card on a hover** (2026-12-14, the third audit's
+    editor 7). A table widget keeps the editor's events to itself, so its cells can be typed in (the widget's
+    `ignoreEvent`); a link drawn in a cell was dead with it: a click put the caret in the cell, and a hover showed no
+    card. A press on a link drawn in a cell, and a pointer over one, are now the editor's, whose handlers follow and
+    preview a link there as anywhere else (decision 67); a cell being edited shows its markdown, so a click beside a
+    link, or Tab, still edits it. A markdown link in a cell now carries its address as one in prose does, so a click on
+    `[aims](Aims.md)` opens the note rather than handing `Aims.md` to the system as a web address.
+    Tests: `tests/ui/table-links.test.ts`, a wikilink in a cell hovered and clicked and a markdown link clicked, failing
+    first on the Mac; `tests/ui/bracket-paths.test.ts` and `tests/ui/angle-pictures.test.ts` read a cell link's address
+    where it now is.
+    Gates: GATES545
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7851,10 +7864,10 @@ High:
 
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
-  in table cells (7), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian
-  Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting
-  formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled
-  tasks (18).
+  in table cells (7, decision 545), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title
+  (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags
+  (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click
+  and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

@@ -1068,7 +1068,8 @@ function renderCell(text: string, into: HTMLElement): void {
     } else if (m[11] !== undefined) {
       const url = linkAddress(m[11])
       const link = el('span', 'tok-link', m[10] || url)
-      link.dataset.url = url
+      // An address as a markdown link in prose has it, to a note, a file or the web (third audit, editor 7).
+      link.dataset.href = url
       into.appendChild(link)
     }
 
@@ -1467,11 +1468,20 @@ export class TableWidget extends WidgetType {
    * This is what makes the cells editable at all: with the default, a click is
    * treated as "put the caret here", the selection lands on the table's own
    * lines, and live preview immediately swaps the grid for raw markdown.
+   *
+   * A press on a link drawn in a cell, and a pointer over one, are the editor's: its handlers follow and preview a
+   * link there as anywhere else (decision 67), where the press put the caret in the cell and the link was dead
+   * (third audit, editor 7). A cell being edited shows its markdown, so it has no link drawn to press.
    */
-  ignoreEvent(): boolean {
-    return true
+  ignoreEvent(event: Event): boolean {
+    if (!LINK_EVENTS.has(event.type)) return true
+    return !(event.target instanceof Element && event.target.closest(LINK_IN_CELL))
   }
 }
+
+/** The events on a link in a table cell that the editor's link handlers take. */
+const LINK_EVENTS = new Set(['mousedown', 'mouseover', 'mouseout'])
+const LINK_IN_CELL = '.cm-table__cell [data-wikilink], .cm-table__cell [data-href]'
 
 /** Focus a cell and put the caret at the end of its text. */
 export function focusCell(cell: HTMLElement | null): void {

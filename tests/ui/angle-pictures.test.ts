@@ -43,7 +43,7 @@ const drawnPictures = (): string[] =>
     "[...document.querySelectorAll('.note[data-focused=\"true\"] .cm-content img:not(.cm-widgetBuffer)')].filter((img) => img.naturalWidth > 0).map((img) => img.alt)"
   )
 const links = (): string[][] =>
-  evalIn("[...document.querySelectorAll('.note[data-focused=\"true\"] .cm-content [data-url]')].map((link) => [link.textContent, link.dataset.url])")
+  evalIn("[...document.querySelectorAll('.note[data-focused=\"true\"] .cm-content [data-href]')].map((link) => [link.textContent, link.dataset.href])")
 
 describe('a path in angle brackets, in the editor (decision 292)', () => {
   beforeAll(async () => {
