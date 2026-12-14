@@ -2,6 +2,7 @@ import { IconBoard } from '../ui/icons'
 import { treeIndent } from '../lib/tree-indent'
 import { showBoard } from '../open-board'
 import { isSelected, useTreeSelection } from '../tree-selection'
+import type { TreeDrop } from './tree-dnd'
 
 /** A board's name as the tree shows it, as a note's is shown, without its extension. */
 export function boardLabel(relPath: string): string {
@@ -12,11 +13,13 @@ export function boardLabel(relPath: string): string {
 export function TreeBoardRow({
   relPath,
   depth,
-  onMenu
+  onMenu,
+  drop
 }: {
   relPath: string
   depth: number
   onMenu: (event: React.MouseEvent, relPath: string) => void
+  drop: TreeDrop
 }) {
   const selected = useTreeSelection((selection) => isSelected(selection, 'board', relPath))
   return (
@@ -29,6 +32,9 @@ export function TreeBoardRow({
       role="treeitem"
       tabIndex={-1}
       aria-selected={selected}
+      {...drop.dragProps({ kind: 'board', path: relPath })}
+      // A drop on a board lands in the folder it sits in, as on a note (decision 579).
+      {...drop.dropProps(relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : '')}
       style={treeIndent(depth)}
       data-tip={`${relPath} · board`}
       aria-label={`${boardLabel(relPath)}, board`}

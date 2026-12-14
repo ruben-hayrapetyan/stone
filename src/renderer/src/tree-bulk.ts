@@ -3,7 +3,7 @@ import { describeError } from './lib/errors'
 import { moveChoices, moveTarget } from './lib/move-targets'
 import { intoItself, movesInto, rowList, type Row } from './lib/tree-multi'
 import { useStone, type TextRequest } from './store'
-import { trashBoard } from './board-files'
+import { moveBoard, trashBoard } from './board-files'
 
 /**
  * Moving and trashing several rows of the file tree at once (decision 121).
@@ -17,7 +17,9 @@ const counted = (rows: Row[]): string => `${rows.length} items`
 export async function moveRows(rows: Row[], into: string): Promise<void> {
   const { moveNote, moveFolder } = useStone.getState()
   for (const move of movesInto(rows, into)) {
-    await (move.kind === 'note' ? moveNote(move.from, move.to) : moveFolder(move.from, move.to))
+    if (move.kind === 'note') await moveNote(move.from, move.to)
+    else if (move.kind === 'board') await moveBoard(move.from, move.to)
+    else await moveFolder(move.from, move.to)
   }
 }
 

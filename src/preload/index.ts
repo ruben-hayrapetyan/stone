@@ -314,6 +314,8 @@ const api = {
     write: (relPath: string, data: CanvasData, base?: CanvasData) =>
       call<{ conflictCopy?: string }>('canvas:write', relPath, data, base),
     create: (folder: string, name: string) => call<{ relPath: string }>('canvas:create', folder, name),
+    /** Renames or moves a board; the links and cards that show it follow (decision 579). */
+    move: (from: string, to: string) => call<{ relPath: string }>('canvas:move', from, to),
     /** Into the vault trash; gives the board's place there, for Undo. */
     remove: (relPath: string) => call<{ trashed: string }>('canvas:delete', relPath)
   },

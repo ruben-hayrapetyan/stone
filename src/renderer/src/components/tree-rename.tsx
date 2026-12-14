@@ -9,7 +9,8 @@ import { parentFolder } from '../lib/tree-folders'
 import { focusRowInPlace, rowIndex, type RowAction } from '../lib/tree-keys'
 import { InlineName } from './InlineName'
 import { askName } from '../rename-in-dialog'
-import { trashBoard } from '../board-files'
+import { renameBoard, trashBoard } from '../board-files'
+import { useBoards } from '../boards'
 import { describeError } from '../lib/errors'
 
 /**
@@ -20,13 +21,13 @@ import { describeError } from '../lib/errors'
  */
 
 export interface RenameTarget {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   path: string
 }
 
 const nameOf = ({ kind, path }: RenameTarget): string => {
   const last = path.slice(path.lastIndexOf('/') + 1)
-  return kind === 'note' ? last.replace(/\.md$/i, '') : last
+  return kind === 'note' ? last.replace(/\.md$/i, '') : kind === 'board' ? last.replace(/\.canvas$/i, '') : last
 }
 const join = (folder: string, name: string): string => (folder ? `${folder}/${name}` : name)
 
@@ -40,6 +41,7 @@ function focusRowAt(path: string): void {
 export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (folder: string) => void }) {
   const notes = useStone((s) => s.notes)
   const folders = useStone((s) => s.folders)
+  const boards = useBoards((s) => s.boards)
   const [renaming, setRenaming] = useState<RenameTarget | null>(null)
 
   const rename = async (target: RenameTarget, name: string): Promise<string> => {
@@ -48,13 +50,14 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
       await renameNote(target.path, cleanNoteName(name))
       return join(parentFolder(target.path), `${cleanNoteName(name)}.md`)
     }
+    if (target.kind === 'board') return renameBoard(target.path, name)
     await renameFolder(target.path, name.trim())
     return join(parentFolder(target.path), name.trim())
   }
 
   // Checked as the name box is, which a dialog was not (decision 474).
   const askInstead = async (target: RenameTarget): Promise<void> => {
-    const title = target.kind === 'note' ? 'Rename note' : 'Rename folder'
+    const title = `Rename ${target.kind}`
     const request = { title, value: nameOf(target), confirmLabel: 'Rename' }
     const name = await askName(request, (raw) => problemFor(target, raw))
     if (name !== null) await rename(target, name)
@@ -71,6 +74,11 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
 
   const problemFor = (target: RenameTarget, raw: string): string | null => {
     const parent = parentFolder(target.path)
+    if (target.kind === 'board') {
+      // A board is named as a note is, among the boards beside it (decision 579).
+      const taken = namesInFolder(boards, parent).map((name) => name.replace(/\.canvas$/i, ''))
+      return noteNameProblem(raw, takenBesides(taken, nameOf(target)))
+    }
     return target.kind === 'note'
       ? noteNameProblem(raw, takenBesides(namesInFolder(notes.map((n) => n.relPath), parent), nameOf(target)))
       : folderNameProblem(raw, takenBesides(foldersIn(folders, parent), nameOf(target)))
@@ -78,7 +86,11 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
 
   const finish = async (target: RenameTarget, name: string | null): Promise<void> => {
     setRenaming(null)
-    focusRowAt(name === null ? target.path : await rename(target, name))
+    try {
+      focusRowAt(name === null ? target.path : await rename(target, name))
+    } catch (err) {
+      useStone.getState().toast(describeError(err), 'error')
+    }
   }
 
   // A rename asked for from the palette names the open note, which may sit in a closed folder.
@@ -112,7 +124,7 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
     const { deleteNote, deleteFolder, toast } = useStone.getState()
     // Delete on one of several selected rows trashes them all; F2 renames only the row it is on.
     const rows = actedOn(useTreeSelection.getState(), { kind, path })
-    if (action === 'rename') return kind === 'board' ? undefined : startRenaming({ kind, path })
+    if (action === 'rename') return startRenaming({ kind, path })
     if (action === 'undo') return void undoLastTrash()
     // The keys stayed on the page once the row had gone; they go to the row now in its place (decision 170).
     const place = rowIndex(row)

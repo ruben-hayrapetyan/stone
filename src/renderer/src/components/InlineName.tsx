@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { inlineOutcome, renameOutcome } from '../lib/note-name'
-import { IconFolder, IconNote } from '../ui/icons'
+import { IconBoard, IconFolder, IconNote } from '../ui/icons'
 import { treeIndent } from '../lib/tree-indent'
 import { composing } from '../lib/composing'
 
@@ -24,7 +24,7 @@ export function InlineName({
   problemFor,
   onDone
 }: {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   /** The folder it goes in, '' for the vault root. */
   folder: string
   depth: number
@@ -53,10 +53,14 @@ export function InlineName({
     <div data-folder-path={folder}>
       <div className="treerow treerow--naming" style={treeIndent(depth)}>
         <span className="treerow__twist" />
-        <span className="treerow__icon">{kind === 'note' ? <IconNote size={15} /> : <IconFolder size={14} />}</span>
+        <span className="treerow__icon">
+          {kind === 'note' && <IconNote size={15} />}
+          {kind === 'board' && <IconBoard size={15} />}
+          {kind === 'folder' && <IconFolder size={14} />}
+        </span>
         <input
           className="treerow__input"
-          aria-label={current !== undefined ? `New name for ${current}` : kind === 'note' ? 'Name of the new note' : 'Name of the new folder'}
+          aria-label={current !== undefined ? `New name for ${current}` : `Name of the new ${kind}`}
           aria-invalid={problem ? true : undefined}
           autoFocus
           onFocus={(event) => event.target.select()}

@@ -70,12 +70,25 @@ const encodePath = (relPath: string): string =>
   relPath.replace(/[%#]/g, encodeURIComponent).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
 
 /**
+ * The new name for a link by name alone to a file other than a note that was renamed, or null to leave it. A name is
+ * found anywhere, so a move leaves it, but a rename changed it: `[[Main.canvas]]` led nowhere once the board was
+ * `Plan.canvas` (decision 579). A name two moved files had is left, as it cannot say which it meant.
+ */
+function renamedByName(written: string, ctx: RewriteContext): string | null {
+  const key = nameKey(written)
+  const had = [...ctx.moves].filter(([before]) => !/\.md$/i.test(before) && nameKey(fileName(before)) === key)
+  if (had.length !== 1) return null
+  const [before, after] = had[0]
+  return fileName(after) === fileName(before) ? null : fileName(after)
+}
+
+/**
  * The new path for a link to a moved file other than a note, a picture or a PDF, or null to leave it. Such a file is
- * found by its path from the vault's root, `Pics/cat.png` or `/Pics/cat.png`, and by its name alone anywhere, so only
- * a path needs rewriting (decision 441).
+ * found by its path from the vault's root, `Pics/cat.png` or `/Pics/cat.png`, and by its name alone anywhere, so a
+ * path needs rewriting, and a name only when the file was renamed (decisions 441 and 579).
  */
 function movedFile(written: string, ctx: RewriteContext): string | null {
-  if (!written.includes('/')) return null
+  if (!written.includes('/')) return renamedByName(written, ctx)
   const root = written.startsWith('/') ? '/' : ''
   const after = ctx.moves.get(written.slice(root.length))
   return after === undefined ? null : root + after

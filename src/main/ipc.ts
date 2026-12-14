@@ -1057,6 +1057,12 @@ export function registerIpc(): void {
     return createCanvas(vault.vaultPath, folder, name)
   })
 
+  handle('canvas:move', async (from: string, to: string) => {
+    const result = await vault.movePath(from, to)
+    if ('error' in result) throw new Error(result.error)
+    return result
+  })
+
   // Into the vault trash, as a note goes, where it was deleted for good (decision 578).
   handle('canvas:delete', (relPath: string) => vault.deleteFile(relPath))
 

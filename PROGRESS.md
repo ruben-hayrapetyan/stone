@@ -484,6 +484,7 @@
 | A board goes into the trash and comes back as itself (576) | Done 2026-12-14 |
 | Boards are listed in the file tree, and open from it (577) | Done 2026-12-14 |
 | A board is moved to the trash from the file tree (578) | Done 2026-12-14 |
+| A board is renamed and moved from the file tree (579) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8043,6 +8044,23 @@
     Undo, and one trashed with Delete, the keys moving to the row in its place, failing first on the Mac; the tree and
     canvas scenarios, 50 files, pass on the Mac.
     Gates: GATES578
+
+579. **A board is renamed and moved from the file tree** (2026-12-14, the fourth part of the user's answer to the third
+    audit's canvas-views 8). Nothing in Stone renamed or moved a board. A board's row now takes F2 and the menu's
+    Rename, named in its own row among the boards beside it, a name another board has refused as it is typed; Move to…
+    from its menu; and a drag onto a folder. Several selected rows move together, boards among them (`moveRows`). Main
+    moves a board as it moves any file (`movePath`, through `canvas:move`; `renameBoard`, `moveBoard` and `moveBoardTo`
+    in `board-files.ts`), with a change still waiting written first, or it would make the board again at its old path.
+    Two things a move missed now follow it. A link by its name alone, `[[Main.canvas]]`, takes the new name when the
+    file is renamed: a name is found anywhere, so a move leaves it (decision 441), but a rename changed it
+    (`renamedByName` in `src/shared/link-rewrite.ts`, which leaves a name two renamed files had). And a card on another
+    board follows a board or a picture moved on its own, where it followed only one inside a moved folder. The canvas
+    view is not told: the tree is shown only beside notes, and the view picks its board again each time it is drawn.
+    Tests: `tests/unit/link-rewrite-renamed-files.test.ts` and `tests/unit/vault-board-moves.test.ts`, failing first;
+    `tests/ui/tree-board-rename.test.ts`, a board renamed in its row and refused a taken name, its links by name and by
+    path and the card on another board following, F2, Move to… and a drag onto a folder, failing first on the Mac;
+    `link-rewrite.ts` stays at 100% from its examples; the tree and canvas scenarios, 51 files, pass on the Mac.
+    Gates: GATES579
 
 ## Friction log
 

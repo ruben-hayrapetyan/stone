@@ -39,7 +39,7 @@ import { treeIndent } from '../lib/tree-indent'
 import { folded } from '@shared/folded'
 import { useBoards } from '../boards'
 import { TreeBoardRow } from './TreeBoardRow'
-import { trashBoard } from '../board-files'
+import { moveBoardTo, trashBoard } from '../board-files'
 import { showBoard } from '../open-board'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
@@ -272,7 +272,12 @@ function FolderRows({
       })}
       {folderFiles(folder).map((file) => {
         if (file.kind === 'board') {
-          return <TreeBoardRow key={file.relPath} relPath={file.relPath} depth={depth} onMenu={onBoardMenu} />
+          if (renaming?.kind === 'board' && renaming.path === file.relPath) {
+            return <div key={file.relPath}>{renderRenaming(depth)}</div>
+          }
+          return (
+            <TreeBoardRow key={file.relPath} relPath={file.relPath} depth={depth} onMenu={onBoardMenu} drop={drop} />
+          )
         }
         const { note } = file
         return renaming?.kind === 'note' && renaming.path === note.relPath ? (
@@ -395,6 +400,13 @@ export function Sidebar() {
     if (menuForSeveral(event, { kind: 'board', path: relPath })) return
     openMenu(event, [
       { id: 'open', label: 'Open', run: () => showBoard(relPath) },
+      { id: 'rename', label: 'Rename', keys: 'F2', run: () => startRenaming({ kind: 'board', path: relPath }) },
+      {
+        id: 'move',
+        label: 'Move to…',
+        icon: <IconFolder size={13} />,
+        run: () => void moveBoardTo(relPath).catch((err) => toast(describeError(err), 'error'))
+      },
       { id: 'reveal', label: 'Show in folder', run: () => void window.stone.vault.revealInFolder(relPath) },
       {
         id: 'delete',

@@ -1407,8 +1407,10 @@ export class Vault extends EventEmitter {
       if (carry && carried && folderNote) moves.set(folderNote, `${moved}/${carry.newName}.md`)
       await carryHistory(this.vaultPath, moves).catch(() => {})
       await carryComments(this.vaultPath, moves).catch(() => {})
-      await this.rewriteLinksTo(plan, new Map([...moves, ...files.map(movedTo)]))
-      await this.retargetCanvases((file) => movedCard(file, notesBefore, moves, { from: fromRel, to: moved }))
+      // Files too, for a card that shows a board or a picture moved on its own, not inside a folder (decision 579).
+      const everything = new Map([...moves, ...files.map(movedTo)])
+      await this.rewriteLinksTo(plan, everything)
+      await this.retargetCanvases((file) => movedCard(file, notesBefore, everything, { from: fromRel, to: moved }))
       await this.reindex()
       await this.refreshFolders()
       return { relPath: moved }
