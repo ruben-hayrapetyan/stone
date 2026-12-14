@@ -382,27 +382,19 @@ function wikilinkHtml(target: string, alias: string | undefined): string {
   return `<span class="wikilink">${alias ?? (anchor ? (page ? `${page} › ${anchor}` : anchor) : page)}</span>`
 }
 
-/** Callout kinds the editor knows, mapped to the tone the print sheet paints. */
-const CALLOUT_TONES: Record<string, string> = {
-  note: 'info',
-  info: 'info',
-  tip: 'tip',
-  hint: 'tip',
-  success: 'tip',
-  check: 'tip',
-  question: 'info',
-  warning: 'warn',
-  caution: 'warn',
-  attention: 'warn',
-  danger: 'danger',
-  error: 'danger',
-  bug: 'danger',
-  example: 'info',
-  quote: 'quote',
-  abstract: 'info',
-  summary: 'info',
-  todo: 'info'
-}
+/**
+ * Obsidian's callout types and their aliases, mapped to the tone the print sheet paints, in the families the editor
+ * draws them in; an alias was painted as an unknown type (third audit, editor 9).
+ */
+const CALLOUT_TONES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    info: ['note', 'info', 'todo', 'abstract', 'summary', 'tldr', 'question', 'help', 'faq', 'example'],
+    tip: ['tip', 'hint', 'important', 'success', 'check', 'done'],
+    warn: ['warning', 'caution', 'attention'],
+    danger: ['danger', 'error', 'bug', 'failure', 'fail', 'missing'],
+    quote: ['quote', 'cite']
+  }).flatMap(([tone, kinds]) => kinds.map((kind) => [kind, tone]))
+)
 
 /**
  * `levels: 2-3` inside a ```toc block. Defaults to skipping h1, which in a note

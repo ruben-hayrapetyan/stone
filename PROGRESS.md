@@ -452,6 +452,7 @@
 | A table in a callout or a quote is drawn as a table (544) | Done 2026-12-14 |
 | A link in a table cell is followed on a click and shows its card on a hover (545) | Done 2026-12-14 |
 | ⌘Z in a table cell takes back the table's own edits (546) | Done 2026-12-14 |
+| Obsidian's callout types and aliases each have a tint and a glyph (547) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7565,6 +7566,20 @@
     away; `tests/ui/table-undo.test.ts`, the audit's keys, failing first on the Mac.
     Gates: GATES546
 
+547. **Obsidian's callout types and aliases each have a tint and a glyph** (2026-12-14, the third audit's editor 9). The
+    editor painted twelve callout types; fifteen of Obsidian's, `abstract`, `summary`, `tldr`, `todo`, `hint`,
+    `important`, `check`, `question`, `help`, `faq`, `attention`, `failure`, `fail`, `missing` and `cite`, were grey
+    with the `ℹ` of an unknown type (decision 324), while the tint of a panel nested in some of them already named them,
+    and the export painted them as info. Obsidian's thirteen types and their aliases now take Stone's five tints by
+    family (`notion.css`): blue for note, info, todo, abstract and question, as the nested tint had them, since Stone
+    has no orange or cyan; green for tip and success; yellow for warning; red for failure, danger and bug; purple for
+    example and quote. Each family has its glyph, `☐` for todo, `≡` for abstract and `?` for question added; the nested
+    tints list every alias; and the export's tones (`CALLOUT_TONES`) follow the same families.
+    Tests: `tests/unit/callout-types.test.ts`, every type and alias in the export's tone, failing first;
+    `tests/ui/callout-types.test.ts`, every alias drawn in its type's tint and glyph and no type as an unknown one,
+    failing first on the Mac.
+    Gates: GATES547
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7876,10 +7891,10 @@ High:
 
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
-  in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9), a callout
-  with no title (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#`
-  offering tags (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a
-  right-click and cancelled tasks (18).
+  in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
+  547), a callout with no title (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers
+  (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17),
+  task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

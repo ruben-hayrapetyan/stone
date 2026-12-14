@@ -38,3 +38,21 @@ describe('a callout whose type holds a hyphen, for any type (decision 324)', () 
     )
   })
 })
+
+describe('Obsidian’s callout types and their aliases, exported (third audit, editor 9)', () => {
+  const TONES: Record<string, string[]> = {
+    info: ['note', 'info', 'todo', 'abstract', 'summary', 'tldr', 'question', 'help', 'faq', 'example'],
+    tip: ['tip', 'hint', 'important', 'success', 'check', 'done'],
+    warn: ['warning', 'caution', 'attention'],
+    danger: ['danger', 'error', 'bug', 'failure', 'fail', 'missing'],
+    quote: ['quote', 'cite']
+  }
+
+  it('are each painted in their type’s tone', () => {
+    for (const [tone, kinds] of Object.entries(TONES)) {
+      for (const kind of kinds) {
+        expect([kind, html(`> [!${kind}] Title\n> body`)]).toEqual([kind, expect.stringContaining(`callout--${tone}`)])
+      }
+    }
+  })
+})

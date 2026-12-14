@@ -518,59 +518,104 @@
   font-size: 14px;
 }
 
+/*
+ * Obsidian's thirteen callout types and their aliases, in the five tints Stone has; the rest were drawn grey, as an
+ * unknown type is (third audit, editor 9). Its orange question and cyan abstract take blue, as the tint of a panel
+ * nested in one already did, and its cyan tip takes green. The export's tones follow the same families.
+ */
 .tok-callout-note,
-.tok-callout-info {
+.tok-callout-info,
+.tok-callout-todo,
+.tok-callout-abstract,
+.tok-callout-summary,
+.tok-callout-tldr,
+.tok-callout-question,
+.tok-callout-help,
+.tok-callout-faq {
   --callout-bg: var(--blue-soft);
   --callout-ink: var(--accent);
 }
 
 .tok-callout-tip,
+.tok-callout-hint,
+.tok-callout-important,
 .tok-callout-success,
+.tok-callout-check,
 .tok-callout-done {
   --callout-bg: var(--green-soft);
   --callout-ink: var(--green);
 }
 
 .tok-callout-warning,
-.tok-callout-caution {
+.tok-callout-caution,
+.tok-callout-attention {
   --callout-bg: var(--yellow-soft);
   --callout-ink: var(--yellow);
 }
 
 .tok-callout-danger,
 .tok-callout-error,
-.tok-callout-bug {
+.tok-callout-bug,
+.tok-callout-failure,
+.tok-callout-fail,
+.tok-callout-missing {
   --callout-bg: var(--red-soft);
   --callout-ink: var(--red);
 }
 
 .tok-callout-quote,
+.tok-callout-cite,
 .tok-callout-example {
   --callout-bg: var(--purple-soft);
   --callout-ink: var(--purple);
 }
 
+.cm-line.tok-line-callout-first.tok-callout-todo::before {
+  content: '☐';
+}
+
+.cm-line.tok-line-callout-first.tok-callout-abstract::before,
+.cm-line.tok-line-callout-first.tok-callout-summary::before,
+.cm-line.tok-line-callout-first.tok-callout-tldr::before {
+  content: '≡';
+}
+
+.cm-line.tok-line-callout-first.tok-callout-question::before,
+.cm-line.tok-line-callout-first.tok-callout-help::before,
+.cm-line.tok-line-callout-first.tok-callout-faq::before {
+  content: '?';
+  font-weight: 700;
+}
+
 .cm-line.tok-line-callout-first.tok-callout-tip::before,
+.cm-line.tok-line-callout-first.tok-callout-hint::before,
+.cm-line.tok-line-callout-first.tok-callout-important::before,
 .cm-line.tok-line-callout-first.tok-callout-success::before,
+.cm-line.tok-line-callout-first.tok-callout-check::before,
 .cm-line.tok-line-callout-first.tok-callout-done::before {
   content: '✓';
 }
 
 .cm-line.tok-line-callout-first.tok-callout-warning::before,
-.cm-line.tok-line-callout-first.tok-callout-caution::before {
+.cm-line.tok-line-callout-first.tok-callout-caution::before,
+.cm-line.tok-line-callout-first.tok-callout-attention::before {
   content: '!';
   font-weight: 700;
 }
 
 .cm-line.tok-line-callout-first.tok-callout-danger::before,
 .cm-line.tok-line-callout-first.tok-callout-error::before,
-.cm-line.tok-line-callout-first.tok-callout-bug::before {
+.cm-line.tok-line-callout-first.tok-callout-bug::before,
+.cm-line.tok-line-callout-first.tok-callout-failure::before,
+.cm-line.tok-line-callout-first.tok-callout-fail::before,
+.cm-line.tok-line-callout-first.tok-callout-missing::before {
   content: '×';
   font-weight: 700;
   font-size: 16px;
 }
 
 .cm-line.tok-line-callout-first.tok-callout-quote::before,
+.cm-line.tok-line-callout-first.tok-callout-cite::before,
 .cm-line.tok-line-callout-first.tok-callout-example::before {
   content: '”';
   font-size: 18px;
@@ -629,18 +674,22 @@
  */
 .tok-callout-under-note,
 .tok-callout-under-info,
-.tok-callout-under-question,
+.tok-callout-under-todo,
 .tok-callout-under-abstract,
 .tok-callout-under-summary,
-.tok-callout-under-todo {
+.tok-callout-under-tldr,
+.tok-callout-under-question,
+.tok-callout-under-help,
+.tok-callout-under-faq {
   --callout-outer: var(--blue-soft);
 }
 
 .tok-callout-under-tip,
-.tok-callout-under-success,
-.tok-callout-under-done,
 .tok-callout-under-hint,
-.tok-callout-under-check {
+.tok-callout-under-important,
+.tok-callout-under-success,
+.tok-callout-under-check,
+.tok-callout-under-done {
   --callout-outer: var(--green-soft);
 }
 
@@ -652,11 +701,15 @@
 
 .tok-callout-under-danger,
 .tok-callout-under-error,
-.tok-callout-under-bug {
+.tok-callout-under-bug,
+.tok-callout-under-failure,
+.tok-callout-under-fail,
+.tok-callout-under-missing {
   --callout-outer: var(--red-soft);
 }
 
 .tok-callout-under-quote,
+.tok-callout-under-cite,
 .tok-callout-under-example {
   --callout-outer: var(--purple-soft);
 }
