@@ -340,18 +340,29 @@ process.stdin.on('data', (chunk) => {
  * (decision 516). The line saying the pipe is open comes once it is, so Stone ends the input only after that.
  * The exit status is kept under a name of Stone's: zsh keeps `status` read-only and would not start the driver
  * (decision 151).
+ *
+ * Stop's interrupt reaches the shell too, which, running no prompt, ended with the block, and the note's variables
+ * with it (third audit, files-search 8). A block is now run by sourcing a file that evaluates it, so the interrupt can
+ * `return` from that file: the block stops where it is and the session carries on. Sourced rather than called, as a
+ * `declare` in a function is local to it; and the interrupt is ignored between blocks, where `return` has nothing to
+ * return from and bash 3.2 and zsh would end.
  */
 const SHELL_DRIVER = `NONCE="$1"
 IN="$2"
 buf=""
+STONE_RUN="\${0%[/\\\\]*}/stone-block.sh"
+printf 'eval "$buf"\\n' > "$STONE_RUN"
+trap '' INT
 while IFS= read -r line; do
   if [ "$line" = "$NONCE:END" ]; then
+    trap 'return 130' INT
     if [ -n "$IN" ] && [ -p "$IN" ]; then
-      { printf '\\n%s:LISTEN\\n' "$NONCE"; eval "$buf"; } < "$IN"
+      { printf '\\n%s:LISTEN\\n' "$NONCE"; . "$STONE_RUN"; } < "$IN"
     else
-      eval "$buf" < /dev/null
+      . "$STONE_RUN" < /dev/null
     fi
     stone_status=$?
+    trap '' INT
     buf=""
     if [ -n "$IN" ]; then
       rm -f "$IN"

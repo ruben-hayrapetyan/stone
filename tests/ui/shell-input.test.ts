@@ -95,3 +95,33 @@ describe('lines typed and a traceback, in a block’s output (third audit, files
     expect(output()).toMatch(/tick \d+\nTraceback/)
   }, 60_000)
 })
+
+describe('stopping a shell block in a notebook (third audit, files-search 8)', () => {
+  const runs = '.panes__pane[data-active="true"] .cm-run'
+  const each = (part: string): string[] =>
+    evalIn(`[...document.querySelectorAll('${runs}')].map((run) => run.querySelector('${part}')?.innerText ?? '')`)
+  const listening = (at: number) => (): boolean =>
+    evalIn(`Boolean(document.querySelectorAll('${runs}')[${at}]?.querySelector('.cm-run__input:not([hidden])'))`)
+  const runAt = (line: number): void => {
+    ok(dir, 'call', 'openNote', '"Shell/Stop.md"', JSON.stringify({ keep: true, line }))
+    ok(dir, 'run', 'run-code-block')
+  }
+
+  it('stops the block, and the next block still has what the one before it set', async () => {
+    const fence = (code: string): string => `\`\`\`bash\n${code}\n\`\`\`\n\n`
+    const blocks = [fence('A=5'), fence('sleep 20\necho after'), fence('echo "A still $A"')]
+    await addNotesTo(dir, vault, { 'Shell/Stop.md': `---\nnotebook: true\n---\n\n${blocks.join('')}` })
+    ok(dir, 'press', 'Escape')
+    runAt(5)
+    await until(() => each('.cm-run__status')[0] ?? '', (text) => text.startsWith('Done'), 30_000)
+    runAt(9)
+    await until(listening(1), (shown) => shown, 30_000)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    runAt(9)
+    await until(() => each('.cm-run__status')[1] ?? '', (text) => text.startsWith('Stopped'), 20_000)
+    expect(each('.cm-run__note')[1]).not.toMatch(/session ended/)
+    runAt(14)
+    await until(() => each('.cm-run__status')[2] ?? '', (text) => text.startsWith('Done'), 30_000)
+    expect(each('.cm-run__out')[2]).toBe('A still 5\n')
+  }, 90_000)
+})

@@ -447,6 +447,7 @@
 | A line typed for a block and a traceback start lines of their own (539) | Done 2026-12-14 |
 | Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output (540) | Done 2026-12-14 |
 | Run all runs a notebook's languages top to bottom and stops at a failure (541) | Done 2026-12-14 |
+| Stopping a shell block in a notebook keeps its session (542) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7493,6 +7494,23 @@
     failing first on the Mac.
     Gates: GATES541
 
+542. **Stopping a shell block in a notebook keeps its session** (2026-12-14, the third audit's files-search 8, its first
+    half). Stop sends an interrupt to the session's process group (decision 153); the shell driver did not answer it, so
+    bash and zsh, running no prompt, ended with the block, and every variable the note's blocks had set went with them:
+    after `A=5` and a stopped `sleep 20`, the next block printed `A still `. The driver now runs a block by sourcing a
+    file of its own that evaluates it, with `trap 'return 130' INT` while it runs, so the interrupt returns from that
+    file: the block stops where it is, loops and a waiting `read` included, and the session carries on. Sourced rather
+    than called as a function, since a `declare` or `typeset` in a function is local to it; and the interrupt is ignored
+    between blocks, where bash 3.2 and zsh would end on a `return` with nothing to return from (tried on bash 3.2 and
+    zsh 5.9 on the Mac and bash 5.2 on Linux). The file's folder is taken from the driver's path with either separator,
+    for Git Bash. The second half, that a shell block waiting at `read` is stopped at the time limit, is a question for
+    the user: a shell cannot say when it is waiting for a person, as Python's `input()` does, and its input line opens
+    with every block, so the limit restarts with each line typed, as for a block run on its own.
+    Tests: `tests/unit/shell-stop.test.ts`, bash and zsh: a stopped `sleep`, loop and `read` keep the session's
+    variables, and a `declare` outlives its block, failing first; `tests/ui/shell-input.test.ts`, the audit's three
+    blocks, failing first on the Mac.
+    Gates: GATES542
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7816,8 +7834,9 @@ Medium:
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),
-  stopping a shell block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block
-  added above on disk (10, decision 540), shell input and tracebacks run into the line before (11, decision 539).
+  stopping a shell block, and `read` stopped at 30 s (8, the stopping in decision 542; the time limit asked), focus for
+  a shell block's input (9), outputs after a block added above on disk (10, decision 540), shell input and tracebacks
+  run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),
