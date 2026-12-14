@@ -378,10 +378,12 @@ export function stopRun(key: string): void {
 export function sendInput(key: string, text: string | null): void {
   const state = runState(key)
   if (!state.runId || state.input === null) return
-  void window.stone.code.input(state.runId, text)
-  const shown = text ?? ''
-  const chunks = shown ? [...state.chunks, { stream: 'in' as const, text: shown }] : state.chunks
-  patch(key, { chunks, input: text === null || state.input === 'asked' ? null : state.input })
+  patch(key, { input: text === null || state.input === 'asked' ? null : state.input })
+  // Shown once the block has it, after what it printed before: main passes on a line's end it held back first, and
+  // shown at once the typed line ran into that line (third audit, files-search 11).
+  void window.stone.code.input(state.runId, text).then(() => {
+    if (text) patch(key, { chunks: [...runState(key).chunks, { stream: 'in' as const, text }] })
+  })
 }
 
 export function clearRun(key: string): void {

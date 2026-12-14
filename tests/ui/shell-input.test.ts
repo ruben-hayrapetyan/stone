@@ -21,8 +21,8 @@ const output = (): string => evalIn(`document.querySelector('${block} .cm-run__o
 const status = (): string => evalIn(`document.querySelector('${block} .cm-run__status')?.innerText ?? ''`)
 const rowShown = (): boolean => evalIn(`Boolean(document.querySelector('${block} .cm-run__input:not([hidden])'))`)
 
-async function runShellBlock(relPath: string, code: string): Promise<void> {
-  await addNotesTo(dir, vault, { [relPath]: `---\nnotebook: true\n---\n\n\`\`\`bash\n${code}\n\`\`\`\n` })
+async function runShellBlock(relPath: string, code: string, language = 'bash'): Promise<void> {
+  await addNotesTo(dir, vault, { [relPath]: `---\nnotebook: true\n---\n\n\`\`\`${language}\n${code}\n\`\`\`\n` })
   ok(dir, 'press', 'Escape')
   ok(dir, 'call', 'openNote', JSON.stringify(relPath), JSON.stringify({ keep: true, line: 5 }))
   await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === relPath)
@@ -68,4 +68,30 @@ describe('typing into a shell block in a notebook (decision 516)', () => {
     await until(status, (text) => text.startsWith('Done'), 20_000)
     expect(output()).toBe('more\ngot more\n')
   }, 90_000)
+})
+
+describe('lines typed and a traceback, in a block’s output (third audit, files-search 11)', () => {
+  it('shows each line typed on a line of its own, after the line the block printed before it', async () => {
+    await runShellBlock('Shell/Lines.md', 'for i in 1 2 3; do echo "line $i"; done; cat')
+    await until(output, (text) => text.includes('line 3'), 30_000)
+    ok(dir, 'click', `css=${block} .cm-run__stdin`)
+    ok(dir, 'type', 'alpha')
+    ok(dir, 'press', 'Enter')
+    await until(output, (text) => text.split('alpha').length === 3, 10_000)
+    ok(dir, 'type', 'beta')
+    ok(dir, 'press', 'Enter')
+    await until(output, (text) => text.split('beta').length === 3, 10_000)
+    ok(dir, 'press', 'Control+d')
+    await until(status, (text) => text.startsWith('Done'), 20_000)
+    expect(output()).toBe('line 1\nline 2\nline 3\nalpha\nalpha\nbeta\nbeta\n')
+  }, 60_000)
+
+  it('starts the traceback of a stopped block on a line of its own', async () => {
+    const ticks = 'import time\nfor i in range(1, 60):\n    print(f"tick {i}", flush=True)\n    time.sleep(0.25)'
+    await runShellBlock('Py/Tick.md', ticks, 'python')
+    await until(output, (text) => text.includes('tick 3'), 30_000)
+    ok(dir, 'run', 'run-code-block')
+    await until(status, (text) => text.startsWith('Stopped'), 20_000)
+    expect(output()).toMatch(/tick \d+\nTraceback/)
+  }, 60_000)
 })

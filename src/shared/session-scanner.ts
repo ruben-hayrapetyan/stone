@@ -14,14 +14,20 @@
  * The newline in front of a marker is the protocol's, and bash, which buffers its output by line, can send it in a
  * chunk of its own; so a chunk's last newline is held until the next shows whether a marker follows it
  * (decision 163).
+ *
+ * `settle` passes the held newline on at once, for when something else is about to be shown, a line typed for the
+ * block or what it wrote to its error stream: the block is still running then, so the newline is its own, and held,
+ * it landed after them, as `line 3alpha` and `tick 5Traceback` (third audit, files-search 11).
  */
+export type Scanner = ((text: string) => void) & { settle: () => void }
+
 export function scanner(
   nonce: string,
   emit: (text: string) => void,
   done: (status: string | null) => void,
   asks: () => void = () => {},
   listens: () => void = () => {}
-): (text: string) => void {
+): Scanner {
   let buf = ''
   let owed = false
 
@@ -30,7 +36,7 @@ export function scanner(
   const signalOf = (line: string): (() => void) | null =>
     line === `${nonce}:INPUT` ? asks : line === `${nonce}:LISTEN` ? listens : null
 
-  return (text: string): void => {
+  const feed = (text: string): void => {
     buf += text
     let out = owed ? '\n' : ''
     owed = false
@@ -74,4 +80,11 @@ export function scanner(
     }
     if (out) emit(out)
   }
+
+  const settle = (): void => {
+    if (!owed) return
+    owed = false
+    emit('\n')
+  }
+  return Object.assign(feed, { settle })
 }

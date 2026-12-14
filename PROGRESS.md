@@ -444,6 +444,7 @@
 | An open board deleted on disk is named as deleted (536) | Done 2026-12-14 |
 | The vault search takes every operator, a dash before one, and either Unicode form (537) | Done 2026-12-14 |
 | A picture linked from its note's folder follows a folder renamed and a note moved (538) | Done 2026-12-14 |
+| A line typed for a block and a traceback start lines of their own (539) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7449,6 +7450,19 @@
     on the Mac.
     Gates: GATES538
 
+539. **A line typed for a block and a traceback start lines of their own** (2026-12-14, the third audit's files-search
+    11). A notebook session's reader holds a chunk's last newline until the next shows whether the end marker follows it
+    (decision 163), so a line typed for the block and what it wrote to its error stream landed before that newline:
+    `cat` after `line 3` showed `line 3alpha`, a blank line and `alphabeta`, and Python stopped in a loop showed `tick
+    5Traceback`. The reader now passes the held newline on at once when something else is about to be shown (`settle` in
+    `src/shared/session-scanner.ts`), as the block is still running then and the newline is its own: before a line typed
+    for it is sent, and before what it writes to its error stream; and the block's output shows a typed line once main
+    has it, after that newline.
+    Tests: `tests/unit/session-scanner.test.ts`, with a random suite that settling at any moment keeps what the block
+    printed, failing first; `tests/ui/shell-input.test.ts`, `cat` with two lines typed and a Python loop stopped, both
+    failing first on the Mac.
+    Gates: GATES539
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7773,7 +7787,7 @@ Medium:
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell
   block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk
-  (10), shell input and tracebacks run into the line before (11).
+  (10), shell input and tracebacks run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),

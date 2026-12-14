@@ -60,6 +60,35 @@ describe('scanner', () => {
   })
 })
 
+describe('a scanner settled, as input is typed or the error stream speaks (third audit, files-search 11)', () => {
+  const settled = (chunks: string[], settleAfter: number): string[] => {
+    const pieces: string[] = []
+    const feed = scanner(NONCE, (text) => pieces.push(text), () => {})
+    chunks.forEach((chunk, i) => {
+      feed(chunk)
+      if (i === settleAfter) feed.settle()
+    })
+    return pieces
+  }
+
+  it('passes on the newline it held at once, so what is shown next starts a line of its own', () => {
+    expect(settled(['line 3\n', 'alpha\n', `\n${NONCE} 0\n`], 0)).toEqual(['line 3', '\n', 'alpha', '\n'])
+  })
+
+  it('passes on nothing when it holds nothing', () => {
+    expect(settled(['a prompt: ', `\n${NONCE} 0\n`], 0)).toEqual(['a prompt: '])
+  })
+
+  it('passes on the newline once, however often it is settled', () => {
+    const pieces: string[] = []
+    const feed = scanner(NONCE, (text) => pieces.push(text), () => {})
+    feed('tick 5\n')
+    feed.settle()
+    feed.settle()
+    expect(pieces).toEqual(['tick 5', '\n'])
+  })
+})
+
 describe('scanner, for any output and any way it is split into chunks', () => {
   const line = fc.string({ maxLength: 12 }).filter((text) => !text.includes('\n') && !text.includes(NONCE.slice(0, 3)))
   const output = fc.tuple(fc.array(line, { maxLength: 6 }), fc.boolean()).map(([lines, endsLine]) => lines.join('\n') + (endsLine && lines.length ? '\n' : ''))
@@ -73,6 +102,26 @@ describe('scanner, for any output and any way it is split into chunks', () => {
         const result = read(chunks)
         expect(result.printed).toBe(printed)
         expect(result.ended).toEqual(['0'])
+      })
+    )
+  })
+})
+
+describe('a scanner settled, for any output and any moment it is settled (third audit, files-search 11)', () => {
+  const line = fc.string({ maxLength: 12 }).filter((text) => !text.includes('\n') && !text.includes(NONCE.slice(0, 3)))
+
+  it('passes on what the block printed, and at most one newline more, at its end', () => {
+    fc.assert(
+      fc.property(fc.array(line, { minLength: 1, maxLength: 6 }), fc.nat(), (lines, moment) => {
+        const chunks = [...lines.map((text) => `${text}\n`), `\n${NONCE} 0\n`]
+        const pieces: string[] = []
+        const feed = scanner(NONCE, (text) => pieces.push(text), () => {})
+        chunks.forEach((chunk, i) => {
+          feed(chunk)
+          if (i === moment % chunks.length) feed.settle()
+        })
+        const printed = lines.map((text) => `${text}\n`).join('')
+        expect([printed, printed.slice(0, -1)]).toContain(pieces.join(''))
       })
     )
   })

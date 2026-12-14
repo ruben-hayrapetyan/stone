@@ -1,7 +1,7 @@
 import { notFoundHint } from '@shared/not-found'
 import { movePath, type Move } from '@shared/path-move'
 import { parseVariables, variablesProbe, type SessionVariable } from '@shared/variables'
-import { scanner } from '@shared/session-scanner'
+import { scanner, type Scanner } from '@shared/session-scanner'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import type { Socket } from 'node:net'
@@ -77,7 +77,7 @@ interface Cell {
   listening: boolean
   settle: (result: CodeRunResult) => void
   /** The stream readers that pick this block's output out of the session's. */
-  scan: { out: (text: string) => void; err: (text: string) => void }
+  scan: { out: Scanner; err: (text: string) => void }
   /** Set when the marker for that stream has come back. */
   sawOut: boolean
   sawErr: boolean
@@ -479,6 +479,11 @@ function touch(session: Session): void {
   session.idle.unref?.()
 }
 
+/** A block's readers before it starts, which nothing reaches. */
+function notScanned(): Cell['scan'] {
+  return { out: Object.assign(() => {}, { settle: () => {} }), err: () => {} }
+}
+
 function startTimer(session: Session, cell: Cell): void {
   if (cell.timer) clearTimeout(cell.timer)
   cell.timer = setTimeout(() => {
@@ -498,6 +503,8 @@ export function sendSessionInput(id: string, text: string | null): boolean {
     if (cell.listening) return typeInto(session, cell, text)
     if (!cell.waiting) continue
     cell.waiting = false
+    // The line typed is shown after what the block printed before it asked (third audit, files-search 11).
+    cell.scan.out.settle()
     session.child.stdin?.write(`${JSON.stringify(text)}\n`)
     // A person answering is not the block running away.
     startTimer(session, cell)
@@ -514,6 +521,7 @@ function typeInto(session: Session, cell: Cell, text: string | null): boolean {
     cell.input = null
     cell.listening = false
   } else {
+    cell.scan.out.settle()
     cell.input?.write(text)
     startTimer(session, cell)
   }
@@ -589,7 +597,15 @@ function pump(session: Session): void {
       cell.listening = true
       cell.onPhase('listening')
     }),
-    err: scanner(session.nonce, (text) => deliver(session, cell, 'err', text), complete('err'))
+    // What the block writes to its error stream comes after what it printed before (third audit, files-search 11).
+    err: scanner(
+      session.nonce,
+      (text) => {
+        cell.scan.out.settle()
+        deliver(session, cell, 'err', text)
+      },
+      complete('err')
+    )
   }
 
   startTimer(session, cell)
@@ -737,7 +753,7 @@ export async function runInSession(request: SessionRunRequest): Promise<CodeRunR
       waiting: false,
       input: null,
       listening: false,
-      scan: { out: () => {}, err: () => {} }
+      scan: notScanned()
     }
 
     if (session!.current || session!.queue.length > 0) cell.onPhase('queued')
@@ -781,7 +797,7 @@ export async function inspectSession(notePath: string, langId: string): Promise<
       waiting: false,
       input: null,
       listening: false,
-      scan: { out: () => {}, err: () => {} }
+      scan: notScanned()
     }
     session.queue.push(cell)
     pump(session)
