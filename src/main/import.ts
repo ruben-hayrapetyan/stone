@@ -15,6 +15,7 @@ import {
   isPassedOver,
   notionLinks,
   notionPageLink,
+  pageFolders,
   pipesEscapedInTables,
   relinkMarkdownNotes,
   relinkNotePaths,
@@ -222,12 +223,8 @@ export async function runImport(
 
   // The files that came with the notes are placed first, so that each note's links to them can follow.
   const placed = await placeAssets(source, vaultPath, attachmentsFolder, warnings)
-  const planned = files.map((file) => ({
-    folders: importedFolders(exportDirOf(source, file)),
-    base: sanitizeFilename(noteTitle(file))
-  }))
-  const names = await writtenNames(targetDir, planned)
-  const notesAt = notePlaces(source, destination, files, names)
+  const { folders, names } = await plannedPlaces(targetDir, source, files, kind)
+  const notesAt = notePlaces(source, destination, files, folders, names)
   // Which pages have properties: those in a database's folder, named by its table (decision 501).
   const pathOf = (file: string): string => toPosix(path.relative(source, file))
   const pagePaths = files.map(pathOf)
@@ -262,7 +259,7 @@ export async function runImport(
 
     const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
     const linked = relinkNotePaths(relinkMarkdownNotes(withFiles, exportDir, notesAt), notesAt)
-    await write(names[index], linked, importedFolders(exportDir))
+    await write(names[index], linked, folders[index])
   }
 
   return { imported, skipped, folder: destination, warnings }
@@ -306,14 +303,54 @@ async function writtenNames(targetDir: string, notes: { folders: string[]; base:
  * Where each note of a folder import goes in the vault, by its path in the export as the link index keys a name, so
  * a link by path can follow it there (decision 346).
  */
-function notePlaces(source: string, destination: string, files: string[], names: string[]): Map<string, string> {
+function notePlaces(
+  source: string,
+  destination: string,
+  files: string[],
+  folders: string[][],
+  names: string[]
+): Map<string, string> {
   const places = new Map<string, string>()
   files.forEach((file, index) => {
-    const exportPath = toPosix(path.relative(source, file)).replace(/\.[^./]+$/, '')
-    const folders = [...destination.split('/').filter(Boolean), ...importedFolders(exportDirOf(source, file))]
-    places.set(nameKey(exportPath), [...folders, names[index]].join('/'))
+    const placed = [...destination.split('/').filter(Boolean), ...folders[index], names[index]]
+    places.set(nameKey(exportPathOf(source, file)), placed.join('/'))
   })
   return places
+}
+
+/** A file's path in the export, without its extension. */
+const exportPathOf = (source: string, file: string): string =>
+  toPosix(path.relative(source, file)).replace(/\.[^./]+$/, '')
+
+/**
+ * Where each note of a folder import is written, its folders within the destination and its name, a level of the
+ * export at a time, parents first, so a Notion page's folder of subpages takes the name its page was written under
+ * (third audit, import 12).
+ */
+async function plannedPlaces(
+  targetDir: string,
+  source: string,
+  files: string[],
+  kind: ImportKind
+): Promise<{ folders: string[][]; names: string[] }> {
+  const depthOf = (file: string): number => exportPathOf(source, file).split('/').length
+  const written = new Map<string, string[]>()
+  const folders: string[][] = []
+  const names: string[] = []
+  for (const depth of [...new Set(files.map(depthOf))].sort((a, b) => a - b)) {
+    const level = files.flatMap((file, index) => (depthOf(file) === depth ? [index] : []))
+    for (const index of level) {
+      const exportDir = exportDirOf(source, files[index])
+      folders[index] = kind === 'notion' ? pageFolders(exportDir, written) : importedFolders(exportDir)
+    }
+    const planned = level.map((index) => ({ folders: folders[index], base: sanitizeFilename(noteTitle(files[index])) }))
+    const levelNames = await writtenNames(targetDir, planned)
+    level.forEach((index, at) => {
+      names[index] = levelNames[at]
+      written.set(exportPathOf(source, files[index]), [...folders[index], names[index]])
+    })
+  }
+  return { folders, names }
 }
 
 /**

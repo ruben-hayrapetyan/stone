@@ -10,6 +10,7 @@ import {
   isPassedOver,
   isImportedFile,
   notionLinks,
+  pageFolders,
   relinkMarkdownNotes,
   pipesEscapedInTables,
   relinkNotePaths,
@@ -152,6 +153,33 @@ describe('an imported note’s markdown links to the export’s notes (third aud
   it('leave a picture, a web page, a file that is no note, and a note the export did not hold', () => {
     const body = '![](Ideas.md) [w](https://x.org/a.md) [pdf](Ideas.pdf) [gone](Gone.md) [here](#Heading)'
     expect(relinkMarkdownNotes(body, '', notes)).toBe(body)
+  })
+})
+
+describe('pageFolders (third audit, import 12)', () => {
+  const a = `Meeting notes ${hash}`
+  const b = `Meeting notes ${hash.replace(/0/g, '9')}`
+  const written = new Map([
+    [a, ['Meeting notes']],
+    [b, ['Meeting notes 2']],
+    [`${b}/Agenda ${hash}`, ['Meeting notes 2', 'Agenda']],
+    [`.NET migration ${hash}`, ['.NET migration']]
+  ])
+
+  it('puts a page’s subpages in a folder named as the page was written, two pages of one name apart', () => {
+    expect(pageFolders(a, written)).toEqual(['Meeting notes'])
+    expect(pageFolders(b, written)).toEqual(['Meeting notes 2'])
+    expect(pageFolders(`${b}/Agenda ${hash}`, written)).toEqual(['Meeting notes 2', 'Agenda'])
+  })
+
+  it('drops a page name’s leading dots from its folder, as the vault hides a folder that has one', () => {
+    expect(pageFolders(`.NET migration ${hash}`, written)).toEqual(['NET migration'])
+  })
+
+  it('names a folder with no page of its own as the export does, under its parent’s', () => {
+    expect(pageFolders('', written)).toEqual([])
+    expect(pageFolders(`Files ${hash}`, written)).toEqual(['Files'])
+    expect(pageFolders(`${b}/Files ${hash}`, written)).toEqual(['Meeting notes 2', 'Files'])
   })
 })
 

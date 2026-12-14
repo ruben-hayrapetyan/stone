@@ -467,6 +467,7 @@
 | A Notion property named with a `?`, brackets or an accent is read as one (559) | Done 2026-12-14 |
 | A Notion date with a 24-hour time comes in as a date (560) | Done 2026-12-14 |
 | A Notion relation comes in as links to where its pages went (561) | Done 2026-12-14 |
+| Two Notion pages of one name keep their subpages apart (562) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7790,6 +7791,19 @@
     relation, failing first on the Mac.
     Gates: GATES561
 
+562. **Two Notion pages of one name keep their subpages apart** (2026-12-14, the third audit's import-clip 12). A Notion
+    page's subpages are in a folder named like the page, and the import named that folder from its own name, apart from
+    the name its page was written under: two pages "Meeting notes", each with a subpage "Agenda", came in as `Meeting
+    notes.md`, `Meeting notes 2.md` and one folder `Meeting notes/` holding `Agenda.md` and `Agenda 2.md`, the Friday
+    page's agenda under the Monday page. The import now plans its notes' places a level of the export at a time, parents
+    first (`plannedPlaces` in `main/import.ts`), and a Notion page's folder takes the name its page was written under
+    (`pageFolders` in `main/import-paths.ts`), its leading dots dropped as for any folder (decision 524). A folder with
+    no page is named as before, as are the folders of other imports.
+    Tests: `tests/unit/import-paths.test.ts`, the folders of two pages of one name, a page with a leading dot and a
+    folder with no page, failing first; `tests/ui/notion-same-names.test.ts`, the audit's two pages with their agendas
+    apart and linked, failing first on the Mac.
+    Gates: GATES562
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8121,9 +8135,9 @@ Medium:
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
-  561), two Notion pages of one name (12), no-break space indents (13), bold beside punctuation (14), tables in list
-  items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic
-  links (18), `.txt` files (19), the import's three warnings (20), progress and a second click (21).
+  561), two Notion pages of one name (12, decision 562), no-break space indents (13), bold beside punctuation (14),
+  tables in list items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name
+  (17), symbolic links (18), `.txt` files (19), the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

@@ -25,6 +25,21 @@ export function importedFolders(exportDir: string): string[] {
 }
 
 /**
+ * The folders, within an import's destination, for a Notion page found in `exportDir`: a folder of subpages is named
+ * as its page was written, so of two pages "Meeting notes", the second's "Agenda" goes in "Meeting notes 2". Named
+ * from its own name, it went in the first page's folder (third audit, import 12). `written` gives each page's folders
+ * and name by its path in the export without its extension; the name's leading dots are dropped, as for any folder. A
+ * folder with no page is named as `importedFolders` names it, under its parent's.
+ */
+export function pageFolders(exportDir: string, written: ReadonlyMap<string, string[]>): string[] {
+  if (exportDir === '') return []
+  const page = written.get(exportDir)
+  if (page) return [...page.slice(0, -1), page[page.length - 1].replace(/^\.+/, '')]
+  const slash = exportDir.lastIndexOf('/')
+  return [...pageFolders(exportDir.slice(0, Math.max(slash, 0)), written), ...importedFolders(exportDir.slice(slash + 1))]
+}
+
+/**
  * Whether an import's walk passes over a file or folder: one whose name starts with a dot is another app's own,
  * `.obsidian` or `.trash` (decision 342), unless it carries Notion's hash, as the page `.NET migration` and the folder
  * of its subpages do. They were passed over too, without a word (third audit, import 2). Such a folder comes in
