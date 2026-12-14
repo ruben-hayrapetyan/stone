@@ -435,6 +435,7 @@
 | A note added from a filtered view is typed into below its frontmatter (527) | Done 2026-12-14 |
 | A tag is renamed only to a name that is a tag (528) | Done 2026-12-14 |
 | A search stopped for running too long lists nothing, and Replace all waits for a search to list (529) | Done 2026-12-14 |
+| Naming a property the note has leads to it, and keeps its value (530) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7330,6 +7331,14 @@
     first on the Mac (the earlier row still listed).
     Gates: GATES529
 
+530. **Naming a property the note has leads to it, and keeps its value** (2026-12-14, the third audit's canvas-views
+    17). "Add a property" with a name the note already had wrote that property empty: `priority: 10` became `priority:`,
+    and only ⌘Z in the note brought it back. As in Obsidian, the name now leads to the property's field, its value kept;
+    a name the note doesn't have is added as before (decision 177).
+    Tests: `tests/ui/properties-panel.test.ts`, `priority` named again on a note with `priority: 10`, failing first on
+    the Mac (the field empty).
+    Gates: GATES530
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7644,11 +7653,11 @@ Medium:
   in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian Tasks marks (11),
   a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
   (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
-- Canvas and views: a click rewriting the board's file (canvas-views 6), arrows (7), naming, moving and deleting
-  boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10), folders holding
-  only boards, pictures or PDFs read as empty (11), board columns for values no note has (12), a view's unsaved
-  changes (13), a note added from a view filtered by tag (14), a day with a time in a date field (15), `is` on a
-  checkbox or a relation (16), "Add a property" with a name the note has (17).
+- Canvas and views: a click rewriting the board's file (canvas-views 6), arrows (7), naming, moving and deleting boards
+  (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10), folders holding only boards,
+  pictures or PDFs read as empty (11), board columns for values no note has (12), a view's unsaved changes (13), a note
+  added from a view filtered by tag (14), a day with a time in a date field (15), `is` on a checkbox or a relation (16),
+  "Add a property" with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for

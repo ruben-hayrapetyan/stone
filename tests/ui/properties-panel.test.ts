@@ -18,7 +18,8 @@ beforeAll(() => {
   writeVault(vault, {
     'Plan.md': '---\nstatus: draft\npeople: [ann]\n---\n\n# Plan\n',
     'Team.md': '---\nlead: cy\npeople:\n  - ann\n  - bob\nsource: web\n---\n\n# Team\n',
-    'Bare.md': '# Bare\n'
+    'Bare.md': '# Bare\n',
+    'Beta.md': '---\npriority: 10\n---\n\n# Beta\n'
   })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
@@ -93,5 +94,14 @@ describe('the Properties panel', () => {
     await until(focused, (id) => id === 'prop-owner')
     ok(dir, 'type', 'me and you')
     await until(onDisk('Bare.md'), (text) => text.includes('owner: me and you\n'))
+  })
+
+  it('moves to a property the note has when it is named again, keeping it (third audit, canvas-views 17)', async () => {
+    await showProperties('Beta.md')
+    ok(dir, 'click', 'text=Add a property')
+    ok(dir, 'type', 'priority\n')
+    expect(await until(focused, (id) => id === 'prop-priority', 3000).catch(focused)).toBe('prop-priority')
+    expect(field('priority')).toBe('10')
+    expect(onDisk('Beta.md')()).toBe('---\npriority: 10\n---\n\n# Beta\n')
   })
 })

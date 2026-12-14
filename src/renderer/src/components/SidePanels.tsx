@@ -443,7 +443,9 @@ function PropertiesPanel() {
               if (composing(e.nativeEvent)) return
               if (e.key === 'Enter' && newKey.trim()) {
                 const named = newKey.trim().replace(/\s+/g, '-')
-                setScalar(named, '')
+                // A name the note has already leads to that property; written empty, its value was gone
+                // (third audit, canvas-views 17).
+                if (!keys.includes(named)) setScalar(named, '')
                 setNewKey('')
                 setAdding(false)
                 setValueToFocus(named)
