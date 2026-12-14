@@ -14,6 +14,7 @@ export const FULLY_COVERED = [
   'src/main/enex-notes.ts',
   'src/main/import-paths.ts',
   'src/main/import-walk.ts',
+  'src/shared/import-summary.ts',
   'src/main/notion-page.ts',
   'src/main/page-files.ts',
   'src/main/vault/regex-search.ts',

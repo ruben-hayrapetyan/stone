@@ -21,6 +21,7 @@ import { COMMANDS, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { VaultSet } from './VaultSet'
 import { composing } from '../lib/composing'
+import { importSummary } from '@shared/import-summary'
 
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
@@ -500,11 +501,8 @@ export function SettingsModal() {
                         .then((result) => {
                           if (!result) return
                           void refreshVault()
-                          toast(
-                            `${result.imported} note${result.imported === 1 ? '' : 's'} imported into ${result.folder}.`,
-                            'success'
-                          )
-                          for (const warning of result.warnings.slice(0, 3)) toast(warning, 'error')
+                          const summary = importSummary(result)
+                          toast(summary.message, summary.kind)
                         })
                         .catch((err: Error) => toast(err.message, 'error'))
                     }}
