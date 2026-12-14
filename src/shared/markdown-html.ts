@@ -382,6 +382,11 @@ function wikilinkHtml(target: string, alias: string | undefined): string {
   return `<span class="wikilink">${alias ?? (anchor ? (page ? `${page} › ${anchor}` : anchor) : page)}</span>`
 }
 
+/** What a callout with no title is titled: its type, with a capital, as Obsidian titles it (decision 324). */
+export function calloutTypeTitle(kind: string): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1)
+}
+
 /**
  * Obsidian's callout types and their aliases, mapped to the tone the print sheet paints, in the families the editor
  * draws them in; an alias was painted as an unknown type (third audit, editor 9).
@@ -702,7 +707,7 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
         const callout = /^\[!([\w-]+)\][+-]?\s*(.*)$/.exec(quoted[1])
         if (callout) {
           const kind = callout[1].toLowerCase()
-          const title = callout[2].trim() || kind.charAt(0).toUpperCase() + kind.slice(1)
+          const title = callout[2].trim() || calloutTypeTitle(kind)
           quote = { tone: ownEntry(CALLOUT_TONES, kind) ?? 'info', title, body: [] }
           continue
         }

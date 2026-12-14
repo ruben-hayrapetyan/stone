@@ -453,6 +453,7 @@
 | A link in a table cell is followed on a click and shows its card on a hover (545) | Done 2026-12-14 |
 | ⌘Z in a table cell takes back the table's own edits (546) | Done 2026-12-14 |
 | Obsidian's callout types and aliases each have a tint and a glyph (547) | Done 2026-12-14 |
+| A callout with no title is titled by its type (548) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7580,6 +7581,17 @@
     failing first on the Mac.
     Gates: GATES547
 
+548. **A callout with no title is titled by its type** (2026-12-14, the third audit's editor 10). Live preview hides a
+    callout's `[!note]` marker and bolds what follows it as the title; with nothing after it, the panel opened on an
+    empty row holding only its glyph, where the export, Obsidian and decision 324 title an untitled callout by its type.
+    The marker of an untitled callout is now drawn as its type with a capital, `Note`, `Faq`, `My-tip`
+    (`CalloutTitleWidget`), named by the export's own `calloutTypeTitle`; with the caret on the line the marker shows as
+    written, as before.
+    Tests: `tests/ui/callout-titles.test.ts`, four untitled callouts read by their titles, failing first on the Mac (run
+    against the change's three source files at HEAD); `tests/unit/callout-types.test.ts`, the title in the editor and
+    the export.
+    Gates: GATES548
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7892,9 +7904,9 @@ High:
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
-  547), a callout with no title (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers
-  (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17),
-  task boxes on a right-click and cancelled tasks (18).
+  547), a callout with no title (10, decision 548), Obsidian Tasks marks (11), a setext first heading (12), inline
+  footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML (16), the
+  contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

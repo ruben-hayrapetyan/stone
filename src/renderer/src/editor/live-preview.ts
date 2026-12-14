@@ -33,6 +33,7 @@ import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '../lib/latex'
 import { alignmentsOf, splitRow, tableSource } from './table'
+import { calloutTypeTitle } from '@shared/markdown-html'
 import { tableLine } from '@shared/table-model'
 import { listGeometry, quotedItems, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
@@ -55,6 +56,7 @@ import {
   QueryWidget,
   RuleWidget,
   SvgWidget,
+  CalloutTitleWidget,
   TableWidget,
   type TableFrame,
   TocWidget,
@@ -840,14 +842,18 @@ function buildDecorations(
         const marker = `[!${callout[2]}]${callout[3] ?? ''}`
         const markFrom = base + callout[1].length
         const markTo = markFrom + marker.length
+        const untitled = doc.sliceString(markTo, line.to).trim() === ''
         if (live) {
           pushMark(state, markFrom, markTo, Decoration.mark({ class: 'tok-mark' }))
+        } else if (untitled) {
+          const widget = new CalloutTitleWidget(calloutTypeTitle(callout[2].toLowerCase()))
+          pushReplace(state, markFrom, line.to, Decoration.replace({ widget }))
         } else {
           // Swallow the trailing space too, so the title starts at the padding
           // the callout reserves rather than one space inside it.
           pushReplace(state, markFrom, base + callout[0].length)
         }
-        if (line.to > markTo) {
+        if (line.to > markTo && !(untitled && !live)) {
           pushMark(state, markTo, line.to, Decoration.mark({ class: 'tok-callout-label' }))
         }
       }

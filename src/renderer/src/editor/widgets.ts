@@ -1495,6 +1495,27 @@ export class TableWidget extends WidgetType {
 const LINK_EVENTS = new Set(['mousedown', 'mouseover', 'mouseout'])
 const LINK_IN_CELL = '.cm-table__cell [data-wikilink], .cm-table__cell [data-href]'
 
+/**
+ * The title of a callout written with none: its type, as the export and Obsidian title it. The marker was hidden
+ * and nothing drawn in its place, so the panel opened on an empty row (third audit, editor 10).
+ */
+export class CalloutTitleWidget extends WidgetType {
+  constructor(readonly title: string) {
+    super()
+  }
+
+  eq(other: CalloutTitleWidget): boolean {
+    return other.title === this.title
+  }
+
+  toDOM(): HTMLElement {
+    const label = document.createElement('span')
+    label.className = 'tok-callout-label'
+    label.textContent = this.title
+    return label
+  }
+}
+
 /** Focus a cell and put the caret at the end of its text. */
 export function focusCell(cell: HTMLElement | null): void {
   if (!cell) return

@@ -6,7 +6,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { CALLOUT_OPEN_RE } from '../../src/renderer/src/editor/line-facts'
-import { markdownToHtml } from '../../src/shared/markdown-html'
+import { calloutTypeTitle, markdownToHtml } from '../../src/shared/markdown-html'
 
 const html = (markdown: string): string => markdownToHtml(markdown).html
 
@@ -54,5 +54,12 @@ describe('Obsidian’s callout types and their aliases, exported (third audit, e
         expect([kind, html(`> [!${kind}] Title\n> body`)]).toEqual([kind, expect.stringContaining(`callout--${tone}`)])
       }
     }
+  })
+})
+
+describe('the title of a callout written with none (third audit, editor 10)', () => {
+  it('is its type with a capital, in the editor as in the export', () => {
+    expect(['note', 'faq', 'my-tip'].map(calloutTypeTitle)).toEqual(['Note', 'Faq', 'My-tip'])
+    expect(html('> [!faq]\n> body')).toContain('<strong>Faq</strong>')
   })
 })
