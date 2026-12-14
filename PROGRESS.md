@@ -445,6 +445,7 @@
 | The vault search takes every operator, a dash before one, and either Unicode form (537) | Done 2026-12-14 |
 | A picture linked from its note's folder follows a folder renamed and a note moved (538) | Done 2026-12-14 |
 | A line typed for a block and a traceback start lines of their own (539) | Done 2026-12-14 |
+| Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output (540) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7463,6 +7464,20 @@
     failing first on the Mac.
     Gates: GATES539
 
+540. **Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output** (2026-12-14,
+    the third audit's files-search 10). An open note follows a change made on disk (decision 131) by the smallest change
+    between its text and the disk's, its common start and end kept; a block added at the top by a sync or `git pull`
+    began with the same `` ```python `` and `print("` as the block below it, so the change went in after that block's
+    opening line, which kept its place and its id (decision 154): the new block showed the old one's output, and the old
+    one showed none. Lines added or removed whole are now taken in at the start of the first line equal to theirs, as a
+    diff reads them, so the old lines keep their places after them (`linesAdded` and `linesRemoved` in
+    `editor/store-sync.ts`); a change within a line, and text added or removed at the very end, where someone typing has
+    the caret, are taken in as before.
+    Tests: `tests/unit/store-sync.test.ts`, with a random suite that whole lines added anywhere are taken in at a line's
+    start, failing first; `tests/ui/outputs-outside-change.test.ts`, two Python blocks run and a block added above them
+    on disk, failing first on the Mac.
+    Gates: GATES540
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7787,7 +7802,7 @@ Medium:
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell
   block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk
-  (10), shell input and tracebacks run into the line before (11, decision 539).
+  (10, decision 540), shell input and tracebacks run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),

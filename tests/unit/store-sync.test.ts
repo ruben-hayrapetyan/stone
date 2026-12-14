@@ -39,6 +39,53 @@ describe('the change that shows the store’s text in the editor', () => {
   })
 })
 
+describe('the change for whole lines added or removed, as a block above another (third audit, files-search 10)', () => {
+  const block = (code: string): string => `\`\`\`python\n${code}\n\`\`\`\n`
+  const first = block('print("hello")')
+  const added = block('print("inserted outside")')
+
+  it('adds the lines in front of the line that was first, so that line keeps its place', () => {
+    const before = `# Python\n\n${first}`
+    const after = `# Python\n\n${added}\n${first}`
+    expect(mirrorChange(before, after)).toEqual({ from: 9, to: 9, insert: `\n${added}` })
+  })
+
+  it('removes the lines from their start, so the line after them keeps its place', () => {
+    const before = `# Python\n\n${added}\n${first}`
+    const after = `# Python\n\n${first}`
+    expect(mirrorChange(before, after)).toEqual({ from: 9, to: 9 + added.length + 1, insert: '' })
+  })
+
+  it('leaves a change within a line where it is', () => {
+    expect(mirrorChange('one\ntwo\n', 'one\ntwwo\n')).toEqual({ from: 6, to: 6, insert: 'w' })
+  })
+})
+
+describe('the change for whole lines added or removed, for any lines (third audit, files-search 10)', () => {
+  const line = fc.constantFrom('```python', '```', 'print(1)', 'print(2)', '', '# H')
+
+  it('turns the text into the store’s, at a line’s start and ending in a line’s end where it can', () => {
+    fc.assert(
+      fc.property(fc.array(line, { maxLength: 6 }), fc.array(line, { minLength: 1, maxLength: 3 }), fc.nat(),
+        (lines, extra, at) => {
+          const where = at % (lines.length + 1)
+          const before = lines.map((text) => `${text}\n`).join('')
+          const joined = [...lines.slice(0, where), ...extra, ...lines.slice(where)]
+          const after = joined.map((text) => `${text}\n`).join('')
+          const forward = mirrorChange(before, after)!
+          const backward = mirrorChange(after, before)!
+          expect(applied(before, after)).toBe(after)
+          expect(applied(after, before)).toBe(before)
+          expect(forward.from === 0 || before[forward.from - 1] === '\n').toBe(true)
+          expect(forward.insert.endsWith('\n')).toBe(true)
+          expect(backward.from === 0 || after[backward.from - 1] === '\n').toBe(true)
+          expect(after.slice(backward.from, backward.to).endsWith('\n')).toBe(true)
+        }
+      )
+    )
+  })
+})
+
 describe('whether an editor update holds an edit to hand to the store', () => {
   const state = EditorState.create({ doc: 'Text.' })
   const typed = state.update({ changes: { from: 5, insert: ' More.' } })
@@ -89,8 +136,14 @@ describe('the change that shows the store’s text, for any two texts', () => {
         fc.pre(change !== null)
         expect(current.slice(0, change!.from)).toBe(next.slice(0, change!.from))
         expect(current.slice(change!.to)).toBe(next.slice(next.length - (current.length - change!.to)))
-        // The shared start is kept whole: the change begins where the two first differ.
-        if (change!.from < Math.min(current.length, next.length)) expect(current[change!.from]).not.toBe(next[change!.from])
+        // The shared start is kept whole: the change begins where the two first differ, or, for whole lines added or
+        // removed, at the start of the first line equal to theirs (third audit, files-search 10).
+        const { from, to, insert } = change!
+        const endsLines = insert === '' ? current[to - 1] === '\n' : from === to && insert.endsWith('\n')
+        const wholeLines = (from === 0 || current[from - 1] === '\n') && endsLines
+        if (change!.from < Math.min(current.length, next.length) && !wholeLines) {
+          expect(current[change!.from]).not.toBe(next[change!.from])
+        }
       })
     )
   })

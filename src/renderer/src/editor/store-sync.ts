@@ -30,7 +30,44 @@ export function mirrorChange(current: string, next: string): Mirror | null {
   while (from < shortest && current[from] === next[from]) from++
   let tail = 0
   while (tail < shortest - from && current[current.length - 1 - tail] === next[next.length - 1 - tail]) tail++
-  return { from, to: current.length - tail, insert: next.slice(from, next.length - tail) }
+  const change = { from, to: current.length - tail, insert: next.slice(from, next.length - tail) }
+  // Text added or removed at the very end stays there, where the caret of someone typing is.
+  if (change.to === current.length) return change
+  if (change.from === change.to) return linesAdded(current, change)
+  return change.insert === '' ? linesRemoved(current, change) : change
+}
+
+const startsLine = (text: string, at: number): boolean => at === 0 || text[at - 1] === '\n'
+
+/**
+ * Lines added, as whole lines in front of the first line equal to theirs, where the text allows: as a diff reads it,
+ * new lines go above the old lines they match. A block added on disk above the first was taken in after that block's
+ * opening line, as `print("` was common to both, so the line kept its place and the output filed under it showed on
+ * the new block (third audit, files-search 10; decision 154).
+ */
+function linesAdded(current: string, change: Mirror): Mirror {
+  let { from, insert } = change
+  let best: Mirror | null = null
+  for (;;) {
+    if (startsLine(current, from) && insert.endsWith('\n')) best = { from, to: from, insert }
+    if (from === 0 || current[from - 1] !== insert.at(-1)) break
+    insert = current[from - 1] + insert.slice(0, -1)
+    from--
+  }
+  return best ?? change
+}
+
+/** Lines removed, from the first line equal to theirs, so the old lines they match keep their places after them. */
+function linesRemoved(current: string, change: Mirror): Mirror {
+  let { from, to } = change
+  let best: Mirror | null = null
+  for (;;) {
+    if (startsLine(current, from) && current[to - 1] === '\n') best = { from, to, insert: '' }
+    if (from === 0 || current[from - 1] !== current[to - 1]) break
+    from--
+    to--
+  }
+  return best ?? change
 }
 
 /** Whether an update holds a change made in this editor, which the store does not have yet. */
