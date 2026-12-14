@@ -423,6 +423,7 @@
 | A JavaScript block run on its own that uses `require` gets one (515) | Done 2026-12-13 |
 | A running shell block in a notebook takes what is typed under it (516) | Done 2026-12-13 |
 | The branch item's right-click menu stops showing Git (517) | Done 2026-12-14 |
+| A third audit (518) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7183,6 +7184,15 @@
     the Mac (no menu opened).
     Gates: GATES517
 
+518. **A third audit** (2026-12-14, under the standing approval of decision 144). Batches E to J were done and the
+    friction log held nothing open, so four auditors drove headless copies through `stone-ctl` over the areas the
+    first two audits read least: writing in the editor, canvas boards with database views and the Properties panel,
+    files with search and notebooks, and imports with the web clipper. Each wrote down what it reproduced, with
+    the commands: 95 findings, 16 high (`docs/audit/2026-12-14/`, ranked in the friction log under "Third audit").
+    Nothing in the app changed. As after the second audit, the highs are fixed first, then the medium items by
+    area, each from a test that fails for the reason the finding gives.
+    Gates: GATES518
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7462,6 +7472,55 @@ had reported a timeout; the third run, and all three runs of the next gate (19a6
 Mac's load average stood at 130 to 250 from other work, and its full suite's commands timed out (`exited -1`) on
 scenarios that pass on debian, so it was stopped. Both look like the machines rather than the app; not yet
 understood.
+
+### Third audit (2026-12-14)
+
+`docs/audit/2026-12-14/` (decision 518): the editor, canvas boards and views, files with search and notebooks, and
+imports with the clipper. "editor", "canvas-views", "files-search" and "import-clip" are its files, and the number
+after each entry is its place there. High first; the medium and low items after them, by area.
+
+High:
+1. Typing not yet in the note is lost on ⌘W, ⌘1 or Quit: in a table cell, which ⌘S doesn't save either (editor 1),
+   and in a canvas text card or a view's cell (canvas-views 2).
+2. A slash command picked after words on a line deletes the words (editor 2).
+3. Dragging a board card between columns of a list property replaces the whole list (canvas-views 1).
+4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5).
+5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
+   number (canvas-views 4).
+6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3).
+7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read (files-search 1).
+8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
+   unbounded on the main process (files-search 2).
+9. Editing a cell of a table under a list item takes the table out of the item (editor 3).
+10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes `C#a` (editor 4).
+11. Imports: a page or text file not saved as UTF-8 comes in garbled for good (import-clip 3); a Notion page
+    titled `.NET migration` is passed over with its subpages (2); a Notion property named `% Complete` breaks the
+    frontmatter, one named `# Guests` is lost (4); a link the import writes in a table row splits it (5); every
+    Evernote note starts with `\<?xml …?>` (1).
+
+Medium:
+- Editor: a row longer than its header (editor 5), tables in callouts and quotes (6), links in table cells (7), ⌘Z
+  in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian Tasks marks (11),
+  a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
+  (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
+- Canvas and views: a click rewriting the board's file (canvas-views 6), arrows (7), naming, moving and deleting
+  boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10), folders holding
+  only boards, pictures or PDFs read as empty (11), board columns for values no note has (12), a view's unsaved
+  changes (13), a note added from a view filtered by tag (14), a day with a time in a date field (15), `is` on a
+  checkbox or a relation (16), "Add a property" with a name the note has (17).
+- Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
+  names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
+  (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for
+  a shell block's input (9), outputs after a block added above on disk (10), shell input and tracebacks run into
+  the line before (11).
+- Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
+  (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
+  24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),
+  bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16),
+  Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
+  (20), progress and a second click (21).
+
+Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 
