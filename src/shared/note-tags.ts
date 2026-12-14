@@ -21,6 +21,18 @@ export const TAG_NAME = String.raw`(?![\p{Nd}/]*(?![${TAG_CHARS}]))[${TAG_CHARS}
 
 const WHOLE_TAG_RE = new RegExp(`^${TAG_NAME}$`, 'u')
 
+const TYPED_TAG_RE = new RegExp(String.raw`(?:^|\s)#([${TAG_CHARS}]+)$`, 'u')
+
+/**
+ * Where the name of a tag being typed starts in `before`, a line's text up to the caret, or null when there is none:
+ * a `#` at the line's start or after a space, as the index counts a tag, with a character after it. Suggestions opened
+ * for any `#`, so `I write C#` then Enter took the first tag and wrote `C#a` (third audit, editor 4).
+ */
+export function tagBeingTyped(before: string): number | null {
+  const match = TYPED_TAG_RE.exec(before)
+  return match ? before.length - match[1].length : null
+}
+
 /** Whether `tag` is `parent` or a tag nested under it, as `proj/alpha` is under `proj` (decision 366), in any case. */
 export function isWithinTag(tag: string, parent: string): boolean {
   const [inner, outer] = [tag.toLowerCase(), parent.toLowerCase()]

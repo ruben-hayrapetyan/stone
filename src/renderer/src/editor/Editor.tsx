@@ -52,7 +52,7 @@ import { isBoardName } from '@shared/board-links'
 import { openBoardNamed } from '../open-board'
 import { openVaultFile } from '../open-file'
 import { linkNameFor } from '@shared/link-name'
-import { TAG_CHARS } from '@shared/note-tags'
+import { TAG_CHARS, tagBeingTyped } from '@shared/note-tags'
 import { fenceInfo } from '@shared/code-langs'
 import { isFoldable, livePreview, toggleFold } from './live-preview'
 import { closeComments } from './close-comments'
@@ -556,10 +556,11 @@ export function Editor({
       // `#` opens a comment in half a dozen of the languages a fence can hold,
       // and a preprocessor directive in the rest.
       if (!inProse(context.state, context.pos)) return null
-      const match = context.matchBefore(new RegExp(`#[${TAG_CHARS}]*`, 'u'))
-      if (!match || match.from === match.to) return null
+      const line = context.state.doc.lineAt(context.pos)
+      const at = tagBeingTyped(line.text.slice(0, context.pos - line.from))
+      if (at === null) return null
       return {
-        from: match.from + 1,
+        from: line.from + at,
         options: tagsRef.current.map((t) => ({
           label: t.tag,
           detail: String(t.count),

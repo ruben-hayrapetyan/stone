@@ -38,3 +38,17 @@ describe('a tag with a vowel sign in it (decision 277)', () => {
     expect(offered).toContain('हिन्दी')
   })
 })
+
+describe('a `#` that starts no tag (third audit, editor 4)', () => {
+  it('opens no suggestions, so Enter after `C#` starts a new line', async () => {
+    ok(dir, 'press', 'Escape')
+    ok(dir, 'select', '0', '--text', '\n')
+    ok(dir, 'type', 'I write C#')
+    // Long enough for suggestions to have opened, had they been going to.
+    await new Promise((done) => setTimeout(done, 600))
+    expect(evalIn<boolean>("Boolean(document.querySelector('.cm-tooltip-autocomplete'))")).toBe(false)
+    ok(dir, 'type', '\nNext line')
+    await until(() => ok(dir, 'doc').content as string, (text) => text.includes('Next line'))
+    expect((ok(dir, 'doc').content as string).split('\n').slice(0, 2)).toEqual(['I write C#', 'Next line'])
+  })
+})

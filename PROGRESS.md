@@ -426,6 +426,7 @@
 | A third audit (518) | Done 2026-12-14 |
 | A card dragged on a board grouped by a list moves one value (519) | Done 2026-12-14 |
 | A number written with a leading zero keeps its digits (520) | Done 2026-12-14 |
+| A `#` inside a word opens no tag suggestions (521) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7215,6 +7216,14 @@
     failing first.
     Gates: GATES520
 
+521. **A `#` inside a word opens no tag suggestions** (2026-12-14, editor 4). Tag suggestions opened for any `#` and
+    took the next Enter: `I write C#` then Enter wrote `C#a`, the first tag's name, where the line was meant to end.
+    They now open only for a `#` at a line's start or after a space, as the index reads a tag, once a character of the
+    tag is typed (`tagBeingTyped` in `src/shared/note-tags.ts`).
+    Tests: `tests/unit/tag-typed.test.ts`, failing first; `tests/ui/tag-marks.test.ts`, `C#` then Enter starting a new
+    line, failing first on the Mac (the suggestions opened).
+    Gates: GATES521
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7516,7 +7525,7 @@ High:
    unbounded on the main process (files-search 2).
 9. Editing a cell of a table under a list item takes the table out of the item (editor 3).
 10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes
-    `C#a` (editor 4).
+    `C#a` (editor 4). Fixed in decision 521.
 11. Imports: a page or text file not saved as UTF-8 comes in garbled for good (import-clip 3); a Notion page
     titled `.NET migration` is passed over with its subpages (2); a Notion property named `% Complete` breaks the
     frontmatter, one named `# Guests` is lost (4); a link the import writes in a table row splits it (5); every
