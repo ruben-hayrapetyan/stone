@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
@@ -37,6 +37,28 @@ describe('the canvas view’s boards, while it is open (decision 459)', () => {
   it('let go of a board deleted on disk', async () => {
     await until(offered, (boards) => boards.includes('Old'))
     fs.rmSync(path.join(vault, 'Old.canvas'))
-    await until(offered, (boards) => !boards.includes('Old'), 8000)
+    // Not offered as a board: shown as deleted only while it is the board open (third audit, canvas-views 9).
+    await until(offered, (boards) => !boards.split(',').includes('Old'), 8000)
+  })
+})
+
+describe('the open board, deleted on disk (third audit, canvas-views 9)', () => {
+  const picked = (): string =>
+    ok(dir, 'eval', "document.querySelector('.canvasview select').selectedOptions[0]?.textContent").value as string
+  const choose = (relPath: string): void => {
+    ok(dir, 'eval', `(() => {
+      const select = document.querySelector('.canvasview select')
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, ${JSON.stringify(relPath)})
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`)
+  }
+
+  it('is named as deleted, not as another board, and another board can be chosen', async () => {
+    choose('Board.canvas')
+    await until(picked, (shown) => shown === 'Board')
+    fs.rmSync(path.join(vault, 'Board.canvas'))
+    expect(await until(picked, (shown) => shown === 'Board (deleted)', 8000).catch(picked)).toBe('Board (deleted)')
+    choose('Synced.canvas')
+    expect(await until(picked, (shown) => shown === 'Synced', 5000).catch(picked)).toBe('Synced')
   })
 })

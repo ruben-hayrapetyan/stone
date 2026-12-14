@@ -439,6 +439,11 @@ export function CanvasView() {
               {file.name}
             </option>
           ))}
+          {/* A board deleted or moved on disk while open stays shown, named so, as VS Code keeps an editor whose file
+              went: the list named another board, and choosing that one did nothing (third audit, canvas-views 9). */}
+          {relPath && !files.some((file) => file.relPath === relPath) && (
+            <option value={relPath}>{`${relPath.replace(/^.*\//, '').replace(/\.canvas$/i, '')} (deleted)`}</option>
+          )}
         </select>
 
         <button

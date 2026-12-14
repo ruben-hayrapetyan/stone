@@ -441,6 +441,7 @@
 | A day with a time is edited in a field for both (533) | Done 2026-12-14 |
 | A board has a column for each value its property takes (534) | Done 2026-12-14 |
 | A folder of boards, pictures or PDFs says what it holds when trashed and in the trash (535) | Done 2026-12-14 |
+| An open board deleted on disk is named as deleted (536) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7406,6 +7407,16 @@
     failing first on the Mac.
     Gates: GATES535
 
+536. **An open board deleted on disk is named as deleted** (2026-12-14, the third audit's canvas-views 9). With
+    `Home/Plan.canvas` open, deleting it outside Stone dropped it from the list of boards (decision 459), so the list
+    named the first board left, "Main", over the deleted board's cards, and choosing Main did nothing, as it seemed
+    chosen already. As VS Code keeps an editor whose file was deleted and marks it so, the board stays shown and the
+    list names it "Plan (deleted)" while it is open; another board can be chosen from the list, and a change to the
+    deleted one is still refused, saying why (decision 455).
+    Tests: `tests/ui/canvas-board-list.test.ts`, the open board deleted on disk and another chosen, failing first on the
+    Mac (the list read "Synced").
+    Gates: GATES536
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7721,11 +7732,11 @@ Medium:
   a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
   (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
-  deleting boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10, decision 531),
-  folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for values no note has
-  (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day
-  with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property"
-  with a name the note has (17, decision 530).
+  deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
+  decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for
+  values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14,
+  decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision
+  532), "Add a property" with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for
