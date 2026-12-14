@@ -553,7 +553,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
     out.push('</tr></thead><tbody>')
     for (const row of body) {
       out.push('<tr>')
-      row.forEach((cell, i) => out.push(`<td${cellAlign(i)}>${inline(cell, options)}</td>`))
+      // As many cells as the header has, as GFM reads a row shorter or longer than it (third audit, editor 5).
+      head.forEach((_, i) => out.push(`<td${cellAlign(i)}>${inline(row[i] ?? '', options)}</td>`))
       out.push('</tr>')
     }
     out.push('</tbody></table>')

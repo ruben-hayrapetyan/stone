@@ -51,9 +51,13 @@ export interface TableModel {
   indent: string
 }
 
-/** The width every row is padded to: the widest row, or the rule's. */
+/**
+ * The table's width: its header's, or its rule's. A body row's cells past it are no column, as GFM, GitHub and
+ * Obsidian read them; the widest row made one, with an empty header, written in on the first edit (third audit,
+ * editor 5). They are kept as they are, after the table's columns.
+ */
 function widthOf(rows: string[][], align: CellAlign[]): number {
-  return Math.max(1, align.length, ...rows.map((r) => r.length))
+  return Math.max(1, align.length, rows[0]?.length ?? 0)
 }
 
 /** A cell's text as it belongs in the source: pipes escaped, edges trimmed. */
@@ -101,7 +105,7 @@ export function tableAtCursor(state: EditorState): TableModel | null {
 export function serialize(rows: string[][], align: CellAlign[]): string {
   const width = widthOf(rows, align)
   const grid = rows.map((row) =>
-    Array.from({ length: width }, (_, i) => escapeCell(row[i] ?? ''))
+    Array.from({ length: Math.max(width, row.length) }, (_, i) => escapeCell(row[i] ?? ''))
   )
 
   const widths = Array.from({ length: width }, (_, i) =>
@@ -110,6 +114,7 @@ export function serialize(rows: string[][], align: CellAlign[]): string {
   )
 
   const pad = (text: string, i: number): string => {
+    if (i >= width) return text
     const gap = widths[i] - [...text].length
     const at = align[i] ?? 'left'
     if (at === 'right') return ' '.repeat(gap) + text
@@ -142,10 +147,10 @@ export function tableText(model: TableModel, edit: Pick<TableEdit, 'rows' | 'ali
 
 // ------------------------------------------------------------- operations
 
-/** A copy of `rows` with every row padded to the table's full width. */
+/** A copy of `rows` with every row padded to the table's full width, and a longer row's last cells kept. */
 function rectangular(rows: string[][], align: CellAlign[]): string[][] {
   const width = widthOf(rows, align)
-  return rows.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? ''))
+  return rows.map((row) => Array.from({ length: Math.max(width, row.length) }, (_, i) => row[i] ?? ''))
 }
 
 export interface TableEdit {

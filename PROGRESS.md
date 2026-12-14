@@ -448,6 +448,7 @@
 | Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output (540) | Done 2026-12-14 |
 | Run all runs a notebook's languages top to bottom and stops at a failure (541) | Done 2026-12-14 |
 | Stopping a shell block in a notebook keeps its session (542) | Done 2026-12-14 |
+| A table is as wide as its header, and a longer row's last cells stay as written (543) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7511,6 +7512,19 @@
     blocks, failing first on the Mac.
     Gates: GATES542
 
+543. **A table is as wide as its header, and a longer row's last cells stay as written** (2026-12-14, the third audit's
+    editor 5). A table's width was its widest row's, so a row with a pipe in code, `| Pears | 12 | `a | b` code |`, made
+    a fourth column with an empty header, which the first edit anywhere in the table wrote into the file; the export
+    wrote three `th` and four `td`. GFM ignores the cells past the header's count and pads a shorter row, as GitHub and
+    Obsidian do. The table is now as wide as its header or its rule (`widthOf` in `editor/table.ts`, and the table
+    widget); a longer row's last cells are not drawn and are written back after the table's columns as they were, so an
+    edit elsewhere leaves the table's shape and the row's text alone; and the export writes as many cells in each row as
+    the header has.
+    Tests: `tests/unit/table-long-rows.test.ts`, with a random suite that any rows written and read again keep the
+    header's width and every cell, failing first; `tests/ui/table-long-rows.test.ts`, the audit's table edited, failing
+    first on the Mac.
+    Gates: GATES543
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7821,9 +7835,9 @@ High:
     Evernote note starts with `\<?xml …?>` (1). Fixed in decision 524.
 
 Medium:
-- Editor: a row longer than its header (editor 5), tables in callouts and quotes (6), links in table cells (7), ⌘Z
-  in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian Tasks marks (11),
-  a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
+- Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6), links in table cells
+  (7), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian Tasks marks
+  (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
   (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,

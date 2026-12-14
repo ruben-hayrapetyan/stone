@@ -1137,7 +1137,8 @@ export class TableWidget extends WidgetType {
 
     const table = document.createElement('table')
     const [head, ...body] = this.rows
-    const width = Math.max(head?.length ?? 0, ...body.map((r) => r.length), this.align.length)
+    // The header's width: a row's cells past it are no column (third audit, editor 5).
+    const width = Math.max(head?.length ?? 0, this.align.length)
     const rowCount = this.rows.length
 
     /** Re-read the table from the document; edits move the lines under us. */
