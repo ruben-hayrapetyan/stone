@@ -4,8 +4,19 @@ import { sanitizeFilename } from '../../src/shared/file-names'
 import { cleanNoteName, folderNameProblem, noteNameProblem } from '../../src/renderer/src/lib/note-name'
 
 describe('sanitizeFilename', () => {
-  it('drops what a file name or a link can’t hold', () => {
-    expect(sanitizeFilename('a/b\\c:d*e?f"g<h>i|j#k^l[m]n')).toBe('abcdefghijklmn')
+  it('drops what a file name or a link can’t hold beside a space or at an end', () => {
+    expect(sanitizeFilename('[[Note]]')).toBe('Note')
+    expect(sanitizeFilename('Issue #12 is fixed?')).toBe('Issue 12 is fixed')
+    expect(sanitizeFilename('a / b')).toBe('a b')
+  })
+
+  // `AC/DC – Wikipedia` was written as `ACDC – Wikipedia.md`, the words run together (decision 601).
+  it('makes it a hyphen between two characters, a run of it one hyphen', () => {
+    expect(sanitizeFilename('AC/DC – Wikipedia')).toBe('AC-DC – Wikipedia')
+    expect(sanitizeFilename('Either/or: a guide')).toBe('Either-or a guide')
+    expect(sanitizeFilename('Q1/Q2 plan: draft')).toBe('Q1-Q2 plan draft')
+    expect(sanitizeFilename('a//b')).toBe('a-b')
+    expect(sanitizeFilename('a/b\\c:d*e?f"g<h>i|j#k^l[m]n')).toBe('a-b-c-d-e-f-g-h-i-j-k-l-m-n')
   })
 
   it('reads runs of spaces as one and trims', () => {

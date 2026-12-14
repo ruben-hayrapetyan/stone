@@ -506,6 +506,7 @@
 | A table cell draws inline maths and breaks its line at <br> (598) | Done 2026-12-14 |
 | A data: picture in a code block stays in the code (599) | Done 2026-12-14 |
 | A page saved with its files comes in as one note with its pictures (600) | Done 2026-12-14 |
+| A name keeps its words apart where a / or : stood between them (601) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8321,6 +8322,18 @@
     tests pass on the Mac.
     Gates: GATES600
 
+601. **A name keeps its words apart where a / or : stood between them** (2026-12-14, the third audit's import-clip 25,
+    low). Clips titled `AC/DC – Wikipedia` and `Either/or: a guide` were written as `ACDC – Wikipedia.md` and `Eitheror
+    a guide.md`, and Evernote's `Q1/Q2 plan: draft` as `Q1Q2 plan draft.md`, as every character a name can't hold was
+    dropped. A run of them between two characters is now one hyphen, `AC-DC – Wikipedia`, `Either-or a guide`, `Q1-Q2
+    plan draft`; one beside a space or at an end still goes, so `[[Note]]` is `Note` and `Issue #12` is `Issue 12`
+    (`sanitizeFilename` in `src/shared/file-names.ts`). This names clips, imported notes and folders, attachments and
+    notes made from a title; a name typed in the box is still refused one of those characters, as before.
+    Tests: `tests/unit/file-names.test.ts`, failing first, its first example rewritten for the rule, with
+    `file-names.ts` at 100% from its examples; `tests/ui/clip-title-names.test.ts`, failing first on the Mac; the tests
+    of every caller, 44 files, and the clip, import and attachment scenarios, 59 files, pass on the Mac.
+    Gates: GATES601
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8662,7 +8675,8 @@ Medium:
 Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, decision 598), canvas-views 18 to 25
   (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
   decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
-  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600), each in its file.
+  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601), each in
+  its file.
 
 ## Open questions
 

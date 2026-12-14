@@ -27,9 +27,17 @@ export function forbiddenCharacter(name: string): string | null {
   return name.match(new RegExp(FORBIDDEN.source))?.[0] ?? null
 }
 
-/** A name as it is written to disk. Main still cleans what it is given, since not everything comes through the box. */
+/**
+ * A name as it is written to disk. Main still cleans what it is given, since not everything comes through the box.
+ * What a name can't hold, between two characters, is a hyphen, so a clip of `AC/DC – Wikipedia` is `AC-DC – Wikipedia`
+ * and not `ACDC` (decision 601); beside a space or at an end it goes.
+ */
 export function sanitizeFilename(title: string): string {
-  return fitted(title.replace(FORBIDDEN, '').replace(/\s+/g, ' ').trim()) || 'Untitled'
+  const cleaned = title.replace(new RegExp(`${FORBIDDEN.source}+`, 'g'), (run: string, at: number) => {
+    const between = /\S/.test(title[at - 1] ?? ' ') && /\S/.test(title[at + run.length] ?? ' ')
+    return between ? '-' : ''
+  })
+  return fitted(cleaned.replace(/\s+/g, ' ').trim()) || 'Untitled'
 }
 
 /** The name cut to its most characters and bytes, between characters: a cut inside an emoji left half of it. */
