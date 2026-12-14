@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PropertyDef, PropertyType } from '@shared/types'
-import { propertyScalar, readFrontmatterKey, readFrontmatterList } from '@shared/frontmatter'
+import { checkboxTicked, propertyScalar, readFrontmatterKey, readFrontmatterList } from '@shared/frontmatter'
 import { dateField } from '@shared/date-field'
 import { SuggestInput } from './SuggestInput'
 
@@ -35,7 +35,7 @@ export function PropertyValue({ id, name, type, def, content, setScalar, setList
         id={id}
         type="checkbox"
         className="props__check"
-        checked={readFrontmatterKey(content, name) === 'true'}
+        checked={checkboxTicked(content, name)}
         onChange={(e) => setScalar(e.target.checked ? 'true' : 'false')}
       />
     )

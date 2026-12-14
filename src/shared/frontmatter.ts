@@ -57,6 +57,14 @@ function unquote(value: string): string {
   return value
 }
 
+/**
+ * Whether a checkbox key is ticked: true written as the index reads it, `True` and `TRUE` as well as `true`, where the
+ * Properties panel left a box empty for `done: True` that views showed as Yes (decision 584).
+ */
+export function checkboxTicked(raw: string, key: string): boolean {
+  return /^(?:true|True|TRUE)$/.test(readFrontmatterKey(raw, key) ?? '')
+}
+
 /** Read a single scalar key, or null when absent. */
 export function readFrontmatterKey(raw: string, key: string): string | null {
   const m = BLOCK_RE.exec(raw)

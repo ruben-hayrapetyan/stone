@@ -489,6 +489,7 @@
 | A new board is named where it is made (581) | Done 2026-12-14 |
 | The canvas view comes back to the board it left (582) | Done 2026-12-14 |
 | Two boards of one name are told apart in the canvas view's list (583) | Done 2026-12-14 |
+| A checkbox written True shows ticked in the Properties panel (584) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8116,6 +8117,16 @@
     `tests/ui/canvas-board-names.test.ts`, failing first on the Mac; the board list scenarios pass on the Mac.
     Gates: GATES583
 
+584. **A checkbox written True shows ticked in the Properties panel** (2026-12-14, the third audit's canvas-views 25,
+    low). `done: True` is true to the index, which reads frontmatter as YAML, and views showed Yes, but the panel
+    compared the text with `true` and left its box empty. The panel now ticks the box for true as the index reads it,
+    `True` and `TRUE` as well as `true`, and for nothing else (`checkboxTicked` in `src/shared/frontmatter.ts`); `yes`
+    stays text, as it is to the index.
+    Tests: `tests/unit/frontmatter.test.ts`, examples and a random suite that checks the panel against gray-matter for
+    any casing of `true`, `false`, `yes` and `on`, failing first, with `frontmatter.ts` at 100% from its examples;
+    `tests/ui/properties-checkbox-case.test.ts`, failing first on the Mac; the Properties scenarios pass on the Mac.
+    Gates: GATES584
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8454,8 +8465,8 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583), files-search 12 to 18, import-clip 22
-  to 27, each in its file.
+Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584), files-search 12 to
+  18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 

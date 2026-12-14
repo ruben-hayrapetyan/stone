@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
 import {
+  checkboxTicked,
   flowList,
   isListValue,
   listFrontmatterKeys,
@@ -251,6 +252,36 @@ describe('frontmatter written by the panel, for any typed value', () => {
         const parsed = matter(written).data
         expect(parsed.source).toBe('web')
         if (text.trim()) expect(String(parsed.status)).toBe(text.trim())
+      })
+    )
+  })
+})
+
+describe('a checkbox written in another case (decision 584)', () => {
+  it('is ticked for true however the index reads it as true, `True` and `TRUE` too', () => {
+    const ticked = ['true', 'True', 'TRUE'].map((value) => checkboxTicked(`---\ndone: ${value}\n---\n`, 'done'))
+    expect(ticked).toEqual([true, true, true])
+  })
+
+  it('is not ticked for false, a word the index keeps as text, or no value', () => {
+    expect(checkboxTicked('---\ndone: False\n---\n', 'done')).toBe(false)
+    expect(checkboxTicked('---\ndone: yes\n---\n', 'done')).toBe(false)
+    expect(checkboxTicked('---\ndone: tRue\n---\n', 'done')).toBe(false)
+    expect(checkboxTicked('---\nother: true\n---\n', 'done')).toBe(false)
+  })
+})
+
+describe('a checkbox, for any casing of true and false', () => {
+  it('is ticked exactly when the index reads the value as true', () => {
+    const cased = (base: string) =>
+      fc
+        .array(fc.boolean(), { minLength: base.length, maxLength: base.length })
+        .map((upper) => [...base].map((char, at) => (upper[at] ? char.toUpperCase() : char)).join(''))
+    const word = fc.constantFrom('true', 'false', 'yes', 'on').chain(cased)
+    fc.assert(
+      fc.property(word, (value) => {
+        const note = `---\ndone: ${value}\n---\n`
+        expect(checkboxTicked(note, 'done')).toBe(matter(note).data.done === true)
       })
     )
   })
