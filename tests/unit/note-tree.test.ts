@@ -19,7 +19,7 @@ function outline(folder: NoteFolder<N>, depth = 0): string[] {
 
 const tree = (paths: string[], folders: string[] = []): NoteFolder<N> => {
   const notes = paths.map(n)
-  return buildNoteTree(notes, folders, definingNotes(notes))
+  return buildNoteTree(notes, folders, definingNotes(notes), [])
 }
 
 describe('buildNoteTree', () => {
@@ -59,7 +59,7 @@ describe('buildNoteTree', () => {
 
   it('keeps a folder’s defining note for its icon, even when a filter hides that note', () => {
     const all = [n('Garden/Garden.md'), n('Garden/Roses.md')]
-    const shown = buildNoteTree([all[1]], [], definingNotes(all))
+    const shown = buildNoteTree([all[1]], [], definingNotes(all), [])
     expect(shown.folders[0].note).toBe(all[0])
     expect(outline(shown)).toEqual(['Garden/ (1)', '  Roses.md'])
   })

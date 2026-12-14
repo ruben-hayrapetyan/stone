@@ -48,6 +48,7 @@ import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes
 import { recentNotesMoved } from './recents'
 import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
+import { refreshBoards } from './boards'
 import { textFileSaves } from './text-file-saves'
 import { writeDrafts } from './lib/drafts'
 import { openingLine } from './editor/title-line'
@@ -767,6 +768,7 @@ export const useStone = create<StoneState>((set, get) => ({
 
     if (vaultPath) {
       await get().refreshVault()
+      void refreshBoards()
       // Theme before snippets, so a snippet can still override the theme.
       void get().applyTheme().then(() => get().applyCssSnippets())
       void window.stone.plugins
@@ -822,6 +824,8 @@ export const useStone = create<StoneState>((set, get) => ({
         noteBackOnDisk(event.note.relPath)
         void reloadOpenNote(event.note.relPath)
       }
+      // A folder renamed or moved takes its boards with it (decision 577).
+      if (event.type === 'folders-changed') void refreshBoards()
       void get().refreshVault()
     })
   },

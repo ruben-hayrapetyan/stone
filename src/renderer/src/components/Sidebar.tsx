@@ -5,7 +5,7 @@ import type { NoteMeta } from '@shared/types'
 import { newNoteFolder, useStone, type OpenOpts } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
 import { folderOf, treeLabel } from '../lib/tree-label'
-import { buildNoteTree, counted, definingNotes as findDefiningNotes, notesBeneath, type NoteFolder } from '../lib/note-tree'
+import { buildNoteTree, counted, definingNotes as findDefiningNotes, folderFiles, notesBeneath, type NoteFolder } from '../lib/note-tree'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { exportNoteToPdf } from '../export-note'
 import {
@@ -37,6 +37,8 @@ import { moveNoteTo } from '../move-note'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { treeIndent } from '../lib/tree-indent'
 import { folded } from '@shared/folded'
+import { useBoards } from '../boards'
+import { TreeBoardRow } from './TreeBoardRow'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -263,8 +265,10 @@ function FolderRows({
           </div>
         )
       })}
-      {folder.notes.map((note) =>
-        renaming?.kind === 'note' && renaming.path === note.relPath ? (
+      {folderFiles(folder).map((file) => {
+        if (file.kind === 'board') return <TreeBoardRow key={file.relPath} relPath={file.relPath} depth={depth} />
+        const { note } = file
+        return renaming?.kind === 'note' && renaming.path === note.relPath ? (
           <div key={note.relPath}>{renderRenaming(depth)}</div>
         ) : (
         <NoteRow
@@ -279,7 +283,7 @@ function FolderRows({
           takesDrops
         />
         )
-      )}
+      })}
     </>
   )
 }
@@ -331,15 +335,16 @@ export function Sidebar() {
   /** Folder path → the note defining it, from every note rather than the filtered set. */
   const definingNotes = useMemo(() => findDefiningNotes(notes), [notes])
 
+  const boards = useBoards((s) => s.boards)
   const tree = useMemo(
-    () => buildNoteTree(filtered, folderList, definingNotes),
-    [filtered, folderList, definingNotes]
+    () => buildNoteTree(filtered, folderList, definingNotes, boards),
+    [filtered, folderList, definingNotes, boards]
   )
   // A filter lists its matches flat, rather than making you open folders to find them.
   const matchesShown = useMemo(() => filtered.slice(0, 100), [filtered])
   const searching = filter.trim().length > 0
   // Empty folders are worth drawing too: a vault set up before its first note showed "No pages yet" (decision 116).
-  const hasTree = filtered.length > 0 || (!searching && folderList.length > 0)
+  const hasTree = filtered.length > 0 || (!searching && (folderList.length > 0 || boards.length > 0))
 
   const { renaming, startRenaming, renderRenaming, onRowAction } = useTreeRename({
     inTree: !searching && hasTree,

@@ -482,6 +482,7 @@
 | A shell block's input line takes the keys while it runs, and gives them back (574) | Done 2026-12-14 |
 | A view keeps its unsaved changes until they are saved or discarded (575) | Done 2026-12-14 |
 | A board goes into the trash and comes back as itself (576) | Done 2026-12-14 |
+| Boards are listed in the file tree, and open from it (577) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8013,6 +8014,21 @@
     count on emptying, failing first (no `trashFile`); `trash.test.ts` and `trash-origins.test.ts` unchanged and
     passing. The tree's Delete on a board, which uses it, comes in a later decision with its scenario.
     Gates: GATES576
+
+577. **Boards are listed in the file tree, and open from it** (2026-12-14, the second part of the user's answer to the
+    third audit's canvas-views 8). The tree listed only notes and folders, so `Boards/` holding `Main.canvas` read as
+    empty, and a board could be found only in the canvas view's own list or Go to file. Each board is now a row in its
+    folder, with the board icon and its name without the extension, sorted among the notes by name as a file explorer
+    sorts a folder's files (`folderFiles` in `lib/note-tree.ts`), and a click shows it in the canvas view. The tree
+    keeps the vault's boards apart from the store, in `boards.ts`: read whole when the vault opens and when its folders
+    change, as a folder renamed takes its boards with it, and kept in step as a single board comes or goes on disk; a
+    board's own saves leave the list alone, since listing walks the whole vault. A filter typed in the tree still lists
+    matching notes only, and a folder's number still counts notes, as its tip says.
+    Tests: `tests/unit/note-tree-boards.test.ts`, with a random suite, failing first (no `folderFiles`);
+    `tests/ui/tree-boards.test.ts`, boards in their folders among the notes, a click opening one, and boards made and
+    deleted on disk coming and going, failing first on the Mac; the tree and canvas scenarios, 49 files, pass on the
+    Mac.
+    Gates: GATES577
 
 ## Friction log
 
