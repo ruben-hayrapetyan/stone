@@ -446,6 +446,7 @@
 | A picture linked from its note's folder follows a folder renamed and a note moved (538) | Done 2026-12-14 |
 | A line typed for a block and a traceback start lines of their own (539) | Done 2026-12-14 |
 | Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output (540) | Done 2026-12-14 |
+| Run all runs a notebook's languages top to bottom and stops at a failure (541) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7478,6 +7479,20 @@
     on disk, failing first on the Mac.
     Gates: GATES540
 
+541. **Run all runs a notebook's languages top to bottom and stops at a failure** (2026-12-14, the third audit's
+    files-search 7). Run all started every block at once and left the order and the stop at a failure to each language's
+    session queue (decision 153), so in a note of Python and bash the two sessions raced: the bash blocks ran before the
+    Python block above them ended, and the last ran after a Python block failed. Run all now makes runs of the note's
+    blocks (`runBatches` in `editor/run-order.ts`): blocks next to each other in one session start together, as their
+    queue runs them in order and drops the rest after a failure, and a run of another language waits for the run above
+    it; a block that does not run to its end, failed, stopped, out of time or never run, stops the runs after it
+    (`stopsRunAll`), as in Jupyter's Run All. Blocks waiting for another language show nothing until their turn; blocks
+    that each run on their own still start together.
+    Tests: `tests/unit/run-order.test.ts`, with a random suite that every block is kept once, in order, each run of one
+    session, failing first; `tests/ui/run-input.test.ts`, a Python and bash note whose blocks write to a file in turn,
+    failing first on the Mac.
+    Gates: GATES541
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7800,9 +7815,9 @@ Medium:
   532), "Add a property" with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
-  537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell
-  block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk
-  (10, decision 540), shell input and tracebacks run into the line before (11, decision 539).
+  537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),
+  stopping a shell block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block
+  added above on disk (10, decision 540), shell input and tracebacks run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),

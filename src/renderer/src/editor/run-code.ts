@@ -13,6 +13,7 @@ import { inputRow } from './run-input'
 import { displayElement } from './run-output'
 import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
+import { runBatches, stopsRunAll } from './run-order'
 import { FENCE_MARK, factsOf } from './line-facts'
 import type { DisplayItem } from '@shared/display-protocol'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
@@ -90,6 +91,12 @@ export interface RunState {
 }
 
 export type RunKind = 'run' | 'diagram'
+
+/** A block Run all runs, filed under its key before anything is asked. */
+interface Keyed {
+  key: string
+  request: RunRequest
+}
 
 interface RunRequest {
   lang: string
@@ -672,9 +679,11 @@ export function runFenceAtCursor(view: EditorView): boolean {
  *
  * This is the other half of what a notebook is for: a note reopened tomorrow
  * has a session that no longer exists, and "run everything down to here" is
- * how it is brought back. They are fired together rather than awaited one by
- * one — main queues a session's blocks and runs them in order, which is the
- * same thing and leaves every block's Stop button working while it waits.
+ * how it is brought back. Blocks next to each other in one session are fired
+ * together — main queues them and runs them in order, which leaves every
+ * block's Stop button working while it waits — and a run of another language
+ * waits for the one above it; a block that does not succeed stops the rest
+ * (`run-order`).
  */
 export function runFences(view: EditorView, scope: 'all' | 'above'): number {
   const notePath = view.state.facet(notePathFacet)
@@ -687,23 +696,49 @@ export function runFences(view: EditorView, scope: 'all' | 'above'): number {
 
   // Filed now: by the time a question is answered the note may have moved under them.
   const keyed = fences.map((fence) => ({ key: fenceKey(notePath, fence, view.state), request: requestFor(fence, notePath, notebook) }))
+  const batches = runBatches(keyed, ({ request }) => (request.session ? request.langId : null))
   // The consent question is about running code at all, not about this block, so
   // it is asked once and the rest wait for the answer rather than stacking up
   // five copies of the same panel.
   if (!useStone.getState().settings?.codeRunConfirmed) {
-    const [first, ...rest] = keyed
+    const [first] = keyed
     startRun(first.key, first.request)
-    // Launched without asking again: the answer is being saved, and is not in the settings yet.
+    // Launched without asking again: the answer is being saved, and is not in the settings yet. The first block was
+    // launched by the answer, so it is waited for, not started again.
     afterConsent.set(first.key, () => {
-      for (const { key, request } of rest) {
+      void runInOrder(batches, (key, request) => {
         if (runState(key).status === 'idle' || runState(key).status === 'done') void launch(key, request)
-      }
+      })
     })
     return 1
   }
 
-  for (const { key, request } of keyed) startRun(key, request)
+  void runInOrder(batches, startRun)
   return fences.length
+}
+
+async function runInOrder(batches: Keyed[][], start: (key: string, request: RunRequest) => void): Promise<void> {
+  for (const batch of batches) {
+    for (const { key, request } of batch) start(key, request)
+    const ends = await Promise.all(batch.map(({ key }) => runEnd(key)))
+    if (ends.some(stopsRunAll)) return
+  }
+}
+
+/** A block's state once its run has ended, or once it is not running, as after the consent question is put by. */
+function runEnd(key: string): Promise<RunState> {
+  return new Promise((resolve) => {
+    const ended = (): boolean => {
+      const state = runState(key)
+      if (state.status !== 'done' && state.status !== 'idle') return false
+      resolve(state)
+      return true
+    }
+    if (ended()) return
+    const unsubscribe = subscribeRun(key, () => {
+      if (ended()) unsubscribe()
+    })
+  })
 }
 
 /** The languages a note has live sessions for, for the restart command. */

@@ -3,6 +3,8 @@
  * running block sends what is typed, in a block run on its own and in a Python
  * notebook session, and ends the input when asked. Real interpreters.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
 
@@ -106,12 +108,12 @@ describe('output printed after a notebook block has finished (decision 152)', ()
 describe('Run all in a notebook (decision 153)', () => {
   const blocks = '.panes__pane[data-active="true"] .cm-run'
   const each = (part: string): string[] => evalIn(`[...document.querySelectorAll('${blocks}')].map((b) => b.querySelector('${part}')?.innerText ?? '')`)
-  async function openNote(relPath: string, content: string): Promise<void> {
+  async function openNote(relPath: string, content: string, count = 2): Promise<void> {
     await addNotesTo(dir, vault, { [relPath]: content })
     ok(dir, 'press', 'Escape')
     ok(dir, 'call', 'openNote', JSON.stringify(relPath), JSON.stringify({ keep: true }))
     await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === relPath)
-    await until(() => each('.cm-run__status').length, (count) => count === 2)
+    await until(() => each('.cm-run__status').length, (shown) => shown === count)
   }
 
   it('runs every block once the one-time question is answered, not only the first', async () => {
@@ -130,6 +132,23 @@ describe('Run all in a notebook (decision 153)', () => {
     await until(() => each('.cm-run__note')[1] ?? '', (text) => text === 'Not run, since a block before it failed.', 30_000)
     expect(each('.cm-run__status')[0]).toMatch(/^Exit 1/)
     expect(each('.cm-run__out')[1]).toBe('')
+  }, 60_000)
+
+  it('runs blocks of two languages top to bottom, and none after a failure (third audit, files-search 7)', async () => {
+    const order = path.join(vault, 'In', 'order.txt')
+    const fence = (language: string, code: string): string => `\`\`\`${language}\n${code}\n\`\`\`\n\n`
+    const blocks = [
+      fence('python', `import time\ntime.sleep(1.5)\nopen(${JSON.stringify(order)}, "a").write("py1\\n")`),
+      fence('bash', `echo sh1 >> '${order}'`),
+      fence('python', 'raise RuntimeError("stop")'),
+      fence('bash', `echo sh2 >> '${order}'`)
+    ]
+    await openNote('In/Mixed.md', `---\nnotebook: true\n---\n\n${blocks.join('')}`, 4)
+    ok(dir, 'run', 'run-code-all')
+    await until(() => each('.cm-run__status')[2] ?? '', (text) => /^Exit 1/.test(text), 30_000)
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    expect(fs.readFileSync(order, 'utf8')).toBe('py1\nsh1\n')
+    expect(each('.cm-run__status')[3]).not.toMatch(/^Done/)
   }, 60_000)
 })
 
