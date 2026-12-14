@@ -1,6 +1,6 @@
 import { describeError } from './lib/errors'
-import { tagChoices, tagFromAnswer } from './lib/tag-choices'
-import { useStone } from './store'
+import { newTagProblem, tagChoices, tagFromAnswer } from './lib/tag-choices'
+import { useStone, type TextRequest } from './store'
 
 /**
  * Tags where they are used (PROGRESS.md decision 118): a tag clicked in a note,
@@ -28,7 +28,7 @@ export async function renameTagEverywhere(): Promise<void> {
   const store = useStone.getState()
   const tag = await askTag('Rename which tag?', 'Next')
   if (!tag) return
-  const next = tagFromAnswer(await store.askText({ title: `Rename #${tag} to`, value: tag, confirmLabel: 'Rename' }))
+  const next = await askNewTagName(tag)
   if (!next || next === tag) return
   try {
     const result = await window.stone.vault.renameTag(tag, next)
@@ -36,5 +36,17 @@ export async function renameTagEverywhere(): Promise<void> {
     store.toast(`Renamed across ${result.notes} note${result.notes === 1 ? '' : 's'}.`, 'success')
   } catch (err) {
     store.toast(describeError(err), 'error')
+  }
+}
+
+/** Ask for a tag's new name until it is a tag, saying why when not; null if dismissed (third audit, files-search 1). */
+async function askNewTagName(tag: string): Promise<string | null> {
+  let request: TextRequest = { title: `Rename #${tag} to`, value: tag, confirmLabel: 'Rename' }
+  for (;;) {
+    const answer = await useStone.getState().askText(request)
+    if (answer === null) return null
+    const problem = newTagProblem(answer)
+    if (problem === null) return answer.trim().replace(/^#/, '')
+    request = { ...request, value: answer, error: problem }
   }
 }

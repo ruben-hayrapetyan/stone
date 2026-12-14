@@ -97,4 +97,16 @@ describe('tags', () => {
     await until(() => onDisk('Balcony.md'), (text) => text.includes('#flora'))
     expect(onDisk('Garden.md')).toContain('#flora')
   })
+
+  it('are not renamed to a name with a space, which kept only its first word (third audit, files-search 1)', async () => {
+    ok(dir, 'run', 'rename-tag')
+    await answerPrompt('Rename which tag?', 'outside')
+    await answerPrompt('Rename #outside to', 'out doors')
+    const error = "document.querySelector('.modal--prompt .modal__error')?.textContent ?? ''"
+    expect(await until(() => evalIn<string>(error), (shown) => shown !== '', 3000).catch(() => '')).toBe(
+      'A tag takes no spaces, as out-doors.'
+    )
+    expect(onDisk('Errands.md')).toContain('#outside')
+    ok(dir, 'press', 'Escape')
+  })
 })

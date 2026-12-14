@@ -433,6 +433,7 @@
 | Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit (525) | Done 2026-12-14 |
 | A saved view is not lost to a double-click, and deleting one offers Undo (526) | Done 2026-12-14 |
 | A note added from a filtered view is typed into below its frontmatter (527) | Done 2026-12-14 |
+| A tag is renamed only to a name that is a tag (528) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7306,6 +7307,18 @@
     into a note made from a filtered view, failing first on the Mac (the frontmatter no longer first).
     Gates: GATES527
 
+528. **A tag is renamed only to a name that is a tag** (2026-12-14, the third audit's files-search 1). Renaming a tag
+    read the new name as the tag prompts read a chosen suggestion, by its first word: `work` renamed to `my work` wrote
+    `#my`, which may be another tag already, and `proj/beta` renamed to `2026` wrote `#2026`, which no note reads as a
+    tag (decision 364), so the tag was gone from the list. Both said "Renamed across 1 note." The prompt now asks again,
+    saying why, for a name with a space (offering it with dashes), one of digits alone, one holding what no tag holds,
+    or none, as the new note prompt does (decision 119); what it takes is exactly what a note reads as that tag
+    (`newTagProblem` in `lib/tag-choices.ts`). A rename still has no Undo.
+    Tests: `tests/unit/tag-choices.test.ts`, with a random suite that a name is taken exactly when a note written with
+    it carries the tag, failing first; `tests/ui/sidebar-files.test.ts`, a rename to a name with a space refused with
+    its reason and the notes untouched, failing first on the Mac.
+    Gates: GATES528
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7601,8 +7614,10 @@ High:
 4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5). Fixed in decision 526.
 5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
    number (canvas-views 4). Fixed in decision 520.
-6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3). Fixed in decision 527.
-7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read (files-search 1).
+6. A note added from a filtered view takes the first words typed in front of its frontmatter
+   (canvas-views 3). Fixed in decision 527.
+7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read
+   (files-search 1). Fixed in decision 528.
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
    unbounded on the main process (files-search 2).
 9. Editing a cell of a table under a list item takes the table out of the item (editor 3). Fixed in decision 522.
