@@ -125,29 +125,29 @@ order they will be done, the riskiest first:
 **Batch G, tasks, search and counts**
 - [x] A cancelled task is left out of a note's whole.
 - [x] Obsidian Tasks repeat rules: weekday names, "on the 1st" or "on the last", and "when done".
-- [ ] Search takes `-word` as "without", and a query of only spaces searches.
-- [ ] The word count leaves comments out.
+- [x] Search takes `-word` as "without", and a query of only spaces searches.
+- [x] The word count leaves comments out.
 
 **Batch H, import and clip**
-- [ ] Links whose note was renamed on import lead to the imported note.
-- [ ] `data:` pictures in a clipped or imported page are written to the attachments folder.
-- [ ] Notion: HTML properties as frontmatter, properties read only in a database's folder, dates as `2026-12-01`.
-- [ ] Evernote: a web clip's `<source-url>` kept as `source:`.
-- [ ] Clips: video iframes from known hosts as links, heading permalinks dropped, markdown characters escaped
+- [x] Links whose note was renamed on import lead to the imported note.
+- [x] `data:` pictures in a clipped or imported page are written to the attachments folder.
+- [x] Notion: HTML properties as frontmatter, properties read only in a database's folder, dates as `2026-12-01`.
+- [x] Evernote: a web clip's `<source-url>` kept as `source:`.
+- [x] Clips: video iframes from known hosts as links, heading permalinks dropped, markdown characters escaped
   where they would turn into formatting.
 
 **Batch I, views, canvas, trash and rename**
-- [ ] Views name notes by file, the `title` property unchanged.
-- [ ] A timeline setting picks the date property that places notes.
-- [ ] A canvas text card is drawn as markdown.
-- [ ] The trash shows the folder each note came from.
-- [ ] Renaming from the title changes a first heading that matched the old name.
+- [x] Views name notes by file, the `title` property unchanged.
+- [x] A timeline setting picks the date property that places notes.
+- [x] A canvas text card is drawn as markdown.
+- [x] The trash shows the folder each note came from.
+- [x] Renaming from the title changes a first heading that matched the old name.
 
 **Batch J, code**
-- [ ] A command "Stop showing Git for this vault".
-- [ ] Blocks of a language with no notebook session are each their own document to a language server.
-- [ ] A JavaScript block that uses `require` without defining it gets one.
-- [ ] A running shell block in a notebook takes typed input.
+- [x] A command "Stop showing Git for this vault".
+- [x] Blocks of a language with no notebook session are each their own document to a language server.
+- [x] A JavaScript block that uses `require` without defining it gets one.
+- [x] A running shell block in a notebook takes typed input.
 
 ## Left out on purpose
 

@@ -6846,7 +6846,9 @@
     Tests: `tests/unit/search-without.test.ts`, the operator, the leaving out, a temporary vault's search and Replace
     all, with a random suite, failing first; `tests/ui/search-without.test.ts`, `tea -toast` in the search view,
     failing first on the Mac.
-    Gates: GATES495
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 496. **A query of nothing but spaces searches** (2026-12-13, the user's answer to the open question; follows 275).
     Stone's search view and vault took a query of spaces as no search, so two spaces could not find every double
@@ -6855,7 +6857,9 @@
     Tests: `tests/unit/search-only-spaces.test.ts`, a temporary vault's rows and Replace all for two spaces, failing
     first; `tests/ui/search-only-spaces.test.ts`, two spaces typed in the search view, and Replace all making them
     one, failing first on the Mac.
-    Gates: GATES496
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 497. **The word count leaves comments out** (2026-12-13, the user's answer to the open question; follows 202 and
     260). The count under a note's title and in the status bar counted the words of `%%` asides, `%%` blocks and
@@ -6865,7 +6869,9 @@
     Tests: `tests/unit/word-count-comments.test.ts`, each kind of comment and code, with a random suite, failing
     first; `tests/ui/word-count-comments.test.ts`, the count under the title and in the status bar, failing first on
     the Mac.
-    Gates: GATES497
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 498. **A link by name to a note renamed on import leads to it** (2026-12-13, the user's answer to the open question;
     follows 346 and 417). An imported vault links mostly by name, `[[Ideas]]`, and 346 left those as written. Where
@@ -6877,7 +6883,9 @@
     Tests: `tests/unit/import-renamed-links.test.ts`, failing first, with a random suite;
     `tests/ui/import-renamed-links.test.ts`, an exported vault imported beside the vault's own "Ideas", failing
     first on the Mac.
-    Gates: GATES498
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 499. **A clipped or imported `data:` picture is written as a file** (2026-12-13, the user's answer to the open
     question). A page's picture held in its address, `data:image/png;base64,…`, came into the note as written, so a
@@ -6888,7 +6896,9 @@
     one not in base64.
     Tests: `tests/unit/data-pictures.test.ts`, with a random suite over sizes; `tests/ui/data-pictures.test.ts`, a
     clip and a markdown import, each failing first on the Mac.
-    Gates: GATES499
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 500. **A Notion HTML page's properties come in as frontmatter** (2026-12-13, the user's answer to the open question;
     follows 345, 396 and 410). From Notion's markdown export a page's `Status: Done` lines come in as frontmatter
@@ -6900,7 +6910,9 @@
     scenario looked for the tags in the table and now finds them in the frontmatter.
     Tests: `tests/unit/notion-html-properties.test.ts`, with a random suite; `tests/ui/notion-html-properties.test.ts`,
     a page imported from the HTML export, failing first on the Mac.
-    Gates: GATES500
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 501. **Only a Notion database's pages have properties** (2026-12-13, the user's answer to the open question; follows
     345). The markdown import read every `Name: value` line under a page's title as a property, so a plain page
@@ -6912,7 +6924,9 @@
     Tests: `tests/unit/notion-database-properties.test.ts`, with a random suite;
     `tests/ui/notion-database-properties.test.ts`, an export with a plain page and a database, failing first on the
     Mac.
-    Gates: GATES501
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 502. **Notion's dates come in as dates** (2026-12-13, the user's answer to the open question; follows 345 and 500).
     Notion writes a date property as `December 1, 2026` (`Dec 1, 2026` or `2026/12/01` by the workspace's setting),
@@ -6924,7 +6938,9 @@
     words.
     Tests: `tests/unit/notion-dates.test.ts`, with a random suite over days; `tests/ui/notion-dates.test.ts`, a page
     with a day, a time range and a status, failing first on the Mac.
-    Gates: GATES502
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 503. **An Evernote web clip keeps the page it came from** (2026-12-13, the user's answer to the open question;
     follows 418). Evernote writes the page a clip came from as the note's `<source-url>`, which the import dropped,
@@ -6934,7 +6950,9 @@
     note's.
     Tests: `tests/unit/enex-source.test.ts`, with a random suite over addresses; `tests/ui/evernote-source.test.ts`, a
     clip imported from an export, failing first on the Mac.
-    Gates: GATES503
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 504. **A clipped page's film from a video host comes in as its address** (2026-12-13, the user's answer to the open
     question; follows 374). A page sets a YouTube or Vimeo film in an `<iframe>`, which the clipper and the importers
@@ -6946,7 +6964,9 @@
     `src/main/html-video.ts`).
     Tests: `tests/unit/html-video.test.ts`, with a random suite over YouTube films; `tests/ui/clip-video.test.ts`, a
     clip holding a film and an advert, failing first on the Mac.
-    Gates: GATES504
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 505. **The sticky-lines timing test times the fastest of five runs** (2026-12-13; follows 128 and 166). The check
     for 503 failed one test: `stickyLines` answered near the end of 100,000 lines in 464 ms against a limit of
@@ -6956,7 +6976,9 @@
     fail with a search made to take 0.7 s (710 ms). This is the second time load has tripped it (158 ms against
     150 at decision 166).
     Tests: `tests/unit/md-structure.test.ts`.
-    Gates: GATES505
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 506. **A clipped heading's link to its own place is dropped** (2026-12-13, the user's answer to the open question).
     Documentation sites put a link to each heading inside it, so a clip of Python's docs read
@@ -6968,7 +6990,9 @@
     new, fully covered `src/main/html-permalinks.ts`, run on clips and imports alike).
     Tests: `tests/unit/html-permalinks.test.ts`, with a random suite over headings; `tests/ui/clip-permalinks.test.ts`,
     a clip of a page with both kinds and a heading's link to a book, failing first on the Mac.
-    Gates: GATES506
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 507. **A page's text keeps its look: markdown characters escaped where they would be markup** (2026-12-13, the
     user's answer to the open question: only where needed). A clipped or imported page's words came in as written,
@@ -6996,7 +7020,9 @@
     against one a quarter as long, the fastest of three runs each, which one backslash at a time fails (25.8 times as
     long against a limit of 8); `tests/ui/clip-escapes.test.ts`, a clip whose text reads like markdown, failing first
     on the Mac.
-    Gates: GATES507
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 508. **Views name notes by file** (2026-12-13, the user's answer to the open question; follows 184). The tree,
     tabs, palette, quick open and side panels name a note by its file; a view's rows and cards named it by its
@@ -7006,7 +7032,9 @@
     sorted or filtered by it is unchanged, as the answer asked.
     Tests: `tests/ui/view-file-names.test.ts`, each kind of view over three copies headed alike, and a table sorted by
     `title` whose files are named the other way round, failing first on the Mac (all six read the headings).
-    Gates: GATES508
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 509. **A timeline places notes by the date property it is set to** (2026-12-13, the user's answer to the open
     question). A view's timeline placed a note by its `date:`, or a date in its name, and put every other note under
@@ -7019,7 +7047,9 @@
     notes checking that each lands once, under its own day, the days latest first;
     `tests/ui/timeline-dates-from.test.ts`, a view saved with `due` and one set from the builder, failing first on
     the Mac (no notes placed by `due:`, and no "Dates from" in the builder).
-    Gates: GATES509
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 510. **A canvas text card is drawn as markdown** (2026-12-13, the user's answer to the open question). A text card
     showed what was typed as it was typed, `# Goals` and `**Ship**` included, where Obsidian draws it. It is now drawn
@@ -7034,7 +7064,9 @@
     a card's heading, bold, code, list and link, its lines, HTML in it as text, a click on its link, and its source
     while edited, failing first on the Mac (the card drew none of them); `tests/unit/ime-guards.test.ts` lists the
     card's editor, where its Escape moved, and the canvas, whose own Escape leaves a field's keys alone.
-    Gates: GATES510
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 511. **The trash shows the folder each entry came from** (2026-12-13, the user's answer to the open question). The
     trash listed a deleted note by its name alone, so two notes named "Bob" from different folders looked alike
@@ -7044,7 +7076,9 @@
     Tests: `tests/unit/trash-origins.test.ts`, two notes of one name from two folders, a note from the top, a nested
     folder, and entries with no record or an empty one; `tests/unit/trash.test.ts`'s listings now hold the folder;
     `tests/ui/trash-origins.test.ts`, three rows, failing first on the Mac (no folder shown).
-    Gates: GATES511
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 512. **Renaming from the title renames a first heading that was the old name** (2026-12-13, the user's answer to
     the open question; follows 32 and 190). A first heading that repeats the note's name is hidden under the title
@@ -7058,7 +7092,9 @@
     endings, and each heading left alone, with random suites of names; `tests/ui/title-heading.test.ts`, a rename
     on disk and in the editor, Undo, and a heading that says something else, failing first on the Mac (the heading
     stayed `# Old`).
-    Gates: GATES512
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 513. **A command stops showing Git for a vault** (2026-12-13, the user's answer to the open question; follows 98
     and 168). "Show Git for this vault" adds the repository to the app's settings, and only editing
@@ -7070,7 +7106,9 @@
     questions).
     Tests: `tests/ui/git-stop.test.ts`, the command where Git is not shown, stopping it with the branch, the marks
     and the setting gone, and showing it again, failing first on the Mac (no such command).
-    Gates: GATES513
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 514. **A language with no notebook shows its server each block as its own document** (2026-12-13, the user's
     answer to the open question; changes 90 for those languages). Decision 90 showed a server every block of a
@@ -7090,7 +7128,9 @@
     fake server shown each C block alone and the Python together, both blocks' problems, and a block taken out,
     failing first on the Mac (one C document held both `main`s; without emptying, the removed block's problem
     stayed).
-    Gates: GATES514
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 515. **A JavaScript block run on its own that uses `require` gets one** (2026-12-13, the user's answer to the open
     question; follows 157). A block run on its own is written to an `.mjs` file, an ES module, where Node defines no
@@ -7105,7 +7145,9 @@
     declaring one, names that only look like it, a random suite checking every line stays in place, and real Node
     runs: a block that requires and throws on line 3 (failing first: nothing printed, as Node had no `require`),
     and one with its own `createRequire`.
-    Gates: GATES515
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 516. **A running shell block in a notebook takes what is typed under it** (2026-12-13, the user's answer to the open
     question; extends 96 and 155). A bash or zsh block in a notebook ran with its standard input closed, so `read`
@@ -7127,7 +7169,9 @@
     (it was left); `tests/unit/session-scanner.test.ts`, the pipe's line kept
     out of the output; `tests/ui/shell-input.test.ts`, typing, End input and Ctrl+D under a bash block in a
     notebook, failing first on the Mac (no input line was shown).
-    Gates: GATES516
+    Gates: its check passed, at 100% coverage; gated together with 495 to 516 on 19a6208, which holds them all: three
+    full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
+    while the Mac's load average stood over 100 from other work (friction log).
 
 ## Friction log
 
@@ -7401,6 +7445,13 @@ after quick open. Not yet understood. Looked at with that item (2026-12-01): 40 
 on a quiet machine, half pressing Enter before any row showed, all opened the note; the pending-Enter logic in
 `CommandPalette.tsx` reads as sound. Then found in a full run, with state captured: the row under the pointer, left resting where an earlier
 click put it, had taken the cursor. Fixed in decision 47; this entry is closed.
+
+Seen 2026-12-13: two of the three debian runs gating 6e218a4 printed nothing for 15 minutes and were stopped, run 1
+after its fifteenth file and run 2 before its first. Nothing of theirs was left on debian, and no command in them
+had reported a timeout; the third run, and all three runs of the next gate (19a6208), were clean. That evening the
+Mac's load average stood at 130 to 250 from other work, and its full suite's commands timed out (`exited -1`) on
+scenarios that pass on debian, so it was stopped. Both look like the machines rather than the app; not yet
+understood.
 
 ## Open questions
 
