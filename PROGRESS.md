@@ -500,6 +500,7 @@
 | A Python block stopped at input() shows its own traceback, on a line of its own (592) | Done 2026-12-14 |
 | A JavaScript block's require is given after its last line (593) | Done 2026-12-14 |
 | Shift+F10 opens the right-click menu of what has focus (594) | Done 2026-12-14 |
+| The word count leaves out a block id and a titled callout's type, and counts a tag once (595) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8252,6 +8253,17 @@
     tree or press F10, 47 files, pass on the Mac.
     Gates: GATES594
 
+595. **The word count leaves out a block id and a titled callout's type, and counts a tag once** (2026-12-14, the third
+    audit's editor 20, low). `Alpha beta. ^block-one`, `> [!warning]`, `> Gamma.`, `#tag/sub` counted 7 words: the block
+    id, which the note hides, counted, and the tag counted twice, split at its `/`. Decision 202 counts only the words a
+    reader sees. A block id at the end of a line now counts for nothing, as does a titled callout's type, which its tint
+    and glyph show; a tag counts as one word, however deep it nests (`countWords` in `src/shared/word-count.ts`). The
+    audit read the callout's type as hidden too, but an untitled callout shows its type as its title, "Warning", so that
+    one still counts: the note reads 5 words, as it shows.
+    Tests: `tests/unit/word-count.test.ts`, failing first, with `word-count.ts` at 100% from its examples; the word
+    count tests, 3 files, pass.
+    Gates: GATES595
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8590,9 +8602,10 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14,
-  decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip 22 to 27, each in its file.
+Low: editor 19 to 25 (20, decision 595), canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584;
+  22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13,
+  decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip 22 to 27, each in
+  its file.
 
 ## Open questions
 

@@ -93,3 +93,33 @@ describe('countWords, for any words', () => {
     )
   })
 })
+
+// A block id, a titled callout's type and a nested tag's parts were counted, though no reader sees them
+// (decision 595).
+describe('countWords, for markup the note shows otherwise (decision 595)', () => {
+  it('leaves out a block id at the end of a line, which the note hides', () => {
+    expect(countWords('Alpha beta. ^block-one')).toBe(2)
+    expect(countWords('Alpha beta.\t^b1  \nGamma')).toBe(3)
+  })
+
+  it('still counts a caret word that is no block id, inside a line', () => {
+    expect(countWords('Alpha ^beta gamma')).toBe(3)
+  })
+
+  it('leaves out a titled callout’s type, shown by its tint, and counts an untitled one’s, its title', () => {
+    expect(countWords('> [!warning] Careful now\n> Gamma.')).toBe(3)
+    expect(countWords('> [!warning]-  Careful\n> Gamma.')).toBe(2)
+    expect(countWords('> > [!tip] Nested title')).toBe(2)
+    expect(countWords('> [!warning]\n> Gamma.')).toBe(2)
+    expect(countWords('> [!warning]+ \n> Gamma.')).toBe(2)
+  })
+
+  it('counts a tag as one word, however deep it nests, and a number after # as the number', () => {
+    expect(countWords('#tag/sub and #a/b/c')).toBe(3)
+    expect(countWords('Fixed in #123 today')).toBe(4)
+  })
+
+  it('counts the audit’s note as a reader sees it: two words, the callout’s title, one, and the tag', () => {
+    expect(countWords('Alpha beta. ^block-one\n\n> [!warning]\n> Gamma.\n\n#tag/sub')).toBe(5)
+  })
+})
