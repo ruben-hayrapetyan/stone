@@ -49,6 +49,8 @@ function Toggle({
   )
 }
 
+const IMPORT_TASK = 'import'
+
 export function SettingsModal() {
   const open = useStone((s) => s.settingsOpen)
   const setOpen = useStone((s) => s.setSettingsOpen)
@@ -63,6 +65,7 @@ export function SettingsModal() {
   const removeLibraryFolder = useStone((s) => s.removeLibraryFolder)
   const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
+  const importing = useStone((s) => s.running.some((task) => task.id === IMPORT_TASK))
   const dialog = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
@@ -495,9 +498,16 @@ export function SettingsModal() {
                     key={kind}
                     type="button"
                     className="btn btn--sm"
+                    disabled={importing}
                     onClick={() => {
-                      void window.stone.importer
-                        .run(kind, `Imported/${label}`)
+                      // One import at a time, shown while it runs: a second click ran a second import alongside,
+                      // every note written twice, and nothing said the first was running (third audit, import 21).
+                      const store = useStone.getState()
+                      if (store.running.some((task) => task.id === IMPORT_TASK)) return
+                      void store
+                        .withTask(IMPORT_TASK, `Importing ${label} notes…`, () =>
+                          window.stone.importer.run(kind, `Imported/${label}`)
+                        )
                         .then((result) => {
                           if (!result) return
                           void refreshVault()

@@ -476,6 +476,7 @@
 | An import follows a symbolic link to a folder or a note (568) | Done 2026-12-14 |
 | A markdown folder's plain text file comes in as a file (569) | Done 2026-12-14 |
 | An import says how many notes it could not read, and counts the problems it doesn't name (570) | Done 2026-12-14 |
+| An import runs once at a time and shows that it is running (571) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7929,6 +7930,18 @@
     count, failing first on the Mac.
     Gates: GATES570
 
+571. **An import runs once at a time and shows that it is running** (2026-12-14, the third audit's import-clip 21).
+    Settings › Evernote on a 162 MB export left the import buttons enabled and showed nothing while it ran, and a second
+    click started a second import alongside: the two wrote every note twice, `Scan 000.md` and `Scan 000 2.md`, and
+    raced for the attachments' names. The import now runs as a task, as exporting the vault does ("Importing Evernote
+    notes…" among the running tasks), its buttons are disabled while it runs, and a click while one runs is refused,
+    checked against the store in the click itself, so a double click cannot start two before the buttons are drawn
+    disabled (`SettingsModal.tsx`).
+    Tests: `tests/ui/import-once.test.ts`, a 300-note Evernote export imported from Settings with two clicks, the task
+    shown, the button disabled and each note written once, failing first on the Mac, where the second import ran
+    alongside and 35 pictures could not be written.
+    Gates: GATES571
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8263,7 +8276,8 @@ Medium:
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
   punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
   (16, decision 566), Evernote attachments without a name (17, decision 567), symbolic links (18, decision 568), `.txt`
-  files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21).
+  files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
+  571).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
