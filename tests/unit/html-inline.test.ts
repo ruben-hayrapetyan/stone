@@ -4,6 +4,7 @@
  * bold; and underline, superscript and subscript, which Stone shows as `<u>`, `<sup>` and `<sub>`, were dropped.
  */
 import fc from 'fast-check'
+import { GFM, parser } from '@lezer/markdown'
 import { describe, expect, it } from 'vitest'
 import { htmlToMarkdown } from '../../src/main/html-markdown'
 
@@ -68,6 +69,68 @@ describe('formatting taken from HTML, for any marks around a word (decision 372)
         const html = stack.reduce((inner, tag) => `<${tag}>${inner}</${tag}>`, word)
         const markdown = stack.reduce((inner, tag) => `${MARKS[tag][0]}${inner}${MARKS[tag][1]}`, word)
         expect(htmlToMarkdown(`<p>${html}</p>`)).toBe(markdown)
+      })
+    )
+  })
+})
+
+describe('a mark beside punctuation with no space (third audit, import 14)', () => {
+  it('is written as a tag where markdown’s mark could not open or close there', () => {
+    expect(htmlToMarkdown('<p>Read the guide<b>(important)</b>first.</p>')).toBe(
+      'Read the guide<b>(important)</b>first.'
+    )
+    expect(htmlToMarkdown('<p>中文<b>「重要」</b>中文</p>')).toBe('中文<b>「重要」</b>中文')
+    expect(htmlToMarkdown('<p>Price<b>5 €</b>today.</p>')).toBe('Price<b>5 €</b>today.')
+    expect(htmlToMarkdown('<p>a<i>(x)</i>b and c<s>"d"</s>e</p>')).toBe('a<i>(x)</i>b and c<s>"d"</s>e')
+  })
+
+  it('keeps markdown’s mark beside a space or punctuation outside, and a highlight, which Stone reads anywhere', () => {
+    const html = '<p>Read the guide <b>(important)</b> first, (<b>x</b>) and <b>(y)</b>. a<mark>(z)</mark>b</p>'
+    expect(htmlToMarkdown(html)).toBe('Read the guide **(important)** first, (**x**) and **(y)**. a==(z)==b')
+  })
+
+  it('reads the marks beside it as markdown does, the outer first, and a mark written as a tag as punctuation', () => {
+    expect(htmlToMarkdown('<p>a<b><i>(x)</i></b>b</p>')).toBe('a<b>*(x)*</b>b')
+    expect(htmlToMarkdown('<p>x<b>y<i>(z)</i></b>w</p>')).toBe('x<b>y<i>(z)</i></b>w')
+    expect(htmlToMarkdown('<p>x <b><i>(z)</i></b>w</p>')).toBe('x <b>*(z)*</b>w')
+    expect(htmlToMarkdown('<p><b>a</b><i>b</i> and <i>c</i><i>d</i></p>')).toBe('<b>a</b>*b* and <i>c</i>*d*')
+    expect(htmlToMarkdown('<p><s>a</s><s>b</s> a<b><i>b</i></b>c</p>')).toBe('<s>a</s>~~b~~ a***b***c')
+  })
+
+  it('takes a heading’s bold around all of it away in either form', () => {
+    expect(htmlToMarkdown('<h2>a<b>(b)</b>c</h2><h3><b>(Plan)</b></h3>')).toBe('## a<b>(b)</b>c\n\n### (Plan)')
+  })
+})
+
+describe('a mark beside punctuation, for any words and marks (third audit, import 14)', () => {
+  const editor = parser.configure(GFM)
+  const text = fc.string({ unit: fc.constantFrom('a', '中', ' ', '(', ')', '.', '「', '$', '*', '_', '~'), maxLength: 3 })
+  const mark = fc.constantFrom('b', 'i', 's')
+  const marked = fc
+    .tuple(mark, text, fc.option(fc.tuple(mark, text, text)), text)
+    .map(([outer, start, inner, end]) => {
+      const middle = inner ? `<${inner[0]}>${inner[1]}</${inner[0]}>${inner[2]}` : ''
+      return `<${outer}>${start}${middle}${end}</${outer}>`
+    })
+
+  const count = (text: string, char: string): number => text.split(char).length - 1
+
+  it('writes every mark as one the editor’s parser reads, and none of the page’s characters as a mark', () => {
+    fc.assert(
+      fc.property(text, fc.array(fc.tuple(marked, text), { maxLength: 3 }), (first, rest) => {
+        const html = `<p>${first}${rest.flat().join('')}</p>`
+        const markdown = htmlToMarkdown(html)
+        const read = { '*': 0, '~': 0 }
+        editor.parse(markdown).iterate({
+          enter: ({ name, from, to }) => {
+            if (name === 'EmphasisMark') read['*'] += to - from
+            if (name === 'StrikethroughMark') read['~'] += to - from
+          }
+        })
+        expect(read).toEqual({
+          '*': count(markdown, '*') - count(html, '*'),
+          '~': count(markdown, '~') - count(html, '~')
+        })
       })
     )
   })

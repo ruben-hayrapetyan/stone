@@ -67,6 +67,10 @@ describe('more inline markup', () => {
       '<p><span style="color: #e05252">red</span> <mark style="background: #f5d13b40">wash</mark></p>'
     )
     expect(body('<span style="color: red">x</span>')).toBe('<p>&lt;span style=&quot;color: red&quot;&gt;x&lt;/span&gt;</p>')
+    // Where `**` can't open or close, an import writes the tag (third audit, import 14).
+    expect(body('guide<b>(important)</b>first, a<I>(b)</I>c, d<s>"e"</s>f')).toBe(
+      '<p>guide<b>(important)</b>first, a<i>(b)</i>c, d<s>&quot;e&quot;</s>f</p>'
+    )
     expect(body('<mark style="background: url(x)">y</mark>')).toBe('<p>&lt;mark style=&quot;background: url(x)&quot;&gt;y&lt;/mark&gt;</p>')
   })
 

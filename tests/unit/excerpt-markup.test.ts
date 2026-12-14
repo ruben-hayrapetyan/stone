@@ -18,6 +18,12 @@ describe('a note’s excerpt (decision 382)', () => {
     expect(excerpt(body)).toBe('A line, H2O, E=mc2, red and lit.')
   })
 
+  it('leaves out the bold, italics and strike tags an import writes where markdown’s marks would not be read', () => {
+    expect(excerpt('Read the guide<b>(important)</b>first, a<i>(b)</i>c, d<S>"e"</S>f.')).toBe(
+      'Read the guide(important)first, a(b)c, d"e"f.'
+    )
+  })
+
   it('leaves out a rule', () => {
     expect(excerpt('Before.\n\n* * *\n\nAfter the rule.\n\n----\n\nAnd dashes.\n\n---\n\n_ _ _\nEnd.')).toBe(
       'Before. After the rule. And dashes. End.'
@@ -35,8 +41,8 @@ describe('a note’s excerpt (decision 382)', () => {
   })
 
   it('keeps angle brackets and tags that are no markup, and code as written', () => {
-    expect(excerpt('Keep 3 < 4 > 2, <b>bold</b>, <u>open and `<u>x</u>` -- -*-')).toBe(
-      'Keep 3 < 4 > 2, <b>bold</b>, <u>open and <u>x</u> -- -*-'
+    expect(excerpt('Keep 3 < 4 > 2, <kbd>key</kbd>, <u>open and `<u>x</u>` -- -*-')).toBe(
+      'Keep 3 < 4 > 2, <kbd>key</kbd>, <u>open and <u>x</u> -- -*-'
     )
   })
 })

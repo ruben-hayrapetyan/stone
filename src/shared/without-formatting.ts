@@ -27,7 +27,7 @@ function plainText(text: string, escaped: (mark: string) => string): string {
     .replace(/(\*\*|~~|==)(?=\S)(.*?\S)\1/g, '$2')
     .replace(/\*(?=\S)(.*?\S)\*/g, '$1')
     .replace(UNDERSCORE_EMPHASIS, '$2')
-    .replace(/<(u|sup|sub)>([\s\S]*?)<\/\1>/gi, '$2')
+    .replace(/<(u|sup|sub|b|i|s)>([\s\S]*?)<\/\1>/gi, '$2')
     // A colour is formatting too, and Tx is the one button that says so.
     .replace(/<span style="(?:color|background)[^"]*">([\s\S]*?)<\/span>/gi, '$1')
     .replace(/<mark(?: style="[^"]*")?>([\s\S]*?)<\/mark>/gi, '$1')

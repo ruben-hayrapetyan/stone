@@ -194,7 +194,11 @@ const COLOUR_MARKUP = [
 const TAG_MARKUP = [
   { name: 'u', cls: 'tok-underline', re: /<u>(?=\S)([^\n]*?\S)<\/u>/gi },
   { name: 'sup', cls: 'tok-sup', re: /<sup>(?=\S)([^\n]*?\S)<\/sup>/gi },
-  { name: 'sub', cls: 'tok-sub', re: /<sub>(?=\S)([^\n]*?\S)<\/sub>/gi }
+  { name: 'sub', cls: 'tok-sub', re: /<sub>(?=\S)([^\n]*?\S)<\/sub>/gi },
+  // Written by an import where markdown's marks would not be read, as between `guide` and `(important)`.
+  { name: 'b', cls: 'tok-strong', re: /<b>(?=\S)([^\n]*?\S)<\/b>/gi },
+  { name: 'i', cls: 'tok-em', re: /<i>(?=\S)([^\n]*?\S)<\/i>/gi },
+  { name: 's', cls: 'tok-strike', re: /<s>(?=\S)([^\n]*?\S)<\/s>/gi }
 ] as const
 
 /**
@@ -1003,7 +1007,8 @@ function buildDecorations(
       }
 
       /*
-       * The three tags markdown has no syntax for: `<u>`, `<sup>`, `<sub>`.
+       * The three tags markdown has no syntax for: `<u>`, `<sup>`, `<sub>`;
+       * and `<b>`, `<i>` and `<s>`, where markdown's marks could not open.
        *
        * CommonMark left all three out on purpose and expects the HTML instead,
        * so the tag *is* the markdown here — it is what Obsidian, GitHub and

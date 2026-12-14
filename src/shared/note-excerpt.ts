@@ -21,11 +21,12 @@ import { setextAsAtx } from './setext'
 import { isAngleAddress } from './autolink'
 
 // The markup the editor hides and the excerpt showed as text (decision 382): a rule, the tags Stone writes for
-// underline, raised and lowered text and colour, and an address's angle brackets.
+// underline, raised and lowered text and colour, and for bold, italics and strikethrough where markdown's marks would
+// not be read (third audit, import 14), and an address's angle brackets.
 const RULE_LINE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm
 const STONE_TAGS = new RegExp(
   [
-    String.raw`<(u|sup|sub)>([\s\S]*?)<\/\1>`,
+    String.raw`<(u|sup|sub|b|i|s)>([\s\S]*?)<\/\1>`,
     String.raw`<span style="color:[^"]*">([\s\S]*?)<\/span>`,
     String.raw`<mark style="background:[^"]*">([\s\S]*?)<\/mark>`
   ].join('|'),

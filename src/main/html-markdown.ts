@@ -15,7 +15,7 @@ import { githubAlerts, notionHtmlCallouts } from './html-alerts'
 import { blockBreaks, blockStarts, convertLists } from './html-blocks'
 import { codeLanguage } from './html-code-language'
 import { decodeEntities } from './html-entities'
-import { inlineMarks, restoreTags } from './html-inline'
+import { inlineMarks, restoreTags, withoutBoldAround, writeMarks } from './html-inline'
 import { mathJaxScripts, texMaths } from './html-maths'
 import { tableRows } from './html-tables'
 import { withoutUnseen } from './html-unseen'
@@ -383,8 +383,7 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
   out = out.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => {
     // A picture or a line break in it was a line of its own, which ended the heading there (decision 384).
     const words = inner.replace(/<[^>]+>/g, '').replace(/\s*\n\s*/g, ' ').trim()
-    // A heading is bold already, and a bold around all of it only says so again.
-    const text = words.replace(/^\*\*((?:(?!\*\*)[\s\S])+)\*\*$/, '$1')
+    const text = withoutBoldAround(words)
     return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n'
   })
 
@@ -407,5 +406,5 @@ export function htmlToMarkdown(html: string, options: HtmlToMarkdownOptions = {}
     .trim()
     // With the indent or the quote's `> ` written before it, so a blank line is blank.
     .replace(new RegExp(`[ \t]*${BLANK_CODE_LINE}`, 'gu'), '')
-  return escapeTextMarks(restoreTags(markdown))
+  return escapeTextMarks(writeMarks(restoreTags(markdown)))
 }

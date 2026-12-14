@@ -13,6 +13,7 @@ describe('withoutFormatting', () => {
     expect(withoutFormatting('<u>u</u> <sup>2</sup> <mark>m</mark> <span style="color: red">c</span> %%aside%%')).toBe(
       'u 2 m c aside'
     )
+    expect(withoutFormatting('a<b>(b)</b>c <i>i</i> <s>s</s>')).toBe('a(b)c i s')
   })
 
   it('reads links as their text', () => {

@@ -343,8 +343,10 @@ function inline(text: string, options: MarkdownOptions): string {
     )
     // `<u>`, `<sup>` and `<sub>` are markup the editor writes as tags, because
     // markdown has no syntax for any of the three. They come back through the
-    // escaping as themselves rather than as visible angle brackets.
-    .replace(/&lt;(u|sup|sub)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag: string, body: string) =>
+    // escaping as themselves rather than as visible angle brackets. So do
+    // `<b>`, `<i>` and `<s>`, which an import writes where markdown's marks
+    // would not be read (third audit, import 14).
+    .replace(/&lt;(u|sup|sub|b|i|s)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag: string, body: string) =>
       `<${tag.toLowerCase()}>${body}</${tag.toLowerCase()}>`
     )
     // An address in angle brackets prints as the editor draws it. The step below finds an address only after a

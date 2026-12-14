@@ -23,6 +23,10 @@ const held = (char: string): string => String.fromCharCode(HELD_FIRST + MARKS.in
 /** The square brackets of a page's text, as held, which a link's text escapes as its own (decisions 354, 359). */
 export const HELD_BRACKETS = held('[') + held(']')
 
+/** A page's `*` and `~`, as held, which a written mark of the same character escapes beside it. */
+export const HELD_STAR = held('*')
+export const HELD_TILDE = held('~')
+
 /** The text with its held characters written as themselves. */
 export const releaseTextMarks = (text: string): string =>
   text.replace(HELD_RE, (char) => MARKS[char.charCodeAt(0) - HELD_FIRST])

@@ -368,7 +368,8 @@ describe('the words beside bold, italics and strikes, for any words and spaces (
       fc.property(fc.array(piece, { minLength: 1, maxLength: 8 }), (pieces) => {
         const html = pieces.map(({ text, tag }) => (tag ? `<${tag}>${text}</${tag}>` : text)).join('')
         const shown = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
-        expect(htmlToMarkdown(`<p>${html}</p>`).replace(/[*~]/g, '')).toBe(shown)
+        // A mark between two words with no space is written as a tag (third audit, import 14).
+        expect(htmlToMarkdown(`<p>${html}</p>`).replace(/<\/?[bis]>|[*~]/g, '')).toBe(shown)
       })
     )
   })

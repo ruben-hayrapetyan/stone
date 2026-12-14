@@ -469,6 +469,7 @@
 | A Notion relation comes in as links to where its pages went (561) | Done 2026-12-14 |
 | Two Notion pages of one name keep their subpages apart (562) | Done 2026-12-14 |
 | A paragraph indented with no-break spaces stays a paragraph (563) | Done 2026-12-14 |
+| Bold beside punctuation comes in as bold (564) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7817,6 +7818,27 @@
     failing first on the Mac.
     Gates: GATES563
 
+564. **Bold beside punctuation comes in as bold** (2026-12-14, the third audit's import-clip 14). Markdown opens `**`
+    before punctuation only after a space or punctuation, so `Read the guide<b>(important)</b>first.` came in as `Read
+    the guide**(important)**first.` and the editor showed the asterisks and no bold; Chinese and Japanese, written
+    without spaces, lost most of their bold so. The converter now holds bold, italics and strikethrough as private
+    characters until the note is written (`writeMarks` in `main/html-inline.ts`), and writes each pair as markdown's
+    mark where the editor's parser, as CommonMark, opens and closes it there, and as `<b>`, `<i>` or `<s>` where not:
+    `Read the guide<b>(important)</b>first.`, `中文<b>「重要」</b>中文`. The outer pair is decided first, since its tag is
+    punctuation beside the inner pair's marks (`a<b>*(x)*</b>b`). A pair with an end in a run that ends one mark and
+    starts another, as `<b>a</b><i>b</i>`, is a tag too: markdown reads such a run as one closing as far as it can, so
+    `***\\**)***` paired the wrong ends. Moving the punctuation out of the mark was the other way, but in the written
+    note a page's `(` can't be told from a link's or a code span's. The editor, the exporter, the excerpt and the note's
+    plain words read the three tags as they read `<u>`. A page's `*` beside a written mark is escaped there, since the
+    parser reads no markup in `*****` for it to be escaped by: a bold holding only `*` had come in as five asterisks.
+    Tests: `tests/unit/html-inline.test.ts`, the audit's examples, marks kept beside spaces and punctuation, nested and
+    touching marks and a heading's bold, failing first, and a random suite that parses each note with the editor's
+    parser and finds every written mark read and none of the page's characters; `tests/unit/markdown-html.test.ts`,
+    `tests/unit/excerpt-markup.test.ts` and `tests/unit/without-formatting.test.ts`, the tags read, failing first;
+    `tests/ui/clip-bold-punctuation.test.ts`, a clipped page whose bold the editor shows without asterisks or tags,
+    failing first on the Mac with the converter and again with the editor alone undone.
+    Gates: GATES564
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8149,9 +8171,9 @@ Medium:
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
-  punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments
-  without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings (20), progress and a second
-  click (21).
+  punctuation (14, decision 564), tables in list items, quotes and callouts (15), wrapped `data:` pictures (16),
+  Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings (20),
+  progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
