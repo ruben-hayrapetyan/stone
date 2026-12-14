@@ -47,6 +47,8 @@ export interface TableModel {
   /** Header first, then the body. The rule row is not a row. */
   rows: string[][]
   align: CellAlign[]
+  /** The header row's leading spaces, which a table under a list item has and keeps (third audit, editor 3). */
+  indent: string
 }
 
 /** The width every row is padded to: the widest row, or the rule's. */
@@ -85,7 +87,8 @@ export function findTable(doc: Text, lineNumber: number): TableModel | null {
     rows.push(splitRow(doc.line(n).text))
   }
 
-  return { fromLine, toLine, rows, align }
+  const indent = /^[ \t]*/.exec(doc.line(fromLine).text)![0]
+  return { fromLine, toLine, rows, align, indent }
 }
 
 /** The table at the caret, for the structural commands. */
@@ -129,6 +132,14 @@ export function serialize(rows: string[][], align: CellAlign[]): string {
   return [line(head.map(pad)), line(rule), ...body.map((row) => line(row.map(pad)))].join('\n')
 }
 
+/** The source an edited table is written as: each line at the table's own indent. */
+export function tableText(model: TableModel, edit: Pick<TableEdit, 'rows' | 'align'>): string {
+  return serialize(edit.rows, edit.align)
+    .split('\n')
+    .map((line) => model.indent + line)
+    .join('\n')
+}
+
 // ------------------------------------------------------------- operations
 
 /** A copy of `rows` with every row padded to the table's full width. */
@@ -146,7 +157,7 @@ export interface TableEdit {
 
 /** Treat an edit as a model again, so operations compose into one write. */
 export function asModel(model: TableModel, edit: TableEdit): TableModel {
-  return { fromLine: model.fromLine, toLine: model.toLine, rows: edit.rows, align: edit.align }
+  return { fromLine: model.fromLine, toLine: model.toLine, rows: edit.rows, align: edit.align, indent: model.indent }
 }
 
 export function setCell(model: TableModel, row: number, col: number, text: string): TableEdit {
@@ -255,10 +266,10 @@ export function clearPendingFocus(): void {
 export function writeTable(view: EditorView, model: TableModel, edit: TableEdit): boolean {
   const from = view.state.doc.line(model.fromLine).from
   const to = view.state.doc.line(model.toLine).to
-  const insert = serialize(edit.rows, edit.align)
+  const insert = tableText(model, edit)
   // Compared as grids, not as text: a table written without padding was padded by a visit that typed
   // nothing, and since the drawn table stayed the same, the cell asked for next was never focused (decision 210).
-  if (insert === serialize(model.rows, model.align)) return false
+  if (insert === tableText(model, model)) return false
 
   // Set before the write, since the table is drawn again during it and takes its focus from here at once.
   pending = edit.focus && { fromLine: model.fromLine, row: edit.focus.row, col: edit.focus.col }

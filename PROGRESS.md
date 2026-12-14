@@ -427,6 +427,7 @@
 | A card dragged on a board grouped by a list moves one value (519) | Done 2026-12-14 |
 | A number written with a leading zero keeps its digits (520) | Done 2026-12-14 |
 | A `#` inside a word opens no tag suggestions (521) | Done 2026-12-14 |
+| A table under a list item stays in it when a cell is written (522) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7224,6 +7225,13 @@
     line, failing first on the Mac (the suggestions opened).
     Gates: GATES521
 
+522. **A table under a list item stays in it when a cell is written** (2026-12-14, editor 3). A table indented under a
+    list item was written back at the margin when one of its cells was edited, so it left the item and the list after it
+    began again. Every line of a table is now written at its header row's indent (`tableText` in `editor/table.ts`).
+    Tests: `tests/unit/table-indent.test.ts`, failing first; `tests/ui/table-cells.test.ts`, a cell written in a table
+    under a list item, failing first on the Mac (the table at the margin).
+    Gates: GATES522
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7523,7 +7531,7 @@ High:
 7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read (files-search 1).
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
    unbounded on the main process (files-search 2).
-9. Editing a cell of a table under a list item takes the table out of the item (editor 3).
+9. Editing a cell of a table under a list item takes the table out of the item (editor 3). Fixed in decision 522.
 10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes
     `C#a` (editor 4). Fixed in decision 521.
 11. Imports: a page or text file not saved as UTF-8 comes in garbled for good (import-clip 3); a Notion page

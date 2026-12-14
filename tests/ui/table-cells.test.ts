@@ -9,9 +9,10 @@ import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 const TABLE = 'Above.\n\n| Name | Qty |\n| --- | --- |\n| Apples | 3 |\n\nBelow.\n'
+const NESTED = '- Shopping list\n\n  | Name | Qty |\n  | --- | --- |\n  | Apples | 3 |\n- After\n'
 
 beforeAll(() => {
-  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE, 'All.md': TABLE, 'Untouched.md': TABLE })
+  writeVault(vault, { 'Tab.md': TABLE, 'Click.md': TABLE, 'Escape.md': TABLE, 'Down.md': TABLE, 'All.md': TABLE, 'Untouched.md': TABLE, 'Nested.md': NESTED })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -98,5 +99,22 @@ describe('select all in a table cell (decision 209)', () => {
     ok(dir, 'press', 'Escape')
     await until(content, (text) => text.includes('Pears'))
     expect(content()).toMatch(/^Above\.\n\n\| Name +\| Qty \|\n\| -+ \| --- \|\n\| Pears +\| 3 +\|\n\nBelow\.\n$/)
+  })
+})
+
+describe('a table under a list item (third audit, editor 3)', () => {
+  it('stays under the item when a cell is written, every line at its indent', async () => {
+    await typeInFirstCell('Nested.md')
+    ok(dir, 'press', 'Escape')
+    await until(content, (text) => text.includes('ApplesX'))
+    expect(content().split('\n')).toEqual([
+      '- Shopping list',
+      '',
+      '  | Name    | Qty |',
+      '  | ------- | --- |',
+      '  | ApplesX | 3   |',
+      '- After',
+      ''
+    ])
   })
 })
