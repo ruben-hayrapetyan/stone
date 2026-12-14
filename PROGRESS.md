@@ -443,6 +443,7 @@
 | A folder of boards, pictures or PDFs says what it holds when trashed and in the trash (535) | Done 2026-12-14 |
 | An open board deleted on disk is named as deleted (536) | Done 2026-12-14 |
 | The vault search takes every operator, a dash before one, and either Unicode form (537) | Done 2026-12-14 |
+| A picture linked from its note's folder follows a folder renamed and a note moved (538) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7434,6 +7435,20 @@
     the other form in the vault search and the tree's filter, failing first on the Mac.
     Gates: GATES537
 
+538. **A picture linked from its note's folder follows a folder renamed and a note moved** (2026-12-14, the third
+    audit's files-search 3). Decision 484 reads a markdown picture's path from its note's folder first and from the root
+    after, but a rename or a move rewrote such a path only as read from the root (decision 441): renaming `Attachments`
+    to `Media` left `![p](../Attachments/pic.png)` in Notes/Pic.md showing "Missing", and moving Projects/Deep/Rel.md to
+    Notes left `../../Attachments/pic.png`, which from Notes climbs out of the vault and was drawn only because the
+    address is clamped to the root. A markdown link to a file other than a note is now read as the editor shows it, and
+    when it was found from the note's folder it is written again from there after the file or the note moves, keeping a
+    `./` while the file is still below (`rewriteFilePath` in `src/shared/link-rewrite.ts`, told by the store which files
+    were there before the moves). A path from the root and a name alone are rewritten as before.
+    Tests: `tests/unit/link-rewrite-files.test.ts`, with a random suite that a picture moved is found again from its
+    note's folder, failing first; `tests/ui/relative-pictures.test.ts`, a note moved and a folder renamed, failing first
+    on the Mac.
+    Gates: GATES538
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7754,11 +7769,11 @@ Medium:
   values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14,
   decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision
   532), "Add a property" with a name the note has (17, decision 530).
-- Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3), names
-  and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision 537), `-path:`, `-tag:`
-  and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell block, and `read` stopped
-  at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk (10), shell input and
-  tracebacks run into the line before (11).
+- Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
+  decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
+  537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell
+  block, and `read` stopped at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk
+  (10), shell input and tracebacks run into the line before (11).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),

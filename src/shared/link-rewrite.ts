@@ -23,6 +23,8 @@ export interface RewriteContext {
   moves: ReadonlyMap<string, string>
   /** The note a name (a path or file name without `.md`, a title, an alias) found before the moves. */
   resolve: (name: string) => string | null
+  /** Whether a file other than a note was at a vault path before the moves. */
+  fileExists: (relPath: string) => boolean
 }
 
 /**
@@ -79,6 +81,24 @@ function movedFile(written: string, ctx: RewriteContext): string | null {
   return after === undefined ? null : root + after
 }
 
+/**
+ * The new path for a markdown link to a file other than a note, or null to leave it. Its path is read as the editor
+ * shows the file, from the note's folder first and from the root after (decision 484), and is written again from the
+ * note's folder when it was found there and the file or the note has moved: renaming `Attachments` left
+ * `../Attachments/pic.png` showing nothing, and a moved note's `../../Attachments/pic.png` climbed out of the vault
+ * (third audit, files-search 3). A name alone is found anywhere (decision 370) and is left.
+ */
+function rewriteFilePath(written: string, ctx: RewriteContext): string | null {
+  if (!written.includes('/')) return null
+  const beside = written.startsWith('/') ? null : joinPath(folderOf(ctx.source.before), written)
+  if (beside === null || !ctx.fileExists(beside)) return movedFile(written, ctx)
+  const after = ctx.moves.get(beside) ?? beside
+  if (after === beside && ctx.source.after === ctx.source.before) return null
+  const next = relativePath(folderOf(ctx.source.after), after)
+  if (next === written.replace(/^\.\//, '')) return null
+  return written.startsWith('./') && !next.startsWith('../') ? `./${next}` : next
+}
+
 function rewriteWikilink(name: string, ctx: RewriteContext): string | null {
   const written = name.trim()
   const before = ctx.resolve(stem(written))
@@ -123,7 +143,7 @@ function rewriteMarkdownLink(label: string, inside: string, ctx: RewriteContext)
   const toNote = /\.md$/i.test(rawPath)
   if (toNote && target.startsWith('/')) return null
   const written = decodePath(rawPath)
-  const next = toNote ? rewriteMarkdownPath(written, ctx) : movedFile(written, ctx)
+  const next = toNote ? rewriteMarkdownPath(written, ctx) : rewriteFilePath(written, ctx)
   if (next === null) return null
   const fragment = anchorAt === -1 ? '' : target.slice(anchorAt)
   // In angle brackets a space needs no escape, and only the brackets themselves would end the path.

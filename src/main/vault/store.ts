@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
@@ -1485,12 +1486,16 @@ export class Vault extends EventEmitter {
   ): Promise<string[]> {
     if (!this.vaultPath) return []
     const written: string[] = []
+    const vaultPath = this.vaultPath
+    // A file was there before the moves if it moved from there or is there still (third audit, files-search 3).
+    const fileExists = (relPath: string): boolean => moves.has(relPath) || existsSync(toAbsPath(vaultPath, relPath))
     for (const before of plan.candidates) {
       const after = moves.get(before) ?? before
       const absPath = toAbsPath(this.vaultPath, after)
       try {
         const raw = await readNote(absPath)
-        const updated = editKeepingEndings(raw, (text) => rewriteLinks(text, { source: { before, after }, moves, resolve: plan.resolve }))
+        const ctx = { source: { before, after }, moves, resolve: plan.resolve, fileExists }
+        const updated = editKeepingEndings(raw, (text) => rewriteLinks(text, ctx))
         if (updated === raw) continue
         await writeNoteAtomic(absPath, updated)
         written.push(absPath)

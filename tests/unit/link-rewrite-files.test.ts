@@ -14,9 +14,20 @@ const NOTES = ['Index.md', 'Pics/Inside.md']
 const resolveNote = (name: string): string | null =>
   NOTES.find((note) => note.replace(/\.md$/, '') === name || note.endsWith(`/${name}.md`)) ?? null
 
-function ctx(moves: Record<string, string>, source = 'Index.md'): RewriteContext {
-  const after = moves[source] ?? source
-  return { source: { before: source, after }, moves: new Map(Object.entries(moves)), resolve: resolveNote }
+/** The files other than notes in the vault before the moves. */
+const FILES = [
+  'Pics/cat.png',
+  'Pics/Scan 1.pdf',
+  'Pics/Invoice #42.pdf',
+  'Pics/100% done.png',
+  'Attachments/pic.png',
+  'Projects/Deep/img/beside.png',
+  'Notes/img/t.png'
+]
+
+function ctx(moves: Record<string, string>, source = 'Index.md', after = moves[source] ?? source): RewriteContext {
+  const fileExists = (relPath: string): boolean => FILES.includes(relPath) || relPath in moves
+  return { source: { before: source, after }, moves: new Map(Object.entries(moves)), resolve: resolveNote, fileExists }
 }
 
 const folderRenamed = ctx({
@@ -88,6 +99,82 @@ describe('rewriteLinks, for any folder renamed around a picture (decision 441)',
         expect(rewriteLinks(`![[${before}|9]] ![p](/${escape(before)}) ![[${name}.png]]`, moved)).toBe(
           `![[${after}|9]] ![p](/${escape(after)}) ![[${name}.png]]`
         )
+      })
+    )
+  })
+})
+
+describe('rewriteLinks, for a picture whose path is read from its note’s folder (third audit, files-search 3)', () => {
+  it('follows the picture when its folder is renamed, from the note’s folder or the root as it was found', () => {
+    const renamed = ctx({ 'Attachments/pic.png': 'Media/pic.png' }, 'Notes/Pic.md')
+    expect(rewriteLinks('![p](../Attachments/pic.png) ![q](Attachments/pic.png)', renamed)).toBe(
+      '![p](../Media/pic.png) ![q](Media/pic.png)'
+    )
+  })
+
+  it('follows the note when it moves, for a picture found from its folder, and leaves one found from the root', () => {
+    const moved = ctx({}, 'Projects/Deep/Rel.md', 'Notes/Rel.md')
+    const text = '![p](../../Attachments/pic.png) ![b](img/beside.png) ![r](Attachments/pic.png) ![n](pic.png)'
+    expect(rewriteLinks(text, moved)).toBe(
+      '![p](../Attachments/pic.png) ![b](../Projects/Deep/img/beside.png) ![r](Attachments/pic.png) ![n](pic.png)'
+    )
+  })
+
+  it('leaves a picture that moves with its note, keeping its ./', () => {
+    const moves = { 'Notes/Trip.md': 'Journal/Trip.md', 'Notes/img/t.png': 'Journal/img/t.png' }
+    const together = ctx(moves, 'Notes/Trip.md')
+    expect(rewriteLinks('![t](./img/t.png) ![u](img/t.png)', together)).toBe('![t](./img/t.png) ![u](img/t.png)')
+  })
+
+  it('leaves a picture found from its note’s folder when neither it nor the note moved', () => {
+    const elsewhere = ctx({ 'Attachments/pic.png': 'Media/pic.png' }, 'Projects/Deep/Rel.md')
+    expect(rewriteLinks('![b](img/beside.png)', elsewhere)).toBe('![b](img/beside.png)')
+  })
+
+  it('keeps the ./ of a picture moved within the note’s folder, and drops it when it is now above', () => {
+    const within = ctx({ 'Notes/img/t.png': 'Notes/pics/t.png' }, 'Notes/Trip.md')
+    expect(rewriteLinks('![t](./img/t.png)', within)).toBe('![t](./pics/t.png)')
+    const above = ctx({ 'Notes/img/t.png': 'Media/t.png' }, 'Notes/Trip.md')
+    expect(rewriteLinks('![t](./img/t.png)', above)).toBe('![t](../Media/t.png)')
+  })
+
+  it('leaves a picture that is missing, wherever it was looked for', () => {
+    const moved = ctx({}, 'Projects/Deep/Rel.md', 'Notes/Rel.md')
+    expect(rewriteLinks('![m](../gone.png)', moved)).toBe('![m](../gone.png)')
+  })
+})
+
+describe('rewriteLinks, for any picture linked from its note’s folder and moved (third audit, files-search 3)', () => {
+  const segment = fc.stringMatching(/^[A-Za-z][A-Za-z0-9]{0,5}$/)
+  const folder = fc.array(segment, { maxLength: 3 }).map((parts) => parts.join('/'))
+  const join = (base: string, rel: string): string => {
+    const parts = base ? base.split('/') : []
+    for (const part of rel.split('/')) {
+      if (part === '..') parts.pop()
+      else parts.push(part)
+    }
+    return parts.join('/')
+  }
+  const relative = (from: string, to: string): string => {
+    const a = from ? from.split('/') : []
+    const b = to.split('/')
+    let same = 0
+    while (same < a.length && same < b.length - 1 && a[same] === b[same]) same++
+    return [...a.slice(same).map(() => '..'), ...b.slice(same)].join('/')
+  }
+
+  it('is found again from the note’s folder at the picture’s new place', () => {
+    fc.assert(
+      fc.property(folder, folder, folder, (noteFolder, from, to) => {
+        const picture = `${from ? `${from}/` : ''}pic.png`
+        const moved = `${to ? `${to}/` : ''}pic.png`
+        fc.pre(picture !== moved && !picture.startsWith(`${noteFolder}/`) && noteFolder !== from)
+        const note = `${noteFolder ? `${noteFolder}/` : ''}N.md`
+        const written = relative(noteFolder, picture)
+        fc.pre(written.includes('/'))
+        const result = rewriteLinks(`![p](${written})`, ctx({ [picture]: moved }, note))
+        const now = /^!\[p\]\((.*)\)$/.exec(result)![1]
+        expect(join(noteFolder, now)).toBe(moved)
       })
     )
   })

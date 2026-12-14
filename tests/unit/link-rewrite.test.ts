@@ -21,7 +21,13 @@ function resolverFor(paths: string[], titles: Record<string, string> = {}): (nam
 const VAULT = ['Index.md', 'Work/Site.md', 'Work/Plan.md', 'Notes/Daily.md', 'My Notes/Ideas.md']
 
 function ctx(moves: Record<string, string>, source = 'Index.md', sourceAfter = moves[source] ?? source): RewriteContext {
-  return { source: { before: source, after: sourceAfter }, moves: new Map(Object.entries(moves)), resolve: resolverFor(VAULT, { 'Work/Site.md': 'The Site' }) }
+  // The vault holds notes only, so no file other than a note is found beside one.
+  return {
+    source: { before: source, after: sourceAfter },
+    moves: new Map(Object.entries(moves)),
+    resolve: resolverFor(VAULT, { 'Work/Site.md': 'The Site' }),
+    fileExists: () => false
+  }
 }
 
 describe('rewriteLinks, when a note is renamed', () => {
@@ -226,7 +232,8 @@ describe('rewriteLinks, for any vault, move and link', () => {
           const rewritten = rewriteLinks(written.join(' · '), {
             source: { before: source, after: sourceAfter },
             moves,
-            resolve: resolverFor(paths)
+            resolve: resolverFor(paths),
+            fileExists: () => false
           }).split(' · ')
 
           written.forEach((link, i) => {
@@ -242,7 +249,8 @@ describe('rewriteLinks, for any vault, move and link', () => {
     fc.assert(
       fc.property(fc.string(), vaultArb, fc.nat(), (text, paths, at) => {
         const source = paths[at % paths.length]
-        expect(rewriteLinks(text, { source: { before: source, after: source }, moves: new Map(), resolve: resolverFor(paths) })).toBe(text)
+        const still = { source: { before: source, after: source }, moves: new Map(), resolve: resolverFor(paths) }
+        expect(rewriteLinks(text, { ...still, fileExists: () => false })).toBe(text)
       })
     )
   })
