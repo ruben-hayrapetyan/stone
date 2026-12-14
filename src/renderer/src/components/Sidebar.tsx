@@ -39,6 +39,8 @@ import { treeIndent } from '../lib/tree-indent'
 import { folded } from '@shared/folded'
 import { useBoards } from '../boards'
 import { TreeBoardRow } from './TreeBoardRow'
+import { trashBoard } from '../board-files'
+import { showBoard } from '../open-board'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -145,6 +147,7 @@ function FolderRows({
   favorites,
   onOpen,
   onNoteMenu,
+  onBoardMenu,
   onFolderMenu,
   drop,
   onNewNote,
@@ -161,6 +164,7 @@ function FolderRows({
   favorites: string[]
   onOpen: (relPath: string, opts: OpenOpts) => void
   onNoteMenu: (event: React.MouseEvent, note: NoteMeta) => void
+  onBoardMenu: (event: React.MouseEvent, relPath: string) => void
   onFolderMenu: (event: React.MouseEvent, path: string) => void
   drop: TreeDrop
   onNewNote: (path: string) => void
@@ -253,6 +257,7 @@ function FolderRows({
                 favorites={favorites}
                 onOpen={onOpen}
                 onNoteMenu={onNoteMenu}
+                onBoardMenu={onBoardMenu}
                 onFolderMenu={onFolderMenu}
                 drop={drop}
                 onNewNote={onNewNote}
@@ -266,7 +271,9 @@ function FolderRows({
         )
       })}
       {folderFiles(folder).map((file) => {
-        if (file.kind === 'board') return <TreeBoardRow key={file.relPath} relPath={file.relPath} depth={depth} />
+        if (file.kind === 'board') {
+          return <TreeBoardRow key={file.relPath} relPath={file.relPath} depth={depth} onMenu={onBoardMenu} />
+        }
         const { note } = file
         return renaming?.kind === 'note' && renaming.path === note.relPath ? (
           <div key={note.relPath}>{renderRenaming(depth)}</div>
@@ -381,6 +388,23 @@ export function Sidebar() {
     const rows = actedOn(useTreeSelection.getState(), row)
     if (rows.length > 1) openMenu(event, bulkMenu(rows))
     return rows.length > 1
+  }
+
+  // A board's menu, as a note's, for what applies to a board (decision 578).
+  const boardMenu = (event: React.MouseEvent, relPath: string): void => {
+    if (menuForSeveral(event, { kind: 'board', path: relPath })) return
+    openMenu(event, [
+      { id: 'open', label: 'Open', run: () => showBoard(relPath) },
+      { id: 'reveal', label: 'Show in folder', run: () => void window.stone.vault.revealInFolder(relPath) },
+      {
+        id: 'delete',
+        label: 'Move to trash',
+        icon: <IconTrash size={13} />,
+        danger: true,
+        separated: true,
+        run: () => void trashBoard(relPath).catch((err) => toast(describeError(err), 'error'))
+      }
+    ])
   }
 
   const noteMenu = (event: React.MouseEvent, note: NoteMeta): void => {
@@ -673,6 +697,7 @@ export function Sidebar() {
                     favorites={favorites}
                     onOpen={open}
                     onNoteMenu={noteMenu}
+                    onBoardMenu={boardMenu}
                     onFolderMenu={folderMenu}
                     drop={drop}
                     onNewNote={(path) => startNaming({ kind: 'note', folder: path })}

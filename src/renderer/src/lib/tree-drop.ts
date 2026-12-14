@@ -7,12 +7,12 @@ import { parentFolder } from './tree-folders'
  */
 
 export interface Dragged {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   path: string
 }
 
 export interface Move {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   from: string
   /** The folder it goes into, '' for the vault root. */
   to: string

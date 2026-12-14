@@ -9,6 +9,8 @@ import { parentFolder } from '../lib/tree-folders'
 import { focusRowInPlace, rowIndex, type RowAction } from '../lib/tree-keys'
 import { InlineName } from './InlineName'
 import { askName } from '../rename-in-dialog'
+import { trashBoard } from '../board-files'
+import { describeError } from '../lib/errors'
 
 /**
  * Renaming a note or folder in its own row of the tree, as F2 does in VS Code,
@@ -106,20 +108,25 @@ export function useTreeRename({ inTree, reveal }: { inTree: boolean; reveal: (fo
   const onRowAction = (row: HTMLElement, action: RowAction): void => {
     const path = row.dataset.path
     const kind = row.dataset.kind
-    if (!path || (kind !== 'note' && kind !== 'folder')) return
-    const { deleteNote, deleteFolder } = useStone.getState()
+    if (!path || (kind !== 'note' && kind !== 'board' && kind !== 'folder')) return
+    const { deleteNote, deleteFolder, toast } = useStone.getState()
     // Delete on one of several selected rows trashes them all; F2 renames only the row it is on.
     const rows = actedOn(useTreeSelection.getState(), { kind, path })
-    if (action === 'rename') return startRenaming({ kind, path })
+    if (action === 'rename') return kind === 'board' ? undefined : startRenaming({ kind, path })
     if (action === 'undo') return void undoLastTrash()
     // The keys stayed on the page once the row had gone; they go to the row now in its place (decision 170).
     const place = rowIndex(row)
+    const trashOne = (): Promise<string | null> =>
+      kind === 'note' ? deleteNote(path) : kind === 'board' ? trashBoard(path) : deleteFolder(path)
     const trashing =
       rows.length > 1
         ? trashRows(rows)
-        : (kind === 'note' ? deleteNote(path) : deleteFolder(path)).then((into) => {
-            if (into) rememberTrashed([into])
-          })
+        : trashOne().then(
+            (into) => {
+              if (into) rememberTrashed([into])
+            },
+            (err) => toast(describeError(err), 'error')
+          )
     void trashing.then(() => {
       if (place) requestAnimationFrame(() => focusRowInPlace(place))
     })

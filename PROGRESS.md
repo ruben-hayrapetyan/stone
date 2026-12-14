@@ -483,6 +483,7 @@
 | A view keeps its unsaved changes until they are saved or discarded (575) | Done 2026-12-14 |
 | A board goes into the trash and comes back as itself (576) | Done 2026-12-14 |
 | Boards are listed in the file tree, and open from it (577) | Done 2026-12-14 |
+| A board is moved to the trash from the file tree (578) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8029,6 +8030,19 @@
     deleted on disk coming and going, failing first on the Mac; the tree and canvas scenarios, 49 files, pass on the
     Mac.
     Gates: GATES577
+
+578. **A board is moved to the trash from the file tree** (2026-12-14, the third part of the user's answer to the third
+    audit's canvas-views 8). Nothing in Stone deleted a board, and the preload's `canvas.remove`, which nothing called,
+    deleted one for good. A board's row in the tree now has a menu, Open, Show in folder and Move to trash, and Delete
+    or Mod+Backspace on its row trashes it, the row in its place taking the keys (decision 170); several rows selected
+    go together, boards among them (`trashRows`). A board goes into the vault trash under its own name, as decision 576
+    made possible, with an Undo, its waiting change written first (`trashBoard` in `board-files.ts`), and
+    `canvas:delete` now trashes rather than deleting. A board is a third kind of row in the tree's selection, `board`
+    beside `note` and `folder`.
+    Tests: `tests/ui/tree-board-trash.test.ts`, a board trashed from its menu under its own name and brought back by
+    Undo, and one trashed with Delete, the keys moving to the row in its place, failing first on the Mac; the tree and
+    canvas scenarios, 50 files, pass on the Mac.
+    Gates: GATES578
 
 ## Friction log
 

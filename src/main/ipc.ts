@@ -97,7 +97,7 @@ import {
   inspectSession
 } from './code-session'
 import { listThemes, readTheme } from './themes'
-import { createCanvas, deleteCanvas, listCanvases, readCanvas, writeCanvas } from './canvas'
+import { createCanvas, listCanvases, readCanvas, writeCanvas } from './canvas'
 import {
   configurePluginHost,
   discoverPlugins,
@@ -1057,11 +1057,8 @@ export function registerIpc(): void {
     return createCanvas(vault.vaultPath, folder, name)
   })
 
-  handle('canvas:delete', async (relPath: string) => {
-    if (!vault.vaultPath) throw new Error('No vault is open.')
-    await deleteCanvas(vault.vaultPath, relPath)
-    return true
-  })
+  // Into the vault trash, as a note goes, where it was deleted for good (decision 578).
+  handle('canvas:delete', (relPath: string) => vault.deleteFile(relPath))
 
   // ------------------------------------------------- themes and snippets
 

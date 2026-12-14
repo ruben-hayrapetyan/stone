@@ -7,7 +7,7 @@
  */
 
 export interface TreeRow {
-  kind: 'note' | 'folder'
+  kind: 'note' | 'board' | 'folder'
   path: string
 }
 

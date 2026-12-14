@@ -155,9 +155,3 @@ export async function createCanvas(
   await writeBoardFile(candidate, canvasText('', EMPTY))
   return { relPath: path.relative(vaultPath, candidate).split(path.sep).join('/') }
 }
-
-export async function deleteCanvas(vaultPath: string, relPath: string): Promise<void> {
-  const abs = toAbsPath(vaultPath, relPath)
-  assertInsideVault(vaultPath, abs)
-  await fs.rm(abs, { force: true })
-}

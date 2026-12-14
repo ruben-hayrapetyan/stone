@@ -3,6 +3,7 @@ import { describeError } from './lib/errors'
 import { moveChoices, moveTarget } from './lib/move-targets'
 import { intoItself, movesInto, rowList, type Row } from './lib/tree-multi'
 import { useStone, type TextRequest } from './store'
+import { trashBoard } from './board-files'
 
 /**
  * Moving and trashing several rows of the file tree at once (decision 121).
@@ -79,7 +80,11 @@ export async function trashRows(rows: Row[]): Promise<void> {
   let went = 0
   for (const row of rows) {
     try {
-      const into = await (row.kind === 'note' ? store.deleteNote(row.path, true) : store.deleteFolder(row.path, true))
+      const into = await (row.kind === 'note'
+        ? store.deleteNote(row.path, true)
+        : row.kind === 'board'
+          ? trashBoard(row.path, true)
+          : store.deleteFolder(row.path, true))
       went += 1
       if (into) trashed.push(into)
     } catch (err) {

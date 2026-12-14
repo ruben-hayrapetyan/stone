@@ -13,7 +13,7 @@ function rowOf(target: EventTarget | null): Row | null {
   const el = (target as HTMLElement | null)?.closest<HTMLElement>('[data-treerow]')
   const kind = el?.dataset.kind
   const path = el?.dataset.path
-  return path !== undefined && (kind === 'note' || kind === 'folder') ? { kind, path } : null
+  return path !== undefined && (kind === 'note' || kind === 'board' || kind === 'folder') ? { kind, path } : null
 }
 
 export function useTreeSelect(tree: RefObject<HTMLElement | null>) {

@@ -79,6 +79,7 @@ import {
   listTrash,
   previewTrashed,
   restoreFromTrash,
+  trashFile,
   trashFolder,
   trashNote
 } from './trash'
@@ -1133,6 +1134,12 @@ export class Vault extends EventEmitter {
     this.rebuildBacklinks()
     this.emitEvent({ type: 'note-removed', relPath })
     return { ok: true, trashed }
+  }
+
+  /** A file that is not a note, such as a board, into the trash under its own extension (decisions 576 and 578). */
+  async deleteFile(relPath: string): Promise<{ trashed: string }> {
+    if (!this.vaultPath) throw new Error('No vault is open.')
+    return { trashed: await trashFile(this.vaultPath, relPath) }
   }
 
   /** Rename a note and repoint every `[[wikilink]]` that referenced it. */

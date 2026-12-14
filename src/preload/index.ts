@@ -314,7 +314,8 @@ const api = {
     write: (relPath: string, data: CanvasData, base?: CanvasData) =>
       call<{ conflictCopy?: string }>('canvas:write', relPath, data, base),
     create: (folder: string, name: string) => call<{ relPath: string }>('canvas:create', folder, name),
-    remove: (relPath: string) => call<boolean>('canvas:delete', relPath)
+    /** Into the vault trash; gives the board's place there, for Undo. */
+    remove: (relPath: string) => call<{ trashed: string }>('canvas:delete', relPath)
   },
 
   plugins: {
