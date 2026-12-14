@@ -21,11 +21,16 @@ afterAll(() => {
 })
 
 /** The text of each line the editor draws, without the widgets beside or over it. */
+// Each line's words without the widgets drawn beside them, a footnote's number apart (decision 551).
 const shownLines = (): string[] =>
   ok(
     dir,
     'eval',
-    "[...document.querySelectorAll('.note .cm-line')].map((line) => { const copy = line.cloneNode(true); copy.querySelectorAll('[contenteditable=false]').forEach((w) => w.remove()); return copy.textContent }).filter(Boolean)"
+    `[...document.querySelectorAll('.note .cm-line')].map((line) => {
+      const copy = line.cloneNode(true)
+      copy.querySelectorAll('[contenteditable=false]:not(.tok-footnote--ref)').forEach((w) => w.remove())
+      return copy.textContent
+    }).filter(Boolean)`
   ).value as string[]
 
 describe('brackets with no address (decision 300)', () => {
@@ -36,7 +41,7 @@ describe('brackets with no address (decision 300)', () => {
       'See [1] and [TODO] here, and [a note][ref].',
       '[x]done',
       '[ref]: Other.md',
-      'A note^1 and Other and site.',
+      'A note1 and Other and site.',
       '^1: The note.'
     ])
   })
