@@ -81,7 +81,8 @@ import { codeBlockIndent } from './code-indent'
 import { codeLineNumbers } from './code-line-numbers'
 import { vscodeLineKeys } from './vscode-keys'
 import type { LinkOpen } from '../lib/link-open'
-import { linkInsertion } from '../lib/link-complete'
+import { insideOpenLink, linkInsertion, linkSectionTyped, sectionOptions } from '../lib/link-complete'
+import { buildLinkIndex, resolveName } from '@shared/link-index'
 import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
 import { publishCursor } from './status-feed'
@@ -506,6 +507,8 @@ export function Editor({
       const match = context.matchBefore(/!?\[\[[^\]]*/)
       if (!match) return null
       const opening = context.state.sliceDoc(match.from, match.to).indexOf('[[')
+      const inner = context.state.sliceDoc(match.from + opening + 2, match.to)
+      if (inner.includes('#') || inner.includes('|')) return sectionSource(inner, match.from + opening + 2, context)
       return {
         from: match.from + opening + 2,
         options: notesRef.current.slice(0, 400).map((note) => ({
@@ -516,7 +519,30 @@ export function Editor({
           apply: (view: EditorView, _picked: Completion, from: number, to: number) =>
             applyLink(view, linkNameFor(note, notesRef.current), from, to)
         })),
-        validFor: /^[^\]]*$/
+        validFor: /^[^\]#|]*$/
+      }
+    }
+
+    /** After `[[Note#`, the note's headings; after `#^`, its blocks (third audit, editor 14). */
+    const sectionSource = (inner: string, innerFrom: number, context: CompletionContext): CompletionResult | null => {
+      const typed = linkSectionTyped(inner)
+      if (!typed) return null
+      const notes = notesRef.current
+      const relPath = typed.name ? resolveName(buildLinkIndex(notes), typed.name) : context.state.facet(notePathFacet)
+      const note = notes.find((one) => one.relPath === relPath)
+      if (!note) return null
+      return {
+        from: innerFrom + typed.at,
+        options: sectionOptions(note, typed.kind).map((option, index) => ({
+          label: option.label,
+          detail: option.detail,
+          type: 'text',
+          // In the note's order, not the alphabet's.
+          boost: -Math.min(index, 99),
+          apply: (view: EditorView, _picked: Completion, from: number, to: number) =>
+            applyLink(view, option.insert, from, to)
+        })),
+        validFor: typed.kind === 'block' ? /^[\w-]*$/ : /^[^\]#|^]*$/
       }
     }
 
@@ -557,6 +583,8 @@ export function Editor({
       // and a preprocessor directive in the rest.
       if (!inProse(context.state, context.pos)) return null
       const line = context.state.doc.lineAt(context.pos)
+      // In a `[[link` a `#` starts a heading, which the link's own list offers (third audit, editor 14).
+      if (insideOpenLink(line.text.slice(0, context.pos - line.from))) return null
       const at = tagBeingTyped(line.text.slice(0, context.pos - line.from))
       if (at === null) return null
       return {
