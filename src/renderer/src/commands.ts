@@ -33,6 +33,7 @@ import { indexForNumber, tabForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
 import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
+import { TABLE_COMMANDS } from './table-commands'
 import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
 import { LSP_COMMANDS } from './lsp-commands'
@@ -774,6 +775,7 @@ export const COMMANDS: CommandDef[] = [
     run: () => s().openFolderInNewWindow()
   },
   ...EDITOR_COMMANDS,
+  ...TABLE_COMMANDS,
   ...APP_COMMANDS,
   ...CODE_COMMANDS,
   ...DEBUG_COMMANDS,

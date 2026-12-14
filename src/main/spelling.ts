@@ -1,4 +1,25 @@
-import { BrowserWindow, Menu, type MenuItemConstructorOptions, type WebContents } from 'electron'
+import { BrowserWindow, ipcMain, Menu, type MenuItemConstructorOptions, type WebContents } from 'electron'
+
+interface ContextCommand {
+  id: string
+  label: string
+}
+
+/** The commands the page offered for what is being right-clicked, until its menu opens. */
+const offered = new WeakMap<WebContents, ContextCommand[]>()
+
+/**
+ * The page offers commands for what is being right-clicked as the click lands, ahead of the menu, which has them
+ * after its editing items: a table cell's rows and columns (decision 605). They run as a menu bar item does.
+ */
+export function acceptContextCommands(): void {
+  ipcMain.on('menu:context-commands', (event, commands: unknown) => {
+    const sane = Array.isArray(commands)
+      ? commands.filter((c): c is ContextCommand => typeof c?.id === 'string' && typeof c?.label === 'string')
+      : []
+    offered.set(event.sender, sane)
+  })
+}
 
 /**
  * The right-click menu for a misspelled word.
@@ -45,6 +66,13 @@ export function registerSpellingMenu(contents: WebContents): void {
         { type: 'separator' },
         { role: 'selectAll', enabled: editFlags.canSelectAll }
       )
+    }
+
+    const commands = offered.get(contents) ?? []
+    offered.delete(contents)
+    if (commands.length > 0) {
+      if (items.length > 0) items.push({ type: 'separator' })
+      for (const { id, label } of commands) items.push({ label, click: () => contents.send('menu:invoke', id) })
     }
 
     // Right-clicking the page background is not a request for an empty menu.

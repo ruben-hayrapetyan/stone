@@ -1,4 +1,4 @@
-import { EditorSelection, type ChangeSpec } from '@codemirror/state'
+import { EditorSelection, EditorState, type ChangeSpec, type TransactionSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { madeLinkAddress } from '@shared/autolink'
 import { withoutFormatting } from '@shared/without-formatting'
@@ -51,12 +51,11 @@ function trimmedRange(text: string, from: number): { from: number; to: number; t
  * the asterisks left out, which is what a double-click gives you).
  */
 function wrapState(
-  view: EditorView,
+  state: EditorState,
   from: number,
   to: number,
   marker: InlineMarker
 ): 'inside' | 'outside' | 'none' {
-  const { state } = view
   const text = state.sliceDoc(from, to)
   const open = marker
   const close = closerOf(marker)
@@ -91,15 +90,37 @@ export function isWrapped(view: EditorView, marker: InlineMarker): boolean {
   const { from, to } = view.state.selection.main
   if (from === to) return false
   const range = trimmedRange(view.state.sliceDoc(from, to), from)
-  return wrapState(view, range.from, range.to, marker) !== 'none'
+  return wrapState(view.state, range.from, range.to, marker) !== 'none'
 }
 
 /** Wrap the selection in a marker, or unwrap it when it is already wrapped. */
 export function wrapSelection(view: EditorView, marker: InlineMarker): boolean {
+  view.dispatch(wrapping(view.state, marker))
+  view.focus()
+  return true
+}
+
+/**
+ * A table cell's text with `from` to `to` wrapped in a marker, or unwrapped, as the note does it, and what is selected
+ * after: ⌘B and ⌘I did nothing in a cell (decision 605).
+ */
+export function cellWrapped(
+  text: string,
+  from: number,
+  to: number,
+  marker: InlineMarker
+): { text: string; from: number; to: number } {
+  const state = EditorState.create({ doc: text, selection: EditorSelection.range(from, to) })
+  const next = state.update(wrapping(state, marker)).state
+  return { text: next.doc.toString(), from: next.selection.main.from, to: next.selection.main.to }
+}
+
+/** The change that wraps each selected range in a marker, or unwraps one wrapped already. */
+function wrapping(state: EditorState, marker: InlineMarker): TransactionSpec {
   const open = marker
   const close = closerOf(marker)
 
-  const changes = view.state.changeByRange((range) => {
+  return state.changeByRange((range) => {
     // With no selection, drop an empty pair and put the caret between them.
     if (range.empty) {
       return {
@@ -108,10 +129,10 @@ export function wrapSelection(view: EditorView, marker: InlineMarker): boolean {
       }
     }
 
-    const inner = trimmedRange(view.state.sliceDoc(range.from, range.to), range.from)
-    const state = wrapState(view, inner.from, inner.to, marker)
+    const inner = trimmedRange(state.sliceDoc(range.from, range.to), range.from)
+    const wrapped = wrapState(state, inner.from, inner.to, marker)
 
-    if (state === 'inside') {
+    if (wrapped === 'inside') {
       const bare = inner.text.slice(open.length, -close.length)
       return {
         changes: { from: inner.from, to: inner.to, insert: bare },
@@ -119,7 +140,7 @@ export function wrapSelection(view: EditorView, marker: InlineMarker): boolean {
       }
     }
 
-    if (state === 'outside') {
+    if (wrapped === 'outside') {
       return {
         changes: [
           { from: inner.from - open.length, to: inner.from },
@@ -134,10 +155,6 @@ export function wrapSelection(view: EditorView, marker: InlineMarker): boolean {
       range: EditorSelection.range(inner.from, inner.to + open.length + close.length)
     }
   })
-
-  view.dispatch(changes)
-  view.focus()
-  return true
 }
 
 /**

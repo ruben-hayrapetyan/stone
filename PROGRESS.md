@@ -510,6 +510,7 @@
 | A Wikipedia clip has no [edit] under its headings (602) | Done 2026-12-14 |
 | A Notion HTML page comes in without its icons, its toggle headings as headings (603) | Done 2026-12-14 |
 | Ticking a task writes the day it was done, and unticking takes it off (604) | Done 2026-12-14 |
+| A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu (605) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8372,6 +8373,21 @@
     first on the Mac, and decision 487's scenario given the day; the scenarios that tick tasks, 27 files, pass on the
     Mac.
     Gates: GATES604
+
+605. **A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu** (2026-12-14,
+    the third audit's editor 22, low, built as the user chose on 2026-12-14). ⌘B and ⌘I did nothing in a table cell, and
+    rows and columns were added and deleted only with ⌥⌘ arrows and ⌥⌘⌫, which nothing announced. In a cell, ⌘B and ⌘I
+    now wrap what is selected, or unwrap it, by the note's own rule (`cellWrapped` in `editor/format.ts`, which
+    `wrapSelection` now shares), typed in so the cell's undo takes it back. Six commands, Add a table row above and
+    below, Add a table column to the left and right, Delete the table row and Delete the table column, are in the
+    palette with the cell's keys beside them, and in the cell's right-click menu after Cut, Copy and Paste
+    (`editor/table-cell-commands.ts`, `table-commands.ts`). A command acts on the cell the caret is in, writing what is
+    typed there with it, or on the one it was in when the palette opened; with none it says to put the caret in a cell.
+    The page offers the menu's commands as the right-click lands, and main adds them to the native menu it opens, which
+    keeps its spelling suggestions (`acceptContextCommands` in `src/main/spelling.ts`).
+    Tests: `tests/unit/cell-format.test.ts`, failing first; `tests/ui/table-cell-commands.test.ts`, failing first on the
+    Mac; the scenarios with tables, menus or the palette, 43 files, pass on the Mac.
+    Gates: GATES605
 
 ## Friction log
 

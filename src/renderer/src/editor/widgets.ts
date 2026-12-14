@@ -38,6 +38,7 @@ import {
   type TableEdit,
   type TableModel
 } from './table'
+import { CELL_MARKERS, enterTableCell, TABLE_CELL_ACTIONS, wrapInCell } from './table-cell-commands'
 
 /**
  * The block and inline widgets live preview swaps in for raw markdown.
@@ -1352,6 +1353,13 @@ export class TableWidget extends WidgetType {
       cell.textContent = cell.dataset.source ?? ''
       held?.drop()
       holdCell(cell)
+      enterTableCell({ view, fromLine: this.fromLine, cell, apply: (op) => apply(cell, op) })
+    })
+
+    // The cell's right-click menu offers its rows and columns (decision 605).
+    wrap.addEventListener('contextmenu', (event) => {
+      if (!(event.target as HTMLElement).closest?.('[data-row]')) return
+      window.stone.menu.offerInContextMenu(TABLE_CELL_ACTIONS.map(({ id, label }) => ({ id, label })))
     })
 
     wrap.addEventListener('focusout', (event) => {
@@ -1418,6 +1426,14 @@ export class TableWidget extends WidgetType {
       if (event.key.toLowerCase() === 'a' && (IS_MAC ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey) {
         event.preventDefault()
         getSelection()?.selectAllChildren(cell)
+        return
+      }
+
+      // ⌘B and ⌘I as in the note (decision 605).
+      const marker = mod && !event.altKey && !event.shiftKey ? CELL_MARKERS[event.key.toLowerCase()] : undefined
+      if (marker) {
+        event.preventDefault()
+        wrapInCell(cell, marker)
         return
       }
 
