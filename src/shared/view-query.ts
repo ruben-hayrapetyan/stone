@@ -141,7 +141,11 @@ export function timelineGroups(
   return { days: [...byDay].sort(([a], [b]) => (a < b ? 1 : -1)), undated }
 }
 
-export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: string; notes: NoteMeta[] }[] {
+export function groupRows(
+  rows: NoteMeta[],
+  groupBy: string | null,
+  options: string[] = []
+): { key: string; notes: NoteMeta[] }[] {
   if (!groupBy) return [{ key: '', notes: rows }]
   const map = new Map<string, NoteMeta[]>()
   for (const note of rows) {
@@ -150,6 +154,10 @@ export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: stri
     const keys = valueToStrings(builtInValue(note, groupBy))
     for (const key of keys.length > 0 ? keys : ['']) map.set(key, [...(map.get(key) ?? []), note])
   }
+  // A column for each value the property takes in the vault, as Notion draws one for each option: a board of the
+  // notes not Done had no Done column to drag a finished card into (third audit, canvas-views 12).
+  const shown = new Set([...map.keys()].map((key) => key.toLowerCase()))
+  for (const option of options) if (!shown.has(option.toLowerCase())) map.set(option, [])
   return [...map.entries()]
     .map(([key, notes]) => ({ key, notes }))
     .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))

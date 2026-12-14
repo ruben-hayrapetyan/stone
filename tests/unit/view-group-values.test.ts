@@ -65,3 +65,36 @@ describe('a board grouped by a date, for any day (decision 422)', () => {
     )
   })
 })
+
+describe("a board's columns for the values its property takes (third audit, canvas-views 12)", () => {
+  const titles = (notes: NoteMeta[], options: string[]): [string, string[]][] =>
+    groupRows(notes, 'status', options).map((group) => [group.key, group.notes.map((n) => n.title)])
+
+  it('has a column, empty, for each value no note it lists has, so a card can be moved there', () => {
+    const notes = [note('A', { status: 'Doing' }), note('B', {})]
+    expect(titles(notes, ['Doing', 'Done', 'Todo'])).toEqual([
+      ['Doing', ['A']],
+      ['Done', []],
+      ['Todo', []],
+      ['', ['B']]
+    ])
+  })
+
+  it('has one column for a value its notes write in another case', () => {
+    expect(titles([note('A', { status: 'done' })], ['Done'])).toEqual([['done', ['A']]])
+  })
+})
+
+describe("a board's columns, for any notes and values (third audit, canvas-views 12)", () => {
+  it('lists every note once per value, and has a column for every value', () => {
+    const value = fc.constantFrom('Todo', 'Doing', 'Done', 'Later')
+    fc.assert(
+      fc.property(fc.array(fc.option(value, { nil: undefined })), fc.uniqueArray(value), (statuses, options) => {
+        const notes = statuses.map((status, i) => note(`N${i}`, status === undefined ? {} : { status }))
+        const groups = groupRows(notes, 'status', options)
+        expect(groups.flatMap((group) => group.notes).length).toBe(notes.length)
+        for (const option of options) expect(groups.some((group) => group.key === option)).toBe(true)
+      })
+    )
+  })
+})

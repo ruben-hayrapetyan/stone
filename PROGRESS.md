@@ -439,6 +439,7 @@
 | A click doesn't write a board, and a key pressed in a dialog stays there (531) | Done 2026-12-14 |
 | A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown (532) | Done 2026-12-14 |
 | A day with a time is edited in a field for both (533) | Done 2026-12-14 |
+| A board has a column for each value its property takes (534) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7379,6 +7380,17 @@
     on the Mac.
     Gates: GATES533
 
+534. **A board has a column for each value its property takes** (2026-12-14, the third audit's canvas-views 12). A board
+    drew a column only for the values its listed notes had, so a board of the notes not Done, grouped by status, had
+    "Doing" and "Todo" and nowhere to drag a finished card. As Notion draws a column for each option, a board now has
+    one, empty or not, for each value the property takes across the vault (`PropertyDef.options`, given to `groupRows`),
+    matched without regard to case so `done` and `Done` are one column. A table grouped the same way lists only the
+    groups it has rows in, as before. A property no note has a value for yet still has no columns to offer.
+    Tests: `tests/unit/view-group-values.test.ts`, with a random suite that every note is listed and every value has a
+    column, failing first; `tests/ui/board-option-columns.test.ts`, the Done column and a card dragged into it, failing
+    first on the Mac.
+    Gates: GATES534
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7695,10 +7707,10 @@ Medium:
   (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10, decision 531),
-  folders holding only boards, pictures or PDFs read as empty (11), board columns for values no note has (12), a view's
-  unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day with a time in a date field
-  (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the note has
-  (17, decision 530).
+  folders holding only boards, pictures or PDFs read as empty (11), board columns for values no note has (12, decision
+  534), a view's unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day with a time in
+  a date field (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the
+  note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for

@@ -944,7 +944,10 @@ export function DatabaseView() {
       .sort((a, b) => (dueDay(a.due) ?? '9999').localeCompare(dueDay(b.due) ?? '9999'))
   }, [tasks, rows, view])
 
-  const groups = useMemo(() => groupRows(rows, view?.groupBy ?? null), [rows, view])
+  const groups = useMemo(() => {
+    const options = view?.kind === 'board' ? schema.find((p) => p.key === view.groupBy)?.options : undefined
+    return groupRows(rows, view?.groupBy ?? null, options)
+  }, [rows, view, schema])
 
   // Rollups walk the relation graph, so the indexes are built once per change
   // rather than per cell — a table of 200 rows would otherwise rescan every edge
