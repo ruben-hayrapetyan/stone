@@ -17,12 +17,17 @@ export function lineMatches(raw: string, matcher: RegExp): SearchMatch[] {
   for (let line = 0; line < lines.length && rows.length < MAX_ROWS; line++) {
     const whole = lines[line]
     const indent = whole.length - whole.trimStart().length
-    const text = whole.trim().slice(0, DISPLAY_CHARS)
+    const words = whole.trimEnd().length
     for (const match of whole.matchAll(global)) {
       if (rows.length >= MAX_ROWS) break
       // A match of nothing has nothing to mark or replace.
       if (match[0] === '') continue
-      rows.push({ line, text, indent, from: match.index, to: match.index + match[0].length, matched: match[0] })
+      const to = match.index + match[0].length
+      // A match in the indentation or the trailing space keeps that space in its row, to be marked: two spaces
+      // searched for in an indented line were listed with nothing marked (decision 591).
+      const from = Math.min(indent, match.index)
+      const text = whole.slice(from, Math.max(words, to)).slice(0, DISPLAY_CHARS)
+      rows.push({ line, text, indent: from, from: match.index, to, matched: match[0] })
     }
   }
   return rows

@@ -1029,7 +1029,8 @@ body.is-resizing * {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Runs of spaces as written, as VS Code's rows keep them: a search for two spaces showed one (decision 591). */
+  white-space: pre;
 }
 
 .hit__text--muted {

@@ -70,3 +70,32 @@ describe('lineMatches, for any note and word', () => {
     )
   })
 })
+
+describe('rows for matches in a line’s spaces (decision 591)', () => {
+  const twoSpaces = /  /g
+
+  it('keep the spaces inside a line as written', () => {
+    const [row] = lineMatches('Two  spaces here.', twoSpaces)
+    expect(row.text).toBe('Two  spaces here.')
+    expect(row.text.slice(row.from - row.indent, row.to - row.indent)).toBe('  ')
+  })
+
+  it('show the indentation from where a match in it starts, so it is marked', () => {
+    const rows = lineMatches('    x = 1', twoSpaces)
+    expect(rows.map((row) => [row.text, row.from - row.indent, row.to - row.indent])).toEqual([
+      ['    x = 1', 0, 2],
+      ['  x = 1', 0, 2]
+    ])
+  })
+
+  it('show trailing spaces a match runs into', () => {
+    const [row] = lineMatches('end  ', /d  $/g)
+    expect(row.text).toBe('end  ')
+    expect(row.text.slice(row.from - row.indent, row.to - row.indent)).toBe('d  ')
+  })
+
+  it('still drop the indentation and trailing spaces of a match in the words', () => {
+    const [row] = lineMatches('    value = 1  ', /value/g)
+    expect([row.text, row.indent]).toEqual(['value = 1', 4])
+  })
+})

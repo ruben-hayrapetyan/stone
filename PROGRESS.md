@@ -496,6 +496,7 @@
 | A board's columns read and run as the table's values do (588) | Done 2026-12-14 |
 | A regular expression that does not compile says so under the search field (589) | Done 2026-12-14 |
 | Move to… names the folder and the note in its way as they are spelt (590) | Done 2026-12-14 |
+| Search rows keep a line's spaces (591) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8200,6 +8201,16 @@
     failing first and each run where the disk ignores case; the move scenarios, 25 files, pass on the Mac.
     Gates: GATES590
 
+591. **Search rows keep a line's spaces** (2026-12-14, the third audit's files-search 14, low). A search for two spaces,
+    which decision 496 made possible, listed `Two  spaces here` with one space and a thin mark, as the row's text did
+    not keep runs of spaces; and an indented line's matches with nothing marked, as the row dropped the line's leading
+    spaces, where the matches were. Rows now keep runs of spaces as written, as VS Code's do, and a match in a line's
+    indentation or trailing space keeps that space in its row, shown from where the match starts and marked
+    (`lineMatches` in `src/shared/search-lines.ts`). A match in the words still drops the indentation.
+    Tests: `tests/unit/search-lines.test.ts`, failing first, with `search-lines.ts` at 100% from its examples;
+    `tests/ui/search-row-spaces.test.ts`, failing first on the Mac; the search scenarios, 13 files, pass on the Mac.
+    Gates: GATES591
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8539,8 +8550,8 @@ Medium:
   571).
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590),
-  import-clip 22 to 27, each in its file.
+  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14,
+  decision 591), import-clip 22 to 27, each in its file.
 
 ## Open questions
 
