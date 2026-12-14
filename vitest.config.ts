@@ -191,6 +191,7 @@ export const FULLY_COVERED = [
   'src/shared/task-line.ts',
   'src/shared/one-at-a-time.ts',
   'src/shared/nl-date.ts',
+  'src/shared/date-field.ts',
   'src/shared/properties.ts',
   'src/shared/view-query.ts',
   'src/shared/query.ts',

@@ -22,6 +22,7 @@ import {
   runView,
   timelineGroups
 } from '@shared/view-query'
+import { dateField } from '@shared/date-field'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
@@ -583,13 +584,14 @@ function Cell({
     )
   }
 
+  const field = type === 'date' ? dateField(draft) : { type: type === 'number' ? 'number' : 'text', value: draft }
   return (
     <td onClick={(e) => e.stopPropagation()}>
       <input
         className="field field--cell"
         autoFocus
-        type={type === 'date' ? 'date' : type === 'number' ? 'number' : 'text'}
-        value={draft}
+        type={field.type}
+        value={field.value}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => held.current?.write()}
         onKeyDown={(e) => {

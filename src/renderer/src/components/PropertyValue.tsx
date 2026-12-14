@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PropertyDef, PropertyType } from '@shared/types'
 import { propertyScalar, readFrontmatterKey, readFrontmatterList } from '@shared/frontmatter'
+import { dateField } from '@shared/date-field'
 import { SuggestInput } from './SuggestInput'
 
 interface Props {
@@ -15,7 +16,6 @@ interface Props {
 
 function inputTypeFor(type: PropertyType): string {
   if (type === 'number') return 'number'
-  if (type === 'date') return 'date'
   if (type === 'url') return 'url'
   return 'text'
 }
@@ -74,8 +74,7 @@ export function PropertyValue({ id, name, type, def, content, setScalar, setList
     <input
       id={id}
       className="field props__value"
-      type={inputTypeFor(type)}
-      value={draft ?? stored}
+      {...(type === 'date' ? dateField(draft ?? stored) : { type: inputTypeFor(type), value: draft ?? stored })}
       onChange={(e) => write(e.target.value)}
       onBlur={done}
     />

@@ -438,6 +438,7 @@
 | Naming a property the note has leads to it, and keeps its value (530) | Done 2026-12-14 |
 | A click doesn't write a board, and a key pressed in a dialog stays there (531) | Done 2026-12-14 |
 | A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown (532) | Done 2026-12-14 |
+| A day with a time is edited in a field for both (533) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7367,6 +7368,17 @@
     the Mac.
     Gates: GATES532
 
+533. **A day with a time is edited in a field for both** (2026-12-14, the third audit's canvas-views 15). `due:
+    2026-12-20T14:00` showed as "2026-12-20 14:00" in the table, but its cell and the Properties panel opened a day
+    field, which can't hold a time and so showed empty, as if unset, and a day picked there was written without the
+    14:00. A day with a time now opens in a day-and-time field, as Obsidian's "Date & time" type, and what neither field
+    holds, a zone or a range, opens as written in a text field (`dateField` in `src/shared/date-field.ts`). An unquoted
+    value with seconds is still read by YAML as a moment and shown as its day, as before.
+    Tests: `tests/unit/date-field.test.ts`, with a random suite that the field holds any day and time as written,
+    failing first; `tests/ui/date-time-fields.test.ts`, the cell and the panel of `due: 2026-12-20T14:00`, failing first
+    on the Mac.
+    Gates: GATES533
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7685,8 +7697,8 @@ Medium:
   deleting boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10, decision 531),
   folders holding only boards, pictures or PDFs read as empty (11), board columns for values no note has (12), a view's
   unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day with a time in a date field
-  (15), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the note has (17, decision
-  530).
+  (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the note has
+  (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for
