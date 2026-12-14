@@ -22,6 +22,29 @@ function writer(): { write: (base64: string, name: string) => Promise<string>; c
   }
 }
 
+// A note teaching inline pictures came in with its example in a code block rewritten to a link to Attachments
+// (decision 599).
+describe('a data: picture in a code block (decision 599)', () => {
+  it('is left in the code as written, and one in the text after it is still written as a file', async () => {
+    const { write, calls } = writer()
+    const example = `![logo](data:image/png;base64,${BIG})`
+    const note = `Write it so:\n\n\`\`\`markdown\n${example}\n\`\`\`\n\nIt shows:\n\n${example}\n`
+    const out = await picturesAsFiles(note, write)
+    const shown = '![logo](/Attachments/logo.png)'
+    expect(out).toBe(`Write it so:\n\n\`\`\`markdown\n${example}\n\`\`\`\n\nIt shows:\n\n${shown}\n`)
+    expect(calls).toEqual([[SMALLEST_FILE, 'logo.png']])
+  })
+
+  it('is left in a block fenced with tildes, and in one never closed', async () => {
+    const { write, calls } = writer()
+    const example = `![logo](data:image/png;base64,${BIG})`
+    for (const note of [`~~~\n${example}\n~~~\n`, `\`\`\`\n${example}\n`]) {
+      expect(await picturesAsFiles(note, write)).toBe(note)
+    }
+    expect(calls).toEqual([])
+  })
+})
+
 describe('a data: picture in a clip or an import (decision 499)', () => {
   it('is written as a file and linked by its words', async () => {
     const { write, calls } = writer()

@@ -1,10 +1,12 @@
 /**
  * A picture a clipped or imported page holds in its address, `data:image/png;base64,…`, written to the attachments
  * folder and linked, as a pasted picture is (decision 499). It came into the note as written, so a 2 MB picture was
- * a 2 MB line. A small one, an icon or a spacer, stays where it is.
+ * a 2 MB line. A small one, an icon or a spacer, stays where it is. One in a code block is the code's own, and stays as
+ * written: a note teaching inline pictures had its example taken out of its code (decision 599).
  */
 
 import { markdownPath } from './markdown-link'
+import { proseLines } from './visible-text'
 
 /** Pictures smaller than this many bytes stay in the note: an icon is not worth a file. */
 export const SMALLEST_FILE = 1024
@@ -24,18 +26,25 @@ export type PictureWriter = (base64: string, name: string) => Promise<string>
 
 /** The note with each of its large `data:` pictures written by `write` and linked where it went. */
 export async function picturesAsFiles(markdown: string, write: PictureWriter): Promise<string> {
+  // A picture's address holds no line break, so the note is read a line at a time, and its code left out.
+  const lines = markdown.split('\n')
+  const prose = proseLines(lines)
   const written = new Map<string, string>()
-  for (const [, alt, type, wrapped] of markdown.matchAll(DATA_PICTURE)) {
-    const extension = extensionOf(type)
-    const base64 = wrapped.replace(ENCODED_SPACE, '')
-    if (decodedSize(base64) < SMALLEST_FILE || !extension || written.has(base64)) continue
-    const name = alt.replace(/\\(.)/g, '$1').trim() || 'picture'
-    written.set(base64, await write(base64, `${name}.${extension}`))
+  for (const line of lines.filter((_, n) => prose[n])) {
+    for (const [, alt, type, wrapped] of line.matchAll(DATA_PICTURE)) {
+      const extension = extensionOf(type)
+      const base64 = wrapped.replace(ENCODED_SPACE, '')
+      if (decodedSize(base64) < SMALLEST_FILE || !extension || written.has(base64)) continue
+      const name = alt.replace(/\\(.)/g, '$1').trim() || 'picture'
+      written.set(base64, await write(base64, `${name}.${extension}`))
+    }
   }
-  return markdown.replace(DATA_PICTURE, (whole, alt: string, _type: string, wrapped: string) => {
-    const place = written.get(wrapped.replace(ENCODED_SPACE, ''))
-    return place === undefined ? whole : `![${alt}](${markdownPath(place)})`
-  })
+  const linked = (line: string): string =>
+    line.replace(DATA_PICTURE, (whole, alt: string, _type: string, wrapped: string) => {
+      const place = written.get(wrapped.replace(ENCODED_SPACE, ''))
+      return place === undefined ? whole : `![${alt}](${markdownPath(place)})`
+    })
+  return lines.map((line, n) => (prose[n] ? linked(line) : line)).join('\n')
 }
 
 /** The file extension for a picture's kind, or null for a kind no file is named by. */

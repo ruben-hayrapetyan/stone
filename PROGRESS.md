@@ -504,6 +504,7 @@
 | A markdown link to a note shows the note's card on hover (596) | Done 2026-12-14 |
 | A wikilink to a heading or a block reads Target › Second section in the editor (597) | Done 2026-12-14 |
 | A table cell draws inline maths and breaks its line at <br> (598) | Done 2026-12-14 |
+| A data: picture in a code block stays in the code (599) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8297,6 +8298,16 @@
     Tests: `tests/ui/table-cell-math.test.ts`, failing first on the Mac; the table scenarios, 18 files, pass on the Mac.
     Gates: GATES598
 
+599. **A data: picture in a code block stays in the code** (2026-12-14, the third audit's import-clip 22, low). A note
+    teaching inline pictures, its example in a fenced `markdown` block, came in with the example rewritten to
+    `![logo](/Attachments/logo%20….png)` and the example's bytes written to Attachments, as the pictures were written
+    out over the whole note (decision 499). A picture in a code block, fenced with backticks or tildes or left open, is
+    now the code's own and stays as written; one in the text is written as a file as before (`picturesAsFiles` in
+    `src/shared/data-pictures.ts`, reading code by the fence rule of decision 260).
+    Tests: `tests/unit/data-pictures.test.ts`, failing first, with `data-pictures.ts` at 100% from its examples; the
+    import and clip tests, 28 files, pass.
+    Gates: GATES599
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8638,7 +8649,7 @@ Medium:
 Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, decision 598), canvas-views 18 to 25
   (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
   decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
-  decision 593; 18, decision 594), import-clip 22 to 27, each in its file.
+  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599), each in its file.
 
 ## Open questions
 
