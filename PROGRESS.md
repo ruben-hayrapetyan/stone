@@ -434,6 +434,7 @@
 | A saved view is not lost to a double-click, and deleting one offers Undo (526) | Done 2026-12-14 |
 | A note added from a filtered view is typed into below its frontmatter (527) | Done 2026-12-14 |
 | A tag is renamed only to a name that is a tag (528) | Done 2026-12-14 |
+| A search stopped for running too long lists nothing, and Replace all waits for a search to list (529) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7319,6 +7320,16 @@
     its reason and the notes untouched, failing first on the Mac.
     Gates: GATES528
 
+529. **A search stopped for running too long lists nothing, and Replace all waits for a search to list** (2026-12-14,
+    the third audit's files-search 2). A stopped search (decision 480) said so in a toast and left the rows of the
+    search before it listed under the new query, with Replace all on: clicking it ran the pattern that had been stopped,
+    unbounded, on the main process, which answered nothing for ten seconds and then offered to rewrite a match no row
+    had shown. A search that is stopped or refused now lists nothing, and Replace all is off while a search runs, so it
+    only ever stands under the rows of the query it would replace. The view says Nothing found under the toast's reason.
+    Tests: `tests/ui/search-runaway-regex.test.ts`, a search for `find` followed by `(a+)+b` in the search view, failing
+    first on the Mac (the earlier row still listed).
+    Gates: GATES529
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7619,7 +7630,7 @@ High:
 7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read
    (files-search 1). Fixed in decision 528.
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
-   unbounded on the main process (files-search 2).
+   unbounded on the main process (files-search 2). Fixed in decision 529.
 9. Editing a cell of a table under a list item takes the table out of the item (editor 3). Fixed in decision 522.
 10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes
     `C#a` (editor 4). Fixed in decision 521.

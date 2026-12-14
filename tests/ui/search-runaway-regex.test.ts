@@ -5,7 +5,7 @@
  * takes more than a few seconds, with a message.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, writeVault } from './ctl'
+import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -37,5 +37,33 @@ describe('a regular expression that runs too long in the vault search (decision 
 
   it('leaves the next search to run as usual', () => {
     expect(search('find (me)').said).toBe('found Plain.md')
+  })
+})
+
+describe('a search stopped for running too long, in the search view (third audit, files-search 2)', () => {
+  const evalIn = <T>(js: string): T => ok(dir, 'eval', js).value as T
+  const hits = (): number => evalIn<number>("document.querySelectorAll('.searchview .hit').length")
+  const replaceAll =
+    "[...document.querySelectorAll('.searchview__replace button')].find((b) => b.textContent === 'Replace all')"
+
+  it('lists none of the search before it, and leaves Replace all off', async () => {
+    ok(dir, 'run', 'search')
+    await until(() => evalIn<boolean>("document.querySelector('.searchview input') !== null"), Boolean)
+    ok(dir, 'eval', "document.querySelector('.filterbtn[data-tip=\"Regular expression\"]').click()")
+    ok(dir, 'eval', "document.querySelector('.filterbtn[data-tip=\"Replace across the vault\"]').click()")
+    ok(dir, 'click', 'css=.searchview input[aria-label="Search the vault"]')
+    ok(dir, 'type', 'find')
+    await until(hits, (count) => count === 1, 5000)
+    ok(dir, 'click', 'css=.searchview__replace input')
+    ok(dir, 'type', 'X')
+    ok(dir, 'click', 'css=.searchview input[aria-label="Search the vault"]')
+    ok(dir, 'press', 'Mod+a')
+    ok(dir, 'type', '(a+)+b')
+    const toast = "document.querySelector('.toast__message')?.textContent ?? ''"
+    await until(() => evalIn<string>(toast), (said) => /stopped/i.test(said), 15_000)
+    const meta = "document.querySelector('.searchview__meta')?.textContent ?? ''"
+    await until(() => evalIn<string>(meta), (said) => said !== 'Searching…', 5000)
+    expect(hits()).toBe(0)
+    expect(evalIn<boolean>(`${replaceAll}.disabled`)).toBe(true)
   })
 })

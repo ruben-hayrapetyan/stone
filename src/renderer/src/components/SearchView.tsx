@@ -277,7 +277,8 @@ export function SearchView() {
             <button
               type="button"
               className="btn btn--sm"
-              disabled={!draft || hits.length === 0}
+              // Off while a search runs, as its rows are the last search's until it lists its own.
+              disabled={!draft || searching || hits.length === 0}
               onClick={() => void replacePlan(replacement).then(setPlan)}
             >
               Replace all

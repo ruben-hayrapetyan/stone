@@ -1701,6 +1701,9 @@ export const useStone = create<StoneState>((set, get) => ({
       // A slower query that resolves after a newer one must not overwrite it.
       if (get().searchQuery === query) set({ searchHits: hits })
     } catch (err) {
+      // A search stopped or refused lists nothing: the rows before it stayed under it, and Replace all with them,
+      // which then ran the pattern that had been stopped (third audit, files-search 2).
+      if (get().searchQuery === query) set({ searchHits: [] })
       get().toast(describeError(err), 'error')
     } finally {
       set({ searching: false })
