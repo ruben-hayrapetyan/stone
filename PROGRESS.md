@@ -508,6 +508,7 @@
 | A page saved with its files comes in as one note with its pictures (600) | Done 2026-12-14 |
 | A name keeps its words apart where a / or : stood between them (601) | Done 2026-12-14 |
 | A Wikipedia clip has no [edit] under its headings (602) | Done 2026-12-14 |
+| A Notion HTML page comes in without its icons, its toggle headings as headings (603) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8345,6 +8346,18 @@
     conversion tests, 34 files, pass.
     Gates: GATES602
 
+603. **A Notion HTML page comes in without its icons, its toggle headings as headings** (2026-12-14, the third audit's
+    import-clip 27, low). From Notion's HTML export, Home's icon 🏠 came in as a paragraph above `# Home`, links to pages
+    read `📄Fix bug` and `[📄Budget (2024)](…)`, and a toggle heading came in as the plain paragraph "Toggle heading"; the
+    markdown export of the same pages has none of these. A page is now read without the page header's icon and without
+    the icon, an emoji or a picture, in a link to a page, and a toggle whose words are a heading's size in Notion,
+    1.875em, 1.5em or 1.25em, is a heading of that level with what it holds under it (`notionHtmlPage` in
+    `src/main/notion-page.ts`). A callout's icon stays, as it says what kind of callout it is.
+    Tests: `tests/unit/notion-html-page.test.ts`, failing first, with `notion-page.ts` at 100% from its examples;
+    `tests/ui/notion-html-icons.test.ts`, failing first on the Mac; the HTML conversion tests and the Notion import
+    scenarios, 15 files, pass on the Mac.
+    Gates: GATES603
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8687,7 +8700,7 @@ Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, 
   (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
   decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
   decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601; 26,
-  decision 602), each in its file.
+  decision 602; 27, decision 603), each in its file.
 
 ## Open questions
 

@@ -25,7 +25,7 @@ import {
 } from './import-paths'
 import { notionProperty, notionPropertyLine } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
-import { notionFrontmatter, notionHtmlProperties, readsProperties } from './notion-page'
+import { notionFrontmatter, notionHtmlPage, notionHtmlProperties, readsProperties } from './notion-page'
 import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
 import { withTasks } from './enex-tasks'
 import { enexFrontmatter, enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
@@ -234,7 +234,8 @@ export async function runImport(
     if (ext === '.html' || ext === '.htm') {
       // A Notion page's properties table is its frontmatter, as from the markdown export (decision 500).
       const pageLink = (href: string, label: string): string | null => notionPageLink(href, label, exportDir, notesAt)
-      const page = kind === 'notion' ? notionHtmlProperties(raw, pageLink) : { properties: [], html: raw }
+      const page =
+        kind === 'notion' ? notionHtmlProperties(notionHtmlPage(raw), pageLink) : { properties: [], html: raw }
       const markdown = htmlToMarkdown(page.html)
       const linked = kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown
       body = `${notionFrontmatter(page.properties)}${linked}\n`

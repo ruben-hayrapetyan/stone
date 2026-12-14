@@ -15,6 +15,33 @@ const CHECKBOX = /<div\b[^>]*\bclass="[^"]*\bcheckbox-(on|off)\b[^"]*"[^>]*>\s*<
 const DATE_MARK = /(<time\b[^>]*>)\s*@/gi
 const LINK = /<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi
 
+const HEADER_ICON = /<div\b[^>]*\bclass="[^"]*\bpage-header-icon\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi
+const ICON_CLASS = String.raw`\bclass="[^"]*\bicon\b[^"]*"`
+const ICON = new RegExp(String.raw`<span\b[^>]*${ICON_CLASS}[^>]*>[\s\S]*?</span>|<img\b[^>]*${ICON_CLASS}[^>]*>`, 'gi')
+const WHOLE_LINK = /<a\b[^>]*>[\s\S]*?<\/a>/gi
+// Notion draws a toggle heading as a toggle whose words are a heading's size, 1.875em, 1.5em or 1.25em.
+const TOGGLE_HEADING = new RegExp(
+  String.raw`<summary\b[^>]*\bstyle="[^"]*\bfont-size:\s*(1\.875|1\.5|1\.25)em\b[^"]*"[^>]*>([\s\S]*?)<\/summary>`,
+  'gi'
+)
+const HEADING_LEVELS: Record<string, number> = { '1.875': 1, '1.5': 2, '1.25': 3 }
+
+/**
+ * A page of Notion's HTML export as its markdown export has it: without the page's icon or the icons in its links
+ * to pages, and with its toggle headings as headings. Home's 🏠 was a paragraph above `# Home`, a link read
+ * `📄Fix bug`, and a toggle heading was a plain paragraph (decision 603). A callout's icon stays, as it says the
+ * callout's kind.
+ */
+export function notionHtmlPage(html: string): string {
+  return html
+    .replace(HEADER_ICON, '')
+    .replace(WHOLE_LINK, (link) => link.replace(ICON, ''))
+    .replace(TOGGLE_HEADING, (_whole, size: string, words: string) => {
+      const level = HEADING_LEVELS[size]
+      return `<summary><h${level}>${words}</h${level}></summary>`
+    })
+}
+
 /** A link in a property to one of the export's pages, as the `[[link]]` to where it went; null for any other. */
 export type PageLink = (href: string, label: string) => string | null
 
