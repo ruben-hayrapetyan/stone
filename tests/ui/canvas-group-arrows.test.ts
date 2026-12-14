@@ -43,13 +43,13 @@ const onTop = (): string[] =>
   ok(
     dir,
     'eval',
-    `[...document.querySelectorAll('.canvasview__edges > g > path')].map((path) => {
+    `[...document.querySelectorAll('.canvasview__edges > g > path.canvasview__edge')].map((path) => {
       path.style.pointerEvents = 'stroke'
       const middle = path.getPointAtLength(path.getTotalLength() / 2)
       const point = new DOMPoint(middle.x, middle.y).matrixTransform(path.getScreenCTM())
       const top = document.elementFromPoint(point.x, point.y)
       path.style.pointerEvents = ''
-      if (top === path) return 'arrow'
+      if (top === path || top?.closest('[data-edge-id]') === path.parentElement) return 'arrow'
       return top?.closest('[data-node-id]')?.getAttribute('data-node-id') ?? String(top?.tagName)
     })`
   ).value as string[]

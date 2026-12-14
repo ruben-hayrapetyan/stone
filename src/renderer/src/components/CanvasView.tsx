@@ -75,6 +75,8 @@ export function CanvasView() {
   const [relPath, setRelPath] = useState<string | null>(null)
   const [data, setData] = useState<CanvasData>({ nodes: [], edges: [] })
   const [selected, setSelected] = useState<string[]>([])
+  // An arrow is chosen alone, apart from the cards, as a file may give a card and an arrow one id (decision 573).
+  const [chosenArrow, setChosenArrow] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
 
@@ -143,6 +145,7 @@ export function CanvasView() {
         boardFromDisk(relPath, next)
         setData(next)
         setSelected([])
+        setChosenArrow(null)
         // Each board opens on its own cards: one switched to kept the last one's pan (decision 431).
         const surface = surfaceRef.current?.getBoundingClientRect()
         setView(surface ? openingView(next.nodes, surface) : { x: 0, y: 0, zoom: 1 })
@@ -205,6 +208,7 @@ export function CanvasView() {
   const addNode = (node: CanvasNode): void => {
     save({ ...data, nodes: [...data.nodes, node] })
     setSelected([node.id])
+    setChosenArrow(null)
   }
 
   /** Drop new cards in the middle of what the user is actually looking at. */
@@ -237,11 +241,14 @@ export function CanvasView() {
   latest.current = { relPath, data, save }
 
   const remove = (): void => {
-    if (selected.length === 0 || !relPath) return
+    if (!relPath) return
     const from = relPath
-    const { kept, removed } = removeCards(data, selected)
-    save(kept)
+    const arrows = chosenArrow ? [chosenArrow] : []
+    const { kept, removed } = removeCards(data, { cards: selected, arrows })
     setSelected([])
+    setChosenArrow(null)
+    if (removed.nodes.length === 0 && removed.edges.length === 0) return
+    save(kept)
     const undo = (): void => {
       const now = latest.current
       if (now.relPath === from) return now.save(restoreCards(now.data, removed))
@@ -251,7 +258,8 @@ export function CanvasView() {
         .then((onDisk) => window.stone.canvas.write(from, restoreCards(onDisk, removed)))
         .catch((err: Error) => toast(err.message, 'error'))
     }
-    toast(removalMessage(removed.nodes.length), 'success', { label: 'Undo', run: undo })
+    const arrowsRemoved = removed.edges.filter((edge) => arrows.includes(edge.id)).length
+    toast(removalMessage(removed.nodes.length, arrowsRemoved), 'success', { label: 'Undo', run: undo })
   }
 
   const patchNode = (id: string, patch: Partial<CanvasNode>): void => {
@@ -264,8 +272,8 @@ export function CanvasView() {
   const setColor = (color: string | undefined): void => {
     const chosen = new Set(selected)
     save({
-      ...data,
-      nodes: data.nodes.map((n) => (chosen.has(n.id) ? ({ ...n, color } as CanvasNode) : n))
+      nodes: data.nodes.map((n) => (chosen.has(n.id) ? ({ ...n, color } as CanvasNode) : n)),
+      edges: data.edges.map((edge) => (edge.id === chosenArrow ? { ...edge, color } : edge))
     })
   }
 
@@ -387,7 +395,10 @@ export function CanvasView() {
         event.preventDefault()
         remove()
       }
-      if (event.key === 'Escape') setSelected([])
+      if (event.key === 'Escape') {
+        setSelected([])
+        setChosenArrow(null)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -467,7 +478,7 @@ export function CanvasView() {
             <IconNote size={12} /> Note card
           </button>
 
-          {selected.length > 0 && (
+          {(selected.length > 0 || chosenArrow) && (
             <>
               <div className="canvasview__swatches">
                 <button
@@ -513,6 +524,7 @@ export function CanvasView() {
             return
           }
           setSelected([])
+          setChosenArrow(null)
           setEditing(null)
           drag.current = {
             kind: 'pan',
@@ -541,15 +553,28 @@ export function CanvasView() {
               const stroke = colorOf(edge) ?? 'var(--border-strong, var(--text-ghost))'
               const middle = edge.label ? edgeMiddle(anchor(from, fromSide), anchor(to, toSide), fromSide, toSide) : null
               const ends = arrowEnds(edge)
+              const line = edgePath(anchor(from, fromSide), anchor(to, toSide), fromSide, toSide)
               return (
-                <g key={edge.id}>
+                <g key={edge.id} data-edge-id={edge.id} data-selected={edge.id === chosenArrow}>
                   <path
-                    d={edgePath(anchor(from, fromSide), anchor(to, toSide), fromSide, toSide)}
+                    className="canvasview__edge"
+                    d={line}
                     fill="none"
                     stroke={stroke}
                     strokeWidth={2}
                     markerStart={ends.start ? 'url(#stone-arrow)' : undefined}
                     markerEnd={ends.end ? 'url(#stone-arrow)' : undefined}
+                  />
+                  {/* A wider, unseen stroke to click, as the drawn line is two pixels wide (decision 573). */}
+                  <path
+                    className="canvasview__edge-hit"
+                    d={line}
+                    onPointerDown={(event) => {
+                      event.stopPropagation()
+                      setSelected([])
+                      setEditing(null)
+                      setChosenArrow(edge.id)
+                    }}
                   />
                   {middle && (
                     <text className="canvasview__edge-label" x={middle.x} y={middle.y}>
@@ -620,6 +645,7 @@ export function CanvasView() {
                       ? selected
                       : [node.id]
                   setSelected(ids)
+                  setChosenArrow(null)
                   const point = toCanvas(event.clientX, event.clientY)
                   // A group carries the cards inside it, as in Obsidian; its frame moved alone (decision 326).
                   const moving = carried(ids, data.nodes)

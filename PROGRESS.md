@@ -478,6 +478,7 @@
 | An import says how many notes it could not read, and counts the problems it doesn't name (570) | Done 2026-12-14 |
 | An import runs once at a time and shows that it is running (571) | Done 2026-12-14 |
 | Settings' Export the vault does what the command does (572) | Done 2026-12-14 |
+| An arrow on a board is chosen by a click and deleted with Delete (573) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7952,6 +7953,21 @@
     the copy holding the typing and the message naming the picture, failing first on the Mac.
     Gates: GATES572
 
+573. **An arrow on a board is chosen by a click and deleted with Delete** (2026-12-14, the user's answer to the third
+    audit's canvas-views 7). The arrows' SVG took no pointer, so a click on an arrow chose nothing, Delete did nothing,
+    and the only way to remove one was to delete a card, which took the card's other arrows too. Each arrow now has an
+    unseen stroke 14 pixels wide over its line that takes the pointer: a click chooses the arrow, drawn in the accent
+    colour, Delete or Backspace removes it with Undo, as cards are removed (decision 181), and the swatches colour it.
+    An arrow is chosen apart from the cards, as a file may give a card and an arrow one id (`removeCards` in
+    `lib/canvas-removal.ts` takes the cards and the arrows named apart). Its label is not edited yet, as the user
+    answered. The scenario for decision 431 failed on the Mac, on HEAD as well: it wrote two boards a moment apart and
+    expected the older to open first, while the newest does; it now sets which is newest.
+    Tests: `tests/unit/canvas-removal.test.ts`, an arrow removed alone and one sharing a card's id, with the random
+    suite choosing arrows too, failing first; `tests/ui/canvas-arrow-choose.test.ts`, an arrow chosen by a click on its
+    line, deleted with Delete, brought back by Undo and coloured, failing first on the Mac; `canvas-arrow-ends` and
+    `canvas-group-arrows` read the drawn line by its class.
+    Gates: GATES573
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8268,12 +8284,12 @@ Medium:
   decision 550), footnote numbers (13, decision 551), `[[Note#` offering tags (14, decision 552), pasting formatted text
   (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17, decision 555), task boxes on a
   right-click and cancelled tasks (18, decision 556).
-- Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
-  deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
-  decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for
-  values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14,
-  decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision
-  532), "Add a property" with a name the note has (17, decision 530).
+- Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7, decision 573), naming,
+  moving and deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a
+  card (10, decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns
+  for values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag
+  (14, decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16,
+  decision 532), "Add a property" with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3,
   decision 538), names and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision
   537), `-path:`, `-tag:` and `-file:` (6, decision 537), Run all across two notebook languages (7, decision 541),

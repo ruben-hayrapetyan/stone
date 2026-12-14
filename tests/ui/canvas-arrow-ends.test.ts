@@ -23,7 +23,7 @@ describe('the heads of a canvas arrow (decision 319)', () => {
     ok(dir, 'run', 'view-canvas')
     await until(() => evalIn<number>("document.querySelectorAll('.cnode').length"), (count) => count === 3, 15_000)
     const heads = evalIn<[string | null, string | null][]>(
-      `[...document.querySelectorAll('.canvasview__edges > g > path')].map((p) => [p.getAttribute('marker-start'), p.getAttribute('marker-end')])`
+      `[...document.querySelectorAll('.canvasview__edges > g > path.canvasview__edge')].map((p) => [p.getAttribute('marker-start'), p.getAttribute('marker-end')])`
     )
     expect(heads).toEqual([
       [null, null],

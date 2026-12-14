@@ -108,6 +108,20 @@
   transform: translate(10000px, 10000px);
 }
 
+/* The board takes no pointer, but each arrow does, along a stroke wider than the one drawn (decision 573). */
+.canvasview__edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.canvasview__edges > g[data-selected='true'] > .canvasview__edge {
+  stroke: var(--accent);
+  stroke-width: 3px;
+}
+
 /* ------------------------------------------------------------------ nodes */
 
 .cnode {
