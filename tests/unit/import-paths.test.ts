@@ -9,6 +9,7 @@ import {
   importedFolders,
   isPassedOver,
   isImportedFile,
+  isNoteFile,
   notionLinks,
   pageFolders,
   relinkMarkdownNotes,
@@ -246,16 +247,42 @@ describe('the files an imported folder brings beside its notes (decision 356)', 
     const names = ['Recording.m4a', 'clip.mp4', 'Report.docx', 'photo.avif', 'Archive.zip', 'paper.PDF', 'a.png']
     names.push('db.csv')
     for (const name of names) {
-      expect(isImportedFile(name)).toBe(true)
+      expect(isImportedFile(name, 'markdown')).toBe(true)
     }
   })
 
   it('are not the notes, a canvas, or the files Windows keeps in a folder', () => {
-    for (const name of ['Note.md', 'Page.html', 'Old.htm', 'Plain.txt', 'Read.markdown', 'Board.canvas']) {
-      expect(isImportedFile(name)).toBe(false)
+    for (const name of ['Note.md', 'Page.html', 'Old.htm', 'Read.markdown', 'Board.canvas']) {
+      expect(isImportedFile(name, 'markdown')).toBe(false)
     }
-    expect(isImportedFile('Thumbs.db')).toBe(false)
-    expect(isImportedFile('desktop.ini')).toBe(false)
+    expect(isImportedFile('Thumbs.db', 'notion')).toBe(false)
+    expect(isImportedFile('desktop.ini', 'markdown')).toBe(false)
+  })
+})
+
+describe('a folder’s plain text file (third audit, import 19)', () => {
+  it('is a file in a markdown folder or a Notion export, as Obsidian keeps it, and Stone opens it as one', () => {
+    // It came in as a note, `todo.txt` as `todo 2.md` beside `todo.md`, its `# a shell comment` a heading.
+    expect(isNoteFile('todo.txt', 'markdown')).toBe(false)
+    expect(isImportedFile('todo.txt', 'markdown')).toBe(true)
+    expect(isImportedFile('Notes.TXT', 'notion')).toBe(true)
+  })
+
+  it('is a note from Apple Notes, whose exports are plain text', () => {
+    expect(isNoteFile('Groceries.txt', 'appleNotes')).toBe(true)
+    expect(isImportedFile('Groceries.txt', 'appleNotes')).toBe(false)
+  })
+
+  it('leaves the other notes notes, from any folder', () => {
+    for (const kind of ['markdown', 'notion', 'appleNotes'] as const) {
+      expect(['Note.md', 'Page.html', 'Old.htm', 'Read.markdown'].map((name) => isNoteFile(name, kind))).toEqual([
+        true,
+        true,
+        true,
+        true
+      ])
+      expect(isNoteFile('photo.png', kind)).toBe(false)
+    }
   })
 })
 
@@ -265,8 +292,8 @@ describe('the files an imported folder brings, for any name (decision 356)', () 
     const kind = fc.constantFrom('m4a', 'mp4', 'docx', 'xlsx', 'zip', 'mov', 'flac', 'key', 'csv')
     fc.assert(
       fc.property(name, kind, (base, extension) => {
-        expect(isImportedFile(`${base}.${extension}`)).toBe(true)
-        expect(isImportedFile(`${base}.md`)).toBe(false)
+        expect(isImportedFile(`${base}.${extension}`, 'markdown')).toBe(true)
+        expect(isImportedFile(`${base}.md`, 'markdown')).toBe(false)
       })
     )
   })

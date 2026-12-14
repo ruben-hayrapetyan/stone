@@ -86,7 +86,8 @@ describe('a folder of pages not saved as UTF-8 (third audit, import 3)', () => {
     const page = '<html><head><meta charset="windows-1252"></head><body><p>Café crème</p></body></html>'
     fs.writeFileSync(path.join(legacy, 'Latin.html'), Buffer.from(page, 'latin1'))
     const notepad = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Naïve résumé', 'utf16le')])
-    fs.writeFileSync(path.join(legacy, 'Windows note.txt'), notepad)
+    // A markdown note Notepad saved as UTF-16; a `.txt` in a markdown folder is a file (decision 569).
+    fs.writeFileSync(path.join(legacy, 'Windows note.md'), notepad)
     try {
       ok(dir, 'dialogs', '--answer', JSON.stringify(legacy))
       ok(dir, 'eval', "window.stone.importer.run('markdown', 'Legacy')")

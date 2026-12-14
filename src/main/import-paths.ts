@@ -1,4 +1,5 @@
 import path from 'node:path'
+import type { ImportKind } from './import'
 import { sanitizeFilename } from '@shared/file-names'
 import { nameKey } from '@shared/link-index'
 import { LINK_INSIDE, decodePath, linkDestination, markdownPath } from '@shared/markdown-link'
@@ -203,8 +204,8 @@ export function freeNames(bases: string[], taken: string[]): string[] {
   })
 }
 
-/** The files a folder import reads as notes. */
-export const NOTE_FILE_RE = /\.(md|markdown|txt|html?)$/i
+/** The files a folder import reads as notes, from any folder; see `isNoteFile`. */
+export const NOTE_FILE_RE = /\.(md|markdown|html?)$/i
 // A canvas names its notes by path, and Windows keeps these two in any folder it has shown.
 const NOT_BROUGHT_RE = /\.canvas$|^(?:thumbs\.db|desktop\.ini)$/i
 
@@ -213,6 +214,16 @@ const NOT_BROUGHT_RE = /\.canvas$|^(?:thumbs\.db|desktop\.ini)$/i
  * recordings and films, the documents a Notion page links and a Notion database's table were left behind without a
  * word (decision 356).
  */
-export function isImportedFile(name: string): boolean {
-  return !NOTE_FILE_RE.test(name) && !NOT_BROUGHT_RE.test(name)
+export function isImportedFile(name: string, kind: ImportKind): boolean {
+  return !isNoteFile(name, kind) && !NOT_BROUGHT_RE.test(name)
+}
+
+/**
+ * Whether a folder import reads a file as a note. A `.txt` is one from Apple Notes, whose exports are plain text, and
+ * a file from any other folder, as Obsidian keeps one and Stone opens it (decision 83): an Obsidian vault's `todo.txt`
+ * came in as the note `todo 2.md` beside `todo.md`, its `# a shell comment` a heading, and the link to it led
+ * nowhere (third audit, import 19).
+ */
+export function isNoteFile(name: string, kind: ImportKind): boolean {
+  return NOTE_FILE_RE.test(name) || (kind === 'appleNotes' && /\.txt$/i.test(name))
 }

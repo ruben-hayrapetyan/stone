@@ -474,6 +474,7 @@
 | A data: picture is a file when wrapped, given a charset, or described with brackets (566) | Done 2026-12-14 |
 | An Evernote attachment without a name takes its kind's extension (567) | Done 2026-12-14 |
 | An import follows a symbolic link to a folder or a note (568) | Done 2026-12-14 |
+| A markdown folder's plain text file comes in as a file (569) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7902,6 +7903,19 @@
     failing first on the Mac.
     Gates: GATES568
 
+569. **A markdown folder's plain text file comes in as a file** (2026-12-14, the third audit's import-clip 19). A folder
+    import read every `.txt` as a note, so an Obsidian vault's `todo.txt`, an attachment there, came in as the note
+    `todo 2.md` beside `todo.md`, its line `# not a heading, a shell comment` a heading, and `[todo list](todo.txt)` led
+    nowhere. Stone opens a `.txt` as a text file (decision 83), and a folder import brings a `.csv` in as a file
+    (decision 356). A `.txt` is now a note from Apple Notes alone, whose exports are plain text, and a file from a
+    markdown folder or a Notion export, copied with the other files and linked where it went (`isNoteFile` and
+    `isImportedFile` in `main/import-paths.ts`, which take the import's kind). Decision 524's reading of a text file by
+    its byte order mark still holds for whatever is read as a note; its scenario's Notepad note is now a `.md`.
+    Tests: `tests/unit/import-paths.test.ts`, a `.txt` a file from a markdown folder or a Notion export and a note from
+    Apple Notes, failing first; `tests/ui/import-text-files.test.ts`, the audit's vault, its text file copied whole and
+    linked, failing first on the Mac; `tests/ui/import-folders.test.ts` updated.
+    Gates: GATES569
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8236,7 +8250,7 @@ Medium:
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
   punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
   (16, decision 566), Evernote attachments without a name (17, decision 567), symbolic links (18, decision 568), `.txt`
-  files (19), the import's three warnings (20), progress and a second click (21).
+  files (19, decision 569), the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

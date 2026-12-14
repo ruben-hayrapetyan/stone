@@ -8,10 +8,10 @@ import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
 import {
-  NOTE_FILE_RE,
   freeNames,
   importedFolders,
   isImportedFile,
+  isNoteFile,
   notionLinks,
   notionPageLink,
   pageFolders,
@@ -190,7 +190,7 @@ export async function runImport(
     return { imported, skipped, folder: destination, warnings }
   }
 
-  const files = await walk(source, (name) => NOTE_FILE_RE.test(name))
+  const files = await walk(source, (name) => isNoteFile(name, kind))
   if (files.length === 0) {
     return {
       imported: 0,
@@ -201,7 +201,7 @@ export async function runImport(
   }
 
   // The files that came with the notes are placed first, so that each note's links to them can follow.
-  const placed = await placeAssets(source, vaultPath, attachmentsFolder, warnings)
+  const placed = await placeAssets(kind, source, vaultPath, attachmentsFolder, warnings)
   const { folders, names } = await plannedPlaces(targetDir, source, files, kind)
   const notesAt = notePlaces(source, destination, files, folders, names)
   // Which pages have properties: those in a database's folder, named by its table (decision 501).
@@ -368,13 +368,14 @@ async function placeMedia(
  * `Untitled.png`s went each over the last and over the vault's own (decision 340).
  */
 async function placeAssets(
+  kind: ImportKind,
   source: string,
   vaultPath: string,
   attachmentsFolder: string,
   warnings: string[]
 ): Promise<Map<string, string>> {
   const placed = new Map<string, string>()
-  const assets = await walk(source, isImportedFile)
+  const assets = await walk(source, (name) => isImportedFile(name, kind))
   if (assets.length === 0) return placed
   const assetDir = insideFolder(vaultPath, attachmentsFolder)
   await ensureDir(assetDir)
