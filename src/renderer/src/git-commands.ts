@@ -38,7 +38,7 @@ function allowGitCommand(): void {
 
 // Once allowed, only editing `gitRepositories` by hand took a repository out; VS Code has `git.enabled` per
 // workspace (decision 513).
-async function stopGitCommand(): Promise<void> {
+export async function stopGitCommand(): Promise<void> {
   const { toast } = useStone.getState()
   const git = gitSnapshot()
   if (!git.repository) return toast(NOT_A_REPOSITORY, 'info')

@@ -10,6 +10,8 @@ import { IconWarning, IconX } from '../ui/icons'
 import { branchLabel } from '@shared/git'
 import { allowGit, gitSnapshot, refreshGit, subscribeGit } from '../git-state'
 import { NotificationsBell } from './NotificationsBell'
+import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
+import { stopGitCommand } from '../git-commands'
 
 /**
  * VS Code's status bar: where the cursor is, how long the note is, and what is
@@ -78,9 +80,16 @@ export function StatusBar() {
   )
 }
 
+// Taking Git away again is on the item's own menu, the nearest Stone has to VS Code's Source Control menu
+// (decision 517).
+const GIT_MENU: MenuItem[] = [
+  { id: 'stop-git', label: 'Stop showing Git for this vault', run: () => void stopGitCommand() }
+]
+
 /** The branch, once Git is allowed for the vault's repository; until then, a button that asks. */
 function GitItem() {
   const git = useSyncExternalStore(subscribeGit, gitSnapshot)
+  const { menu, open, close } = useContextMenu()
   if (!git.repository) return null
   if (!git.allowed) {
     return (
@@ -96,28 +105,37 @@ function GitItem() {
   }
   // Allowed, and git could not read the repository (an empty .git, say): the item says so rather than going blank
   // (decision 167).
+  const shownMenu = menu && <ContextMenu state={menu} onClose={close} />
   if (!git.branch) {
     return (
-      <button
-        type="button"
-        className="status-bar__item status-bar__git status-bar__git--failed"
-        title="Git could not read this repository. Click to try again"
-        onClick={() => void refreshGit()}
-      >
-        Git
-      </button>
+      <>
+        <button
+          type="button"
+          className="status-bar__item status-bar__git status-bar__git--failed"
+          title="Git could not read this repository. Click to try again"
+          onClick={() => void refreshGit()}
+          onContextMenu={(event) => open(event, GIT_MENU)}
+        >
+          Git
+        </button>
+        {shownMenu}
+      </>
     )
   }
   const upstream = git.branch.upstream
   return (
-    <button
-      type="button"
-      className="status-bar__item status-bar__git"
-      title={upstream ? `Tracking ${upstream}. Click to read Git again` : 'Click to read Git again'}
-      onClick={() => void refreshGit()}
-    >
-      {branchLabel(git.branch)}
-    </button>
+    <>
+      <button
+        type="button"
+        className="status-bar__item status-bar__git"
+        title={upstream ? `Tracking ${upstream}. Click to read Git again` : 'Click to read Git again'}
+        onClick={() => void refreshGit()}
+        onContextMenu={(event) => open(event, GIT_MENU)}
+      >
+        {branchLabel(git.branch)}
+      </button>
+      {shownMenu}
+    </>
   )
 }
 

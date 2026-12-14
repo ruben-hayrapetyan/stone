@@ -72,4 +72,18 @@ describe('stopping Git for a vault (decision 513)', () => {
     expect(asked()).toEqual(['Show this repository’s branch and changed lines?'])
     await until(gitItem, (text) => text === 'main', 15_000)
   })
+
+  it('is in the menu the branch item opens on a right-click (decision 517)', async () => {
+    ok(dir, 'click', 'css=.status-bar__git', '--right')
+    const items = (): string[] =>
+      evalIn(`[...document.querySelectorAll('.ctx [role="menuitem"]')].map((item) => item.innerText.trim())`)
+    await until(items, (labels) => labels.length > 0)
+    expect(items()).toEqual(['Stop showing Git for this vault'])
+    ok(dir, 'click', 'css=.ctx >> text=Stop showing Git for this vault')
+    const shown = (): string[] =>
+      evalIn(`[...document.querySelectorAll('.toast__message')].map((toast) => toast.innerText.trim())`)
+    await until(shown, (messages) => messages.includes('Git is no longer shown for this vault.'), 15_000)
+    await until(gitItem, (text) => text === 'Git', 15_000)
+    expect(allowed()).toEqual([])
+  })
 })

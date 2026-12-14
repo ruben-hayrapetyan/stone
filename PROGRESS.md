@@ -422,6 +422,7 @@
 | A language with no notebook shows its server each block as its own document (514) | Done 2026-12-13 |
 | A JavaScript block run on its own that uses `require` gets one (515) | Done 2026-12-13 |
 | A running shell block in a notebook takes what is typed under it (516) | Done 2026-12-13 |
+| The branch item's right-click menu stops showing Git (517) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7173,6 +7174,15 @@
     full debian UI runs, each clean (1,053 passed, 13 skipped). The Mac suite was stopped, its commands timing out
     while the Mac's load average stood over 100 from other work (friction log).
 
+517. **The branch item's right-click menu stops showing Git** (2026-12-14, the user's answer to the open question;
+    follows 513). Decision 513 put "Stop showing Git for this vault" in the palette, and the answer before also put it
+    in VS Code's Source Control menu, which Stone has no panel for. Right-clicking the status bar's branch item, or
+    the item that says Git could not read the repository, now opens a menu holding the command, which does what the
+    palette's does. The item that asks to show Git has no such menu, there being nothing to stop.
+    Tests: `tests/ui/git-stop.test.ts`, the menu on a right-click and Git gone after choosing it, failing first on
+    the Mac (no menu opened).
+    Gates: GATES517
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7459,6 +7469,7 @@ understood.
   before put it in the palette and "the Source Control panel's menu", and Stone has no Source Control panel: Git
   shows as the status bar's branch item and the editor's changed-line marks. It is in the palette; a right-click
   menu on the status bar's branch item would be the nearest place.
+  Answered 2026-12-14: on a right-click menu on the status bar's branch item.
 
 - **Should a link to a canvas open the board?** (2026-12-13, decision 323) `[[Board.canvas]]` followed says
   "is a canvas, not a note: open it from the canvas view", while links to pictures, PDFs, sounds and films open them.

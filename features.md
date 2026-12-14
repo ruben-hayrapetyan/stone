@@ -148,6 +148,8 @@ order they will be done, the riskiest first:
 - [x] Blocks of a language with no notebook session are each their own document to a language server.
 - [x] A JavaScript block that uses `require` without defining it gets one.
 - [x] A running shell block in a notebook takes typed input.
+- [ ] The status bar's branch item has a right-click menu holding "Stop showing Git for this vault" (answered
+  2026-12-14).
 
 ## Left out on purpose
 
