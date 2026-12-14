@@ -1720,6 +1720,32 @@ export class FootnoteWidget extends WidgetType {
   }
 }
 
+/** A `[^id]` reference, drawn as its number; a click goes to its definition, as the label's did. */
+export class FootnoteRefWidget extends WidgetType {
+  constructor(
+    readonly number: number,
+    readonly id: string
+  ) {
+    super()
+  }
+
+  eq(other: FootnoteRefWidget): boolean {
+    return other.number === this.number && other.id === this.id
+  }
+
+  toDOM(): HTMLElement {
+    const el = document.createElement('sup')
+    el.className = 'tok-footnote tok-footnote--ref'
+    el.dataset.footnote = this.id
+    el.textContent = String(this.number)
+    return el
+  }
+
+  ignoreEvent(): boolean {
+    return false
+  }
+}
+
 /** The twisty on a heading that owns a collapsible section. */
 export class FoldWidget extends WidgetType {
   constructor(

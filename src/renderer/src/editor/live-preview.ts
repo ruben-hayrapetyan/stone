@@ -54,6 +54,7 @@ import {
   CodeHeaderWidget,
   CollapsedWidget,
   FoldWidget,
+  FootnoteRefWidget,
   FootnoteWidget,
   ListMarkerWidget,
   MathWidget,
@@ -973,9 +974,23 @@ function buildDecorations(
         else pushReplace(state, start - 1, end)
       }
 
-      scan(FOOTNOTE_REF_RE, (value) =>
-        Decoration.mark({ class: 'tok-footnote', attributes: { 'data-footnote': value.slice(2, -1) } })
-      , 0)
+      // A reference is drawn as its number, counted with the inline ones as the export counts them; it read `^note`
+      // beside an inline `1` (third audit, editor 13). Its label shows while its line is edited.
+      for (const token of scanTokens(text, FOOTNOTE_REF_RE, 0)) {
+        if (inCode(token.from)) continue
+        const id = token.value.slice(2, -1)
+        const number = noteNumbers.get(base + token.from)
+        if (live || number === undefined) {
+          pushMark(state, base + token.from, base + token.to, Decoration.mark({
+            class: 'tok-footnote',
+            attributes: { 'data-footnote': id }
+          }))
+        } else {
+          pushReplace(state, base + token.from, base + token.to, Decoration.replace({
+            widget: new FootnoteRefWidget(number, id)
+          }))
+        }
+      }
 
       // `^[an inline footnote]`. The aside is set as a marker rather than left
       // in the middle of the sentence, which is the whole reason to write one

@@ -65,19 +65,24 @@ function plain(facts: LineFacts): Array<[number, number, number]> {
 
 // The passes the index replaced, kept as the answers it must agree with.
 
-const INLINE_FOOTNOTE = /(?<!\\)\^\[([^\]\n]+)\]/g
 const CODE_SPAN = /(`+)(?:[^`]|(?!\1)`)+\1/g
 
+/** Every footnote numbered by reading the whole note, as the export does: a reference by its id's first place. */
 function oldFootnoteNumbers(text: Text, fences: FenceIndex): Map<number, number> {
   const numbers = new Map<number, number>()
+  const ids = new Map<string, number>()
   let next = 1
   for (let n = 1; n <= text.lines; n++) {
     if (fences.has(n)) continue
     const line = text.line(n)
     const visible = line.text.replace(CODE_SPAN, (code) => ' '.repeat(code.length))
-    INLINE_FOOTNOTE.lastIndex = 0
-    let hit: RegExpExecArray | null
-    while ((hit = INLINE_FOOTNOTE.exec(visible)) !== null) numbers.set(line.from + hit.index, next++)
+    for (const hit of visible.matchAll(/(?<!\\)\^\[[^\]\n]+\]|\[\^([^\]]+)\]/g)) {
+      const id = hit[1]?.trim()
+      if (id !== undefined && !ids.has(id)) ids.set(id, next++)
+      const number = id === undefined ? next++ : ids.get(id)!
+      const label = hit.index === 0 && line.text.slice(hit[0].length).startsWith(':')
+      if (!label) numbers.set(line.from + hit.index, number)
+    }
   }
   return numbers
 }
@@ -327,6 +332,32 @@ describe('what the facts answer', () => {
     expect(inlineCodeSpans('a lone ` tick')).toEqual([])
   })
 
+  it('numbers references and inline footnotes as one, in the order written (third audit, editor 13)', () => {
+    const text = doc('A claim[^1] and another[^note]. An inline one^[text] here.')
+    expect([...footnoteNumbers(text, 1, 1).entries()]).toEqual([
+      [7, 1],
+      [23, 2],
+      [45, 3]
+    ])
+  })
+
+  it('gives a reference written again its first number', () => {
+    const text = doc('a[^x] b^[i] c[^x] d[^ y ]', 'e[^y] f^[j]')
+    expect([...footnoteNumbers(text, 1, 2).values()]).toEqual([1, 2, 1, 3, 3, 4])
+    expect([...footnoteNumbers(text, 2, 2).values()]).toEqual([3, 4])
+  })
+
+  it('numbers a definition’s id where it is written, as the export does, but gives its label no number', () => {
+    const text = doc('[^z]: Defined first.', '', 'Then[^z] and^[i].')
+    expect(footnoteNumbers(text, 1, 1).size).toBe(0)
+    expect([...footnoteNumbers(text, 3, 3).values()]).toEqual([1, 2])
+  })
+
+  it('leaves out a reference in a code span or a fence', () => {
+    const text = doc('`[^a]` then[^b]', '```', '[^c]', '```', 'last^[i]')
+    expect([...footnoteNumbers(text, 1, 5).values()]).toEqual([1, 2])
+  })
+
   it('reads only the lines asked about for their footnotes', () => {
     const text = Text.of(Array.from({ length: 3000 }, (_, i) => `line ${i} ^[note ${i}]`))
     const note = counted(text)
@@ -351,7 +382,8 @@ describe('what the facts answer, for any note', () => {
   const line = fc.constantFrom(
     '```', '```js', '~~~', '$$', '%%', '  %%', '> [!note]', '> [!tip]- Fold', '> > [!warning]+', '> quote', '>> deep', '> > two',
     '# Head', '## Sub', '| a | b |', '| --- | --- |', '$$x^2$$', '![[pic.png]]', '![alt](a.png)', 'text ^[note] and ^[two]',
-    '\\^[not one]', 'prose', '', '- item', '  - nested', 'word^[attached]', '`code ^[no]` then^[yes]'
+    '\\^[not one]', 'prose', '', '- item', '  - nested', 'word^[attached]', '`code ^[no]` then^[yes]',
+    'see[^a] and[^b]', '[^a]: defined', '`[^c]` then[^c]', '^[^a] and [^[b]'
   )
   const note = fc.array(line, { maxLength: 40 }).map((lines) => Text.of(lines.length ? lines : ['']))
 

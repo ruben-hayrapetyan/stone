@@ -48,18 +48,26 @@ export function inlineCommentSpans(text: string): Array<[number, number]> {
   return [...prose.matchAll(/%%[\s\S]*?%%/g)].map((m) => [m.index, m.index + m[0].length])
 }
 
-/** Where each inline footnote on a line starts, leaving out any inside a code span, which the editor does not draw. */
-function inlineFootnoteStarts(text: string): number[] {
-  if (!text.includes('^[')) return []
+/** Either kind of footnote, read in one pass as the export reads them: `^[inline]`, or `[^id]` with the id. */
+const FOOTNOTE_MARK_RE = /(?<!\\)\^\[[^\]\n]+\]|\[\^([^\]]+)\]/g
+/** A line that may hold a reference, which has to be read for its id to be numbered. */
+const MAY_REFER_RE = /\[\^[^\]]+\]/
+
+/**
+ * Each footnote on a line, leaving out any inside a code span, which the editor does not draw. `id` is null for an
+ * inline one; `label` marks a definition's own `[^id]:`, which numbers its id but is not drawn as a number.
+ */
+function footnoteMarks(text: string): { at: number; id: string | null; label: boolean }[] {
+  if (!text.includes('^')) return []
   const code = inlineCodeSpans(text)
-  const starts: number[] = []
-  INLINE_FOOTNOTE_RE.lastIndex = 0
-  let hit: RegExpExecArray | null
-  while ((hit = INLINE_FOOTNOTE_RE.exec(text)) !== null) {
+  const marks: { at: number; id: string | null; label: boolean }[] = []
+  for (const hit of text.matchAll(FOOTNOTE_MARK_RE)) {
     const at = hit.index
-    if (!code.some(([from, until]) => at >= from && at < until)) starts.push(at)
+    if (code.some(([from, until]) => at >= from && at < until)) continue
+    const label = at === 0 && text[hit[0].length] === ':'
+    marks.push({ at, id: hit[1] === undefined ? null : hit[1].trim(), label })
   }
-  return starts
+  return marks
 }
 /** `$$E = mc^2$$` alone on its line, once trimmed. */
 export const MATH_ALONE_RE = /^\$\$(?!\s*$)([\s\S]+?)\$\$$/
@@ -78,6 +86,7 @@ export const MATH_ALONE = 64
 export const EMBED = 128
 export const FENCE_MARK = 256
 export const CONFLICT = 512
+export const FOOTNOTE_REF = 1024
 
 /** How many `>` a line opens with. 0 for a line that is not quoted, or is Git's `>>>>>>> origin/main`. */
 export function quoteDepth(text: string): number {
@@ -87,7 +96,7 @@ export function quoteDepth(text: string): number {
 }
 
 function footnotesIn(text: string): number {
-  return inlineFootnoteStarts(text).length
+  return footnoteMarks(text).filter((mark) => mark.id === null).length
 }
 
 function flagsOf(text: string): number {
@@ -106,6 +115,7 @@ function flagsOf(text: string): number {
   if (MATH_ALONE_RE.test(trimmed)) flags |= MATH_ALONE
   if (trimmed.startsWith('![')) flags |= EMBED
   if (FENCE_MARK_RE.test(text)) flags |= FENCE_MARK
+  if (MAY_REFER_RE.test(text)) flags |= FOOTNOTE_REF
   return flags
 }
 
@@ -342,20 +352,35 @@ export const calloutRuns = perVersion((doc): CalloutRun[] => {
 })
 
 /**
- * What number each inline footnote on lines `from` to `to` is, keyed by where
- * it starts. Counted from the top of the note, since a footnote's number is
- * its place in the note, but only the lines asked about are read.
+ * What number each footnote on lines `from` to `to` is, keyed by where it starts. Counted from the top of the note,
+ * since a footnote's number is its place in the note, but of the lines above only those with a reference are read.
+ *
+ * References and inline footnotes share one numbering, a reference written again keeping its first number, as the
+ * export numbers them; counting the inline ones alone drew `[^1]` and `^[text]` both as 1 (third audit, editor 13).
  */
 export function footnoteNumbers(doc: Text, from: number, to: number): Map<number, number> {
   const facts = factsOf(doc)
   const fences = fencesOf(doc)
+  const ids = new Map<string, number>()
   let next = 1
-  for (let n = 1; n < from; n++) if (facts.footnotes(n) > 0 && !fences.has(n)) next += facts.footnotes(n)
+  const numberOf = (id: string | null): number => {
+    if (id === null) return next++
+    if (!ids.has(id)) ids.set(id, next++)
+    return ids.get(id)!
+  }
   const numbers = new Map<number, number>()
-  for (let n = from; n <= to; n++) {
-    if (facts.footnotes(n) === 0 || fences.has(n)) continue
+  for (let n = 1; n <= to; n++) {
+    if (fences.has(n)) continue
+    if (n < from && !facts.is(n, FOOTNOTE_REF)) {
+      next += facts.footnotes(n)
+      continue
+    }
+    if (facts.footnotes(n) === 0 && !facts.is(n, FOOTNOTE_REF)) continue
     const line = doc.line(n)
-    for (const at of inlineFootnoteStarts(line.text)) numbers.set(line.from + at, next++)
+    for (const mark of footnoteMarks(line.text)) {
+      const number = numberOf(mark.id)
+      if (n >= from && !mark.label) numbers.set(line.from + mark.at, number)
+    }
   }
   return numbers
 }

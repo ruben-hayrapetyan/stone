@@ -456,6 +456,7 @@
 | A callout with no title is titled by its type (548) | Done 2026-12-14 |
 | Obsidian Tasks' dates, priorities and repeats are marked in the editor (549) | Done 2026-12-14 |
 | A first heading underlined with `=` is the title's, as one written with `#` is (550) | Done 2026-12-14 |
+| Footnote references and inline footnotes share one numbering in the editor (551) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7617,6 +7618,20 @@
     first on the Mac.
     Gates: GATES550
 
+551. **Footnote references and inline footnotes share one numbering in the editor** (2026-12-14, the third audit's
+    editor 13). The editor numbered inline footnotes among themselves and drew a reference as its label, so `A claim[^1]
+    and another[^note]. An inline one^[text]` read `^1`, `^note` and `1`, where the export numbers them 1, 2 and 3
+    (decision 232). `footnoteNumbers` in `editor/line-facts.ts` now numbers both kinds in one pass in the order written,
+    as the export does: a reference written again keeps its first number, and a definition's own `[^id]:` numbers its id
+    where it stands but is not drawn as a number. A reference is drawn as its number once the caret leaves its line
+    (`FootnoteRefWidget`), and a click still goes to its definition. Of the lines above the screen only those with a
+    reference are read (`FOOTNOTE_REF` in the line facts), so a note of inline footnotes alone is still read only where
+    it is shown (decision 128).
+    Tests: `tests/unit/line-facts.test.ts`, one numbering, a repeated reference, a definition first, code left out, and
+    the random suite against a whole-note numbering, failing first; `tests/ui/inline-footnotes.test.ts`, the audit's
+    note numbered 1, 2, 3, 1 and a click going to the definition, failing first on the Mac.
+    Gates: GATES551
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7930,8 +7945,8 @@ Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
   547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading (12,
-  decision 550), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in
-  exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
+  decision 550), footnote numbers (13, decision 551), `[[Note#` offering tags (14), pasting formatted text (15), maths
+  in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for
