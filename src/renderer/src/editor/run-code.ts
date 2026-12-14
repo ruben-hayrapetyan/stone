@@ -388,11 +388,9 @@ export function sendInput(key: string, text: string | null): void {
   const state = runState(key)
   if (!state.runId || state.input === null) return
   patch(key, { input: text === null || state.input === 'asked' ? null : state.input })
-  // Shown once the block has it, after what it printed before: main passes on a line's end it held back first, and
-  // shown at once the typed line ran into that line (third audit, files-search 11).
-  void window.stone.code.input(state.runId, text).then(() => {
-    if (text) patch(key, { chunks: [...runState(key).chunks, { stream: 'in' as const, text }] })
-  })
+  // Main sends the line back among the block's output, after what it held back and before the block's answer: added
+  // here when main answered this call, a quick block's answer came first, as `got moremore` (decision 580).
+  void window.stone.code.input(state.runId, text)
 }
 
 export function clearRun(key: string): void {

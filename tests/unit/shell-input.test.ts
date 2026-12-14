@@ -33,7 +33,7 @@ async function typedInto(shell: string, notePath: string, code: string, lines: (
     cwd: null,
     timeoutMs: 20_000,
     overrides: {},
-    onChunk: (_stream, text) => (out += text),
+    onChunk: (stream, text) => (out += stream === 'in' ? '' : text),
     onPhase: (phase) => {
       phases.push(phase)
       if (phase !== 'reading') return

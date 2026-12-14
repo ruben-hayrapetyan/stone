@@ -496,7 +496,7 @@ const api = {
         ipcRenderer.removeListener('code:phase', listener)
       }
     },
-    onChunk: (handler: (payload: { id: string; stream: 'out' | 'err'; text: string }) => void) => {
+    onChunk: (handler: (payload: { id: string; stream: 'out' | 'err' | 'in'; text: string }) => void) => {
       const listener = (
         _e: unknown,
         payload: { id: string; stream: 'out' | 'err'; text: string }

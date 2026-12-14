@@ -18,7 +18,11 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
 async function oneOff(lang: string, code: string, lines: string[], opts: { end?: boolean; gapMs?: number; timeoutMs?: number } = {}) {
   const id = nextId()
   let out = ''
-  const run = runCode({ id, lang, code, cwd: null, timeoutMs: opts.timeoutMs ?? 20_000, overrides: {}, host: null, onChunk: (_s, text) => (out += text) })
+  // The program's own output: the lines typed come back among it too (decision 580).
+  const onChunk = (stream: string, text: string): void => {
+    if (stream !== 'in') out += text
+  }
+  const run = runCode({ id, lang, code, cwd: null, timeoutMs: opts.timeoutMs ?? 20_000, overrides: {}, host: null, onChunk })
   for (const line of lines) {
     await wait(opts.gapMs ?? 50)
     expect(sendRunInput(id, line)).toBe(true)
@@ -75,7 +79,7 @@ async function inSession(notePath: string, code: string, answers: (string | null
     cwd: null,
     timeoutMs: 20_000,
     overrides: {},
-    onChunk: (_s, text) => (out += text),
+    onChunk: (stream, text) => (out += stream === 'in' ? '' : text),
     onPhase: (phase) => {
       phases.push(phase)
       if (phase === 'input') {

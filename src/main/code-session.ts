@@ -52,7 +52,8 @@ export interface SessionRunRequest {
   cwd: string | null
   timeoutMs: number
   overrides: Record<string, string>
-  onChunk: (stream: 'out' | 'err', text: string) => void
+  /** `in` is a line the user typed, sent among the output so it shows where it went in (decision 580). */
+  onChunk: (stream: 'out' | 'err' | 'in', text: string) => void
   onPhase: (phase: SessionPhase) => void
   /** A picture or table the block sent (`@shared/display-protocol`). */
   onDisplay?: (item: DisplayItem) => void
@@ -65,7 +66,8 @@ interface Cell {
   code: string
   note: string | null
   timeoutMs: number
-  onChunk: (stream: 'out' | 'err', text: string) => void
+  /** `in` is a line the user typed, sent among the output so it shows where it went in (decision 580). */
+  onChunk: (stream: 'out' | 'err' | 'in', text: string) => void
   onPhase: (phase: SessionPhase) => void
   onDisplay?: (item: DisplayItem) => void
   /** Pictures and tables picked out of the block's standard output. */
@@ -506,8 +508,10 @@ export function sendSessionInput(id: string, text: string | null): boolean {
     if (cell.listening) return typeInto(session, cell, text)
     if (!cell.waiting) continue
     cell.waiting = false
-    // The line typed is shown after what the block printed before it asked (third audit, files-search 11).
+    // The line typed is shown after what the block printed before it asked (third audit, files-search 11), and
+    // before its answer, as it is sent with the output rather than after the call that carried it (decision 580).
     cell.scan.out.settle()
+    if (text) cell.onChunk('in', text)
     session.child.stdin?.write(`${JSON.stringify(text)}\n`)
     // A person answering is not the block running away.
     startTimer(session, cell)
@@ -525,6 +529,7 @@ function typeInto(session: Session, cell: Cell, text: string | null): boolean {
     cell.listening = false
   } else {
     cell.scan.out.settle()
+    if (text) cell.onChunk('in', text)
     cell.input?.write(text)
     startTimer(session, cell)
   }

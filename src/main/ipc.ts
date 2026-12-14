@@ -1325,7 +1325,7 @@ export function registerIpc(): void {
           ? path.dirname(toAbsPath(vault.vaultPath, request.notePath))
           : vault.vaultPath
       const timeoutMs = Math.max(1, settings.codeRunTimeout) * 1000
-      const onChunk = (stream: 'out' | 'err', text: string): void =>
+      const onChunk = (stream: 'out' | 'err' | 'in', text: string): void =>
         broadcast('code:chunk', { id: request.id, stream, text })
       const onDisplay = (item: DisplayItem): void => broadcast('code:display', { id: request.id, item })
 

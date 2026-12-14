@@ -40,6 +40,8 @@ interface Job {
   takesInput: boolean
   /** A line typed is a person answering, so the time limit starts over. */
   restartTimer: () => void
+  /** Shows a line typed among the output, before the program's answer to it (decision 580). */
+  echo: (text: string) => void
 }
 
 const running = new Map<string, Job>()
@@ -62,7 +64,8 @@ export interface RunCodeRequest {
    * note is a notebook and something about the block ruled it out.
    */
   note?: string | null
-  onChunk: (stream: 'out' | 'err', text: string) => void
+  /** `in` is a line the user typed (decision 580). */
+  onChunk: (stream: 'out' | 'err' | 'in', text: string) => void
   /** A picture or table the block sent (`@shared/display-protocol`). */
   onDisplay?: (item: DisplayItem) => void
 }
@@ -125,6 +128,7 @@ export function sendRunInput(id: string, text: string | null): boolean {
     job.takesInput = false
     job.child.stdin.end()
   } else {
+    if (text) job.echo(text)
     job.child.stdin.write(text)
     job.restartTimer()
   }
@@ -206,7 +210,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
         }
       })
 
-      const job: Job = { child, cancelled: false, takesInput: !host, restartTimer: () => {} }
+      const echo = (text: string): void => request.onChunk('in', text)
+      const job: Job = { child, cancelled: false, takesInput: !host, restartTimer: () => {}, echo }
       running.set(request.id, job)
 
       const cap = new OutputCap()

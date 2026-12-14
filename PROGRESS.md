@@ -485,6 +485,7 @@
 | Boards are listed in the file tree, and open from it (577) | Done 2026-12-14 |
 | A board is moved to the trash from the file tree (578) | Done 2026-12-14 |
 | A board is renamed and moved from the file tree (579) | Done 2026-12-14 |
+| A line typed into a running block shows before the block's answer (580) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8061,6 +8062,20 @@
     path and the card on another board following, F2, Move to… and a drag onto a folder, failing first on the Mac;
     `link-rewrite.ts` stays at 100% from its examples; the tree and canvas scenarios, 51 files, pass on the Mac.
     Gates: GATES579
+
+580. **A line typed into a running block shows before the block's answer** (2026-12-14, found by the gate for decisions
+    530 to 572). The note added the line typed to a block's output when main answered the call that carried it, and the
+    block's answer comes as an output event of its own, which on debian arrived first: `more` typed into `read -r word;
+    echo "got $word"` showed as `got moremore` and a lone line end, after what main held back (third audit, files-search
+    11). Main now sends the line among the block's output, as an `in` chunk, after what it held back and before it hands
+    the line to the block, from a block run on its own (`sendRunInput`), a shell block in a notebook (`typeInto`) and a
+    Python session's `input()` (`sendSessionInput`), so the note shows the chunks in the order they come. An ended input
+    shows nothing.
+    Tests: `tests/unit/run-input-echo.test.ts`, the line typed between the prompt or the held-back line and the answer
+    for a block on its own, a shell session and a Python session, failing first; the race itself showed on debian only,
+    in `tests/ui/shell-input.test.ts`, which passes on the Mac before and after. The unit tests that gather a program's
+    own output leave the lines typed out of it.
+    Gates: GATES580
 
 ## Friction log
 
