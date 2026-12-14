@@ -23,9 +23,8 @@ import {
   ViewPlugin,
   type ViewUpdate
 } from '@codemirror/view'
-import type { TaskStatus } from '@shared/types'
 import {
-  cycleStatus,
+  clickedStatus,
   EMOJI_PRIORITY,
   isOverdue,
   linesWithStatus,
@@ -1819,17 +1818,15 @@ export function livePreview(handlers: LivePreviewHandlers) {
       }
 
       const box = target.closest('.cm-checkbox')
-      if (box) {
+      // Only the main button ticks: a right-click, or a ⌃-click on the Mac, ticked the box and opened no menu (third
+      // audit, editor 18).
+      if (box && event.button === 0 && !(IS_MAC && event.ctrlKey)) {
         event.preventDefault()
         const pos = view.posAtDOM(box)
         const line = view.state.doc.lineAt(pos)
         const task = parseTaskLine(line.text, '', 0)
         if (!task) return false
-        const next: TaskStatus = event.altKey
-          ? cycleStatus(task.status)
-          : task.status === 'done'
-            ? 'todo'
-            : 'done'
+        const next = clickedStatus(task.status, event.altKey)
         view.dispatch({
           changes: { from: line.from, to: line.to, insert: linesWithStatus(line.text, next).join('\n') }
         })

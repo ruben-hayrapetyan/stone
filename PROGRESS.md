@@ -461,6 +461,7 @@
 | Pasting formatted text writes it as markdown (553) | Done 2026-12-14 |
 | A note exported as HTML shows its maths set, as MathML (554) | Done 2026-12-14 |
 | The contents block lists the Outline's headings, by the words the page shows (555) | Done 2026-12-14 |
+| A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do (556) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7710,6 +7711,16 @@
     `tests/ui/contents-block.test.ts`, the audit's `Toc3.md` listed as the Outline lists it, failing first on the Mac.
     Gates: GATES555
 
+556. **A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do** (2026-12-14, the third
+    audit's editor 18). The editor's box ticked on any button: a right-click wrote `- [x]` and opened no menu, and on a
+    repeating task wrote the next one too. And a click sent anything not done to done, so `- [-] Dropped idea` became
+    done, where Obsidian and Obsidian Tasks send a cancelled task back to to do. Only the main button ticks now, a
+    ⌃-click on the Mac being a right-click too, and the status a click gives is `clickedStatus` in
+    `shared/task-syntax.ts`: done and cancelled go back to to do, the rest is done, and ⌥ still steps through the cycle.
+    Tests: `tests/unit/task-click.test.ts`, failing first; `tests/ui/task-box-clicks.test.ts`, a right-click leaving the
+    note and a cancelled task sent back to to do, each failing first on the Mac.
+    Gates: GATES556
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8025,7 +8036,7 @@ Medium:
   547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading (12,
   decision 550), footnote numbers (13, decision 551), `[[Note#` offering tags (14, decision 552), pasting formatted text
   (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17, decision 555), task boxes on a
-  right-click and cancelled tasks (18).
+  right-click and cancelled tasks (18, decision 556).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

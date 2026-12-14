@@ -398,6 +398,16 @@ export function cycleStatus(status: TaskStatus): TaskStatus {
 }
 
 /**
+ * The status a click on a task's box gives: a done task, and a cancelled one, go back to to do, as Obsidian and
+ * Obsidian Tasks toggle them, and any other is done; with ⌥ the click steps through the cycle. A cancelled task
+ * clicked was marked done (third audit, editor 18).
+ */
+export function clickedStatus(status: TaskStatus, cycle: boolean): TaskStatus {
+  if (cycle) return cycleStatus(status)
+  return status === 'done' || status === 'cancelled' ? 'todo' : 'done'
+}
+
+/**
  * Set or clear the due token on a line. Passing null removes it.
  * An existing token is replaced where it sits so word order is preserved.
  */
