@@ -157,6 +157,15 @@ def print_from_block(error):
     frames = error.__traceback__
     while frames is not None and not frames.tb_frame.f_code.co_filename.startswith("<block"):
         frames = frames.tb_next
+    # So are those below them where the block called into it, as input() waiting for the note's answer: a block
+    # stopped there showed the driver's readline (decision 592).
+    driver = print_from_block.__code__.co_filename
+    below = frames
+    while below is not None and below.tb_next is not None:
+        if below.tb_next.tb_frame.f_code.co_filename == driver:
+            below.tb_next = None
+        else:
+            below = below.tb_next
     traceback.print_exception(type(error), error, frames)
 
 

@@ -74,6 +74,8 @@ interface Cell {
   pictures: ReturnType<typeof displayParser>
   /** Set while the block is waiting for a line the user types. */
   waiting: boolean
+  /** Whether what the block shows stops partway along a line, as a prompt does (decision 592). */
+  lineOpen: boolean
   /** A shell block's way in for what the user types, and whether the block has its end open (decision 516). */
   input: Socket | null
   listening: boolean
@@ -227,6 +229,7 @@ function showTail(session: Session, cell: Cell): void {
 /** Shows output in the block, split by stream where the kernel says so. */
 function show(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
   cell.text += text
+  if (text) cell.lineOpen = !text.endsWith('\n')
 
   const classify = session.kernel.classify
   if (!classify) cell.onChunk(stream, text)
@@ -511,7 +514,7 @@ export function sendSessionInput(id: string, text: string | null): boolean {
     // The line typed is shown after what the block printed before it asked (third audit, files-search 11), and
     // before its answer, as it is sent with the output rather than after the call that carried it (decision 580).
     cell.scan.out.settle()
-    if (text) cell.onChunk('in', text)
+    if (text) echo(cell, text)
     session.child.stdin?.write(`${JSON.stringify(text)}\n`)
     // A person answering is not the block running away.
     startTimer(session, cell)
@@ -519,6 +522,12 @@ export function sendSessionInput(id: string, text: string | null): boolean {
     return true
   }
   return false
+}
+
+/** Shows what the user typed for a block among its output, where it went in (decision 580). */
+function echo(cell: Cell, text: string): void {
+  cell.onChunk('in', text)
+  cell.lineOpen = !text.endsWith('\n')
 }
 
 /** Sends a shell block what was typed, or ends its input on null, so a block reading to the end finishes. */
@@ -529,7 +538,7 @@ function typeInto(session: Session, cell: Cell, text: string | null): boolean {
     cell.listening = false
   } else {
     cell.scan.out.settle()
-    if (text) cell.onChunk('in', text)
+    if (text) echo(cell, text)
     cell.input?.write(text)
     startTimer(session, cell)
   }
@@ -682,6 +691,9 @@ export function cancelSessionRun(id: string): boolean {
   for (const session of sessions.values()) {
     if (session.current?.id === id) {
       session.current.cancelled = true
+      // A block stopped while it asks starts what it says next on a line of its own, not after the prompt, as
+      // `Name? Traceback …` (decision 592).
+      if (session.current.waiting && session.current.lineOpen) echo(session.current, '\n')
       stopCell(session, session.current)
       return true
     }
@@ -759,6 +771,7 @@ export async function runInSession(request: SessionRunRequest): Promise<CodeRunR
       timedOut: false,
       timer: null,
       waiting: false,
+      lineOpen: false,
       input: null,
       listening: false,
       scan: notScanned()
@@ -803,6 +816,7 @@ export async function inspectSession(notePath: string, langId: string): Promise<
       timedOut: false,
       timer: null,
       waiting: false,
+      lineOpen: false,
       input: null,
       listening: false,
       scan: notScanned()

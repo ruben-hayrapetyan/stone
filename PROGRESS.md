@@ -497,6 +497,7 @@
 | A regular expression that does not compile says so under the search field (589) | Done 2026-12-14 |
 | Move to… names the folder and the note in its way as they are spelt (590) | Done 2026-12-14 |
 | Search rows keep a line's spaces (591) | Done 2026-12-14 |
+| A Python block stopped at input() shows its own traceback, on a line of its own (592) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8211,6 +8212,17 @@
     `tests/ui/search-row-spaces.test.ts`, failing first on the Mac; the search scenarios, 13 files, pass on the Mac.
     Gates: GATES591
 
+592. **A Python block stopped at input() shows its own traceback, on a line of its own** (2026-12-14, the third audit's
+    files-search 16, low). A notebook block stopped while `input("Name? ")` waited showed `Name? Traceback …`, then
+    `File ".../stone-session.py", line 21, in readline` and the driver's line: decision 169 cut the driver's frames
+    above the block's, not those below it where the block called into the driver. The driver now cuts its frames below
+    the block's as well, keeping a library's (`print_from_block` in `src/shared/code-kernels.ts`), and a block stopped
+    while it asks has the prompt's line ended first, so the traceback starts on a line of its own (`cancelSessionRun` in
+    `src/main/code-session.ts`, which knows from what it has shown whether a line is open).
+    Tests: `tests/unit/python-stop-input.test.ts`, failing first, with real interpreters; the session tests, 16 files,
+    and the scenarios that run Python or type into blocks, 5 files, pass on the Mac.
+    Gates: GATES592
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8551,7 +8563,7 @@ Medium:
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
   decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14,
-  decision 591), import-clip 22 to 27, each in its file.
+  decision 591; 16, decision 592), import-clip 22 to 27, each in its file.
 
 ## Open questions
 
