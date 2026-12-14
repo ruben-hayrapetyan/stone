@@ -3,6 +3,7 @@ import { EditorSelection } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { CODE_LANGUAGES } from '@shared/code-langs'
 import { CARET } from '../lib/latex'
+import { lineBlock } from './slash-line'
 import { allPresets, type Datatype } from './datatypes'
 import { askForAnimation } from './animate'
 import { inProse } from './intellisense'
@@ -33,7 +34,7 @@ interface Block {
   detail: string
   keywords: string
   snippet: string
-  /** Replace the whole line rather than just the slash token. */
+  /** Make the line this block, its words kept (`lineBlock`), rather than insert it at the slash. */
   wholeLine?: boolean
   /**
    * A variation on a block rather than a block: shown once the query names it.
@@ -254,7 +255,17 @@ function applySnippet(
   block: Block
 ): void {
   const line = view.state.doc.lineAt(from)
-  const start = block.wholeLine ? line.from : from
+  if (block.wholeLine) {
+    // The line becomes the block, keeping its words and the quote it is in (third audit, editor 2).
+    const made = lineBlock(view.state.sliceDoc(line.from, from), block.snippet)
+    view.dispatch({
+      changes: { from: line.from, to, insert: made.insert },
+      selection: EditorSelection.cursor(line.from + made.caret),
+      scrollIntoView: true
+    })
+    block.action?.(view)
+    return
+  }
 
   let text = block.snippet
   if (block.label === "Today's date") {
@@ -266,8 +277,8 @@ function applySnippet(
   const insert = caret === -1 ? text : text.slice(0, caret) + text.slice(caret + CARET.length)
 
   view.dispatch({
-    changes: { from: start, to, insert },
-    selection: EditorSelection.cursor(start + (caret === -1 ? insert.length : caret)),
+    changes: { from, to, insert },
+    selection: EditorSelection.cursor(from + (caret === -1 ? insert.length : caret)),
     scrollIntoView: true
   })
 

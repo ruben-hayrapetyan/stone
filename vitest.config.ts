@@ -122,6 +122,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/note-tree.ts',
   'src/shared/autolink.ts',
   'src/renderer/src/editor/title-line.ts',
+  'src/renderer/src/editor/slash-line.ts',
   'src/renderer/src/editor/live-lines.ts',
   'src/renderer/src/editor/heading-mark.ts',
   'src/renderer/src/editor/pairs.ts',

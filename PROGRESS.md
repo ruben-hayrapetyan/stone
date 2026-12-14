@@ -428,6 +428,7 @@
 | A number written with a leading zero keeps its digits (520) | Done 2026-12-14 |
 | A `#` inside a word opens no tag suggestions (521) | Done 2026-12-14 |
 | A table under a list item stays in it when a cell is written (522) | Done 2026-12-14 |
+| A block from the slash menu keeps the words before it (523) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7232,6 +7233,17 @@
     under a list item, failing first on the Mac (the table at the margin).
     Gates: GATES522
 
+523. **A block from the slash menu keeps the words before it** (2026-12-14, editor 2). A whole-line block took the line
+    from its start to the slash: `Keep these words. /heading 2` left `## `, `- [ ] buy milk /to-do` left `- [ ] `, and
+    `/to-do` in a callout took the task out of it; only Undo brought the words back. The line now becomes the block with
+    its words, as Obsidian's and Notion's menus turn a line into a block. The block's mark takes the place of the line's
+    own, a heading's, a list item's or a task's, inside the quote marks and indent the line sits in. A block of several
+    lines, such as a code block or a divider, goes on the line below the words, with the quote's marks on each of its
+    lines (`lineBlock` in `editor/slash-line.ts`, FULLY_COVERED).
+    Tests: `tests/unit/slash-line.test.ts`, with a random suite, failing first (no module);
+    `tests/ui/slash-line.test.ts`, a heading after words and a task in a callout, each failing first on the Mac.
+    Gates: GATES523
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7521,7 +7533,7 @@ after each entry is its place there. High first; the medium and low items after 
 High:
 1. Typing not yet in the note is lost on ⌘W, ⌘1 or Quit: in a table cell, which ⌘S doesn't save either (editor 1),
    and in a canvas text card or a view's cell (canvas-views 2).
-2. A slash command picked after words on a line deletes the words (editor 2).
+2. A slash command picked after words on a line deletes the words (editor 2). Fixed in decision 523.
 3. Dragging a board card between columns of a list property replaces the whole list
    (canvas-views 1). Fixed in decision 519.
 4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5).
