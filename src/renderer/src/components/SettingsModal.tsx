@@ -21,7 +21,7 @@ import { COMMANDS, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { VaultSet } from './VaultSet'
 import { composing } from '../lib/composing'
-import { importSummary } from '@shared/import-summary'
+import { IMPORT_SOURCES, IMPORT_TASK, importNotes } from '../import-notes'
 
 
 /** Below 11 the live-preview widgets stop lining up; above 28 nothing fits. */
@@ -49,8 +49,6 @@ function Toggle({
   )
 }
 
-const IMPORT_TASK = 'import'
-
 export function SettingsModal() {
   const open = useStone((s) => s.settingsOpen)
   const setOpen = useStone((s) => s.setSettingsOpen)
@@ -63,7 +61,6 @@ export function SettingsModal() {
   const openFolderInNewWindow = useStone((s) => s.openFolderInNewWindow)
   const addLibraryFolder = useStone((s) => s.addLibraryFolder)
   const removeLibraryFolder = useStone((s) => s.removeLibraryFolder)
-  const refreshVault = useStone((s) => s.refreshVault)
   const toast = useStone((s) => s.toast)
   const importing = useStone((s) => s.running.some((task) => task.id === IMPORT_TASK))
   const dialog = useRef<HTMLDivElement>(null)
@@ -486,36 +483,13 @@ export function SettingsModal() {
                 </span>
               </div>
               <div className="chips">
-                {(
-                  [
-                    ['notion', 'Notion'],
-                    ['evernote', 'Evernote'],
-                    ['appleNotes', 'Apple Notes'],
-                    ['markdown', 'Markdown']
-                  ] as const
-                ).map(([kind, label]) => (
+                {IMPORT_SOURCES.map(({ kind, label }) => (
                   <button
                     key={kind}
                     type="button"
                     className="btn btn--sm"
                     disabled={importing}
-                    onClick={() => {
-                      // One import at a time, shown while it runs: a second click ran a second import alongside,
-                      // every note written twice, and nothing said the first was running (third audit, import 21).
-                      const store = useStone.getState()
-                      if (store.running.some((task) => task.id === IMPORT_TASK)) return
-                      void store
-                        .withTask(IMPORT_TASK, `Importing ${label} notes…`, () =>
-                          window.stone.importer.run(kind, `Imported/${label}`)
-                        )
-                        .then((result) => {
-                          if (!result) return
-                          void refreshVault()
-                          const summary = importSummary(result)
-                          toast(summary.message, summary.kind)
-                        })
-                        .catch((err: Error) => toast(err.message, 'error'))
-                    }}
+                    onClick={() => importNotes(kind, label)}
                   >
                     {label}
                   </button>

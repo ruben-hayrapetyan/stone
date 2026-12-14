@@ -23,8 +23,14 @@ export interface MenuCommand {
   accelerator?: string
 }
 
+/** Commands under one item, each with its own shorter name there, as File › Import has them (decision 609). */
+interface Submenu {
+  label: string
+  items: [id: string, label: string][]
+}
+
 /** Which commands appear where, and where the separators fall. */
-const LAYOUT: Record<string, (string | null)[]> = {
+const LAYOUT: Record<string, (string | null | Submenu)[]> = {
   File: [
     'open-folder',
     'new-window',
@@ -36,6 +42,17 @@ const LAYOUT: Record<string, (string | null)[]> = {
     'save',
     'insert-file',
     null,
+    {
+      label: 'Import',
+      items: [
+        ['import-notion', 'Notion…'],
+        ['import-evernote', 'Evernote…'],
+        ['import-apple-notes', 'Apple Notes…'],
+        ['import-markdown', 'Markdown folder…']
+      ]
+    },
+    'export-markdown',
+    'export-html',
     'export-pdf',
     'export-vault',
     null,
@@ -114,6 +131,14 @@ function itemsFor(section: string, byId: Map<string, MenuCommand>): MenuItemCons
       // Never open or double up on a separator, since a command the renderer
       // did not report simply is not there.
       if (out.length > 0 && out[out.length - 1].type !== 'separator') out.push({ type: 'separator' })
+      continue
+    }
+    if (typeof entry !== 'string') {
+      const submenu = entry.items.flatMap(([id, label]) => {
+        const command = byId.get(id)
+        return command ? [{ label, accelerator: command.accelerator, click: () => send(command.id) }] : []
+      })
+      if (submenu.length > 0) out.push({ label: entry.label, submenu })
       continue
     }
     const command = byId.get(entry)

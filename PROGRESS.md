@@ -513,6 +513,7 @@
 | A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu (605) | Done 2026-12-14 |
 | A scenario's clipper listens on a port the system says is free (607) | Done 2026-12-14 |
 | The input-method test knows the new board's name field (608) | Done 2026-12-14 |
+| Import and the note's Markdown and HTML exports are commands, in the palette and the File menu (609) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
 ## Decisions
@@ -8410,6 +8411,19 @@
     been run in full since; the test failed. It is listed now.
     Tests: `tests/unit/ime-guards.test.ts` failed on the Linux box and passes.
     Gates: GATES608
+
+609. **Import and the note's Markdown and HTML exports are commands, in the palette and the File menu** (2026-12-14, the
+    third audit's import-clip 24 and editor 25, low, built as the user chose on 2026-12-14). Importing was only in
+    Settings › Import and export, and exporting a note as Markdown or HTML only under the note's More actions › Export
+    as. The palette now has Import notes from Notion, from Evernote, from Apple Notes and from a Markdown folder, and
+    Export this note as Markdown and as HTML beside the PDF one; the File menu has them too, the imports under File ›
+    Import (Notion…, Evernote…, Apple Notes…, Markdown folder…), which is the menu layout's first submenu. They run what
+    Settings and the note's menu run, moved where all can share it (`importNotes` in `import-notes.ts`, `exportNoteAs`
+    in `export-note.ts`, the commands in `import-export-commands.ts`): one import at a time, into `Imported/<source>`,
+    and the note saved before it is exported.
+    Tests: `tests/ui/import-export-commands.test.ts`, failing first on the Mac; the scenarios that use the menus,
+    importing or exporting, 76 files, pass on the Mac.
+    Gates: GATES609
 
 606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
     the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the

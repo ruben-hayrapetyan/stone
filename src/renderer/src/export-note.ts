@@ -1,3 +1,4 @@
+import { describeError } from './lib/errors'
 import { useStone } from './store'
 
 /**
@@ -38,5 +39,26 @@ export async function exportNoteToPdf(relPath: string | null): Promise<void> {
     useStone.getState().toast((err as Error).message, 'error')
   } finally {
     running = false
+  }
+}
+
+/**
+ * Export a note as Markdown or HTML, from its menu, the palette or the File menu (decision 609). The export reads
+ * the note as saved, so what was typed in the moment before is saved first, as for a PDF (decision 475).
+ */
+export async function exportNoteAs(relPath: string | null, kind: 'markdown' | 'html'): Promise<void> {
+  const { saveDoc, toast } = useStone.getState()
+  if (!relPath) {
+    toast('Open a note first.', 'error')
+    return
+  }
+  try {
+    await saveDoc(relPath)
+    const saved = await window.stone.exporter[kind](relPath)
+    if (!saved) return
+    toast(`Exported to ${saved}.`, 'success')
+    void window.stone.exporter.reveal(saved)
+  } catch (err) {
+    toast(describeError(err), 'error')
   }
 }

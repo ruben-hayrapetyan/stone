@@ -26,11 +26,10 @@ import {
 import { CoverBand, CoverPicker, IconPicker, PageIcon } from './PageDressing'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 import { HoverPreview } from './SidePanels'
-import { exportNoteToPdf } from '../export-note'
+import { exportNoteAs, exportNoteToPdf } from '../export-note'
 import { relativeDay, toISODate } from '../lib/dates'
 import { dayTitle, folderOf, noteFileName, treeLabel } from '../lib/tree-label'
 import { cleanNoteName, namesInFolder, noteNameProblem, renameOutcome, takenBesides } from '../lib/note-name'
-import { describeError } from '../lib/errors'
 import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
 import { convertToUtf8 } from '../not-utf8'
@@ -66,7 +65,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const goBack = useStone((s) => s.goBack)
   const goForward = useStone((s) => s.goForward)
   const setQuickOpen = useStone((s) => s.setQuickOpen)
-  const toast = useStone((s) => s.toast)
 
   const [title, setTitle] = useState('')
   /**
@@ -207,21 +205,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
     patchNoteMeta(relPath, key === 'icon' ? { icon: value } : { cover: value })
   }
 
-  // PDF goes through `exportNoteToPdf`, which also flushes unsaved edits; this
-  // covers the two formats that do not need the print window.
-  const exportAs = async (kind: 'markdown' | 'html'): Promise<void> => {
-    try {
-      // The export reads the note as saved, so it missed what was typed in the moment before, as a PDF did (475).
-      await useStone.getState().saveDoc(relPath)
-      const saved = await window.stone.exporter[kind](relPath)
-      if (!saved) return
-      toast(`Exported to ${saved}.`, 'success')
-      void window.stone.exporter.reveal(saved)
-    } catch (err) {
-      toast(describeError(err), 'error')
-    }
-  }
-
   const pageMenu: MenuItem[] = [
     {
       id: 'favorite',
@@ -262,8 +245,8 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
       label: 'Export as',
       icon: <IconDownload size={13} />,
       children: [
-        { id: 'export-md', label: 'Markdown', run: () => void exportAs('markdown') },
-        { id: 'export-html', label: 'HTML', run: () => void exportAs('html') },
+        { id: 'export-md', label: 'Markdown', run: () => void exportNoteAs(relPath, 'markdown') },
+        { id: 'export-html', label: 'HTML', run: () => void exportNoteAs(relPath, 'html') },
         { id: 'export-pdf', label: 'PDF', run: () => void exportNoteToPdf(relPath) }
       ]
     },

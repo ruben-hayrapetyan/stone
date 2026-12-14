@@ -34,6 +34,7 @@ import { requestTree } from './lib/tree-requests'
 import { goToLine } from './quick-open-request'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { TABLE_COMMANDS } from './table-commands'
+import { IMPORT_EXPORT_COMMANDS } from './import-export-commands'
 import { APP_COMMANDS } from './app-commands'
 import { CODE_COMMANDS } from './code-commands'
 import { LSP_COMMANDS } from './lsp-commands'
@@ -776,6 +777,7 @@ export const COMMANDS: CommandDef[] = [
   },
   ...EDITOR_COMMANDS,
   ...TABLE_COMMANDS,
+  ...IMPORT_EXPORT_COMMANDS,
   ...APP_COMMANDS,
   ...CODE_COMMANDS,
   ...DEBUG_COMMANDS,
