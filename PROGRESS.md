@@ -449,6 +449,7 @@
 | Run all runs a notebook's languages top to bottom and stops at a failure (541) | Done 2026-12-14 |
 | Stopping a shell block in a notebook keeps its session (542) | Done 2026-12-14 |
 | A table is as wide as its header, and a longer row's last cells stay as written (543) | Done 2026-12-14 |
+| A table in a callout or a quote is drawn as a table (544) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7525,6 +7526,20 @@
     first on the Mac.
     Gates: GATES543
 
+544. **A table in a callout or a quote is drawn as a table** (2026-12-14, the third audit's editor 6). A table row was
+    taken to start with its pipe, so a table written in a callout or a quote, `> | Col | Val |`, was three lines of
+    pipes and dashes, where Obsidian and Stone's own export draw a table. A table line is now read past its indent and
+    quote marks (`tableLine` in `shared/table-model.ts`), in the line facts, in live preview and in `findTable`; a
+    table's rows are as deep in quotes as each other, so a row outside the quote is another table's; and an edited cell
+    writes the table back with the header's marks, as decision 522's indent under a list item. The table's lines are
+    drawn as the table, so the quote's bar or the callout's tint they would have had is drawn around it (`TableFrame`,
+    and `.cm-block--quote` and `.cm-block--callout` in `blocks.css`), rounding off under a table that ends its callout.
+    A table written without its outer pipes, which decision 332 left, is still no table.
+    Tests: `tests/unit/table-in-quote.test.ts`, with a random suite that a table under any marks is read and written
+    back with them, failing first; `tests/ui/table-in-callout.test.ts`, a table in a callout and one in a quote drawn
+    and edited, failing first on the Mac.
+    Gates: GATES544
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7835,10 +7850,11 @@ High:
     Evernote note starts with `\<?xml …?>` (1). Fixed in decision 524.
 
 Medium:
-- Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6), links in table cells
-  (7), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian Tasks marks
-  (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text
-  (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
+- Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
+  in table cells (7), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title (10), Obsidian
+  Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting
+  formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled
+  tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

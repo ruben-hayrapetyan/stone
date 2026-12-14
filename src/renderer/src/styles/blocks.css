@@ -28,6 +28,27 @@
   padding: var(--sp-3) 0;
 }
 
+/*
+ * A table in a quote or a callout (third audit, editor 6). Its lines are drawn as the table, so the quote's bar or
+ * the callout's tint they would have had is drawn around it, as `.cm-line.tok-line-quote` and
+ * `.cm-line.tok-line-callout` draw them.
+ */
+.cm-block--quote {
+  border-left: 3px solid var(--text);
+  padding-left: 14px;
+}
+
+.cm-block--callout {
+  background: var(--callout-bg, var(--bg-surface));
+  padding-left: var(--sp-5);
+  padding-right: var(--sp-4);
+}
+
+.cm-block--callout-last {
+  padding-bottom: calc(var(--sp-3) + var(--sp-2));
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+}
+
 .cm-embed {
   display: block;
   border-radius: var(--r-md);

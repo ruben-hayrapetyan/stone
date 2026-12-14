@@ -10,6 +10,7 @@ import type { EditorView } from '@codemirror/view'
 import {
   alignmentsOf,
   splitRow,
+  tableLine,
   TABLE_ROW_RE,
   TABLE_RULE_RE,
   type CellAlign
@@ -47,7 +48,10 @@ export interface TableModel {
   /** Header first, then the body. The rule row is not a row. */
   rows: string[][]
   align: CellAlign[]
-  /** The header row's leading spaces, which a table under a list item has and keeps (third audit, editor 3). */
+  /**
+   * The header row's leading spaces and quote marks, which a table under a list item (third audit, editor 3) or in a
+   * quote or a callout (editor 6) has and keeps.
+   */
   indent: string
 }
 
@@ -73,26 +77,29 @@ function escapeCell(text: string): string {
  */
 export function findTable(doc: Text, lineNumber: number): TableModel | null {
   if (lineNumber < 1 || lineNumber > doc.lines) return null
-  if (!TABLE_ROW_RE.test(doc.line(lineNumber).text)) return null
+  const row = (n: number): string => tableLine(doc.line(n).text).row
+  // A row as deep in quotes as this one: a row outside the quote is another table's.
+  const depth = tableLine(doc.line(lineNumber).text).depth
+  const isRow = (n: number): boolean => tableLine(doc.line(n).text).depth === depth && TABLE_ROW_RE.test(row(n))
+  if (!isRow(lineNumber)) return null
 
   let fromLine = lineNumber
-  while (fromLine > 1 && TABLE_ROW_RE.test(doc.line(fromLine - 1).text)) fromLine--
+  while (fromLine > 1 && isRow(fromLine - 1)) fromLine--
 
   let toLine = lineNumber
-  while (toLine < doc.lines && TABLE_ROW_RE.test(doc.line(toLine + 1).text)) toLine++
+  while (toLine < doc.lines && isRow(toLine + 1)) toLine++
 
   if (toLine <= fromLine) return null
-  if (!TABLE_RULE_RE.test(doc.line(fromLine + 1).text)) return null
+  if (!TABLE_RULE_RE.test(row(fromLine + 1))) return null
 
-  const align = alignmentsOf(doc.line(fromLine + 1).text)
+  const align = alignmentsOf(row(fromLine + 1))
   const rows: string[][] = []
   for (let n = fromLine; n <= toLine; n++) {
     if (n === fromLine + 1) continue
-    rows.push(splitRow(doc.line(n).text))
+    rows.push(splitRow(row(n)))
   }
 
-  const indent = /^[ \t]*/.exec(doc.line(fromLine).text)![0]
-  return { fromLine, toLine, rows, align, indent }
+  return { fromLine, toLine, rows, align, indent: tableLine(doc.line(fromLine).text).prefix }
 }
 
 /** The table at the caret, for the structural commands. */

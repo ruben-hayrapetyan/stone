@@ -33,6 +33,7 @@ import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '../lib/latex'
 import { alignmentsOf, splitRow, tableSource } from './table'
+import { tableLine } from '@shared/table-model'
 import { listGeometry, quotedItems, revealedPrefixes } from './bullets'
 import { subtreeEnd } from './lists'
 import { notePathFacet, runWidgetRanges } from './run-code'
@@ -55,6 +56,7 @@ import {
   RuleWidget,
   SvgWidget,
   TableWidget,
+  type TableFrame,
   TocWidget,
   embedWidget,
   focusCell
@@ -621,7 +623,8 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
     )
   }
 
-  // GFM tables.
+  // GFM tables, in prose, a quote or a callout (third audit, editor 6): the rows of one are as deep in quotes.
+  const row = (line: number): ReturnType<typeof tableLine> => tableLine(doc.line(line).text)
   let n = 1
   while (n <= doc.lines) {
     if (!facts.is(n, TABLE_ROW) || taken.has(n) || fences.has(n)) {
@@ -629,11 +632,13 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
       continue
     }
 
+    const depth = row(n).depth
     let end = n
     while (
       end + 1 <= doc.lines &&
       !fences.has(end + 1) &&
-      facts.is(end + 1, TABLE_ROW)
+      facts.is(end + 1, TABLE_ROW) &&
+      row(end + 1).depth === depth
     ) {
       end++
     }
@@ -644,13 +649,14 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
       // is inside it: its cells are editable, so showing source would replace
       // the grid being edited. `showTableSource` is the deliberate way out.
       if (!sourceLines.has(n) && !Array.from({ length: end - n + 1 }, (_, i) => n + i).some((line) => compared.has(line))) {
-        const align = alignmentsOf(doc.line(n + 1).text)
+        const align = alignmentsOf(row(n + 1).row)
         const rows: string[][] = []
         for (let i = n; i <= end; i++) {
           if (i === n + 1) continue
-          rows.push(splitRow(doc.line(i).text))
+          rows.push(splitRow(row(i).row))
         }
-        claim(n, end, Decoration.replace({ widget: new TableWidget(rows, align, n), block: true }), true)
+        const widget = new TableWidget(rows, align, n, tableFrame(doc, n, end, depth))
+        claim(n, end, Decoration.replace({ widget, block: true }), true)
       }
       n = end + 1
       continue
@@ -721,6 +727,13 @@ function buildBlockLayer(state: EditorState, handlers: LivePreviewHandlers): Blo
   }
 
   return { claimed, regions, set: Decoration.set(ranges, true) }
+}
+
+/** The quote or callout a table stands in, which its widget draws around it (third audit, editor 6). */
+function tableFrame(doc: Text, fromLine: number, toLine: number, depth: number): TableFrame | null {
+  if (depth === 0) return null
+  const callout = calloutRuns(doc).find((run) => run.depth === depth && run.start < fromLine && run.end >= toLine)
+  return { callout: callout?.kind ?? null, last: callout?.end === toLine }
 }
 
 /** The first and last lines that ranges of the note cover, or none. */

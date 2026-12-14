@@ -1,6 +1,6 @@
 import { inlineCodePattern } from '@shared/visible-text'
 import { StateField, type ChangeSet, type Text } from '@codemirror/state'
-import { TABLE_ROW_RE, TABLE_RULE_RE } from '@shared/table-model'
+import { TABLE_ROW_RE, TABLE_RULE_RE, tableLine } from '@shared/table-model'
 import { fencesOf } from './fence-index'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
 import { setextHeadings, type SetextHeading } from '@shared/setext'
@@ -99,8 +99,10 @@ function flagsOf(text: string): number {
   if (/^\s*>/.test(text)) flags |= QUOTE
   if (COMMENT_FENCE_RE.test(text)) flags |= COMMENT_FENCE
   if (CALLOUT_OPEN_RE.test(text)) flags |= CALLOUT
-  if (TABLE_ROW_RE.test(text)) flags |= TABLE_ROW
-  if (TABLE_RULE_RE.test(text)) flags |= TABLE_RULE
+  // Past its quote marks, so a table in a quote or a callout is one (third audit, editor 6).
+  const { row } = tableLine(text)
+  if (TABLE_ROW_RE.test(row)) flags |= TABLE_ROW
+  if (TABLE_RULE_RE.test(row)) flags |= TABLE_RULE
   if (MATH_ALONE_RE.test(trimmed)) flags |= MATH_ALONE
   if (trimmed.startsWith('![')) flags |= EMBED
   if (FENCE_MARK_RE.test(text)) flags |= FENCE_MARK

@@ -1107,12 +1107,29 @@ const ALIGN_GLYPH: Record<CellAlign, string> = {
  * a typo in the source, and collapsing the table's grid around it hides which
  * row is actually wrong.
  */
+/**
+ * The quote or callout a table stands in (third audit, editor 6). Its lines are drawn as the table, so the quote's
+ * bar or the callout's tint they would have had is drawn around it.
+ */
+export interface TableFrame {
+  /** The callout's kind, or null in a quote. */
+  callout: string | null
+  /** Whether the table ends the callout, whose tint then rounds off under it. */
+  last: boolean
+}
+
+function frameClasses(frame: TableFrame): string[] {
+  if (frame.callout === null) return ['cm-block--quote']
+  return ['cm-block--callout', `tok-callout-${frame.callout}`, ...(frame.last ? ['cm-block--callout-last'] : [])]
+}
+
 export class TableWidget extends WidgetType {
   constructor(
     readonly rows: string[][],
     readonly align: CellAlign[] = [],
     /** First line of the table, used to re-find it in a document that moved. */
-    readonly fromLine = 0
+    readonly fromLine = 0,
+    readonly frame: TableFrame | null = null
   ) {
     super()
   }
@@ -1121,7 +1138,8 @@ export class TableWidget extends WidgetType {
     return (
       JSON.stringify(other.rows) === JSON.stringify(this.rows) &&
       other.align.join() === this.align.join() &&
-      other.fromLine === this.fromLine
+      other.fromLine === this.fromLine &&
+      JSON.stringify(other.frame) === JSON.stringify(this.frame)
     )
   }
 
@@ -1438,7 +1456,9 @@ export class TableWidget extends WidgetType {
     const restore = takePendingFocus(this.fromLine)
     if (restore) queueMicrotask(() => focusCell(cellAt(restore.row, restore.col)))
 
-    return blockShell(wrap, 'wide')
+    const shell = blockShell(wrap, 'wide')
+    if (this.frame) shell.classList.add(...frameClasses(this.frame))
+    return shell
   }
 
   /**

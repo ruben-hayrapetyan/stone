@@ -14,6 +14,15 @@ export const TABLE_ROW_RE = /^\s*\|.*\|\s*$/
 /** The alignment row: pipes, dashes and colons, and at least one dash. */
 export const TABLE_RULE_RE = /^[\s|:-]*-[\s|:-]*$/
 
+/**
+ * A table line's indent and quote marks, and the row after them. A table in a quote or a callout is written
+ * `> | a | b |`, and was taken for text, as a row was taken to start with its pipe (third audit, editor 6).
+ */
+export function tableLine(text: string): { prefix: string; row: string; depth: number } {
+  const prefix = /^[ \t]*(?:>[ \t]*)*/.exec(text)![0]
+  return { prefix, row: text.slice(prefix.length), depth: prefix.split('>').length - 1 }
+}
+
 /** Split a table row on unescaped pipes, dropping the outer pair. */
 export function splitRow(text: string): string[] {
   const body = text.trim().replace(/^\|/, '').replace(/\|$/, '')
