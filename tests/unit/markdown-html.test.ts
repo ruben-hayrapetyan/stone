@@ -253,11 +253,16 @@ describe('footnotes', () => {
 describe('the exporter, for any text', () => {
   const text = fc.stringMatching(/^[a-z &<>"*_`$#^[\]()|!=~%\n-]{0,40}$/)
 
+  // The exporter's own tags; a line ending in two spaces is a hard break, `<br />`, which the list had left out, so a
+  // random note that happened to end a line so failed one run in a few.
+  const OWN_TAG = /<(?!\/?(?:p|a|em|strong|del|mark|code|span|sup|sub|u|li|ul|ol|h[1-6]|hr|br|blockquote|div|table|thead|tbody|tr|th|td|pre|figure|figcaption|img|section|nav|video|audio)\b)/
+
   it('never lets markup from the note through unescaped', () => {
+    expect(markdownToHtml('<  \n!').html).not.toMatch(OWN_TAG)
     fc.assert(
       fc.property(text, (markdown) => {
         const html = markdownToHtml(markdown).html
-        expect(html).not.toMatch(/<(?!\/?(?:p|a|em|strong|del|mark|code|span|sup|sub|u|li|ul|ol|h[1-6]|hr|blockquote|div|table|thead|tbody|tr|th|td|pre|figure|figcaption|img|section|nav|video|audio)\b)/)
+        expect(html).not.toMatch(OWN_TAG)
       })
     )
   })
