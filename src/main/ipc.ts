@@ -114,6 +114,7 @@ import {
   stopClipper,
   type ClipperHooks
 } from './clipper'
+import { htmlToMarkdown } from './html-markdown'
 import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
@@ -838,6 +839,8 @@ export function registerIpc(): void {
     await saveSettings({ trayEnabled: enabled })
     return true
   })
+
+  handle('paste:markdown', async (html: string) => htmlToMarkdown(String(html)))
 
   handle('clipper:status', async () => {
     const settings = await settingsFor(vault.vaultPath)

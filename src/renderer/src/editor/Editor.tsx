@@ -82,6 +82,7 @@ import { codeLineNumbers } from './code-line-numbers'
 import { vscodeLineKeys } from './vscode-keys'
 import type { LinkOpen } from '../lib/link-open'
 import { insideOpenLink, linkInsertion, linkSectionTyped, sectionOptions } from '../lib/link-complete'
+import { htmlWorthConverting } from '../lib/paste-html'
 import { buildLinkIndex, resolveName } from '@shared/link-index'
 import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
@@ -284,6 +285,12 @@ export const codeHighlight = HighlightStyle.define([
 ])
 
 /** Accept a note suggestion with the link closed and the caret past it; see `lib/link-complete`. */
+/** A paste's HTML written as markdown over the selection once it is converted; its plain text when that fails. */
+async function pasteMarkdown(view: EditorView, html: string, text: string): Promise<void> {
+  const markdown = await window.stone.paste.markdown(html).catch(() => text)
+  view.dispatch({ ...view.state.replaceSelection(markdown || text), userEvent: 'input.paste', scrollIntoView: true })
+}
+
 function applyLink(view: EditorView, name: string, from: number, to: number): void {
   const { insert, caret } = linkInsertion(name, view.state.sliceDoc(to, to + 2))
   view.dispatch({
@@ -677,7 +684,13 @@ export function Editor({
             event.preventDefault()
             return true
           }
-          return false
+          // Formatted text comes in as markdown, as Obsidian's paste does; ⇧⌘V, Paste and Match Style, hands over the
+          // plain text alone (third audit, editor 15). In code it is plain text.
+          const html = event.clipboardData?.getData('text/html') ?? ''
+          if (!htmlWorthConverting(html) || !inProse(view_.state, view_.state.selection.main.head)) return false
+          event.preventDefault()
+          void pasteMarkdown(view_, html, text)
+          return true
         }
 
         event.preventDefault()

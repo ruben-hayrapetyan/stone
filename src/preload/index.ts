@@ -346,6 +346,11 @@ const api = {
     }
   },
 
+  /** A paste's HTML as markdown, by the clipper's converter (third audit, editor 15). */
+  paste: {
+    markdown: (html: string) => call<string>('paste:markdown', html)
+  },
+
   clipper: {
     status: () =>
       call<{ running: boolean; port: number; bookmarklet: string }>('clipper:status'),

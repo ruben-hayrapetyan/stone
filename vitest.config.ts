@@ -89,6 +89,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/notification-log.ts',
   'src/renderer/src/lib/line-select.ts',
   'src/renderer/src/lib/link-complete.ts',
+  'src/renderer/src/lib/paste-html.ts',
   'src/renderer/src/lib/code-indent.ts',
   'src/main/crash-policy.ts',
   'src/main/vault/replace.ts',
