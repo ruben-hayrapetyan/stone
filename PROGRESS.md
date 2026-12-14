@@ -465,6 +465,7 @@
 | An import reads a link's address as Stone does: brackets, angle brackets and a title (557) | Done 2026-12-14 |
 | An import points markdown links between its notes at where they went (558) | Done 2026-12-14 |
 | A Notion property named with a `?`, brackets or an accent is read as one (559) | Done 2026-12-14 |
+| A Notion date with a 24-hour time comes in as a date (560) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7764,6 +7765,17 @@
     as frontmatter with `Assignee` after them, failing first on the Mac.
     Gates: GATES559
 
+560. **A Notion date with a 24-hour time comes in as a date** (2026-12-14, the third audit's import-clip 10). Notion
+    writes a date whose property is set to 24-hour time as `December 1, 2026 14:00`, and decision 502 read a time only
+    with AM or PM, so both exports brought it in as words while `December 3, 2026` beside it became a date. A time with
+    no AM or PM is now read on a 24-hour clock, `00:00` to `23:59` (`clockOf` in `main/notion-properties.ts`), for one
+    date or a range; `24:00` and `14:60` are still left as written. The HTML export's properties go through the same
+    reading.
+    Tests: `tests/unit/notion-dates.test.ts`, 24-hour times alone, year first and in a range, failing first;
+    `tests/ui/notion-dates.test.ts`, the audit's `Due: December 1, 2026 14:00` coming in as `2026-12-01T14:00`, failing
+    first on the Mac.
+    Gates: GATES560
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8094,10 +8106,10 @@ Medium:
   run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
-  `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one
-  name (12), no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15),
-  wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the
-  import's three warnings (20), progress and a second click (21).
+  `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11), two Notion
+  pages of one name (12), no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and
+  callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt`
+  files (19), the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

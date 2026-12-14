@@ -44,7 +44,9 @@ function propertyKey(name: string): string {
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',
   'november', 'december']
-const TIME = String.raw`(\d{1,2}):(\d{2}) ?([ap]m)`
+// On a 12-hour clock, or a 24-hour one, as Notion writes a date whose property is set so; that came in as words
+// (third audit, import 10).
+const TIME = String.raw`(\d{1,2}):(\d{2})(?: ?([ap]m))?`
 const NAMED_DAY = new RegExp(String.raw`^([a-z]{3,9})\.? (\d{1,2}), (\d{4})(?: ${TIME})?$`, 'i')
 const YEAR_FIRST = new RegExp(String.raw`^(\d{4})/(\d{2})/(\d{2})(?: ${TIME})?$`, 'i')
 const TIME_ONLY = new RegExp(String.raw`^${TIME}$`, 'i')
@@ -84,13 +86,15 @@ function isoDay(year: number, month: number, day: number, time: (string | undefi
   const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
   if (month === 0 || !real) return null
   const iso = `${year}-${pad(month)}-${pad(day)}`
-  return time[0] === undefined ? iso : withClock(iso, clockOf(time as string[]))
+  return time[0] === undefined ? iso : withClock(iso, clockOf(time))
 }
 
-/** `10:00 AM` on a 24-hour clock, `10:00`; null for no such time. */
-function clockOf([hours, minutes, half]: string[]): string | null {
+/** `10:00 AM` or `14:00` on a 24-hour clock, `10:00` and `14:00`; null for no such time. */
+function clockOf([hours, minutes, half]: (string | undefined)[]): string | null {
   const hour = Number(hours)
-  if (hour < 1 || hour > 12 || Number(minutes) > 59) return null
+  if (Number(minutes) > 59) return null
+  if (half === undefined) return hour < 24 ? `${pad(hour)}:${minutes}` : null
+  if (hour < 1 || hour > 12) return null
   return `${pad((hour % 12) + (half.toLowerCase() === 'pm' ? 12 : 0))}:${minutes}`
 }
 

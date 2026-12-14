@@ -28,6 +28,19 @@ describe('a Notion date property (decision 502)', () => {
     ])
   })
 
+  it('keeps a time written on a 24-hour clock, as Notion writes one set so (third audit, import 10)', () => {
+    expect(['14:00', '0:30', '23:59', '9:05'].map((time) => due(`December 1, 2026 ${time}`))).toEqual([
+      'due: 2026-12-01T14:00',
+      'due: 2026-12-01T00:30',
+      'due: 2026-12-01T23:59',
+      'due: 2026-12-01T09:05'
+    ])
+    expect(due('2026/12/01 14:00')).toBe('due: 2026-12-01T14:00')
+    expect(due('December 1, 2026 14:00 → 15:30')).toBe('due: 2026-12-01T14:00 → 2026-12-01T15:30')
+    expect(due('December 1, 2026 24:00')).toBe('due: December 1, 2026 24:00')
+    expect(due('December 1, 2026 14:60')).toBe('due: December 1, 2026 14:60')
+  })
+
   it('keeps a range’s start and end, an end of only a time on the start’s day', () => {
     expect(due('December 1, 2026 → December 3, 2026')).toBe('due: 2026-12-01 → 2026-12-03')
     expect(due('December 1, 2026 10:00 AM → 11:30 AM')).toBe('due: 2026-12-01T10:00 → 2026-12-01T11:30')
