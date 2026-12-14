@@ -437,6 +437,7 @@
 | A search stopped for running too long lists nothing, and Replace all waits for a search to list (529) | Done 2026-12-14 |
 | Naming a property the note has leads to it, and keeps its value (530) | Done 2026-12-14 |
 | A click doesn't write a board, and a key pressed in a dialog stays there (531) | Done 2026-12-14 |
+| A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown (532) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7351,6 +7352,21 @@
     of an Obsidian board and Backspace in Settings, both failing first on the Mac against the old canvas.
     Gates: GATES531
 
+532. **A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown**
+    (2026-12-14, the third audit's canvas-views 14 and 16). A note added from a view wrote each `is` filter's value into
+    its frontmatter (decision 423), but left out what the file itself gives, so a view of `tag is #project`, the empty
+    state's own example, made a note with no tag that it no longer listed, and a `folder is` filter made it in the
+    view's folder instead. The tag of an `is` filter, or of the board column it was added to, now goes in `tags:`, each
+    once, and the note is made in the folder a filter or its column names (`newRowFolder` in `shared/view-query.ts`).
+    And a filter read a value as the file holds it while the table shows a checkbox as Yes or No and a relation by the
+    notes it names, so `done is Yes` and `owner is Anna` matched nothing; `is`, `is not` and `contains` now read both,
+    so a view saved with `true` or `[[Anna]]` keeps its rows.
+    Tests: `tests/unit/view-new-rows.test.ts` and `tests/unit/view-query.test.ts`, with a random suite that a checkbox
+    or a relation matches the text its cell shows, failing first; `tests/ui/view-new-rows.test.ts`, a note added from a
+    view of `tag is #project` and `folder is Projects`, and views of `done is Yes` and `owner is Anna`, failing first on
+    the Mac.
+    Gates: GATES532
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7668,8 +7684,9 @@ Medium:
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10, decision 531),
   folders holding only boards, pictures or PDFs read as empty (11), board columns for values no note has (12), a view's
-  unsaved changes (13), a note added from a view filtered by tag (14), a day with a time in a date field (15), `is` on a
-  checkbox or a relation (16), "Add a property" with a name the note has (17, decision 530).
+  unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day with a time in a date field
+  (15), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the note has (17, decision
+  530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for

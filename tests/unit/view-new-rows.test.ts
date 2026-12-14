@@ -8,7 +8,7 @@
 import fc from 'fast-check'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
-import { newRowFrontmatter } from '../../src/shared/view-query'
+import { newRowFolder, newRowFrontmatter } from '../../src/shared/view-query'
 import type { FilterOp, PropertyType, SavedView } from '../../src/shared/types'
 
 const TYPES: Record<string, PropertyType> = { price: 'number', people: 'multi', status: 'select' }
@@ -52,8 +52,8 @@ describe('a note added from a view (decision 423)', () => {
   })
 
   it("leaves out what the file itself gives, a filter that isn't `is`, and an empty value", () => {
-    const filters: [string, FilterOp, string][] = [['tag', 'is', 'work'], ['status', 'is-not', 'done'],
-      ['owner', 'is', '  '], ['size', 'contains', 'big']]
+    const filters: [string, FilterOp, string][] = [['title', 'is', 'Plan'], ['status', 'is-not', 'done'],
+      ['owner', 'is', '  '], ['size', 'contains', 'big'], ['tag', 'is-not', 'work']]
     expect(newRowFrontmatter(view(filters, 'folder'), 'Projects', typeOf)).toBe('')
     expect(newRowFrontmatter(view([], 'status'), undefined, typeOf)).toBe('')
     expect(newRowFrontmatter(view([], 'status'), '', typeOf)).toBe('')
@@ -73,5 +73,34 @@ describe('a note added from a view, for any value typed in its filter (decision 
         expect(readBack(newRowFrontmatter(view([['note', 'is', value]]), undefined, typeOf))).toEqual({ note: value })
       })
     )
+  })
+})
+
+describe('a note added from a view filtered or grouped by tag or folder (third audit, canvas-views 14)', () => {
+  const inFolder = (filters: [string, FilterOp, string][], groupBy: string | null = null, folder = ''): SavedView => ({
+    ...view(filters, groupBy),
+    folder
+  })
+
+  it('is given the tag a filter names, as a note writes it, so the view still lists it', () => {
+    const content = newRowFrontmatter(view([['tag', 'is', '#project']]), undefined, typeOf)
+    expect(readBack(content)).toEqual({ tags: ['project'] })
+  })
+
+  it("is given each tag its filters and its column name, once, beside the view's other values", () => {
+    const filters: [string, FilterOp, string][] = [
+      ['tag', 'is', 'work'],
+      ['status', 'is', 'todo'],
+      ['tags', 'is', 'Work']
+    ]
+    const content = newRowFrontmatter(view(filters, 'tag'), 'home', typeOf)
+    expect(readBack(content)).toEqual({ status: 'todo', tags: ['work', 'home'] })
+  })
+
+  it("goes in the folder a filter or its column names, or else the view's", () => {
+    expect(newRowFolder(inFolder([['folder', 'is', '/Projects/']]), undefined)).toBe('Projects')
+    expect(newRowFolder(inFolder([['folder', 'is', 'Projects']], 'folder'), 'Areas/Home')).toBe('Areas/Home')
+    expect(newRowFolder(inFolder([], 'folder', 'Journal'), '')).toBe('Journal')
+    expect(newRowFolder(inFolder([['folder', 'is-not', 'Old']]), undefined)).toBeUndefined()
   })
 })

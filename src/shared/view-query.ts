@@ -8,7 +8,7 @@
  */
 
 import type { NoteMeta, PropertyType, SavedView, ViewFilter, ViewSort } from './types'
-import { compareProperty, valueToStrings } from './properties'
+import { compareProperty, formatProperty, relationTargets, valueToStrings } from './properties'
 import { toISODate } from './nl-date'
 import { ownEntry } from './own-entry'
 import { setProperty } from './frontmatter'
@@ -34,11 +34,23 @@ export function builtInValue(note: NoteMeta, key: string): unknown {
   }
 }
 
-export function matches(note: NoteMeta, filter: ViewFilter): boolean {
+/**
+ * A checkbox as its cell shows it, Yes or No, and a relation by the notes it names, beside what the file holds: only
+ * `done is true` and `owner is [[Anna]]` matched, while the table showed "Yes" and "Anna" (third audit, canvas-views
+ * 16). What the file holds still matches, so a view saved before keeps its rows.
+ */
+function shownToo(value: unknown, type: PropertyType): string[] {
+  if (type === 'checkbox' && typeof value === 'boolean') return [formatProperty(value, type)]
+  return type === 'relation' ? relationTargets(value) : []
+}
+
+export function matches(note: NoteMeta, filter: ViewFilter, type: PropertyType = 'text'): boolean {
   // Read as the cells show them: an unquoted frontmatter date is a Date, and String() made it "thu jan 15 2026 …",
   // which no typed day was ever equal to or after (decision 225). Blank items are left out.
-  const values = valueToStrings(builtInValue(note, filter.property))
-  const haystack = values.join(' ').toLowerCase()
+  const value = builtInValue(note, filter.property)
+  const values = valueToStrings(value)
+  const read = [...values, ...shownToo(value, type)]
+  const haystack = read.join(' ').toLowerCase()
   // A tag is typed as a note writes it, `#work`, which search's `tag:#work` takes as the tag (decision 420).
   const typed = filter.property === 'tag' ? filter.value.trim().replace(/^#/, '') : filter.value
   const needle = typed.trim().toLowerCase()
@@ -49,9 +61,9 @@ export function matches(note: NoteMeta, filter: ViewFilter): boolean {
     case 'not-empty':
       return values.length > 0
     case 'is':
-      return values.some((v) => v.toLowerCase() === needle)
+      return read.some((v) => v.toLowerCase() === needle)
     case 'is-not':
-      return !values.some((v) => v.toLowerCase() === needle)
+      return !read.some((v) => v.toLowerCase() === needle)
     case 'contains':
       return haystack.includes(needle)
     case 'not-contains':
@@ -143,22 +155,41 @@ export function groupRows(rows: NoteMeta[], groupBy: string | null): { key: stri
     .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))
 }
 
+/** The value of each `is` filter of a view, and of the column a note is added to, by property. */
+function newRowValues(view: SavedView, groupKey: string | undefined): [string, string][] {
+  const values: [string, string][] = view.filters
+    .filter((filter) => filter.op === 'is' && filter.value.trim())
+    .map((filter) => [filter.property, filter.value.trim()])
+  if (view.groupBy && groupKey) values.push([view.groupBy, groupKey])
+  return values
+}
+
 /**
  * The frontmatter a note added to a view starts with: the value of each `is` filter and of the column it was added
- * to, so it doesn't vanish the moment it is made. Empty when there is nothing to write.
+ * to, so it doesn't vanish the moment it is made. Empty when there is nothing to write. A tag goes in `tags:`, where
+ * a note names its tags; left out, a note added to a view of `tag is #project` was gone from it at once (third audit,
+ * canvas-views 14).
  */
 export function newRowFrontmatter(
   view: SavedView,
   groupKey: string | undefined,
   typeOf: (k: string) => PropertyType
 ): string {
-  const values: [string, string][] = view.filters
-    .filter((filter) => filter.op === 'is' && filter.value.trim() && !BUILT_IN.includes(filter.property))
-    .map((filter) => [filter.property, filter.value.trim()])
-  if (view.groupBy && groupKey && !BUILT_IN.includes(view.groupBy)) values.push([view.groupBy, groupKey])
+  const values = newRowValues(view, groupKey)
+  const tags = values.filter(([key]) => key === 'tag' || key === 'tags').map(([, value]) => value.replace(/^#/, ''))
+  const own = values.filter(([key]) => key !== 'tags' && !BUILT_IN.includes(key))
   // Written as a cell writes them, quoted where YAML would misread them and each key once: as typed, `Done: yes`
   // broke the note's frontmatter and a filter and a column on one property wrote the key twice (decision 423).
-  return values.reduce((content, [key, value]) => setProperty(content, key, value, typeOf(key)), '')
+  const content = own.reduce((text, [key, value]) => setProperty(text, key, value, typeOf(key)), '')
+  const once = tags.filter((tag, i) => tags.findIndex((other) => other.toLowerCase() === tag.toLowerCase()) === i)
+  return once.length > 0 ? setProperty(content, 'tags', once.join(', '), 'multi') : content
+}
+
+/** The folder a note added to a view goes in: the one an `is` filter or its column names, or else the view's. */
+export function newRowFolder(view: SavedView, groupKey: string | undefined): string | undefined {
+  const named = newRowValues(view, groupKey).filter(([key]) => key === 'folder')
+  const folder = named.length > 0 ? named[named.length - 1][1].replace(/^\/+|\/+$/g, '') : view.folder
+  return folder || undefined
 }
 
 /** Filter, then sort — the rows a view resolves to. */
@@ -169,6 +200,6 @@ export function runView(
 ): NoteMeta[] {
   let list = notes
   if (view.folder) list = list.filter((n) => n.relPath.startsWith(`${view.folder}/`))
-  for (const filter of view.filters) list = list.filter((n) => matches(n, filter))
+  for (const filter of view.filters) list = list.filter((n) => matches(n, filter, typeOf(filter.property)))
   return applySorts(list, view.sorts, typeOf)
 }

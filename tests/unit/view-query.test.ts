@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { FilterOp, NoteMeta, PropertyType, SavedView } from '../../src/shared/types'
+import { formatProperty } from '../../src/shared/properties'
 import { applySorts, builtInValue, matches, runView } from '../../src/shared/view-query'
 
 /**
@@ -130,6 +131,48 @@ describe('filters, for any value', () => {
       fc.property(someDay, typed, fc.constantFrom('is', 'before', 'after', 'contains', 'empty'), (d, t, op) => {
         const utcDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
         expect(where(utcDay, op, t)).toBe(where(utcDay.toISOString().slice(0, 10), op, t))
+      })
+    )
+  })
+})
+
+describe("a filter's `is`, on a checkbox or a relation (third audit, canvas-views 16)", () => {
+  const typed = (value: unknown, type: PropertyType, op: FilterOp, text: string): boolean =>
+    matches(note('A.md', { k: value }), { property: 'k', op, value: text }, type)
+
+  it('reads a checkbox as its cell shows it, Yes or No, and still as written', () => {
+    expect(typed(true, 'checkbox', 'is', 'Yes')).toBe(true)
+    expect(typed(false, 'checkbox', 'is', 'no')).toBe(true)
+    expect(typed(false, 'checkbox', 'is', 'Yes')).toBe(false)
+    expect(typed(true, 'checkbox', 'is', 'true')).toBe(true)
+    expect(typed(false, 'checkbox', 'is-not', 'Yes')).toBe(true)
+    expect(typed(undefined, 'checkbox', 'is', 'No')).toBe(false)
+  })
+
+  it('reads a relation by the notes it names, and still as written', () => {
+    expect(typed('[[Anna]]', 'relation', 'is', 'Anna')).toBe(true)
+    expect(typed([['Anna']], 'relation', 'is', 'anna')).toBe(true)
+    expect(typed(['[[Anna]]', '[[Bo]]'], 'relation', 'is', 'Bo')).toBe(true)
+    expect(typed('[[Anna]]', 'relation', 'is', '[[Anna]]')).toBe(true)
+    expect(typed('[[Anna]]', 'relation', 'is-not', 'Anna')).toBe(false)
+    expect(typed('[[Anna]]', 'relation', 'contains', 'nna')).toBe(true)
+  })
+
+  it('reads any other type as written, as before', () => {
+    expect(typed(true, 'text', 'is', 'Yes')).toBe(false)
+    expect(typed('[[Anna]]', 'text', 'is', 'Anna')).toBe(false)
+  })
+})
+
+describe("a filter's `is`, for any checkbox or relation (third audit, canvas-views 16)", () => {
+  const NAME = fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,8}[A-Za-z]$/)
+
+  it('matches the text its cell shows', () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.boolean(), NAME.map((name) => `[[${name}]]`)), (value) => {
+        const type: PropertyType = typeof value === 'boolean' ? 'checkbox' : 'relation'
+        const shown = formatProperty(value, type)
+        expect(matches(note('A.md', { k: value }), { property: 'k', op: 'is', value: shown }, type)).toBe(true)
       })
     )
   })

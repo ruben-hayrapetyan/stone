@@ -13,7 +13,15 @@ import { cellDraft, formatProperty, valueToStrings } from '@shared/properties'
 import { movedList } from '@shared/board-move'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
-import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView, timelineGroups } from '@shared/view-query'
+import {
+  BUILT_IN,
+  builtInValue,
+  groupRows,
+  newRowFolder,
+  newRowFrontmatter,
+  runView,
+  timelineGroups
+} from '@shared/view-query'
 import { dueDay } from '@shared/task-syntax'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
@@ -967,7 +975,7 @@ export function DatabaseView() {
    */
   const addRow = async (groupKey?: string): Promise<void> => {
     if (!view) return
-    await newNote(view.folder || undefined, { body: newRowFrontmatter(view, groupKey, typeOf) })
+    await newNote(newRowFolder(view, groupKey), { body: newRowFrontmatter(view, groupKey, typeOf) })
   }
 
   const moveCard = (relPath: string, from: string, to: string): void => {

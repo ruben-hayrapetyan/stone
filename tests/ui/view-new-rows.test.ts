@@ -12,7 +12,11 @@ import { ctl, newSession, ok, until, writeVault } from './ctl'
 const { dir, vault } = newSession()
 
 beforeAll(() => {
-  writeVault(vault, { 'Inbox/First.md': "---\nstatus: 'Done: yes'\nchannel: '#general'\n---\n\nFirst.\n" })
+  writeVault(vault, {
+    'Inbox/First.md': "---\nstatus: 'Done: yes'\nchannel: '#general'\n---\n\nFirst.\n",
+    'Projects/Alpha.md': "---\ntags: [project]\ndone: true\nowner: '[[Anna]]'\n---\n\nAlpha.\n",
+    'Projects/Beta.md': '---\ndone: false\n---\n\nBeta.\n'
+  })
   ok(dir, 'launch', '--vault', vault)
 }, 120_000)
 
@@ -79,5 +83,48 @@ describe('typing in a note added from a filtered view (third audit, canvas-views
     const written = await until(() => fs.readFileSync(third, 'utf8'), (text) => text.includes('Typed later.'), 5000)
     expect(written.startsWith('---\n')).toBe(true)
     expect(frontmatterOf('Inbox/Third.md')).toEqual({ status: 'Done: yes', channel: '#general' })
+  })
+})
+
+const savedView = (id: string, filters: { property: string; op: string; value: string }[]): string =>
+  JSON.stringify({
+    ...{ id, name: id, icon: '', kind: 'table', source: 'notes', folder: '' },
+    ...{ filters, sorts: [], groupBy: null, columns: ['title'] }
+  })
+const rowCount = (): number => evalIn<number>("document.querySelectorAll('.dbtable tbody tr').length")
+const showView = (id: string): void => {
+  ok(dir, 'call', 'setActiveView', JSON.stringify(id))
+  ok(dir, 'run', 'view-views')
+}
+
+describe('a note added from a view filtered by tag and folder (third audit, canvas-views 14)', () => {
+  it('is made in that folder with that tag, and the view still lists it', async () => {
+    ok(dir, 'call', 'saveView', savedView('Tagged', [
+      { property: 'tag', op: 'is', value: '#project' },
+      { property: 'folder', op: 'is', value: 'Projects' }
+    ]))
+    showView('Tagged')
+    await until(rowCount, (rows) => rows === 1)
+    ok(dir, 'click', 'css=.dbview >> text=New')
+    await until(promptText, (shown) => shown.includes('New note'))
+    ok(dir, 'press', 'Mod+a')
+    ok(dir, 'type', 'Gamma')
+    ok(dir, 'press', 'Enter')
+    const gamma = path.join(vault, 'Projects', 'Gamma.md')
+    await until(() => (fs.existsSync(gamma) ? fs.readFileSync(gamma, 'utf8') : ''), (text) => text.startsWith('---'))
+    expect(frontmatterOf('Projects/Gamma.md')).toEqual({ tags: ['project'] })
+    showView('Tagged')
+    expect(await until(rowCount, (rows) => rows === 2, 5000).catch(rowCount)).toBe(2)
+  })
+})
+
+describe("a view's filter on a checkbox or a relation (third audit, canvas-views 16)", () => {
+  it('matches the notes whose cells show the value typed', async () => {
+    ok(dir, 'call', 'saveView', savedView('Done', [{ property: 'done', op: 'is', value: 'Yes' }]))
+    showView('Done')
+    expect(await until(rowCount, (rows) => rows === 1, 5000).catch(rowCount)).toBe(1)
+    ok(dir, 'call', 'saveView', savedView('Owned', [{ property: 'owner', op: 'is', value: 'Anna' }]))
+    showView('Owned')
+    expect(await until(rowCount, (rows) => rows === 1, 5000).catch(rowCount)).toBe(1)
   })
 })
