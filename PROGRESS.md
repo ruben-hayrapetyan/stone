@@ -459,6 +459,7 @@
 | Footnote references and inline footnotes share one numbering in the editor (551) | Done 2026-12-14 |
 | `[[Note#` lists the note's headings, and `[[Note#^` its blocks (552) | Done 2026-12-14 |
 | Pasting formatted text writes it as markdown (553) | Done 2026-12-14 |
+| A note exported as HTML shows its maths set, as MathML (554) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7685,6 +7686,18 @@
     a paste into code kept plain, failing first on the Mac.
     Gates: GATES553
 
+554. **A note exported as HTML shows its maths set, as MathML** (2026-12-14, the third audit's editor 16). The HTML
+    export wrote each equation as `<span class="md-math" data-tex="…">x^2 + y^2 = z^2</span>` and sent no KaTeX with the
+    page, so a browser showed the TeX source, where the editor and print set it. KaTeX's own drawing needs its
+    stylesheet and a folder of fonts beside the page; MathML is drawn by the browser itself. `mathAsMathml` in
+    `shared/math-mathml.ts` now sets each equation of the exported page as KaTeX's MathML, inline or displayed, by the
+    macros the note defines; one KaTeX cannot read shows its source, marked, as in print. The macro reader moved from
+    the renderer to `shared/latex-macros.ts` so main can use it.
+    Tests: `tests/unit/math-mathml.test.ts`, inline and displayed maths, escaped source, the note's macros and maths
+    that cannot be read, failing first; `tests/ui/export-math.test.ts`, the audit's note exported with its two equations
+    as MathML and no TeX shown, failing first on the Mac.
+    Gates: GATES554
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7999,8 +8012,8 @@ Medium:
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
   547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading (12,
   decision 550), footnote numbers (13, decision 551), `[[Note#` offering tags (14, decision 552), pasting formatted text
-  (15, decision 553), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled
-  tasks (18).
+  (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17), task boxes on a right-click
+  and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

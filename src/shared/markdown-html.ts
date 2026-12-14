@@ -117,7 +117,7 @@ export function escapeHtml(input: string): string {
  * The text an escaped stretch stood for. A link's address, a wikilink's label and a picture's path are read out of
  * text already escaped; escaping them again put `&amp;` on the page where the note said `&` (decision 231).
  */
-function unescapeHtml(input: string): string {
+export function unescapeHtml(input: string): string {
   return input.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
 }
 

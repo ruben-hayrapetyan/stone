@@ -206,6 +206,8 @@ export const FULLY_COVERED = [
   'src/shared/table-model.ts',
   'src/shared/text-colour.ts',
   'src/shared/title-heading.ts',
+  'src/shared/math-mathml.ts',
+  'src/shared/latex-macros.ts',
   'src/shared/attachments.ts',
   'src/shared/board-links.ts',
   'src/shared/sections.ts',

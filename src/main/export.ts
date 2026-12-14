@@ -4,6 +4,7 @@ import path from 'node:path'
 import { markdownToHtml, escapeHtml, stripFrontmatter } from '@shared/markdown-html'
 import { MARKER_RE } from '@shared/print-markers'
 import { withoutTitleHeading } from '@shared/note-excerpt'
+import { mathAsMathml } from '@shared/math-mathml'
 import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
 import type { AssetPlace } from '@shared/attachments'
 import { toISODate } from '@shared/nl-date'
@@ -183,7 +184,7 @@ export async function noteToHtmlDocument(
 <body>
 <h1>${note.icon ? `${escapeHtml(note.icon)} ` : ''}${escapeHtml(note.title)}</h1>
 <p class="meta">${escapeHtml(note.relPath)} · edited ${escapeHtml(edited)}</p>
-${html}
+${mathAsMathml(html, markdown)}
 </body>
 </html>`
   return { html: page, files }
