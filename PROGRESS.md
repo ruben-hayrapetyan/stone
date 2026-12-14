@@ -7215,7 +7215,9 @@
     palette's does. The item that asks to show Git has no such menu, there being nothing to stop.
     Tests: `tests/ui/git-stop.test.ts`, the menu on a right-click and Git gone after choosing it, failing first on
     the Mac (no menu opened).
-    Gates: GATES517
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 518. **A third audit** (2026-12-14, under the standing approval of decision 144). Batches E to J were done and the
     friction log held nothing open, so four auditors drove headless copies through `stone-ctl` over the areas the
@@ -7224,7 +7226,9 @@
     the commands: 95 findings, 16 high (`docs/audit/2026-12-14/`, ranked in the friction log under "Third audit").
     Nothing in the app changed. As after the second audit, the highs are fixed first, then the medium items by
     area, each from a test that fails for the reason the finding gives.
-    Gates: GATES518
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 519. **A card dragged on a board grouped by a list moves one value** (2026-12-14, the third audit's canvas-views 1). A
     board puts a note in a column for each value of its list, but a drag wrote the column dropped on as the whole list:
@@ -7235,7 +7239,9 @@
     Tests: `tests/unit/board-move.test.ts`, with a random suite, failing first (no module);
     `tests/ui/board-list-move.test.ts`, a list's card dragged and a single value's, the list's failing first on the Mac
     (`topics: [ops]`).
-    Gates: GATES519
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 520. **A number written with a leading zero keeps its digits** (2026-12-14, canvas-views 4). A number property is
     written bare so that YAML reads it as a number, and YAML reads `02135` as octal: a ZIP code edited in the Properties
@@ -7244,7 +7250,9 @@
     `src/shared/frontmatter.ts`).
     Tests: `tests/unit/number-properties.test.ts`, values read back through `parseNote` and a random suite over digits,
     failing first.
-    Gates: GATES520
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 521. **A `#` inside a word opens no tag suggestions** (2026-12-14, editor 4). Tag suggestions opened for any `#` and
     took the next Enter: `I write C#` then Enter wrote `C#a`, the first tag's name, where the line was meant to end.
@@ -7252,14 +7260,18 @@
     tag is typed (`tagBeingTyped` in `src/shared/note-tags.ts`).
     Tests: `tests/unit/tag-typed.test.ts`, failing first; `tests/ui/tag-marks.test.ts`, `C#` then Enter starting a new
     line, failing first on the Mac (the suggestions opened).
-    Gates: GATES521
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 522. **A table under a list item stays in it when a cell is written** (2026-12-14, editor 3). A table indented under a
     list item was written back at the margin when one of its cells was edited, so it left the item and the list after it
     began again. Every line of a table is now written at its header row's indent (`tableText` in `editor/table.ts`).
     Tests: `tests/unit/table-indent.test.ts`, failing first; `tests/ui/table-cells.test.ts`, a cell written in a table
     under a list item, failing first on the Mac (the table at the margin).
-    Gates: GATES522
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 523. **A block from the slash menu keeps the words before it** (2026-12-14, editor 2). A whole-line block took the line
     from its start to the slash: `Keep these words. /heading 2` left `## `, `- [ ] buy milk /to-do` left `- [ ] `, and
@@ -7270,7 +7282,9 @@
     lines (`lineBlock` in `editor/slash-line.ts`, FULLY_COVERED).
     Tests: `tests/unit/slash-line.test.ts`, with a random suite, failing first (no module);
     `tests/ui/slash-line.test.ts`, a heading after words and a task in a callout, each failing first on the Mac.
-    Gates: GATES523
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 524. **Five ways an import lost or broke what it brought in** (2026-12-14, import-clip 1 to 5). Every Evernote note
     began with `\<?xml version="1.0" …?>`: Evernote writes a declaration and a doctype inside each note's content, and
@@ -7290,7 +7304,9 @@
     `notion-properties.test.ts`, with random suites over names, encodings and table rows, each failing first;
     `tests/ui/import-folders.test.ts`, a Notion export holding a page titled with a dot and a table of links, and a
     folder holding a Windows-1252 page and a UTF-16 text file, failing first on the Mac.
-    Gates: GATES524
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 525. **Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit** (2026-12-14, the third
     audit's editor 1 and canvas-views 2). A table cell, a canvas text card and a view's cell each write what was typed
@@ -7305,7 +7321,9 @@
     module); `tests/ui/held-drafts.test.ts`, ⌘S in a table cell, a view's cell and a canvas card left by ⌘1, and a card
     when Stone quits, each failing first on the Mac, and ⌘W in a cell, which passed before;
     `tests/ui/held-drafts-quit.test.ts`, a cell when Stone quits, failing first.
-    Gates: GATES525
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 526. **A saved view is not lost to a double-click, and deleting one offers Undo** (2026-12-14, the third audit's
     canvas-views 5). "Save view" was drawn in the trash button's place while a view had unsaved changes, so the first
@@ -7318,7 +7336,9 @@
     Tests: `tests/unit/view-restore.test.ts`, with a random suite, failing first (no module);
     `tests/ui/view-delete.test.ts`, a double-click near Save view's right edge and Delete view's Undo, each failing
     first on the Mac (the view gone; no toast).
-    Gates: GATES526
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 527. **A note added from a filtered view is typed into below its frontmatter** (2026-12-14, the third audit's
     canvas-views 3). A view's New made an empty note, opened it with the caret at its start, and then wrote the filters'
@@ -7328,7 +7348,9 @@
     the caret where any note opens, below its frontmatter (`openingLine` in `editor/title-line.ts`), not at line 0.
     Tests: `tests/unit/title-line.test.ts`, `openingLine`, failing first; `tests/ui/view-new-rows.test.ts`, words typed
     into a note made from a filtered view, failing first on the Mac (the frontmatter no longer first).
-    Gates: GATES527
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 528. **A tag is renamed only to a name that is a tag** (2026-12-14, the third audit's files-search 1). Renaming a tag
     read the new name as the tag prompts read a chosen suggestion, by its first word: `work` renamed to `my work` wrote
@@ -7340,7 +7362,9 @@
     Tests: `tests/unit/tag-choices.test.ts`, with a random suite that a name is taken exactly when a note written with
     it carries the tag, failing first; `tests/ui/sidebar-files.test.ts`, a rename to a name with a space refused with
     its reason and the notes untouched, failing first on the Mac.
-    Gates: GATES528
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 529. **A search stopped for running too long lists nothing, and Replace all waits for a search to list** (2026-12-14,
     the third audit's files-search 2). A stopped search (decision 480) said so in a toast and left the rows of the
@@ -7350,7 +7374,9 @@
     only ever stands under the rows of the query it would replace. The view says Nothing found under the toast's reason.
     Tests: `tests/ui/search-runaway-regex.test.ts`, a search for `find` followed by `(a+)+b` in the search view, failing
     first on the Mac (the earlier row still listed).
-    Gates: GATES529
+    Gates: its check passed on debian, at 100% coverage; gated together with 517 to 529 on 2915ad8, which holds them
+    all: three full debian UI runs, each clean (1,074 passed, 13 skipped). Each decision's own scenarios ran on the Mac;
+    the full Mac suite was not run for this gate.
 
 530. **Naming a property the note has leads to it, and keeps its value** (2026-12-14, the third audit's canvas-views
     17). "Add a property" with a name the note already had wrote that property empty: `priority: 10` became `priority:`,
