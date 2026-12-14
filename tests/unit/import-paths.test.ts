@@ -7,11 +7,14 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
   importedFolders,
+  isPassedOver,
   isImportedFile,
   notionLinks,
+  pipesEscapedInTables,
   relinkNotePaths,
   stripNotionHash
 } from '../../src/main/import-paths'
+import { splitRow } from '../../src/renderer/src/editor/table'
 
 const hash = '0123456789abcdef0123456789abcdef'
 
@@ -37,6 +40,24 @@ describe('the folders an imported note goes in (decision 342)', () => {
   it('lose Notion’s hashes, and what no name may hold', () => {
     expect(importedFolders(`Trip ${hash}/Day one ${hash}`)).toEqual(['Trip', 'Day one'])
     expect(importedFolders('Plans: 2026')).toEqual(['Plans 2026'])
+  })
+})
+
+describe('a name starting with a dot, in an imported folder (third audit, import 2)', () => {
+  const HASH = '0123456789abcdef0123456789abcdef'
+
+  it('is passed over when it is another app’s hidden file or folder', () => {
+    for (const name of ['.obsidian', '.trash', '.DS_Store', '.git']) expect(isPassedOver(name)).toBe(true)
+  })
+
+  it('comes in when it is a Notion page or its folder, which carries Notion’s hash', () => {
+    expect(isPassedOver(`.NET migration ${HASH}.md`)).toBe(false)
+    expect(isPassedOver(`.NET migration ${HASH}`)).toBe(false)
+    expect(isPassedOver('Home.md')).toBe(false)
+  })
+
+  it('names its folder without the dot, which the vault would hide', () => {
+    expect(importedFolders(`.NET migration ${HASH}/Steps ${HASH}`)).toEqual(['NET migration', 'Steps'])
   })
 })
 
@@ -163,6 +184,54 @@ describe('the files an imported folder brings, for any name (decision 356)', () 
       fc.property(name, kind, (base, extension) => {
         expect(isImportedFile(`${base}.${extension}`)).toBe(true)
         expect(isImportedFile(`${base}.md`)).toBe(false)
+      })
+    )
+  })
+})
+
+describe('a link the import writes in a table row (third audit, import 5)', () => {
+  it('has its pipe escaped, so the row keeps its cells', () => {
+    const table = ['| Task | Status |', '| --- | --- |', '| [[Imported/Tasks/Fix bug|Fix bug]] | Done |'].join('\n')
+    expect(pipesEscapedInTables(table).split('\n')[2]).toBe('| [[Imported/Tasks/Fix bug\\|Fix bug]] | Done |')
+  })
+
+  it('escapes every link and embed of every row, a table without outer pipes too, and none twice', () => {
+    const table = ['Name | Seen', ':-- | --:', '[[A|a]] and [[B\\|b]] | ![[pic.png|300]]', 'After | [[C|c]]'].join('\n')
+    expect(pipesEscapedInTables(table).split('\n').slice(2)).toEqual([
+      '[[A\\|a]] and [[B\\|b]] | ![[pic.png\\|300]]',
+      'After | [[C\\|c]]'
+    ])
+  })
+
+  it('leaves a link outside a table, and a table ends at the first line without a pipe', () => {
+    const text = ['See [[A|a]].', '', '| T |', '| - |', '| [[B|b]] |', 'No pipe here.', 'Then [[C|c]].'].join('\n')
+    expect(pipesEscapedInTables(text).split('\n')).toEqual([
+      'See [[A|a]].', '', '| T |', '| - |', '| [[B\\|b]] |', 'No pipe here.', 'Then [[C|c]].'
+    ])
+    expect(pipesEscapedInTables('Odd | [[A|a]]\n---')).toBe('Odd | [[A|a]]\n---')
+  })
+
+  it('leaves a table written in fenced code as it stands', () => {
+    const code = ['~~~~md', '| T |', '| - |', '| [[A|a]] |', '~~~', '| [[B|b]] |', '~~~~', '| [[C|c]] |'].join('\n')
+    expect(pipesEscapedInTables(code)).toBe(code)
+    const fenced = ['```', '| T |', '| - |', '```', '| U |', '| - |', '| [[A|a]] |'].join('\n')
+    expect(pipesEscapedInTables(fenced).split('\n')[6]).toBe('| [[A\\|a]] |')
+  })
+})
+
+describe('a link the import writes in a table row, for any links (third audit, import 5)', () => {
+  const part = fc
+    .string({ minLength: 1, maxLength: 8 })
+    .filter((text) => !/[[\]|\\\n]/.test(text) && text.trim() === text)
+  const cell = fc.tuple(part, part).map(([target, label]) => `[[${target}|${label}]]`)
+
+  it('keeps each row at its cells, and escapes nothing twice', () => {
+    fc.assert(
+      fc.property(fc.array(cell, { minLength: 1, maxLength: 4 }), (cells) => {
+        const table = [cells.map(() => 'H'), cells.map(() => '-'), cells].map((row) => `| ${row.join(' | ')} |`)
+        const escaped = pipesEscapedInTables(table.join('\n'))
+        expect(splitRow(escaped.split('\n')[2])).toEqual(cells)
+        expect(pipesEscapedInTables(escaped)).toBe(escaped)
       })
     )
   })

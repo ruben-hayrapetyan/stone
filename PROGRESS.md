@@ -429,6 +429,7 @@
 | A `#` inside a word opens no tag suggestions (521) | Done 2026-12-14 |
 | A table under a list item stays in it when a cell is written (522) | Done 2026-12-14 |
 | A block from the slash menu keeps the words before it (523) | Done 2026-12-14 |
+| Five ways an import lost or broke what it brought in (524) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7244,6 +7245,26 @@
     `tests/ui/slash-line.test.ts`, a heading after words and a task in a callout, each failing first on the Mac.
     Gates: GATES523
 
+524. **Five ways an import lost or broke what it brought in** (2026-12-14, import-clip 1 to 5). Every Evernote note
+    began with `\<?xml version="1.0" …?>`: Evernote writes a declaration and a doctype inside each note's content, and
+    only the doctype was dropped; both are now read as what a page does not show (`html-unseen.ts`), in a saved XHTML
+    page too. A Notion page whose title starts with a dot, `.NET migration`, was passed over with its subpages and
+    pictures, without a word, since the walk passes over every name starting with a dot (decision 342); it now passes
+    over only names without Notion's hash, and a folder that comes in loses its dot, which would hide it in the vault
+    (`isPassedOver` and `importedFolders`). A page or text file not saved as UTF-8 was read as UTF-8 and written so, its
+    letters gone for good; it is now read as UTF-16 by its byte order mark, a page in the charset its head names, and
+    anything else as UTF-8 when it is and Windows-1252 when not (`importedText` in `vault/legacy-text.ts`, after
+    decision 481). A Notion property named `% Complete` made the frontmatter unreadable, and one named `# Guests` was
+    read as a comment and lost; a name now becomes a key YAML reads plain and the panel lists, without the marks no
+    plain key starts with, a colon or a bracket read as a space (`notion-properties.ts`). A link the import writes in a
+    table row, `[[path|text]]`, ended the cell at its `|`; in a table row, outside fenced code, it is now written `\|`,
+    as Obsidian writes it and Stone reads it (decision 262; `pipesEscapedInTables`).
+    Tests: `tests/unit/html-unseen.test.ts`, `import-paths.test.ts`, `import-encodings.test.ts` and
+    `notion-properties.test.ts`, with random suites over names, encodings and table rows, each failing first;
+    `tests/ui/import-folders.test.ts`, a Notion export holding a page titled with a dot and a table of links, and a
+    folder holding a Windows-1252 page and a UTF-16 text file, failing first on the Mac.
+    Gates: GATES524
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7549,7 +7570,7 @@ High:
 11. Imports: a page or text file not saved as UTF-8 comes in garbled for good (import-clip 3); a Notion page
     titled `.NET migration` is passed over with its subpages (2); a Notion property named `% Complete` breaks the
     frontmatter, one named `# Guests` is lost (4); a link the import writes in a table row splits it (5); every
-    Evernote note starts with `\<?xml …?>` (1).
+    Evernote note starts with `\<?xml …?>` (1). Fixed in decision 524.
 
 Medium:
 - Editor: a row longer than its header (editor 5), tables in callouts and quotes (6), links in table cells (7), ⌘Z

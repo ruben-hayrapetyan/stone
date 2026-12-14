@@ -21,7 +21,17 @@ export function importedFolders(exportDir: string): string[] {
   return exportDir
     .split('/')
     .filter((part) => part !== '' && part !== '.')
-    .map((part) => sanitizeFilename(stripNotionHash(part)))
+    .map((part) => sanitizeFilename(stripNotionHash(part).replace(/^\.+/, '')))
+}
+
+/**
+ * Whether an import's walk passes over a file or folder: one whose name starts with a dot is another app's own,
+ * `.obsidian` or `.trash` (decision 342), unless it carries Notion's hash, as the page `.NET migration` and the folder
+ * of its subpages do. They were passed over too, without a word (third audit, import 2). Such a folder comes in
+ * without its dot, since the vault hides a folder that has one.
+ */
+export function isPassedOver(name: string): boolean {
+  return name.startsWith('.') && stripNotionHash(name) === name
 }
 
 const WIKILINK_RE = /(!?)\[\[([^\]|#^\n]+)([#^|][^\]\n]*)?\]\]/g
@@ -44,6 +54,45 @@ export function relinkNotePaths(body: string, placed: ReadonlyMap<string, string
     const text = bang || rest?.includes('|') ? '' : `|${target}${rest ?? ''}`
     return `${bang}[[${put}${rest ?? ''}${text}]]`
   })
+}
+
+const FENCE_RE = /^[ \t]*(`{3,}|~{3,})(.*)$/
+// A table's second line, its cells only dashes and colons; a line of dashes alone is a rule or a heading's underline.
+const TABLE_RULE_RE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
+const LINK_IN_ROW_RE = /\[\[[^\]\n]*\]\]/g
+
+/** Whether `line` closes the code fence `fence` opened: the same mark, as long or longer, and nothing after it. */
+function closesFence(line: string, fence: string): boolean {
+  const found = FENCE_RE.exec(line)
+  return !!found && found[1][0] === fence[0] && found[1].length >= fence.length && found[2].trim() === ''
+}
+
+/**
+ * The note with each `|` of a link in a table row written `\|`, as Obsidian writes it and Stone reads it (decision
+ * 262). The links the import writes, `[[path|text]]`, ended the cell at their `|`, so the link broke and the row had
+ * a cell too many (third audit, import 5). A table runs from a line holding `|` over its rule to the first line
+ * without one; a table in fenced code is left as written.
+ */
+export function pipesEscapedInTables(markdown: string): string {
+  const lines = markdown.split('\n')
+  let fence: string | null = null
+  let inTable = false
+  for (const [index, line] of lines.entries()) {
+    if (fence !== null) {
+      if (closesFence(line, fence)) fence = null
+      continue
+    }
+    const opened = FENCE_RE.exec(line)
+    if (opened) fence = opened[1]
+    if (opened || !line.includes('|')) {
+      inTable = false
+      continue
+    }
+    const next = lines[index + 1] ?? ''
+    inTable ||= next.includes('|') && TABLE_RULE_RE.test(next)
+    if (inTable) lines[index] = line.replace(LINK_IN_ROW_RE, (link) => link.replace(/(?<!\\)\|/g, '\\|'))
+  }
+  return lines.join('\n')
 }
 
 const lastPart = (relPath: string): string => relPath.slice(relPath.lastIndexOf('/') + 1)

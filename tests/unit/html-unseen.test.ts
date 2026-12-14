@@ -10,6 +10,13 @@ import { describe, expect, it } from 'vitest'
 import { htmlToMarkdown } from '../../src/main/html-markdown'
 
 describe('what a page does not show (decision 386)', () => {
+  it('leaves out an XML declaration and a doctype, which Evernote writes in every note (third audit, import 1)', () => {
+    const declared = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n'
+    const doctype = '<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">\n'
+    expect(htmlToMarkdown(`${declared}${doctype}<en-note><div>First words</div></en-note>`)).toBe('First words')
+    expect(htmlToMarkdown('<p>Before</p><?php echo 1; ?><p>After</p>')).toBe('Before\n\nAfter')
+  })
+
   it('leaves out an element marked hidden, with all it holds', () => {
     const html = '<p>Shown</p><div hidden><div>Cookie notice</div>Accept</div><p>After</p>'
     expect(htmlToMarkdown(html)).toBe('Shown\n\nAfter')

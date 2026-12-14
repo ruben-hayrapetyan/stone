@@ -8,11 +8,24 @@ import { flowList, yamlScalar } from '@shared/frontmatter'
  * three tags Big, idea and Work (decision 345).
  */
 export function notionProperty(name: string, value: string): string | null {
-  const key = name.trim().toLowerCase().replace(/\s+/g, '-')
+  const key = propertyKey(name)
   const text = value.trim()
   if (!text) return null
   if (key === 'tags') return `tags: ${flowList(text.split(',').map((tag) => tag.trim().replace(/\s+/g, '-')))}`
   return `${key}: ${yamlScalar(notionDate(text) ?? text)}`
+}
+
+// What no plain YAML key starts with, as the panel lists keys (`TOP_KEY_RE` in frontmatter.ts); `<<` and `~` are
+// keys YAML reads as a merge and as null.
+const NOT_KEY_START_RE = /^[\s#'"\-?,&*!|>%@`<~]+/
+
+/**
+ * A property's name as a key the panel lists and YAML reads plain: `% Complete` made the frontmatter unreadable, and
+ * `# Guests` was read as a comment and lost (third audit, import 4). A colon or a bracket is read as a space.
+ */
+function propertyKey(name: string): string {
+  const words = name.toLowerCase().replace(/[:[\]{}]/g, ' ').replace(NOT_KEY_START_RE, '').trim()
+  return words.replace(/\s+/g, '-') || 'property'
 }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',

@@ -7,6 +7,7 @@ import fc from 'fast-check'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
 import { notionProperty } from '../../src/main/notion-properties'
+import { listFrontmatterKeys } from '../../src/shared/frontmatter'
 
 const read = (line: string | null): Record<string, unknown> => matter(`---\n${line}\n---\n`, {}).data
 
@@ -23,6 +24,15 @@ describe('a Notion page’s property (decision 345)', () => {
     expect(notionProperty('Path', 'C:\\new: x')).toBe("path: 'C:\\new: x'")
     expect(notionProperty('Quote', 'She said "go": now')).toBe(`quote: 'She said "go": now'`)
     expect(notionProperty('Count', '7')).toBe("count: '7'")
+  })
+
+  it('is named by a key YAML reads plain, so the frontmatter parses and the panel lists it (third audit, import 4)', () => {
+    expect(notionProperty('% Complete', '50%')).toBe('complete: 50%')
+    expect(notionProperty('# Guests', '4')).toBe("guests: '4'")
+    expect(notionProperty('@Owner', 'Ann')).toBe('owner: Ann')
+    expect(notionProperty('[Draft] Ready?', 'Yes')).toBe("draft-ready?: 'Yes'")
+    expect(notionProperty('Time: Start', '9')).toBe("time-start: '9'")
+    expect(notionProperty('%', 'Half')).toBe('property: Half')
   })
 
   it('is left out when it is empty', () => {
@@ -43,6 +53,18 @@ describe('a Notion page’s property, for any value (decision 345)', () => {
     fc.assert(
       fc.property(text, (value) => {
         expect(read(notionProperty('Note', value)).note).toBe(value)
+      })
+    )
+  })
+
+  it('is a key that parses and that the panel lists, for any name', () => {
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 16 }), (name) => {
+        const line = notionProperty(name, 'Value')!
+        const key = line.slice(0, line.indexOf(': '))
+        // YAML reads some keys as other values, `1` or `null`, so the value is found by itself.
+        expect(Object.values(read(line))).toEqual(['Value'])
+        expect(listFrontmatterKeys(`---\n${line}\n---\n`)).toEqual([key])
       })
     )
   })

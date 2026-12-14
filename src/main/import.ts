@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
 import { ensureDir, insideFolder, sanitizeFilename, saveAttachment, uniquePath } from './vault/fs'
+import { importedText } from './vault/legacy-text'
 import { htmlToMarkdown as convertHtml } from './html-markdown'
 import { relinkAssets, relinkEmbeds } from './import-assets'
 import { evernoteNoteLinks, notePlacesByTitle } from './enex-links'
@@ -11,7 +12,9 @@ import {
   freeNames,
   importedFolders,
   isImportedFile,
+  isPassedOver,
   notionLinks,
+  pipesEscapedInTables,
   relinkNotePaths,
   stripNotionHash
 } from './import-paths'
@@ -57,7 +60,7 @@ async function walk(dir: string, match: (name: string) => boolean): Promise<stri
     }
     for (const entry of entries) {
       // A hidden folder is the old app's own, `.obsidian` or `.trash`, whose deleted notes came back (decision 342).
-      if (entry.name.startsWith('.')) continue
+      if (isPassedOver(entry.name)) continue
       const abs = path.join(current, entry.name)
       if (entry.isDirectory()) await visit(abs)
       else if (entry.isFile() && match(entry.name)) out.push(abs)
@@ -174,7 +177,7 @@ export async function runImport(
     const dir = path.join(targetDir, ...folders)
     await ensureDir(dir)
     const absPath = await uniquePath(dir, name)
-    await fs.writeFile(absPath, await picturesAsFiles(body, savePicture), 'utf8')
+    await fs.writeFile(absPath, await picturesAsFiles(pipesEscapedInTables(body), savePicture), 'utf8')
     imported++
   }
 
@@ -232,7 +235,7 @@ export async function runImport(
     const ext = path.extname(file).toLowerCase()
     let raw: string
     try {
-      raw = await fs.readFile(file, 'utf8')
+      raw = importedText(await fs.readFile(file), ext === '.html' || ext === '.htm')
     } catch {
       skipped++
       warnings.push(`Could not read ${path.basename(file)}.`)

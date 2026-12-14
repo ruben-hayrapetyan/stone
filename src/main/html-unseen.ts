@@ -21,14 +21,17 @@ const PAGE_PARTS = new Set(['h1', 'article', 'main'])
 /** Elements that never hold anything, so a hidden one is its tag alone. */
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'wbr'])
 
-const TOKEN_RE = /<!--|<(\/?)([a-z][a-z0-9-]*)([^>]*)>/gi
+// A declaration or processing instruction (`<?xml …?>`) and a doctype show nothing, and end at the first `>`, as a
+// browser reads them: Evernote writes both inside every note, and the declaration came in as each note's first line
+// (third audit, import 1).
+const TOKEN_RE = /<!--|<\?[^>]*>|<!doctype[^>]*>|<(\/?)([a-z][a-z0-9-]*)([^>]*)>/gi
 const ATTRIBUTE_RE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g
 const NO_DISPLAY_RE = /(?:^|;)\s*display\s*:\s*none\s*(?:!important\s*)?(?:;|$)/i
 
 interface Token {
   start: number
   end: number
-  /** A tag's name in lower case; empty for a comment. */
+  /** A tag's name in lower case; empty for a comment, a declaration or a doctype. */
   name: string
   closing: boolean
   attributes: string
