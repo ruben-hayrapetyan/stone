@@ -221,12 +221,16 @@ export function isListValue(raw: string, key: string): boolean {
   return index + 1 < lines.length && /^\s*-\s+/.test(lines[index + 1])
 }
 
+/** A number YAML reads as the very number written: no leading zero, which it reads as octal, and no underscores. */
+const PLAIN_NUMBER_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i
+
 /**
  * What the properties panel writes for a typed value (decision 177): trimmed, and quoted where YAML would read
- * it as something else, as `Note: see x` or `#1`, except a number, which is meant to be read as one.
+ * it as something else, as `Note: see x` or `#1`. A number is left bare to be read as one, but only when YAML reads it
+ * as the number typed: `02135` came back as 1117 (third audit, canvas-views 4).
  */
 export function propertyScalar(type: PropertyType, text: string): string {
   const value = text.trim()
-  if (!value || type === 'number' || type === 'checkbox') return value
+  if (!value || type === 'checkbox' || (type === 'number' && PLAIN_NUMBER_RE.test(value))) return value
   return yamlScalar(value)
 }

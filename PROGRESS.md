@@ -425,6 +425,7 @@
 | The branch item's right-click menu stops showing Git (517) | Done 2026-12-14 |
 | A third audit (518) | Done 2026-12-14 |
 | A card dragged on a board grouped by a list moves one value (519) | Done 2026-12-14 |
+| A number written with a leading zero keeps its digits (520) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7205,6 +7206,15 @@
     (`topics: [ops]`).
     Gates: GATES519
 
+520. **A number written with a leading zero keeps its digits** (2026-12-14, canvas-views 4). A number property is
+    written bare so that YAML reads it as a number, and YAML reads `02135` as octal: a ZIP code edited in the Properties
+    panel or a view's cell came back as 1117. A number is now written bare only when YAML reads it as the number typed,
+    and is quoted as text otherwise, as any value YAML would misread is (`propertyScalar` in
+    `src/shared/frontmatter.ts`).
+    Tests: `tests/unit/number-properties.test.ts`, values read back through `parseNote` and a random suite over digits,
+    failing first.
+    Gates: GATES520
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7499,7 +7509,7 @@ High:
    (canvas-views 1). Fixed in decision 519.
 4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5).
 5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
-   number (canvas-views 4).
+   number (canvas-views 4). Fixed in decision 520.
 6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3).
 7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read (files-search 1).
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
