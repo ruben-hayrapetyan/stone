@@ -8,7 +8,7 @@ import { CanvasNotePicker } from './CanvasNotePicker'
 import { cardTarget, fileCard } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
-import { carried, drawingOrder, movedTo, type Place } from '../lib/canvas-groups'
+import { carried, drawingOrder, movedTo, placesMoved, type Place } from '../lib/canvas-groups'
 import { CanvasNoteCard } from './CanvasNoteCard'
 import { CanvasTextCard } from './CanvasTextCard'
 import { boardFromDisk, canvasSaves } from '../canvas-saves'
@@ -322,9 +322,14 @@ export function CanvasView() {
 
     if (gesture.kind === 'move' || gesture.kind === 'resize') {
       // The gesture mutated local state directly for smoothness; persist the
-      // result once, at the end, rather than debouncing every frame.
+      // result once, at the end, rather than debouncing every frame. A click,
+      // which moves nothing, writes nothing (third audit, canvas-views 6).
       setData((current) => {
-        save(current)
+        const changed =
+          gesture.kind === 'move'
+            ? placesMoved(gesture.origins, current.nodes)
+            : current.nodes.some((n) => n.id === gesture.id && (n.width !== gesture.w || n.height !== gesture.h))
+        if (changed) save(current)
         return current
       })
       return
@@ -373,7 +378,9 @@ export function CanvasView() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (editing) return
+      // A key pressed in a dialog, Settings over the board, is the dialog's: Backspace on its buttons deleted the
+      // selected card (third audit, canvas-views 10).
+      if (editing || useStone.getState().modalOpen()) return
       const el = event.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (event.key === 'Delete' || event.key === 'Backspace') {

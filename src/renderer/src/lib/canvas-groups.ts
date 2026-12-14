@@ -44,3 +44,15 @@ export function drawingOrder(nodes: readonly CanvasNode[]): CanvasNode[] {
   const groups = nodes.filter((node) => node.type === 'group').sort((a, b) => area(b) - area(a))
   return [...groups, ...nodes.filter((node) => node.type !== 'group')]
 }
+
+/**
+ * Whether any card a move carried stands somewhere other than where it started. A click on a card is a move that went
+ * nowhere, and saving it rewrote the board's file, Obsidian's layout and all, at every click (third audit,
+ * canvas-views 6).
+ */
+export function placesMoved(origins: ReadonlyMap<string, Place>, nodes: readonly ({ id: string } & Place)[]): boolean {
+  return nodes.some((node) => {
+    const origin = origins.get(node.id)
+    return origin !== undefined && (origin.x !== node.x || origin.y !== node.y)
+  })
+}

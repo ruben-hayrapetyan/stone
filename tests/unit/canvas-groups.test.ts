@@ -6,7 +6,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { carried, movedTo } from '../../src/renderer/src/lib/canvas-groups'
+import { carried, movedTo, placesMoved } from '../../src/renderer/src/lib/canvas-groups'
 import type { CanvasNode } from '../../src/shared/types'
 
 const card = (id: string, x: number, y: number, width = 100, height = 60): CanvasNode =>
@@ -45,6 +45,20 @@ describe('where a moved card goes (decision 326)', () => {
     expect(movedTo({ x: 0, y: 0 }, { x: 0, y: 0 }, 25, 0, 20)).toEqual({ x: 20, y: 0 })
     expect(movedTo({ x: 13, y: 27 }, { x: 0, y: 0 }, 25, 0, 20)).toEqual({ x: 33, y: 27 })
     expect(movedTo({ x: -345, y: 12 }, { x: 5, y: 5 }, 30, 0, 20)).toEqual({ x: -310, y: 7 })
+  })
+})
+
+describe('whether a press on the cards moved them (third audit, canvas-views 6)', () => {
+  const origins = new Map([['a', { x: 0, y: 0 }], ['b', { x: 40, y: 20 }]])
+
+  it('is no when every card is where it started, as after a click, so the board is not written', () => {
+    const after = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 40, y: 20 }, { id: 'c', x: 9, y: 9 }]
+    expect(placesMoved(origins, after)).toBe(false)
+  })
+
+  it('is yes when a card it carried stands elsewhere', () => {
+    expect(placesMoved(origins, [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 60, y: 20 }])).toBe(true)
+    expect(placesMoved(origins, [{ id: 'a', x: 0, y: 20 }])).toBe(true)
   })
 })
 
