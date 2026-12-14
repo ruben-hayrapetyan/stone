@@ -494,6 +494,7 @@
 | A card for part of a note shows its words without their markup (586) | Done 2026-12-14 |
 | A long text card scrolls under the wheel (587) | Done 2026-12-14 |
 | A board's columns read and run as the table's values do (588) | Done 2026-12-14 |
+| A regular expression that does not compile says so under the search field (589) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8176,6 +8177,17 @@
     folder, failing first on the Mac; the view scenarios, 18 files, pass on the Mac.
     Gates: GATES588
 
+589. **A regular expression that does not compile says so under the search field** (2026-12-14, the third audit's
+    files-search 15, low). With regex on, `talo(` showed "0 matches in 0 notes", "Nothing found" and the operator tips,
+    never that the pattern was wrong; VS Code says so under the field. The search now says why under the field, "Not a
+    valid regular expression: Unterminated group.", in place of the count and "Nothing found", and stops once the
+    pattern compiles. The pattern is read as the search reads it, its operators taken out (`patternProblem` in
+    `src/main/vault/search-pattern.ts`, through `search:problem`). Nothing is toasted, as an unfinished pattern is
+    normal while typing.
+    Tests: `tests/unit/search-pattern.test.ts`, failing first, with `search-pattern.ts` at 100% from its examples;
+    `tests/ui/search-regex-problem.test.ts`, failing first on the Mac; the search scenarios, 12 files, pass on the Mac.
+    Gates: GATES589
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8515,7 +8527,8 @@ Medium:
   571).
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18, import-clip 22 to 27, each in its file.
+  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589), import-clip 22 to 27,
+  each in its file.
 
 ## Open questions
 

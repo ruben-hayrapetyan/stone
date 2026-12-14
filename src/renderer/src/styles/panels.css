@@ -939,6 +939,13 @@ body.is-resizing * {
   color: var(--text-muted);
 }
 
+.searchview__problem {
+  margin: 0;
+  padding: 0 var(--sp-5) var(--sp-2);
+  font-size: var(--t-xs);
+  color: var(--red);
+}
+
 .searchview__meta {
   padding: 0 var(--sp-5) var(--sp-2);
   font-size: var(--t-xs);

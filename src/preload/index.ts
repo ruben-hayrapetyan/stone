@@ -267,6 +267,8 @@ const api = {
   search: {
     query: (query: string, options?: SearchOptions) =>
       call<SearchHit[]>('search:query', query, options),
+    /** Why a regular expression can't be searched for, or null (decision 589). */
+    problem: (query: string, options: SearchOptions) => call<string | null>('search:problem', query, options),
     replacePlan: (query: string, replacement: string, options?: SearchOptions) =>
       call<ReplaceCount>('search:replacePlan', query, replacement, options),
     previewReplace: (query: string, replacement: string, options: SearchOptions, matched: string[]) =>

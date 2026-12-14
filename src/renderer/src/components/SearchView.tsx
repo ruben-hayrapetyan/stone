@@ -171,6 +171,19 @@ export function SearchView() {
     }
   }, [query])
 
+  // A regular expression that does not compile is said under the field, not read as finding nothing (decision 589).
+  const [problem, setProblem] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.stone.search
+      .problem(draft, options)
+      .then((said) => live && setProblem(said))
+      .catch(() => live && setProblem(null))
+    return () => {
+      live = false
+    }
+  }, [draft, options])
+
   const preview = usePreview(hits, replacing, replacement)
   const replacingWith = replacing ? { preview, replacement } : null
 
@@ -287,16 +300,18 @@ export function SearchView() {
         </div>
       )}
 
+      {problem && (
+        <p className="searchview__problem" role="alert">
+          {problem}
+        </p>
+      )}
+
       <div className="searchview__meta">
-        {searching
-          ? 'Searching…'
-          : draft
-            ? searchSummary(hits)
-            : 'Results appear as you type.'}
+        {problem ? null : searching ? 'Searching…' : draft ? searchSummary(hits) : 'Results appear as you type.'}
       </div>
 
       <div className="searchview__list">
-        {!searching && draft && hits.length === 0 && (
+        {!searching && !problem && draft && hits.length === 0 && (
           <div className="empty">
             <div className="empty__inner">
               <p className="empty__title">Nothing found</p>

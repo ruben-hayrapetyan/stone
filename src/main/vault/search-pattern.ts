@@ -40,6 +40,25 @@ function compiled(source: string, flags: string): RegExp | null {
   }
 }
 
+/**
+ * Why a regular-expression search can't run, for under the field, or null when it can or is no regular expression.
+ * A pattern that does not compile found nothing, and the search said "Nothing found" and offered its operator tips,
+ * never that the pattern was wrong (decision 589). The pattern is read as the search reads it, its operators out.
+ */
+export function patternProblem(query: string, options: SearchOptions): string | null {
+  if (!options.regex) return null
+  const { text } = extractOperators(query, true)
+  if (!text) return null
+  try {
+    new RegExp(text, 'm')
+    return null
+  } catch (err) {
+    // "Invalid regular expression: /talo(/m: Unterminated group", told by what is wrong.
+    const reason = (err as Error).message.replace(/^.*: /, '')
+    return `Not a valid regular expression: ${reason}.`
+  }
+}
+
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

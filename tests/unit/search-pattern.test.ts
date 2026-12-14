@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { NoteMeta } from '../../src/shared/types'
-import { extractOperators, inSearchScope, searchPattern } from '../../src/main/vault/search-pattern'
+import { extractOperators, inSearchScope, patternProblem, searchPattern } from '../../src/main/vault/search-pattern'
 import { countTags } from '../../src/shared/note-tags'
 
 /** Every text the pattern finds in `text`. */
@@ -141,5 +141,21 @@ describe('a whole-word searchPattern, for any word', () => {
         expect(found(`${letter}${query}`, query, { wholeWord: true, caseSensitive: true })).toEqual([])
       })
     )
+  })
+})
+
+describe('a regular expression that does not compile (decision 589)', () => {
+  const regex = { caseSensitive: false, wholeWord: false, regex: true }
+
+  it('says why, as the pattern is read once the operators are taken out', () => {
+    expect(patternProblem('talo(', regex)).toBe('Not a valid regular expression: Unterminated group.')
+    expect(patternProblem('path:Notes [a-', regex)).toBe('Not a valid regular expression: Unterminated character class.')
+  })
+
+  it('says nothing for a pattern that compiles, an empty one, or a search that is not a regular expression', () => {
+    expect(patternProblem('tal(o)', regex)).toBeNull()
+    expect(patternProblem('path:Notes', regex)).toBeNull()
+    expect(patternProblem('', regex)).toBeNull()
+    expect(patternProblem('talo(', { ...regex, regex: false })).toBeNull()
   })
 })

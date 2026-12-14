@@ -122,6 +122,7 @@ import { readLayout, writeLayout } from './layouts'
 import { openProblemOf, rememberOpenProblem, vaultProblem } from './vault/check'
 import { copyName } from '@shared/copy-name'
 import { withoutByteOrderMark } from '@shared/line-endings'
+import { patternProblem } from './vault/search-pattern'
 
 /**
  * Which vault a handler body's bare `vault` means.
@@ -1241,6 +1242,9 @@ export function registerIpc(): void {
   // --------------------------------------------------------------- search
 
   handle('search:query', (query: string, options?: SearchOptions) => vault.search(query, options))
+
+  // Said under the field, where a pattern that does not compile read as "Nothing found" (decision 589).
+  handle('search:problem', (query: string, options: SearchOptions) => patternProblem(String(query), options))
 
   handle('search:replacePlan', (query: string, replacement: string, options?: SearchOptions) =>
     vault.replacePlan(query, replacement, options)
