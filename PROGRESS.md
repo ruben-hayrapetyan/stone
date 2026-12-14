@@ -491,6 +491,7 @@
 | Two boards of one name are told apart in the canvas view's list (583) | Done 2026-12-14 |
 | A checkbox written True shows ticked in the Properties panel (584) | Done 2026-12-14 |
 | A card for a missing PDF or board says it is gone (585) | Done 2026-12-14 |
+| A card for part of a note shows its words without their markup (586) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8140,6 +8141,15 @@
     board is open, failing first on the Mac; the canvas scenarios, 34 files, pass on the Mac.
     Gates: GATES585
 
+586. **A card for part of a note shows its words without their markup** (2026-12-14, the third audit's canvas-views 21,
+    low). "Alpha › Part two" read "The second part of **Alpha**. - [ ] Draft the brief - [x] Kick off": its task boxes,
+    dashes and stars shown and its lines run together, where a card for the whole note shows its opening words without
+    markup. The part's words are now read as the whole note's are (`noteExcerpt`, in `CanvasNoteCard.tsx`), "The second
+    part of Alpha. Draft the brief Kick off", up to the same length.
+    Tests: `tests/ui/canvas-section-cards.test.ts`, a part holding bold words and tasks, failing first on the Mac; its
+    other scenarios pass.
+    Gates: GATES586
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8478,8 +8488,8 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585),
-  files-search 12 to 18, import-clip 22 to 27, each in its file.
+Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
+  decision 586), files-search 12 to 18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 
