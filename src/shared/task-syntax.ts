@@ -55,8 +55,20 @@ const UNUSED_FIELDS_RE = /[➕❌]\s*\d{4}-\d{2}-\d{2}|🆔\s*[\w-]+|⛔\s*[\w-]
 // with a word, or `🔁` with nothing after it read as a blank rule (decision 222).
 // An Obsidian Tasks rule is read whole, days and "when done" included (decision 493).
 const EMOJI_RECUR_RE = new RegExp(String.raw`🔁\s*(${REPEAT_RULE}\b|(?:every\s+)?\w[\w ]*?(?=\s|$))`, 'i')
+/**
+ * Obsidian Tasks' fields as the editor marks them, the text to mark in group 1: a task reads the same in either
+ * syntax (decision 305), and the editor marked only Stone's own, so an overdue `📅` date was plain text (third
+ * audit, editor 11). Each stands after a space or at the line's start, as Stone's tokens do.
+ */
+export const TASKS_PLUGIN_FIELDS = {
+  due: /(?:^|\s)(📅\s*\d{4}-\d{2}-\d{2})/gu,
+  scheduled: /(?:^|\s)([⏳🛫]\s*\d{4}-\d{2}-\d{2})/gu,
+  priority: /(?:^|\s)([🔺⏫🔼🔽⏬])(?=\s|$)/gu,
+  recur: new RegExp(String.raw`(?:^|\s)(${EMOJI_RECUR_RE.source})`, 'giu')
+}
+
 // Obsidian Tasks' lowest, `⏬`, is Stone's low, as Stone has no level below it (decision 309).
-const EMOJI_PRIORITY: Record<string, Priority> = {
+export const EMOJI_PRIORITY: Record<string, Priority> = {
   '🔺': 'urgent',
   '⏫': 'high',
   '🔼': 'medium',

@@ -24,7 +24,14 @@ import {
   type ViewUpdate
 } from '@codemirror/view'
 import type { TaskStatus } from '@shared/types'
-import { cycleStatus, isOverdue, linesWithStatus, parseTaskLine } from '@shared/task-syntax'
+import {
+  cycleStatus,
+  EMOJI_PRIORITY,
+  isOverdue,
+  linesWithStatus,
+  parseTaskLine,
+  TASKS_PLUGIN_FIELDS
+} from '@shared/task-syntax'
 import { parseEmbed } from '@shared/attachments'
 import { folderOf, LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
@@ -935,6 +942,16 @@ function buildDecorations(
         if (!['urgent', 'high', 'medium', 'med', 'low'].includes(level)) return null
         return Decoration.mark({ class: `tok-pri tok-pri--${level}` })
       })
+      // Obsidian Tasks' fields, marked as Stone's own are, overdue dates red (third audit, editor 11).
+      scan(TASKS_PLUGIN_FIELDS.due, (value) => {
+        const overdue = !!task && isOverdue({ status: task.status, due: value.slice(-10) }, todayISO)
+        return Decoration.mark({ class: overdue ? 'tok-due tok-due--overdue' : 'tok-due' })
+      })
+      scan(TASKS_PLUGIN_FIELDS.scheduled, () => Decoration.mark({ class: 'tok-due' }))
+      scan(TASKS_PLUGIN_FIELDS.recur, () => Decoration.mark({ class: 'tok-recur' }))
+      scan(TASKS_PLUGIN_FIELDS.priority, (mark) =>
+        Decoration.mark({ class: `tok-pri tok-pri--${EMOJI_PRIORITY[mark]}` })
+      )
       scan(TAG_RE, (value) =>
         Decoration.mark({ class: 'tok-tag', attributes: { 'data-tag': value.slice(1) } })
       )

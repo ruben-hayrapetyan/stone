@@ -454,6 +454,7 @@
 | ⌘Z in a table cell takes back the table's own edits (546) | Done 2026-12-14 |
 | Obsidian's callout types and aliases each have a tint and a glyph (547) | Done 2026-12-14 |
 | A callout with no title is titled by its type (548) | Done 2026-12-14 |
+| Obsidian Tasks' dates, priorities and repeats are marked in the editor (549) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7592,6 +7593,16 @@
     the export.
     Gates: GATES548
 
+549. **Obsidian Tasks' dates, priorities and repeats are marked in the editor** (2026-12-14, the third audit's editor
+    11). Stone reads a task in its own syntax or Obsidian Tasks' (decision 305), and its task list and views read both,
+    but the editor marked only its own: `@2026-12-01` on an overdue task was red and `!high` a chip, while `📅
+    2026-12-01`, `⏫` and `🔁 every week` were plain text. The editor now marks Obsidian Tasks' due, scheduled and start
+    dates, its five priorities and its repeat rules as it marks Stone's own (`TASKS_PLUGIN_FIELDS` in
+    `shared/task-syntax.ts`), an overdue `📅` date red by the views' rule (decision 429), and `⏬` as low (decision 309).
+    Tests: `tests/unit/tasks-plugin-marks.test.ts`, the fields found in a line and not in a word, failing first;
+    `tests/ui/task-cancelled-dates.test.ts`, the audit's overdue task marked, failing first on the Mac.
+    Gates: GATES549
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7904,9 +7915,9 @@ High:
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
-  547), a callout with no title (10, decision 548), Obsidian Tasks marks (11), a setext first heading (12), inline
-  footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML (16), the
-  contents block (17), task boxes on a right-click and cancelled tasks (18).
+  547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading
+  (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML
+  (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for
