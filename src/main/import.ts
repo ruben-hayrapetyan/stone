@@ -12,7 +12,6 @@ import {
   freeNames,
   importedFolders,
   isImportedFile,
-  isPassedOver,
   notionLinks,
   notionPageLink,
   pageFolders,
@@ -28,6 +27,7 @@ import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from
 import { withTasks } from './enex-tasks'
 import { enexFrontmatter, enexNote, enexNoteBlocks, enexTitle } from './enex-notes'
 import { picturesAsFiles } from '@shared/data-pictures'
+import { walk } from './import-walk'
 import { nameKey } from '@shared/link-index'
 
 /**
@@ -51,27 +51,6 @@ export interface ImportResult {
   warnings: string[]
 }
 
-
-async function walk(dir: string, match: (name: string) => boolean): Promise<string[]> {
-  const out: string[] = []
-  async function visit(current: string): Promise<void> {
-    let entries: fsSync.Dirent[]
-    try {
-      entries = await fs.readdir(current, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      // A hidden folder is the old app's own, `.obsidian` or `.trash`, whose deleted notes came back (decision 342).
-      if (isPassedOver(entry.name)) continue
-      const abs = path.join(current, entry.name)
-      if (entry.isDirectory()) await visit(abs)
-      else if (entry.isFile() && match(entry.name)) out.push(abs)
-    }
-  }
-  await visit(dir)
-  return out
-}
 
 /**
  * Notion's markdown export is already markdown, but its conventions differ:

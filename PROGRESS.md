@@ -473,6 +473,7 @@
 | A table inside a list item, a quote or a callout stays in it (565) | Done 2026-12-14 |
 | A data: picture is a file when wrapped, given a charset, or described with brackets (566) | Done 2026-12-14 |
 | An Evernote attachment without a name takes its kind's extension (567) | Done 2026-12-14 |
+| An import follows a symbolic link to a folder or a note (568) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7887,6 +7888,20 @@
     with its extension, the memo's link opening it, failing first on the Mac.
     Gates: GATES567
 
+568. **An import follows a symbolic link to a folder or a note** (2026-12-14, the third audit's import-clip 18). The
+    import's walk took an entry for a folder or a file, and a symbolic link's entry is neither, so a vault with a linked
+    folder `Shared -> ../shared-src` and a linked note `Linked file.md` came in as `Own.md` alone, "imported: 1", and
+    its `[[Shared note]]` and `[[Linked file]]` led nowhere. The walk is now `walk` in `main/import-walk.ts`, and
+    follows a link as Obsidian reads one: a linked folder's notes come in under the link's name, a linked note by its
+    own, both written as plain folders and files in the vault. A folder is read once, by its real path, so a link back
+    up to a folder above it ends there, and a link that leads nowhere is passed over. The files a link leads to may lie
+    outside the chosen folder, as in Obsidian's own vault; the import still writes only to its destination.
+    Tests: `tests/unit/import-walk.test.ts`, against a temporary folder: a linked folder and note followed, failing
+    first, a link back up and a second link to one folder read once, and a broken link passed over;
+    `tests/ui/import-symlinks.test.ts`, the audit's vault imported whole and its links leading to the linked notes,
+    failing first on the Mac.
+    Gates: GATES568
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8220,8 +8235,8 @@ Medium:
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
   punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
-  (16, decision 566), Evernote attachments without a name (17, decision 567), symbolic links (18), `.txt` files (19),
-  the import's three warnings (20), progress and a second click (21).
+  (16, decision 566), Evernote attachments without a name (17, decision 567), symbolic links (18, decision 568), `.txt`
+  files (19), the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
