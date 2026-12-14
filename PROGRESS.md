@@ -501,6 +501,7 @@
 | A JavaScript block's require is given after its last line (593) | Done 2026-12-14 |
 | Shift+F10 opens the right-click menu of what has focus (594) | Done 2026-12-14 |
 | The word count leaves out a block id and a titled callout's type, and counts a tag once (595) | Done 2026-12-14 |
+| A markdown link to a note shows the note's card on hover (596) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8264,6 +8265,16 @@
     count tests, 3 files, pass.
     Gates: GATES595
 
+596. **A markdown link to a note shows the note's card on hover** (2026-12-14, the third audit's editor 21, low). `[the
+    target](Target.md)` and `[sec](Target.md#second-section)` showed nothing on hover, while `[[Target]]` showed its
+    card; clicking and Problems treat both kinds alike (decisions 194, 488). The hover now takes a markdown link too,
+    reads its address as following it does (`hrefGoal` in `src/renderer/src/editor/Editor.tsx`, with
+    `markdownLinkGoal`), and shows the card of the note or section it goes to; a link to a file that is no note, or to
+    the web, shows none.
+    Tests: `tests/ui/markdown-link-cards.test.ts`, failing first on the Mac; the scenarios that hover, follow or draw
+    links, 28 files, pass on the Mac.
+    Gates: GATES596
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8602,10 +8613,10 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25 (20, decision 595), canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584;
-  22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13,
-  decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip 22 to 27, each in
-  its file.
+Low: editor 19 to 25 (20, decision 595; 21, decision 596), canvas-views 18 to 25 (19, decision 582; 18, decision 583;
+  25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15,
+  decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip
+  22 to 27, each in its file.
 
 ## Open questions
 

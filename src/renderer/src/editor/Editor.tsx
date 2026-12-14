@@ -101,7 +101,7 @@ import {
   unregisterEditor
 } from './insert'
 import { useStone } from '../store'
-import { filePathOf, markdownLinkGoal } from '@shared/markdown-link'
+import { filePathOf, markdownLinkGoal, type LinkGoal } from '@shared/markdown-link'
 import { noteStem } from '@shared/file-names'
 import { notSavedMessage } from '../pick-attachments'
 import { findEmoji } from '../lib/emoji'
@@ -360,6 +360,13 @@ function openUrl(url: string): void {
     return
   }
   openOutside(url)
+}
+
+/** Where a markdown link in the note at `from` goes, read the same for following it and for its card (decision 596). */
+function hrefGoal(href: string, from: string): LinkGoal | null {
+  const notes = useStone.getState().notes
+  const isNote = (relPath: string): boolean => notes.some((n) => n.relPath.toLowerCase() === relPath.toLowerCase())
+  return markdownLinkGoal(href, from, isNote)
 }
 
 /** An address for another program to open. One main refused was refused without a word (decision 377). */
@@ -798,9 +805,7 @@ export function Editor({
         onOpenWikilink: (target, how) => handlers.current.onOpenWikilink(target, how),
         onOpenUrl: openUrl,
         onOpenHref: (href, how) => {
-          const notes = useStone.getState().notes
-          const isNote = (relPath: string): boolean => notes.some((n) => n.relPath.toLowerCase() === relPath.toLowerCase())
-          const goal = markdownLinkGoal(href, docKeyRef.current, isNote)
+          const goal = hrefGoal(href, docKeyRef.current)
           const fail = (message: string): void => useStone.getState().toast(message, 'error')
           const folder = handlers.current.attachmentsFolder ?? 'Attachments'
           if (goal?.kind === 'web') openUrl(goal.url)
@@ -825,6 +830,10 @@ export function Editor({
         },
         attachmentsFolder: () => handlers.current.attachmentsFolder ?? 'Attachments',
         onHoverLink: (target, rect) => handlers.current.onHoverLink?.(target, rect),
+        onHoverHref: (href, rect) => {
+          const goal = hrefGoal(href, docKeyRef.current)
+          if (goal?.kind === 'note') handlers.current.onHoverLink?.(goal.target, rect)
+        },
         onHoverEnd: () => handlers.current.onHoverEnd?.()
       }),
       selectionToolbar(),

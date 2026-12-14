@@ -156,6 +156,8 @@ const PRI_RE = /(?:^|\s)(![a-z]+)\b/gi
 const EST_RE = /(?:^|\s)(\+\d+(?:\.\d+)?(?:mins?|m|hrs?|h|d))\b/gi
 const RECUR_TOKEN_RE = /(?:^|\s)(&(?:daily|weekly|fortnightly|monthly|yearly|annually|weekdays|every [\w ]+?))(?=$|\s)/gi
 const BLOCK_ID_RE = /\s(\^[A-Za-z0-9-]+)\s*$/
+/** A link whose note shows its card on hover: a wikilink, or a markdown link, which had none (decision 596). */
+const HOVERED_LINK = '[data-wikilink], [data-href]'
 const FOOTNOTE_REF_RE = /\[\^([^\]]+)\]/g
 const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:/
 /**
@@ -427,6 +429,8 @@ export interface LivePreviewHandlers {
   onOpenAsset: (target: string, from: string | null) => void
   attachmentsFolder: () => string
   onHoverLink?: (target: string, rect: DOMRect) => void
+  /** A markdown link's address, hovered, for its note's card as a wikilink has (decision 596). */
+  onHoverHref?: (href: string, rect: DOMRect) => void
   onHoverEnd?: () => void
 }
 
@@ -1902,20 +1906,22 @@ export function livePreview(handlers: LivePreviewHandlers) {
      */
     mouseover(event) {
       if (!handlers.onHoverLink) return false
-      const target = (event.target as HTMLElement | null)?.closest('[data-wikilink]') as
-        | HTMLElement
-        | null
+      const target = (event.target as HTMLElement | null)?.closest(HOVERED_LINK) as HTMLElement | null
       if (!target) return false
       if (hoverTimer) clearTimeout(hoverTimer)
       hoverTimer = setTimeout(() => {
         // A link redrawn meanwhile has no place on screen, and its card would sit in the window's corner.
-        if (target.isConnected) handlers.onHoverLink?.(target.dataset.wikilink!, target.getBoundingClientRect())
+        if (!target.isConnected) return
+        const rect = target.getBoundingClientRect()
+        const { wikilink, href } = target.dataset
+        if (wikilink !== undefined) handlers.onHoverLink?.(wikilink, rect)
+        else handlers.onHoverHref?.(href!, rect)
       }, 320)
       return false
     },
 
     mouseout(event) {
-      const target = (event.target as HTMLElement | null)?.closest('[data-wikilink]')
+      const target = (event.target as HTMLElement | null)?.closest(HOVERED_LINK)
       if (!target) return false
       if (hoverTimer) clearTimeout(hoverTimer)
       handlers.onHoverEnd?.()
