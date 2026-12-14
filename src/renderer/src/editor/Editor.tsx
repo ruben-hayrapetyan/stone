@@ -430,6 +430,9 @@ export interface EditorProps {
   /** The words on that line to select with it, from a search hit. */
   revealMatch?: LineMatch | null
   onRevealed?: () => void
+  /** Opened rather than shown again in its open tab, so it starts at its top (decision 611). */
+  freshOpen?: boolean
+  onOpenedFresh?: () => void
   onHoverLink?: (target: string, rect: DOMRect) => void
   onHoverEnd?: () => void
   /** Shown but not changed, as a note not saved as UTF-8 is until converted (decision 481). */
@@ -454,6 +457,8 @@ export function Editor({
   revealLine = null,
   revealMatch = null,
   onRevealed,
+  freshOpen = false,
+  onOpenedFresh,
   onHoverLink,
   onHoverEnd,
   readOnly = false
@@ -486,6 +491,8 @@ export function Editor({
   // the rest: `extensions` is deliberately not rebuilt when the note changes.
   const docKeyRef = useRef(docKey)
   docKeyRef.current = docKey
+  const freshOpenRef = useRef({ freshOpen, onOpenedFresh })
+  freshOpenRef.current = { freshOpen, onOpenedFresh }
 
   // Kept in refs so completion sources see fresh data without rebuilding the view.
   const notesRef = useRef(notes)
@@ -941,7 +948,11 @@ export function Editor({
     // keep one note's output off another note's blocks.
     const config = [extensions, notePathFacet.of(docKey)]
     // An open note this window just moved left its state under its old path as its editor closed (decision 169).
-    const resumed = resumable(docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? ''), value, config)
+    const kept = resumable(docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? ''), value, config)
+    // Opened afresh, a note keeps its history but starts at its top, its caret on its opening line; only a tab shown
+    // again comes back where it was (decision 611).
+    const { freshOpen: fresh, onOpenedFresh: opened } = freshOpenRef.current
+    const resumed = kept && fresh ? kept.update({ selection: { anchor: openingCaret(value, docKey) } }).state : kept
 
     const instance = new EditorView({
       state:
@@ -960,9 +971,10 @@ export function Editor({
     // next, so a note that is not resumed starts at the top rather than where the
     // last one was left.
     const scroller = pageScroller(instance)
-    const top = resumed ? scrollTops.get(docKey) : undefined
+    const top = resumed && !fresh ? scrollTops.get(docKey) : undefined
     if (top) requestAnimationFrame(() => scroller.scrollTo({ top }))
     else scroller.scrollTop = 0
+    if (fresh) opened?.()
     // Claude's insertions go to the last editor focused; a note that has just
     // opened has not been clicked yet, so claim it now and let focus correct it.
     setActiveEditor(instance)

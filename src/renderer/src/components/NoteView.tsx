@@ -55,6 +55,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const activePane = useStone((s) => s.activePane)
   const setDoc = useStone((s) => s.setDoc)
   const consumeReveal = useStone((s) => s.consumeReveal)
+  const consumeFreshOpen = useStone((s) => s.consumeFreshOpen)
   const openTarget = useStone((s) => s.openTarget)
   const renameNote = useStone((s) => s.renameNote)
   const deleteNote = useStone((s) => s.deleteNote)
@@ -430,6 +431,8 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
           revealLine={doc.revealLine}
           revealMatch={doc.revealMatch}
           onRevealed={() => consumeReveal(relPath)}
+          freshOpen={doc.freshOpen === true}
+          onOpenedFresh={() => consumeFreshOpen(relPath)}
           onHoverLink={(target, rect) => setHover({ target: targetFrom(target, relPath), rect })}
           onHoverEnd={() => setHover(null)}
           readOnly={doc.notUtf8 === true}

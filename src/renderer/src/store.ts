@@ -174,6 +174,11 @@ export interface Doc {
   revealLine: number | null
   /** The search's match on that line, to select along with it. */
   revealMatch?: LineMatch | null
+  /**
+   * Opened, not shown again in a tab still open, so it starts at its top rather than where it was left: it came back
+   * scrolled down however it was opened, which read as the page left where another note had been (decision 611).
+   */
+  freshOpen?: boolean
 }
 
 /**
@@ -364,6 +369,7 @@ interface StoneState {
   setDoc: (relPath: string, content: string) => void
   saveDoc: (relPath: string) => Promise<void>
   consumeReveal: (relPath: string) => void
+  consumeFreshOpen: (relPath: string) => void
 
   /** Create a note with this name and open it with the caret in its body; returns its path. */
   createNote: (title: string, folder?: string, opts?: NewNoteOpts) => Promise<string | null>
@@ -993,6 +999,7 @@ export const useStone = create<StoneState>((set, get) => ({
       const paneIndex = Math.min(opts.pane ?? state.activePane, state.panes.length - 1)
       const front = state.panes[paneIndex]
       const caretLine = caretLineIn(state, front?.tabs[front.active]?.relPath)
+      const tabOpen = !opts.newTab && Boolean(front?.tabs.some((tab) => tab.relPath === relPath))
       const panes = place(state.panes, paneIndex, relPath, opts, caretLine)
       const now = state.docs[relPath]
 
@@ -1012,7 +1019,8 @@ export const useStone = create<StoneState>((set, get) => ({
             ...afterRead(before, now, { content: note.content, hash }),
             notUtf8: note.notUtf8 === true,
             revealLine: opts.line ?? null,
-            revealMatch: opts.match ?? null
+            revealMatch: opts.match ?? null,
+            freshOpen: !tabOpen
           }
         }
       }
@@ -1456,6 +1464,14 @@ export const useStone = create<StoneState>((set, get) => ({
       const doc = state.docs[relPath]
       if (!doc || doc.revealLine === null) return state
       return { docs: { ...state.docs, [relPath]: { ...doc, revealLine: null, revealMatch: null } } }
+    })
+  },
+
+  consumeFreshOpen(relPath) {
+    set((state) => {
+      const doc = state.docs[relPath]
+      if (!doc?.freshOpen) return state
+      return { docs: { ...state.docs, [relPath]: { ...doc, freshOpen: false } } }
     })
   },
 

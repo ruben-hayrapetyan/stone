@@ -514,6 +514,7 @@
 | A scenario's clipper listens on a port the system says is free (607) | Done 2026-12-14 |
 | The input-method test knows the new board's name field (608) | Done 2026-12-14 |
 | Import and the note's Markdown and HTML exports are commands, in the palette and the File menu (609) | Done 2026-12-14 |
+| A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was (611) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
 ## Decisions
@@ -8424,6 +8425,22 @@
     Tests: `tests/ui/import-export-commands.test.ts`, failing first on the Mac; the scenarios that use the menus,
     importing or exporting, 76 files, pass on the Mac.
     Gates: GATES609
+
+611. **A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was**
+    (2026-12-14, the user's report: a note clicked in the sidebar showed where the note before it had been scrolled to).
+    The editor keeps each note's state and scroll position for the life of the window (decision 169), and any opening of
+    a note it had shown before brought both back, from the sidebar, quick open or a link alike. The user's dev windows
+    had run since 1 and 2 December, so a note looked at days before counted as seen, and the page came up part way down:
+    it read as the old note's position, though every fresh vault and a copy of the user's own, at the user's window size
+    and visible, opened an unseen note at its top. Asked, the user chose top unless its tab is open. `openNote` marks
+    the doc `freshOpen` unless the pane already holds a tab for it; the editor, mounting a fresh open, keeps the note's
+    undo history but puts the caret on its opening line and the page at its top, then clears the mark. Switching to an
+    open tab, reopening a closed one (it goes through `focusTab`) and Back and Forward never set it, so they come back
+    where they were, as decision 169's scenarios in batch-three still check.
+    Tests: tests/ui/note-opens-at-top.test.ts (a note shown before and left scrolled down opens from the sidebar at its
+    top with its caret near the top, seen failing on HEAD at 4000; one whose tab was closed opens at its top; a tab
+    still open comes back where it was).
+    Gates: GATES611
 
 606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
     the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the
