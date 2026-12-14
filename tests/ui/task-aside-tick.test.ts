@@ -30,6 +30,8 @@ describe('a task with an aside (decision 487)', () => {
     const read = (): string => fs.readFileSync(path.join(vault, 'Calls.md'), 'utf8')
     const text = await until(read, (now) => now.includes('- [x]') || toasts().length > 0, 8000)
     expect(toasts()).toEqual([])
-    expect(text).toBe('# Calls\n\n- [x] Call Sam %%about the deal%%\n')
+    // With the day it was done (decision 604).
+    const today = new Date().toLocaleDateString('sv')
+    expect(text).toBe(`# Calls\n\n- [x] Call Sam %%about the deal%% ✅ ${today}\n`)
   })
 })

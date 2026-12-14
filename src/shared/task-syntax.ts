@@ -359,7 +359,26 @@ export function rollRecurrence(
  */
 export function linesWithStatus(raw: string, status: TaskStatus, today = toISODate(new Date())): string[] {
   const rolled = status === 'done' ? rollRecurrence(raw, today) : null
-  return rolled ? [rolled.next, rolled.completed] : [setStatusOnLine(raw, status)]
+  if (rolled) return [withDoneDay(rolled.next, 'todo', today), withDoneDay(rolled.completed, 'done', today)]
+  return [withDoneDay(setStatusOnLine(raw, status), status, today)]
+}
+
+const DONE_DAY_RE = /[ \t]*✅[ \t]*\d{4}-\d{2}-\d{2}/gu
+const ENDING_BLOCK_ID_RE = /[ \t]+\^[A-Za-z0-9-]+[ \t]*$/
+
+/**
+ * A task's line with the day it was done, `✅ 2026-12-14`, when it is done, and without one when it is not, as
+ * Obsidian Tasks writes it: Stone read the day but never wrote it, and a task unticked kept its old one (decision
+ * 604). The day goes at the end, before a block id, which has to stay last; one written already is kept.
+ */
+function withDoneDay(line: string, status: TaskStatus, today: string): string {
+  if (!isTaskLine(line)) return line
+  if (status !== 'done') return line.replace(DONE_DAY_RE, '')
+  if (EMOJI_DONE_RE.test(line)) return line
+  const end = line.trimEnd()
+  const blockId = ENDING_BLOCK_ID_RE.exec(end)
+  const at = blockId ? blockId.index : end.length
+  return `${end.slice(0, at)} ✅ ${today}${end.slice(at)}`
 }
 
 const DAY_MS = 86_400_000

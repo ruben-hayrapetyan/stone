@@ -509,6 +509,7 @@
 | A name keeps its words apart where a / or : stood between them (601) | Done 2026-12-14 |
 | A Wikipedia clip has no [edit] under its headings (602) | Done 2026-12-14 |
 | A Notion HTML page comes in without its icons, its toggle headings as headings (603) | Done 2026-12-14 |
+| Ticking a task writes the day it was done, and unticking takes it off (604) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8357,6 +8358,20 @@
     `tests/ui/notion-html-icons.test.ts`, failing first on the Mac; the HTML conversion tests and the Notion import
     scenarios, 15 files, pass on the Mac.
     Gates: GATES603
+
+604. **Ticking a task writes the day it was done, and unticking takes it off** (2026-12-14, the third audit's editor 19,
+    low, built as the user chose on 2026-12-14). Stone read Obsidian Tasks' `✅ 2026-12-13` but never wrote it: ticking
+    `- [ ] Highest ⏫ priority` gave `- [x] Highest ⏫ priority`, and unticking a task kept its done day. A task made done
+    now gets ` ✅ ` and the day at its end, before a block id, which has to stay last, and one it has already is kept; a
+    task made to do, started or cancelled loses it; and a repeating task's done copy gets the day while the next one
+    gets none (`linesWithStatus` in `src/shared/task-syntax.ts`, which the note's box, Mod+Enter and the task lists all
+    go through). Stone writes its own tokens otherwise, but has no done-day token of its own, and `✅` is the one
+    Obsidian Tasks' done queries read.
+    Tests: `tests/unit/task-done-dates.test.ts`, failing first, with `task-syntax.ts` at 100% from its examples, and
+    decision 494's tests in `tests/unit/tick-repeats.test.ts` given the day; `tests/ui/task-done-dates.test.ts`, failing
+    first on the Mac, and decision 487's scenario given the day; the scenarios that tick tasks, 27 files, pass on the
+    Mac.
+    Gates: GATES604
 
 ## Friction log
 
