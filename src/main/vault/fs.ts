@@ -559,7 +559,9 @@ export async function movePath(
   await ensureDir(path.dirname(to))
   // Not a plain `exists` check: a case-only rename finds itself. See isSameEntry.
   if ((await exists(to)) && !(await isSameEntry(from, to))) {
-    throw new Error(`"${path.basename(toRel)}" already exists there.`)
+    // Named as the disk spells the one there, not as the moved file is spelt: `Ideas.md` beside `ideas.md` (decision
+    // 590).
+    throw new Error(`"${path.basename(await spelledOnDisk(vaultPath, to))}" already exists there.`)
   }
   await fs.rename(from, to)
   return toRelPath(vaultPath, await spelledOnDisk(vaultPath, to))

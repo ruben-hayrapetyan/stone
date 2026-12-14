@@ -495,6 +495,7 @@
 | A long text card scrolls under the wheel (587) | Done 2026-12-14 |
 | A board's columns read and run as the table's values do (588) | Done 2026-12-14 |
 | A regular expression that does not compile says so under the search field (589) | Done 2026-12-14 |
+| Move to… names the folder and the note in its way as they are spelt (590) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8188,6 +8189,17 @@
     `tests/ui/search-regex-problem.test.ts`, failing first on the Mac; the search scenarios, 12 files, pass on the Mac.
     Gates: GATES589
 
+590. **Move to… names the folder and the note in its way as they are spelt** (2026-12-14, the third audit's files-search
+    13, low). On a disk that ignores case, moving a note to `archive` puts it in `Archive` (decision 435), and the
+    message said "Moved to archive."; `projects/DEEP` said so for `Projects/Deep`. A refused move named the moved note's
+    spelling, `"Ideas.md" already exists there.`, beside a note spelt `ideas.md`. The message now names the folder the
+    note or folder went to, read from where it landed (`movedMessage` in the store), and a refusal names the one already
+    there as the disk spells it (`movePath` in `src/main/vault/fs.ts`). A Linux disk makes a new folder for `archive`,
+    and says so.
+    Tests: `tests/unit/vault-case-renames.test.ts`, the refusal, and `tests/ui/move-to-case.test.ts`, the message, each
+    failing first and each run where the disk ignores case; the move scenarios, 25 files, pass on the Mac.
+    Gates: GATES590
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8527,8 +8539,8 @@ Medium:
   571).
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589), import-clip 22 to 27,
-  each in its file.
+  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590),
+  import-clip 22 to 27, each in its file.
 
 ## Open questions
 

@@ -120,6 +120,14 @@ describe.runIf(diskIgnoresCase())('a folder named in another case, on a disk tha
     expect(listed()).toEqual(['Work/Tags.md'])
   })
 
+  // The refusal named the moved note's spelling, "Ideas.md", beside a note spelt `ideas.md` (decision 590).
+  it('refuses a note whose name is there in another case, naming the one there as it is spelt', async () => {
+    fs.writeFileSync(path.join(root, 'Work', 'ideas.md'), '# ideas\n')
+    fs.writeFileSync(path.join(root, 'Ideas.md'), '# Ideas\n')
+    await vault.open(root)
+    expect(await vault.moveNote('Ideas.md', 'work')).toEqual({ error: '"ideas.md" already exists there.' })
+  })
+
   it('takes a note made in it by the folder’s own spelling', async () => {
     await vault.open(root)
     expect(await vault.createNote('work', 'Plan')).toEqual({ relPath: 'Work/Plan.md' })

@@ -671,6 +671,14 @@ async function movedOnDisk(move: Omit<Move, 'to'>, act: () => Promise<{ relPath:
   })
 }
 
+/**
+ * Where a note or folder went, by the folder as it is named: on a disk that ignores case, `archive` typed puts it in
+ * `Archive`, and the message said "Moved to archive." (decision 590).
+ */
+function movedMessage(to: string): string {
+  return `Moved to ${to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : 'the vault root'}.`
+}
+
 /** Point everything open at a note or folder's new path, whoever moved it. */
 async function followMove(move: Move): Promise<void> {
   const { vaultPath } = useStone.getState()
@@ -1579,9 +1587,9 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async moveNote(relPath, folder) {
     try {
-      await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.move(relPath, folder))
+      const to = await movedOnDisk({ kind: 'note', from: relPath }, () => window.stone.notes.move(relPath, folder))
       await get().refreshVault()
-      get().toast(`Moved to ${folder || 'the vault root'}.`, 'success')
+      get().toast(movedMessage(to), 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
     }
@@ -1599,9 +1607,11 @@ export const useStone = create<StoneState>((set, get) => ({
   async moveFolder(relPath, folder) {
     const name = relPath.slice(relPath.lastIndexOf('/') + 1)
     try {
-      await movedOnDisk({ kind: 'folder', from: relPath }, () => window.stone.folders.move(relPath, folder ? `${folder}/${name}` : name))
+      const to = await movedOnDisk({ kind: 'folder', from: relPath }, () =>
+        window.stone.folders.move(relPath, folder ? `${folder}/${name}` : name)
+      )
       await get().refreshVault()
-      get().toast(`Moved to ${folder || 'the vault root'}.`, 'success')
+      get().toast(movedMessage(to), 'success')
     } catch (err) {
       get().toast(describeError(err), 'error')
     }
