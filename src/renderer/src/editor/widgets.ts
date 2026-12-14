@@ -4,6 +4,7 @@ import { EditorSelection } from '@codemirror/state'
 import katex from 'katex'
 import { sanitizeSvg } from '../lib/svg'
 import { IS_MAC } from '../lib/keys'
+import { holdDraft, type Draft } from '../lib/drafts'
 import { renderViz, type Rendered, type VizKind } from '../viz'
 import { datatypeFor } from './datatypes'
 import { useStone } from '../store'
@@ -1308,15 +1309,30 @@ export class TableWidget extends WidgetType {
       renderCell(cell.dataset.source ?? '', cell)
     }
 
+    // What is typed in a cell is held until the cell is left; ⌘S and Quit take no focus from it, and wrote nothing
+    // (third audit, editor 1). Written for them, the caret stays in the cell, and a cell written unchanged is held
+    // again for the typing still to come.
+    let held: Draft | null = null
+    const holdCell = (cell: HTMLElement): void => {
+      const at = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) }
+      held = holdDraft(() => {
+        if (!apply(cell, goingTo(at))) holdCell(cell)
+      })
+    }
+
     wrap.addEventListener('focusin', (event) => {
       const cell = event.target as HTMLElement
       if (!cell?.dataset?.row) return
       cell.textContent = cell.dataset.source ?? ''
+      held?.drop()
+      holdCell(cell)
     })
 
     wrap.addEventListener('focusout', (event) => {
       const cell = event.target as HTMLElement
       if (!cell?.dataset?.row) return
+      held?.drop()
+      held = null
       // Leaving the table, or moving to another cell: either way what was typed
       // belongs in the document now. If it wrote, this widget is replaced; if
       // not, the cell goes back to showing rendered markup.

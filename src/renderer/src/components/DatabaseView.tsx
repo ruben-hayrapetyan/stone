@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type {
   FilterOp,
   NoteMeta,
@@ -34,6 +34,7 @@ import { PageIcon } from './PageDressing'
 import { TaskRow } from './TaskRow'
 import { ContextMenu, useContextMenu } from './ContextMenu'
 import { composing } from '../lib/composing'
+import { holdDraft, type Draft } from '../lib/drafts'
 // A view names a note by its file, as the tree and tabs do; its `title` is still what it sorts and filters by
 // (decision 508).
 import { treeLabel } from '../lib/tree-label'
@@ -504,6 +505,16 @@ function Cell({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const commitLatest = useRef<() => void>(() => undefined)
+  const held = useRef<Draft | null>(null)
+  // What is typed is held until the cell is left: a key to another view and Quit take no focus from it, and the
+  // value was lost (third audit, canvas-views 2).
+  useEffect(() => {
+    if (!editing) return
+    const typed = holdDraft(() => commitLatest.current())
+    held.current = typed
+    return () => typed.drop()
+  }, [editing])
 
   if (column === 'title') {
     return (
@@ -544,6 +555,7 @@ function Cell({
     if (trimmed === cellDraft(raw)) return
     onCommit(trimmed === '' ? null : trimmed, Array.isArray(raw) ? 'multi' : type)
   }
+  commitLatest.current = commit
 
   if (type === 'checkbox') {
     return (
@@ -570,15 +582,16 @@ function Cell({
         type={type === 'date' ? 'date' : type === 'number' ? 'number' : 'text'}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        onBlur={() => held.current?.write()}
         onKeyDown={(e) => {
           if (composing(e.nativeEvent)) return
           if (e.key === 'Enter') {
             e.preventDefault()
-            commit()
+            held.current?.write()
           }
           if (e.key === 'Escape') {
             e.preventDefault()
+            held.current?.drop()
             setEditing(false)
           }
         }}

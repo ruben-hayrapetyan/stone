@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { vaultFileUrl } from '@shared/attachments'
 import { markdownToHtml } from '@shared/markdown-html'
 import { useStone } from '../store'
 import { composing } from '../lib/composing'
+import { holdDraft, type Draft } from '../lib/drafts'
 
 /**
  * A canvas text card: its markdown drawn, as Obsidian draws it, or its source while it is edited (decision 510). It
@@ -21,6 +22,20 @@ export function CanvasTextCard({
   onDone: (text: string) => void
 }) {
   const attachmentsFolder = useStone((s) => s.settings?.attachmentsFolder ?? 'Attachments')
+  const area = useRef<HTMLTextAreaElement>(null)
+  const done = useRef(onDone)
+  done.current = onDone
+  const held = useRef<Draft | null>(null)
+  // What is typed is held until the card is left: a key to another view and Quit take no focus from it, and the
+  // words were lost (third audit, canvas-views 2).
+  useEffect(() => {
+    if (!editing) return
+    const draft = holdDraft(() => done.current(area.current?.value ?? text))
+    held.current = draft
+    return () => draft.drop()
+    // The text it opened with is the one to keep if the field is gone; a later one is the card's own write.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing])
   const drawn = useMemo(
     () =>
       markdownToHtml(text, {
@@ -35,10 +50,11 @@ export function CanvasTextCard({
   if (editing) {
     return (
       <textarea
+        ref={area}
         className="cnode__editor"
         autoFocus
         defaultValue={text}
-        onBlur={(e) => onDone(e.target.value)}
+        onBlur={() => held.current?.write()}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !composing(e.nativeEvent)) e.currentTarget.blur()
         }}

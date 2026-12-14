@@ -430,6 +430,7 @@
 | A table under a list item stays in it when a cell is written (522) | Done 2026-12-14 |
 | A block from the slash menu keeps the words before it (523) | Done 2026-12-14 |
 | Five ways an import lost or broke what it brought in (524) | Done 2026-12-14 |
+| Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit (525) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7265,6 +7266,21 @@
     folder holding a Windows-1252 page and a UTF-16 text file, failing first on the Mac.
     Gates: GATES524
 
+525. **Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit** (2026-12-14, the third
+    audit's editor 1 and canvas-views 2). A table cell, a canvas text card and a view's cell each write what was typed
+    when they lose focus, and ⌘S, a key to another view, such as ⌘1, and Quit take none from them: ⌘S wrote nothing
+    while the caret was in a cell, a card's or a view cell's words were gone after ⌘1, and quitting lost all three. Each
+    now holds what is typed as a draft until it is left (`lib/drafts.ts`, FULLY_COVERED), and every held draft is
+    written before ⌘S saves, before the view changes and before the saves are flushed on quitting. Written for ⌘S, a
+    cell keeps the caret. ⌘W kept a cell's typing in every run here, since the cell's focusout fires as its table is
+    taken away, so closing is left as it was, with a test that holds it there. The header still reads Saved while a cell
+    holds typing.
+    Tests: `tests/unit/drafts.test.ts`, with a random suite over holding, writing and dropping, failing first (no
+    module); `tests/ui/held-drafts.test.ts`, ⌘S in a table cell, a view's cell and a canvas card left by ⌘1, and a card
+    when Stone quits, each failing first on the Mac, and ⌘W in a cell, which passed before;
+    `tests/ui/held-drafts-quit.test.ts`, a cell when Stone quits, failing first.
+    Gates: GATES525
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7553,7 +7569,7 @@ after each entry is its place there. High first; the medium and low items after 
 
 High:
 1. Typing not yet in the note is lost on ⌘W, ⌘1 or Quit: in a table cell, which ⌘S doesn't save either (editor 1),
-   and in a canvas text card or a view's cell (canvas-views 2).
+   and in a canvas text card or a view's cell (canvas-views 2). Fixed in decision 525.
 2. A slash command picked after words on a line deletes the words (editor 2). Fixed in decision 523.
 3. Dragging a board card between columns of a list property replaces the whole list
    (canvas-views 1). Fixed in decision 519.

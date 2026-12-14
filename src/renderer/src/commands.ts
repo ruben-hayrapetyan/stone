@@ -47,6 +47,7 @@ import { COMPARE_COMMANDS } from './compare-commands'
 import { GIT_COMMANDS } from './git-commands'
 import { saveAgain } from './deleted-notes'
 import { convertToUtf8 } from './not-utf8'
+import { writeDrafts } from './lib/drafts'
 import { renameInDialog } from './rename-in-dialog'
 import {
   IconBoard,
@@ -384,8 +385,9 @@ export const COMMANDS: CommandDef[] = [
     group: 'Note',
     icon: IconNote,
     defaultKeys: ['Mod+S'],
-    // A note deleted outside Stone is written back only when asked, and ⌘S asks.
+    // A note deleted outside Stone is written back only when asked, and ⌘S asks. A table cell's typing goes in first.
     run: () => {
+      writeDrafts()
       const relPath = s().activeRelPath
       if (relPath) void (s().docs[relPath]?.deletedOnDisk ? saveAgain(relPath) : s().saveDoc(relPath))
     }

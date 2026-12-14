@@ -48,6 +48,7 @@ import { recentNotesMoved } from './recents'
 import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
 import { textFileSaves } from './text-file-saves'
+import { writeDrafts } from './lib/drafts'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
@@ -819,6 +820,8 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   setView(view) {
+    // A field left by a key to another view is never blurred; what it holds is written first.
+    writeDrafts()
     set({ view })
     if (view === 'trash') void get().loadTrash()
   },
@@ -1421,9 +1424,11 @@ export const useStone = create<StoneState>((set, get) => ({
    * and wrong at the moment it stops: a sentence typed and then quit on was
    * simply lost. Called from `beforeunload`, and by main before it lets the
    * quit proceed. A canvas's held write goes too (decision 452), and a text
-   * file's (decision 456).
+   * file's (decision 456), after what a field still holds is written into them
+   * (third audit, editor 1 and canvas-views 2).
    */
   async flushSaves() {
+    writeDrafts()
     await Promise.all([saves.flush(), canvasSaves.flush(), textFileSaves.flush()])
   },
 
