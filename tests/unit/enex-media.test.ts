@@ -57,6 +57,27 @@ describe('a resource’s file name (decision 341)', () => {
     expect(resourceFileName(of('', 'application/x-unknown'))).toEqual({ base: 'Attachment', extension: '' })
     expect(resourceFileName(of('.hidden', 'image/png'))).toEqual({ base: 'Attachment', extension: '.png' })
   })
+
+  it('takes the extension of a sound, a film or a document from its type, so its link plays or opens it', () => {
+    // Evernote keeps a voice memo or a Word document without a name; they came in as "Attachment" alone, and a link
+    // to a file without an extension did nothing (third audit, import 17).
+    const extension = (mime: string): string => resourceFileName(of(null, mime)).extension
+    expect(extension('audio/x-m4a')).toBe('.m4a')
+    expect(extension('audio/mp4')).toBe('.m4a')
+    expect(extension('audio/mpeg')).toBe('.mp3')
+    expect(extension('video/quicktime')).toBe('.mov')
+    expect(extension('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('.docx')
+    expect(extension('application/msword')).toBe('.doc')
+    expect(extension('text/plain')).toBe('.txt')
+  })
+
+  it('takes a plain kind’s name as its extension, and none from a kind named otherwise', () => {
+    const extension = (mime: string): string => resourceFileName(of(null, mime)).extension
+    expect(extension('audio/amr')).toBe('.amr')
+    expect(extension('VIDEO/MP4')).toBe('.mp4')
+    expect(extension('application/octet-stream')).toBe('')
+    expect(extension('')).toBe('')
+  })
 })
 
 describe('a note’s media (decision 341)', () => {

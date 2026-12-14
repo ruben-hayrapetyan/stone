@@ -472,6 +472,7 @@
 | Bold beside punctuation comes in as bold (564) | Done 2026-12-14 |
 | A table inside a list item, a quote or a callout stays in it (565) | Done 2026-12-14 |
 | A data: picture is a file when wrapped, given a charset, or described with brackets (566) | Done 2026-12-14 |
+| An Evernote attachment without a name takes its kind's extension (567) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7872,6 +7873,20 @@
     on the Mac.
     Gates: GATES566
 
+567. **An Evernote attachment without a name takes its kind's extension** (2026-12-14, the third audit's import-clip
+    17). Evernote often keeps a voice memo (`audio/x-m4a`) or a Word document without a `<file-name>`, and only six
+    kinds had an extension, so they came in as `Attachments/Attachment` and `Attachment 2`, linked as
+    `[Attachment](/Attachments/Attachment)`, which read as a link to a note and did nothing when clicked.
+    `resourceFileName` in `main/enex-media.ts` now gives a kind whose name is not its extension one from a table,
+    `.m4a`, `.mp3`, `.mov`, `.txt`, `.doc` and `.docx` among them, and any other kind named plainly, `audio/amr` or
+    `image/heic`, its own name; a kind named otherwise, as `application/octet-stream`, still has none. Stone plays a
+    sound and opens a picture, a film or a PDF by its extension, and says it won't open any other kind of file
+    (decisions 369 and 371).
+    Tests: `tests/unit/enex-media.test.ts`, the kinds Evernote keeps unnamed, a plain kind and one named otherwise,
+    failing first; `tests/ui/evernote-media.test.ts`, a voice memo and a Word document without names, each in a file
+    with its extension, the memo's link opening it, failing first on the Mac.
+    Gates: GATES567
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8205,8 +8220,8 @@ Medium:
   `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
   561), two Notion pages of one name (12, decision 562), no-break space indents (13, decision 563), bold beside
   punctuation (14, decision 564), tables in list items, quotes and callouts (15, decision 565), wrapped `data:` pictures
-  (16, decision 566), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's
-  three warnings (20), progress and a second click (21).
+  (16, decision 566), Evernote attachments without a name (17, decision 567), symbolic links (18), `.txt` files (19),
+  the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
