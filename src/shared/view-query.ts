@@ -144,7 +144,8 @@ export function timelineGroups(
 export function groupRows(
   rows: NoteMeta[],
   groupBy: string | null,
-  options: string[] = []
+  options: string[] = [],
+  type: PropertyType = 'text'
 ): { key: string; notes: NoteMeta[] }[] {
   if (!groupBy) return [{ key: '', notes: rows }]
   const map = new Map<string, NoteMeta[]>()
@@ -158,9 +159,40 @@ export function groupRows(
   // notes not Done had no Done column to drag a finished card into (third audit, canvas-views 12).
   const shown = new Set([...map.keys()].map((key) => key.toLowerCase()))
   for (const option of options) if (!shown.has(option.toLowerCase())) map.set(option, [])
-  return [...map.entries()]
-    .map(([key, notes]) => ({ key, notes }))
-    .sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.key.localeCompare(b.key)))
+  return [...map.entries()].map(([key, notes]) => ({ key, notes })).sort((a, b) => compareGroups(a.key, b.key, type))
+}
+
+/**
+ * Columns in the order the table sorts their values, no value last: they ran 1, 10, 2, 3, and No before Yes (decision
+ * 588). A key is the value as text, so a number and a checkbox are read back first.
+ */
+function compareGroups(a: string, b: string, type: PropertyType): number {
+  const read = (key: string): unknown => {
+    if (type === 'number' && key !== '' && Number.isFinite(Number(key))) return Number(key)
+    if (type === 'checkbox' && key !== '') return key === 'true'
+    return key
+  }
+  return compareProperty(read(a), read(b), type)
+}
+
+/**
+ * A column's name, as the table shows its value: Yes or No for a checkbox, the note a relation names, and "Vault root"
+ * for the notes at the top when grouped by folder, as the trash names it (decision 588).
+ */
+export function groupLabel(key: string, groupBy: string, type: PropertyType): string {
+  if (key === '') return groupBy === 'folder' ? 'Vault root' : 'No value'
+  if (type === 'checkbox' && (key === 'true' || key === 'false')) return key === 'true' ? 'Yes' : 'No'
+  if (type === 'relation') return relationTargets(key).join(', ') || key
+  return key
+}
+
+/**
+ * Whether a board takes a dropped card: grouped by a property the note's frontmatter holds, not by its title, folder,
+ * tags, last edit or tasks, which come from the file itself. Such a card could be dragged and dropped, and was then
+ * refused with an error (decision 588).
+ */
+export function boardTakesDrops(groupBy: string | null): boolean {
+  return groupBy !== null && !BUILT_IN.includes(groupBy)
 }
 
 /** The value of each `is` filter of a view, and of the column a note is added to, by property. */

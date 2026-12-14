@@ -16,6 +16,8 @@ import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
 import {
   BUILT_IN,
   builtInValue,
+  boardTakesDrops,
+  groupLabel,
   groupRows,
   newRowFolder,
   newRowFrontmatter,
@@ -717,10 +719,12 @@ function TableShape({
 function BoardShape({
   groups,
   groupBy,
+  typeOf,
   onMove
 }: {
   groups: { key: string; notes: NoteMeta[] }[]
   groupBy: string | null
+  typeOf: (key: string) => PropertyType
   onMove: (relPath: string, from: string, to: string) => void
 }) {
   const openNote = useStone((s) => s.openNote)
@@ -728,7 +732,7 @@ function BoardShape({
   const [dragging, setDragging] = useState<{ relPath: string; from: string } | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
-  const editable = Boolean(groupBy) && groupBy !== 'tag' && groupBy !== 'edited'
+  const editable = boardTakesDrops(groupBy)
 
   return (
     <div className="board">
@@ -755,7 +759,7 @@ function BoardShape({
         >
           <header className="board__head">
             {/* Ungrouped, "No value" said that every note lacked something (decision 426). */}
-            <span className="eyebrow">{group.key || (groupBy ? 'No value' : 'All notes')}</span>
+            <span className="eyebrow">{groupBy ? groupLabel(group.key, groupBy, typeOf(groupBy)) : 'All notes'}</span>
             <span className="board__count">{group.notes.length}</span>
           </header>
           <div className="board__cards">
@@ -950,8 +954,8 @@ export function DatabaseView() {
 
   const groups = useMemo(() => {
     const options = view?.kind === 'board' ? schema.find((p) => p.key === view.groupBy)?.options : undefined
-    return groupRows(rows, view?.groupBy ?? null, options)
-  }, [rows, view, schema])
+    return groupRows(rows, view?.groupBy ?? null, options, view?.groupBy ? typeOf(view.groupBy) : 'text')
+  }, [rows, view, schema, typeOf])
 
   // Rollups walk the relation graph, so the indexes are built once per change
   // rather than per cell — a table of 200 rows would otherwise rescan every edge
@@ -1155,7 +1159,7 @@ export function DatabaseView() {
               onEdit={(relPath, key, value, type) => void setNoteProperty(relPath, key, value, type)}
             />
           ) : view.kind === 'board' ? (
-            <BoardShape groups={groups} groupBy={view.groupBy} onMove={moveCard} />
+            <BoardShape groups={groups} groupBy={view.groupBy} typeOf={typeOf} onMove={moveCard} />
           ) : view.kind === 'gallery' ? (
             <GalleryShape rows={rows} />
           ) : view.kind === 'timeline' ? (

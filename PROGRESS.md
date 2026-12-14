@@ -493,6 +493,7 @@
 | A card for a missing PDF or board says it is gone (585) | Done 2026-12-14 |
 | A card for part of a note shows its words without their markup (586) | Done 2026-12-14 |
 | A long text card scrolls under the wheel (587) | Done 2026-12-14 |
+| A board's columns read and run as the table's values do (588) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8162,6 +8163,19 @@
     on the Mac, and the board panning once the text is at its end; the canvas scenarios, 35 files, pass on the Mac.
     Gates: GATES587
 
+588. **A board's columns read and run as the table's values do** (2026-12-14, the third audit's canvas-views 20, low).
+    Grouped by `priority` a board's columns ran 1, 10, 2, 3; by `done` they read "false" and "true" where the table says
+    No and Yes; by `owner` "[[Anna]]" where it says Anna; by `folder` the notes at the top were "No value" where the
+    trash says "Vault root"; and grouped by folder or title a card could be dragged and dropped, then refused with an
+    error saying the value comes from the file. The columns are now ordered as the table sorts their values, Yes before
+    No and no value last (`groupRows` with the property's type), and named as its cells show them (`groupLabel`); a
+    column's key, which a drop writes, is still the value as written. A board grouped by title, folder, tags, last edit
+    or tasks lets no card be dragged (`boardTakesDrops`), all in `src/shared/view-query.ts`.
+    Tests: `tests/unit/view-board-columns.test.ts`, failing first, with `view-query.ts` at 100% from its examples;
+    `tests/ui/board-column-names.test.ts`, the order, Yes and No, a relation's name, "Vault root" and no dragging by
+    folder, failing first on the Mac; the view scenarios, 18 files, pass on the Mac.
+    Gates: GATES588
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8501,7 +8515,7 @@ Medium:
   571).
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586; 23, decision 587), files-search 12 to 18, import-clip 22 to 27, each in its file.
+  decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 
