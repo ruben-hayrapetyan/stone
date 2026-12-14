@@ -455,6 +455,7 @@
 | Obsidian's callout types and aliases each have a tint and a glyph (547) | Done 2026-12-14 |
 | A callout with no title is titled by its type (548) | Done 2026-12-14 |
 | Obsidian Tasks' dates, priorities and repeats are marked in the editor (549) | Done 2026-12-14 |
+| A first heading underlined with `=` is the title's, as one written with `#` is (550) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7603,6 +7604,19 @@
     `tests/ui/task-cancelled-dates.test.ts`, the audit's overdue task marked, failing first on the Mac.
     Gates: GATES549
 
+550. **A first heading underlined with `=` is the title's, as one written with `#` is** (2026-12-14, the third audit's
+    editor 12). A first heading that repeats the note's name is hidden under the title (decision 32) and renamed with it
+    (decision 512), but only when written with `#`: `Readme` over `======` showed the name twice, and renamed from the
+    title it kept the old name, though the export reads such a heading for the title (decision 490). `repeatedTitle` in
+    `editor/title-line.ts` and `renamedHeading` in `shared/title-heading.ts` now read words over a `=` underline as a
+    first-level heading, the underline hidden with them and left as it is on a rename; words over `-` are a second-level
+    heading and stay. A drawn setext heading's hidden underline also takes no room now (`tok-line-setext-rule`): kept as
+    a blank line, it made the gap under the heading twice a `#` heading's.
+    Tests: `tests/unit/title-line.test.ts` and `tests/unit/title-heading.test.ts`, failing first;
+    `tests/ui/title-heading.test.ts`, the heading hidden, renamed and its gap measured against a `#` heading's, failing
+    first on the Mac.
+    Gates: GATES550
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7915,9 +7929,9 @@ High:
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
-  547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading
-  (12), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in exported HTML
-  (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
+  547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading (12,
+  decision 550), inline footnote numbers (13), `[[Note#` offering tags (14), pasting formatted text (15), maths in
+  exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

@@ -65,6 +65,26 @@ describe('repeatedTitle', () => {
   })
 })
 
+describe('repeatedTitle, for a heading underlined with `=` (third audit, editor 12)', () => {
+  it('finds it, its underline and the blank lines after them', () => {
+    expect(repeatedTitle(doc('Readme\n======\n\nBody.'), 'Readme.md')).toEqual({ fromLine: 1, toLine: 3 })
+    expect(repeatedTitle(doc('---\na: 1\n---\nReadme\n===\nBody.'), 'Readme.md')).toEqual({ fromLine: 4, toLine: 5 })
+  })
+
+  it('leaves one underlined with `-`, which is a second-level heading, and one that says something else', () => {
+    expect(repeatedTitle(doc('Readme\n------\n\nBody.'), 'Readme.md')).toBeNull()
+    expect(repeatedTitle(doc('Read me first\n======\n\nBody.'), 'Readme.md')).toBeNull()
+  })
+
+  it('keeps one line to type on', () => {
+    expect(repeatedTitle(doc('Readme\n======'), 'Readme.md')).toBeNull()
+  })
+
+  it('opens the note below it', () => {
+    expect(openingCaret('Readme\n======\n\nBody.', 'Readme.md')).toBe(15)
+  })
+})
+
 describe('openingCaret', () => {
   it('starts on the first line of the body, below a heading that repeats the name', () => {
     expect(openingCaret('# Launch plan\n\nThe site', 'Projects/Launch plan.md')).toBe(15)

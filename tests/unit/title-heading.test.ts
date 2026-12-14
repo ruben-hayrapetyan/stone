@@ -13,6 +13,19 @@ function renamed(text: string, oldName: string, newName: string): string {
   return change ? text.slice(0, change.from) + change.insert + text.slice(change.to) : text
 }
 
+describe('a first heading underlined with `=`, renamed with its note (third audit, editor 12)', () => {
+  it('is renamed as one written with `#` is, its underline left as it is', () => {
+    expect(renamed('Setext Title\n===\n\nBody.', 'Setext Title', 'Setext New')).toBe('Setext New\n===\n\nBody.')
+    expect(renamed('---\na: 1\n---\nOld\r\n=====\r\nBody.', 'Old', 'New')).toBe('---\na: 1\n---\nNew\r\n=====\r\nBody.')
+  })
+
+  it('is left when it is a second-level heading, says something else, or has no underline', () => {
+    for (const text of ['Old\n---\nBody.', 'Old plans\n===\n', 'Old\nBody.', 'Old']) {
+      expect(renamedHeading(text, 'Old', 'New')).toBeNull()
+    }
+  })
+})
+
 describe('a first heading renamed with its note (decision 512)', () => {
   it('is the note’s first line, when it is exactly the old name', () => {
     expect(renamed('# Old\n\nBody.\n', 'Old', 'New')).toBe('# New\n\nBody.\n')

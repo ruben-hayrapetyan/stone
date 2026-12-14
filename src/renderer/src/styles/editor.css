@@ -672,6 +672,13 @@
   padding: 0;
 }
 
+/* A drawn setext heading's hidden underline takes no room (third audit, editor 12). */
+.cm-line.tok-line-setext-rule {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 /* Notion's quote: a solid 3px rule and no italics. */
 .cm-line.tok-line-quote {
   border-left: 3px solid var(--text);

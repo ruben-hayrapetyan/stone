@@ -8,6 +8,8 @@
 import { frontmatterBlock } from './visible-text'
 
 const HEADING = /^( {0,3}#[ \t]+)(.*?)(?:[ \t]+#+)?[ \t]*$/
+/** The underline of a first-level heading written in words over `===`, renamed as one written with `#` is. */
+const SETEXT_RULE = /^ {0,3}=+[ \t]*$/
 
 /** The change that renames the note's first heading, the line below any frontmatter; null when it is not the name. */
 export function renamedHeading(
@@ -17,10 +19,13 @@ export function renamedHeading(
 ): { from: number; to: number; insert: string } | null {
   if (oldName === newName) return null
   const start = frontmatterBlock(text).length
-  const end = text.indexOf('\n', start)
-  const line = text.slice(start, end < 0 ? text.length : end).replace(/\r$/, '')
+  const [line, rule] = text
+    .slice(start)
+    .split('\n', 2)
+    .map((one) => one.replace(/\r$/, ''))
   const heading = HEADING.exec(line)
-  if (heading?.[2] !== oldName) return null
-  const from = start + heading[1].length
+  const words = heading ? heading[2] : rule !== undefined && SETEXT_RULE.test(rule) ? line : null
+  if (words !== oldName) return null
+  const from = start + (heading ? heading[1].length : 0)
   return { from, to: from + oldName.length, insert: newName }
 }

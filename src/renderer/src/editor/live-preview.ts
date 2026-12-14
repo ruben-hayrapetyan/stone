@@ -1389,6 +1389,11 @@ function buildLineDecorations(view: EditorView): DecorationSet {
 
   for (const { start, underline } of drawnSetext(doc, caretLines(view.state))) {
     for (let n = Math.max(start + 1, drawn.from); n <= Math.min(underline, drawn.to); n++) add(n, 'tok-line-heading')
+    // The hidden underline takes no room: left as a blank line, it doubled the gap under the heading (third audit,
+    // editor 12). With the caret in the heading it shows, as `setextMarks` shows it.
+    let editing = false
+    for (let n = start + 1; n <= underline + 1; n++) editing ||= live.has(n)
+    if (!editing && underline + 1 >= drawn.from && underline + 1 <= drawn.to) add(underline + 1, 'tok-line-setext-rule')
   }
 
   // A `%%` block: a run of lines that are in the file and not in the export.

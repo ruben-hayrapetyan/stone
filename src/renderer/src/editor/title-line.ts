@@ -19,6 +19,8 @@ interface Lines {
 }
 
 const HEADING = /^ {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
+/** The underline of a first-level heading written in words over `===`. */
+const SETEXT_RULE = /^ {0,3}=+[ \t]*$/
 
 /** The last line of the leading YAML block, or 0 when there is none, read as the live preview reads it. */
 function frontmatterEnd(doc: Lines): number {
@@ -38,10 +40,16 @@ function frontmatterEnd(doc: Lines): number {
 export function repeatedTitle(doc: Lines, relPath: string): { fromLine: number; toLine: number } | null {
   const fromLine = frontmatterEnd(doc) + 1
   if (fromLine >= doc.lines) return null
-  const heading = HEADING.exec(doc.line(fromLine).text)
-  if (!heading) return null
-  if (!headingNamesNote(heading[1], noteFileName(relPath)) && !headingNamesNote(heading[1], treeLabel(relPath))) return null
-  let toLine = fromLine
+  const first = doc.line(fromLine).text
+  const heading = HEADING.exec(first)
+  // Words over `===` are a first-level heading too, and were shown under the title they repeat (third audit,
+  // editor 12); the underline goes with them.
+  const underlined = !heading && first.trim() !== '' && SETEXT_RULE.test(doc.line(fromLine + 1).text)
+  const words = heading ? heading[1] : underlined ? first.trim() : null
+  if (words === null) return null
+  if (!headingNamesNote(words, noteFileName(relPath)) && !headingNamesNote(words, treeLabel(relPath))) return null
+  let toLine = underlined ? fromLine + 1 : fromLine
+  if (toLine >= doc.lines) return null
   while (toLine + 1 < doc.lines && doc.line(toLine + 1).text.trim() === '') toLine++
   return { fromLine, toLine }
 }
