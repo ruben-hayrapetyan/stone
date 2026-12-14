@@ -499,6 +499,7 @@
 | Search rows keep a line's spaces (591) | Done 2026-12-14 |
 | A Python block stopped at input() shows its own traceback, on a line of its own (592) | Done 2026-12-14 |
 | A JavaScript block's require is given after its last line (593) | Done 2026-12-14 |
+| Shift+F10 opens the right-click menu of what has focus (594) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8238,6 +8239,19 @@
     that run JavaScript, 7 files, pass on the Mac.
     Gates: GATES593
 
+594. **Shift+F10 opens the right-click menu of what has focus** (2026-12-14, the third audit's files-search 18, low). No
+    key opened a right-click menu, so the branch item's (decision 517) and a tree row's were mouse-only; VS Code opens
+    the context menu with Shift+F10 everywhere. Shift+F10 now opens the menu a right-click on the focused element opens,
+    under it and a little in from its left edge, and closing it gives the element back focus (`followMenuKey` in
+    `src/renderer/src/menu-key.ts`, `opensMenu` and `menuPoint` in `src/renderer/src/lib/keyboard-menu.ts`). Fields and
+    the editor are left alone: their menu, with spelling and a working Cut and Paste, is Electron's, which only the main
+    process raises, and Chromium raises it on Shift+F10 itself on Windows and Linux. F10 alone stays the debugger's step
+    over.
+    Tests: `tests/unit/keyboard-menu.test.ts`, failing first, with `keyboard-menu.ts` at 100% and added to
+    `FULLY_COVERED`; `tests/ui/menu-key.test.ts`, failing first on the Mac; the scenarios that open menus, focus the
+    tree or press F10, 47 files, pass on the Mac.
+    Gates: GATES594
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8578,7 +8592,7 @@ Medium:
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
   decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14,
-  decision 591; 16, decision 592; 17, decision 593), import-clip 22 to 27, each in its file.
+  decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip 22 to 27, each in its file.
 
 ## Open questions
 

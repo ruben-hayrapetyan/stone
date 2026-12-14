@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useStone } from './store'
 import { COMMANDS, buildKeymap } from './commands'
 import { ChordNote, followKeys } from './key-dispatch'
+import { followMenuKey } from './menu-key'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { Panes } from './components/Panes'
@@ -116,6 +117,7 @@ export function App() {
   }, [])
 
   useEffect(() => followKeys(keymap), [keymap])
+  useEffect(() => followMenuKey(), [])
 
   useEffect(() => {
     // Mouse thumb buttons, which is how most people navigate back.
