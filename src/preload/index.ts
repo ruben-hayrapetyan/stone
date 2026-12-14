@@ -311,6 +311,8 @@ const api = {
 
   canvas: {
     list: () => call<CanvasFile[]>('canvas:list'),
+    /** The pictures, PDFs and boards a board takes as cards besides notes (decision 610). */
+    cardFiles: () => call<string[]>('canvas:cardFiles'),
     read: (relPath: string) => call<CanvasData>('canvas:read', relPath),
     /** `base` is the board the change was made on, so a change made on disk since is kept (decision 465). */
     write: (relPath: string, data: CanvasData, base?: CanvasData) =>

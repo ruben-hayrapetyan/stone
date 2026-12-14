@@ -62,7 +62,7 @@ describe('the canvas', () => {
     expect(ids(back.edges)).toEqual(['link'])
   })
 
-  const PICKER = '[aria-label="Add a note to the canvas"]'
+  const PICKER = '[aria-label="Add a file to the canvas"]'
   const pickerRows = (): string[][] =>
     ok(dir, 'eval', `[...document.querySelectorAll('${PICKER} .palette__row')].map((row) => [
       [...row.querySelector('.palette__label').childNodes].filter((n) => !n.classList?.contains('palette__sub')).map((n) => n.textContent).join(''),
@@ -71,7 +71,7 @@ describe('the canvas', () => {
   const files = (): string[] => board().nodes.flatMap((node) => (node.file ? [node.file] : []))
 
   it('names the notes it offers by file and folder, and adds the one typed with Enter (decision 182)', async () => {
-    ok(dir, 'click', 'text=Note card')
+    ok(dir, 'click', 'text=File card')
     ok(dir, 'type', 'lines')
     await until(pickerRows, (rows) => rows.length === 2)
     expect(pickerRows()).toEqual([
@@ -86,12 +86,12 @@ describe('the canvas', () => {
   })
 
   it('reaches every note of a large vault, and closes with Escape', async () => {
-    ok(dir, 'click', 'text=Note card')
+    ok(dir, 'click', 'text=File card')
     ok(dir, 'type', 'entry 209')
     await until(pickerRows, (rows) => rows[0]?.[0] === 'Entry 209')
     ok(dir, 'press', 'Escape')
     await until(() => ok(dir, 'eval', `document.querySelector('${PICKER}') === null`).value, Boolean)
-    ok(dir, 'click', 'text=Note card')
+    ok(dir, 'click', 'text=File card')
     ok(dir, 'type', 'entry 209')
     await until(pickerRows, (rows) => rows[0]?.[0] === 'Entry 209')
     ok(dir, 'press', 'Enter')

@@ -97,7 +97,7 @@ import {
   inspectSession
 } from './code-session'
 import { listThemes, readTheme } from './themes'
-import { createCanvas, listCanvases, missingFiles, readCanvas, writeCanvas } from './canvas'
+import { createCanvas, listCanvases, listCardFiles, missingFiles, readCanvas, writeCanvas } from './canvas'
 import {
   configurePluginHost,
   discoverPlugins,
@@ -1042,6 +1042,8 @@ export function registerIpc(): void {
     if (!vault.vaultPath) return []
     return listCanvases(vault.vaultPath)
   })
+
+  handle('canvas:cardFiles', () => (vault.vaultPath ? listCardFiles(vault.vaultPath) : []))
 
   handle('canvas:read', (relPath: string) => {
     if (!vault.vaultPath) throw new Error('No vault is open.')

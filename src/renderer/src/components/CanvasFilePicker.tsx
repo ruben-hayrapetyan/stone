@@ -2,20 +2,33 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStone } from '../store'
 import { useFocusTrap } from '../lib/focus-trap'
 import { notesToPick } from '../lib/note-pick'
-import { IconNote } from '../ui/icons'
+import { IconBoard, IconBook, IconImage, IconNote } from '../ui/icons'
+import { embedKind } from '@shared/attachments'
 import { usePointerRows } from './use-pointer-rows'
 import { composing } from '../lib/composing'
 
 const LIMIT = 200
 
 /**
- * The picker for a canvas's note card. It listed the first 200 notes by their
+ * The picker for a canvas's file card. It listed the first 200 notes by their
  * headings with nowhere to type, so notes headed alike looked the same and the
  * rest of a larger vault could not be reached (decision 182). It now filters as
- * quick open does and names notes as the tree does.
+ * quick open does and names notes as the tree does. It offers the vault's
+ * pictures, PDFs and other boards too, which a card shows; it offered notes
+ * alone (decision 610).
  */
-export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string) => void; onClose: () => void }) {
+export function CanvasFilePicker({
+  board,
+  onPick,
+  onClose
+}: {
+  board: string | null
+  onPick: (relPath: string) => void
+  onClose: () => void
+}) {
   const notes = useStone((s) => s.notes)
+  const toast = useStone((s) => s.toast)
+  const [cardFiles, setCardFiles] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const dialog = useRef<HTMLDivElement>(null)
@@ -23,7 +36,23 @@ export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string
   useFocusTrap(dialog, true)
   const followPointer = usePointerRows(true, setCursor)
 
-  const rows = useMemo(() => notesToPick(notes.map((note) => note.relPath), query, LIMIT), [notes, query])
+  useEffect(() => {
+    let shown = true
+    window.stone.canvas.cardFiles().then(
+      (files) => shown && setCardFiles(files),
+      (err: Error) => toast(err.message, 'error')
+    )
+    return () => {
+      shown = false
+    }
+  }, [toast])
+
+  // A board on itself would show itself inside itself, so it is left out.
+  const offered = useMemo(
+    () => [...notes.map((note) => note.relPath), ...cardFiles.filter((file) => file !== board)],
+    [notes, cardFiles, board]
+  )
+  const rows = useMemo(() => notesToPick(offered, query, LIMIT), [offered, query])
 
   useEffect(() => setCursor(0), [query])
 
@@ -38,12 +67,12 @@ export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string
         ref={dialog}
         role="dialog"
         aria-modal="true"
-        aria-label="Add a note to the canvas"
+        aria-label="Add a file to the canvas"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <input
           className="palette__input"
-          placeholder="Add a note to the canvas…"
+          placeholder="Add a note, picture, PDF or board…"
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -66,18 +95,19 @@ export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string
           }}
         />
         <div className="palette__list" ref={listRef}>
-          {rows.length === 0 && <p className="palette__empty">No note matches “{query.trim()}”.</p>}
+          {rows.length === 0 && <p className="palette__empty">No file matches “{query.trim()}”.</p>}
           {rows.map((row, index) => (
             <button
               key={row.relPath}
               type="button"
               className="palette__row"
+              data-file={row.relPath}
               data-active={index === cursor}
               onMouseMove={followPointer(index)}
               onClick={() => onPick(row.relPath)}
             >
               <span className="palette__icon">
-                <IconNote size={15} />
+                <FileIcon relPath={row.relPath} />
               </span>
               <span className="palette__label truncate">
                 {row.name}
@@ -89,4 +119,11 @@ export function CanvasNotePicker({ onPick, onClose }: { onPick: (relPath: string
       </div>
     </div>
   )
+}
+
+function FileIcon({ relPath }: { relPath: string }) {
+  const kind = embedKind(relPath)
+  if (kind === 'image') return <IconImage size={15} />
+  if (kind === 'pdf') return <IconBook size={15} />
+  return /\.canvas$/i.test(relPath) ? <IconBoard size={15} /> : <IconNote size={15} />
 }

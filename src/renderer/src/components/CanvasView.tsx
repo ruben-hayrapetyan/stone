@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasData, CanvasEdge, CanvasFile, CanvasNode, CanvasSide } from '@shared/types'
-import { useStone } from '../store'
+import { useStone, type TextRequest } from '../store'
 import { removalMessage, removeCards, restoreCards } from '../lib/canvas-removal'
 import { freeSpot, MIN_ZOOM, openingView } from '../lib/canvas-place'
-import { IconNote, IconTrash } from '../ui/icons'
+import { IconLink, IconNote, IconTrash } from '../ui/icons'
 import { NewBoardButton } from './NewBoardButton'
 import { boardLabel } from './TreeBoardRow'
-import { CanvasNotePicker } from './CanvasNotePicker'
+import { CanvasFilePicker } from './CanvasFilePicker'
+import { webAddress } from '@shared/card-files'
 import { cardTarget, fileCard, scrollsFurther } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
 import { boardChoiceLabel } from '@shared/board-links'
@@ -68,6 +69,7 @@ export function CanvasView() {
   const openNote = useStone((s) => s.openNote)
   const openTarget = useStone((s) => s.openTarget)
   const toast = useStone((s) => s.toast)
+  const askText = useStone((s) => s.askText)
   // A file that is not a note opens in the system's app, as an embed's own card opens it.
   const openFile = (file: string): Promise<void> =>
     window.stone.attachments.open(file).then(
@@ -255,6 +257,26 @@ export function CanvasView() {
   // The toast's Undo runs after later renders, so it reads the canvas as it is then.
   const latest = useRef({ relPath, data, save })
   latest.current = { relPath, data, save }
+
+  // Asked for until it is a web address or dismissed; the board is read again after, as the question waits.
+  const addWebPage = async (): Promise<void> => {
+    const from = relPath
+    let request: TextRequest = { title: 'Web page card', placeholder: 'example.org', confirmLabel: 'Add' }
+    for (;;) {
+      const answer = await askText(request)
+      if (answer === null) return
+      const url = webAddress(answer)
+      if (url) {
+        const now = latest.current
+        if (now.relPath !== from) return
+        const node: CanvasNode = { id: uid(), type: 'link', url, ...placeFor(280, 100, 40), width: 280, height: 100 }
+        now.save({ ...now.data, nodes: [...now.data.nodes, node] })
+        setSelected([node.id])
+        return
+      }
+      request = { ...request, value: answer, error: 'That is not a web address, such as example.org.' }
+    }
+  }
 
   const remove = (): void => {
     if (!relPath) return
@@ -470,7 +492,10 @@ export function CanvasView() {
             Text card
           </button>
           <button type="button" className="btn btn--sm" onClick={() => setPicking(true)}>
-            <IconNote size={12} /> Note card
+            <IconNote size={12} /> File card
+          </button>
+          <button type="button" className="btn btn--sm" onClick={() => void addWebPage()}>
+            <IconLink size={12} /> Web page card
           </button>
 
           {(selected.length > 0 || chosenArrow) && (
@@ -754,7 +779,7 @@ export function CanvasView() {
         </div>
       </div>
 
-      {picking && <CanvasNotePicker onPick={addFile} onClose={() => setPicking(false)} />}
+      {picking && <CanvasFilePicker board={relPath} onPick={addFile} onClose={() => setPicking(false)} />}
     </div>
   )
 }

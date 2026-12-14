@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { CanvasData, CanvasFile } from '@shared/types'
 import { withoutByteOrderMark } from '@shared/line-endings'
 import { canvasText, sameBoard } from '@shared/canvas-text'
+import { isCardFile } from '@shared/card-files'
 import {
   assertInsideVault,
   ensureDir,
@@ -28,9 +29,9 @@ import {
 
 const EMPTY: CanvasData = { nodes: [], edges: [] }
 
-/** Every canvas in the vault, newest first. */
-export async function listCanvases(vaultPath: string): Promise<CanvasFile[]> {
-  const out: CanvasFile[] = []
+/** Every file in the vault's folders, as absolute paths with their names. */
+async function vaultFiles(vaultPath: string): Promise<{ abs: string; name: string }[]> {
+  const out: { abs: string; name: string }[] = []
 
   const walk = async (dir: string): Promise<void> => {
     let entries: import('node:fs').Dirent[]
@@ -48,19 +49,35 @@ export async function listCanvases(vaultPath: string): Promise<CanvasFile[]> {
         await walk(abs)
         continue
       }
-      if (!entry.name.toLowerCase().endsWith('.canvas')) continue
-      const stat = await fs.stat(abs).catch(() => null)
-      if (!stat) continue
-      out.push({
-        relPath: path.relative(vaultPath, abs).split(path.sep).join('/'),
-        name: entry.name.replace(/\.canvas$/i, ''),
-        mtime: stat.mtimeMs
-      })
+      out.push({ abs, name: entry.name })
     }
   }
 
   await walk(vaultPath)
+  return out
+}
+
+const relativeTo = (vaultPath: string, abs: string): string => path.relative(vaultPath, abs).split(path.sep).join('/')
+
+/** Every canvas in the vault, newest first. */
+export async function listCanvases(vaultPath: string): Promise<CanvasFile[]> {
+  const out: CanvasFile[] = []
+  for (const { abs, name } of await vaultFiles(vaultPath)) {
+    if (!name.toLowerCase().endsWith('.canvas')) continue
+    const stat = await fs.stat(abs).catch(() => null)
+    if (!stat) continue
+    out.push({ relPath: relativeTo(vaultPath, abs), name: name.replace(/\.canvas$/i, ''), mtime: stat.mtimeMs })
+  }
   return out.sort((a, b) => b.mtime - a.mtime)
+}
+
+/** The pictures, PDFs and boards a board's toolbar offers as cards besides notes, by path (decision 610). */
+export async function listCardFiles(vaultPath: string): Promise<string[]> {
+  const files = await vaultFiles(vaultPath)
+  return files
+    .filter(({ name }) => isCardFile(name))
+    .map(({ abs }) => relativeTo(vaultPath, abs))
+    .sort()
 }
 
 /**

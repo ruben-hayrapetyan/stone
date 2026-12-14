@@ -31,7 +31,7 @@ describe('a card added to a canvas (decision 200)', () => {
     ok(dir, 'click', 'text=New canvas')
     // A new board is named before it is made (decision 581).
     ok(dir, 'type', 'Placed\n')
-    ok(dir, 'click', 'text=Note card')
+    ok(dir, 'click', 'text=File card')
     ok(dir, 'type', 'Note')
     ok(dir, 'press', 'Enter')
     await until(() => evalIn<number>("document.querySelectorAll('.cnode').length"), (count) => count === 1)

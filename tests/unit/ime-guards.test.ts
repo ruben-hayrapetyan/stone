@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '../../src/renderer/src')
 
 /** Where text is typed, and Enter or Escape does something there. */
 const GUARDED = [
-  'components/CanvasNotePicker.tsx',
+  'components/CanvasFilePicker.tsx',
   'components/CanvasTextCard.tsx',
   'components/ClaudeDialog.tsx',
   'components/CommandPalette.tsx',

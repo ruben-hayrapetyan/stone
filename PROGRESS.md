@@ -515,6 +515,7 @@
 | The input-method test knows the new board's name field (608) | Done 2026-12-14 |
 | Import and the note's Markdown and HTML exports are commands, in the palette and the File menu (609) | Done 2026-12-14 |
 | A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was (611) | Done 2026-12-14 |
+| A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
 ## Decisions
@@ -8442,6 +8443,23 @@
     still open comes back where it was).
     Gates: GATES611
 
+610. **A board's toolbar adds pictures, PDFs, boards and web pages, not only notes** (2026-12-14, the third audit's
+    canvas-views 24, low, built as the user chose on 2026-12-14). "Note card" offered the vault's notes alone and said
+    "No note matches" for a board, and nothing on the toolbar added a web page, though a board draws and opens all of
+    them (decisions 316, 321, 322). The button is "File card" now: its picker offers the notes and, from `listCardFiles`
+    in the main process (the board walk, shared with `listCanvases`), the vault's pictures, PDFs and other boards, each
+    with its kind's icon, leaving out the board itself, which would show itself inside itself. "Web page card" asks for
+    an address; `webAddress` (src/shared/card-files.ts) keeps an http or https one as typed, makes a bare site such as
+    `example.org/page` a secure one, and refuses anything else, `mailto:` and `javascript:` among them, asking again
+    with the reason. The card is added to the board as it is once the question is answered, since the board can change
+    while it waits.
+    Tests: tests/unit/canvas-card-files.test.ts (which files are cards, the vault's listed by path without hidden
+    folders, and the addresses taken and refused; card-files.ts in FULLY_COVERED); tests/ui/canvas-card-files.test.ts
+    (the picker offers the picture, PDF, other board and note and not the board itself; each is added as a card; a bare
+    address becomes an https card; a word is refused with the reason and nothing added; all seen failing on HEAD, which
+    had neither button). canvas.test.ts and canvas-place.test.ts click "File card".
+    Gates: GATES610
+
 606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
     the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the
     links to it. Under its linked mentions it now has "N links from this note": the notes the note links to or embeds,
@@ -8798,12 +8816,12 @@ Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, 
   decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601; 26,
   decision 602; 27, decision 603), each in its file.
 
-  The rest of the low items would each add something, and were asked (2026-12-14). Answered 2026-12-14: build all
-  six. Ticking a task writes its `✅` date and unticking takes it off, as Obsidian Tasks does (editor 19); ⌘B and ⌘I
-  work in a table cell, and the cell's menu and the palette add and delete rows and columns (editor 22); the Links
-  panel lists the links out of the note too (files-search 12); Import is a command in the palette and the File menu,
-  and so are Export as HTML and as Markdown (import-clip 24, editor 25); and a board's toolbar adds pictures, PDFs,
-  boards and web pages as well as notes (canvas-views 24).
+  The rest of the low items would each add something, and were asked (2026-12-14). Answered 2026-12-14: build all six.
+  Ticking a task writes its `✅` date and unticking takes it off, as Obsidian Tasks does (editor 19, decision 604); ⌘B
+  and ⌘I work in a table cell, and the cell's menu and the palette add and delete rows and columns (editor 22, decision
+  605); the Links panel lists the links out of the note too (files-search 12, decision 606); Import is a command in the
+  palette and the File menu, and so are Export as HTML and as Markdown (import-clip 24, editor 25, decision 609); and a
+  board's toolbar adds pictures, PDFs, boards and web pages as well as notes (canvas-views 24, decision 610).
 
 ## Open questions
 
