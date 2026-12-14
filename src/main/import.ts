@@ -14,6 +14,7 @@ import {
   isImportedFile,
   isPassedOver,
   notionLinks,
+  notionPageLink,
   pipesEscapedInTables,
   relinkMarkdownNotes,
   relinkNotePaths,
@@ -248,7 +249,8 @@ export async function runImport(
     let body: string
     if (ext === '.html' || ext === '.htm') {
       // A Notion page's properties table is its frontmatter, as from the markdown export (decision 500).
-      const page = kind === 'notion' ? notionHtmlProperties(raw) : { properties: [], html: raw }
+      const pageLink = (href: string, label: string): string | null => notionPageLink(href, label, exportDir, notesAt)
+      const page = kind === 'notion' ? notionHtmlProperties(raw, pageLink) : { properties: [], html: raw }
       const markdown = htmlToMarkdown(page.html)
       const linked = kind === 'notion' ? notionLinks(markdown, exportDir, notesAt) : markdown
       body = `${notionFrontmatter(page.properties)}${linked}\n`

@@ -466,6 +466,7 @@
 | An import points markdown links between its notes at where they went (558) | Done 2026-12-14 |
 | A Notion property named with a `?`, brackets or an accent is read as one (559) | Done 2026-12-14 |
 | A Notion date with a 24-hour time comes in as a date (560) | Done 2026-12-14 |
+| A Notion relation comes in as links to where its pages went (561) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7776,6 +7777,19 @@
     first on the Mac.
     Gates: GATES560
 
+561. **A Notion relation comes in as links to where its pages went** (2026-12-14, the third audit's import-clip 11). In
+    Notion's HTML export a relation is a cell of links to the related pages, and each cell was read as its words, so
+    `Project` came in as `project: Budget (2024)`, with no link and no backlink. Obsidian's Notion importer writes a
+    relation as links. `notionHtmlProperties` in `main/notion-page.ts` now writes each link to one of the export's pages
+    as the `[[link]]` to where the page went (`notionPageLink`, the step `notionLinks` takes for a page's body), so
+    `project: '[[Imported/Budget (2024)|Budget (2024)]]'` is a relation in Stone, followed by a rename (decision 440). A
+    web address keeps its text, as a URL property. A files property's link to its file still comes in as the file's
+    name: the file is copied into the attachments folder, but Stone's relations lead to notes.
+    Tests: `tests/unit/notion-html-properties.test.ts`, a relation of two pages and the links left as words, failing
+    first; `tests/ui/notion-relations.test.ts`, a database page's relation coming in as a link that Stone lists as a
+    relation, failing first on the Mac.
+    Gates: GATES561
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8106,10 +8120,10 @@ Medium:
   run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
-  `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11), two Notion
-  pages of one name (12), no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and
-  callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt`
-  files (19), the import's three warnings (20), progress and a second click (21).
+  `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10, decision 560), Notion relations (11, decision
+  561), two Notion pages of one name (12), no-break space indents (13), bold beside punctuation (14), tables in list
+  items, quotes and callouts (15), wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic
+  links (18), `.txt` files (19), the import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 

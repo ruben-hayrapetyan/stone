@@ -152,13 +152,23 @@ const PAGE_EXTENSION_RE = /\.(?:md|html)$/i
  */
 export function notionLinks(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
   return body.replace(NOTION_LINK_RE, (whole, label: string, inside: string) => {
-    const written = decodePath(linkDestination(inside).href)
-    if (/^[a-z][a-z0-9+.-]*:/i.test(written) || !PAGE_EXTENSION_RE.test(written)) return whole
-    const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(PAGE_EXTENSION_RE, '')))
-    if (put !== undefined) return `[[${put}|${label}]]`
-    const name = stripNotionHash(path.posix.basename(written).replace(PAGE_EXTENSION_RE, ''))
-    return label === name ? `[[${name}]]` : `[[${name}|${label}]]`
+    return notionPageLink(linkDestination(inside).href, label, noteDir, placed) ?? whole
   })
+}
+
+/** One link to the export's pages, by its address and its words, as `notionLinks` writes it; null for any other. */
+export function notionPageLink(
+  href: string,
+  label: string,
+  noteDir: string,
+  placed: ReadonlyMap<string, string>
+): string | null {
+  const written = decodePath(href)
+  if (/^[a-z][a-z0-9+.-]*:/i.test(written) || !PAGE_EXTENSION_RE.test(written)) return null
+  const put = placed.get(nameKey(path.posix.join(noteDir, written).replace(PAGE_EXTENSION_RE, '')))
+  if (put !== undefined) return `[[${put}|${label}]]`
+  const name = stripNotionHash(path.posix.basename(written).replace(PAGE_EXTENSION_RE, ''))
+  return label === name ? `[[${name}]]` : `[[${name}|${label}]]`
 }
 
 /**
