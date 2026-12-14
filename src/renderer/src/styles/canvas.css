@@ -179,7 +179,9 @@
   font-size: var(--t-xs);
   line-height: 1.55;
   white-space: pre-wrap;
-  overflow: hidden;
+  /* A long card scrolls, as Obsidian's do; it was cut off with nothing to say so (decision 587). */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .cnode__hint {

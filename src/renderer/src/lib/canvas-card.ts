@@ -31,3 +31,17 @@ export function cardTarget(file: string, subpath: string | undefined): string | 
   if (!subpath || !subpath.replace(/^#/, '')) return null
   return `${file.replace(/\.md$/i, '')}${subpath}`
 }
+
+/**
+ * Whether a card's text can scroll further the way the wheel turns, for the wheel to scroll it rather than the board:
+ * a long card showed its first lines, and nothing reached the rest short of resizing it (decision 587). At either end,
+ * and for text that fits, the board pans as before.
+ */
+export function scrollsFurther(
+  box: { scrollTop: number; scrollHeight: number; clientHeight: number },
+  deltaY: number
+): boolean {
+  if (deltaY > 0) return box.scrollTop + box.clientHeight < box.scrollHeight - 1
+  if (deltaY < 0) return box.scrollTop > 0
+  return false
+}

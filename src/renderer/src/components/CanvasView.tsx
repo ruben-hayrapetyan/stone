@@ -7,7 +7,7 @@ import { IconNote, IconTrash } from '../ui/icons'
 import { NewBoardButton } from './NewBoardButton'
 import { boardLabel } from './TreeBoardRow'
 import { CanvasNotePicker } from './CanvasNotePicker'
-import { cardTarget, fileCard } from '../lib/canvas-card'
+import { cardTarget, fileCard, scrollsFurther } from '../lib/canvas-card'
 import { cardNote } from '@shared/canvas-retarget'
 import { boardChoiceLabel } from '@shared/board-links'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
@@ -385,6 +385,8 @@ export function CanvasView() {
 
   const onWheel = (event: React.WheelEvent): void => {
     if (!event.ctrlKey && !event.metaKey) {
+      const text = (event.target as HTMLElement).closest('.cnode__text, .cnode__editor')
+      if (text instanceof HTMLElement && scrollsFurther(text, event.deltaY)) return
       setView((v) => ({ ...v, x: v.x - event.deltaX, y: v.y - event.deltaY }))
       return
     }

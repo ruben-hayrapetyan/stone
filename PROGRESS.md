@@ -492,6 +492,7 @@
 | A checkbox written True shows ticked in the Properties panel (584) | Done 2026-12-14 |
 | A card for a missing PDF or board says it is gone (585) | Done 2026-12-14 |
 | A card for part of a note shows its words without their markup (586) | Done 2026-12-14 |
+| A long text card scrolls under the wheel (587) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8150,6 +8151,17 @@
     other scenarios pass.
     Gates: GATES586
 
+587. **A long text card scrolls under the wheel** (2026-12-14, the third audit's canvas-views 23, low). A card of
+    fifteen lines a hundred pixels high showed four, its text cut off with nothing to say so, and the wheel over it
+    moved the board, so the rest could only be read by resizing the card. Its text now scrolls, as Obsidian's cards do,
+    and takes the wheel while it has more to show that way; at either end, and over text that fits, the wheel pans the
+    board as before (`scrollsFurther` in `src/renderer/src/lib/canvas-card.ts`). A card being written in scrolls the
+    same way.
+    Tests: `tests/unit/canvas-card.test.ts`, failing first, with `canvas-card.ts` at 100% from its examples;
+    `tests/ui/canvas-long-text.test.ts`, a real wheel over a long card scrolling it with the board still, failing first
+    on the Mac, and the board panning once the text is at its end; the canvas scenarios, 35 files, pass on the Mac.
+    Gates: GATES587
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8489,7 +8501,7 @@ Medium:
   571).
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
-  decision 586), files-search 12 to 18, import-clip 22 to 27, each in its file.
+  decision 586; 23, decision 587), files-search 12 to 18, import-clip 22 to 27, each in its file.
 
 ## Open questions
 

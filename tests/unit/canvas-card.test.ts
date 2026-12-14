@@ -5,7 +5,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { fileCard } from '../../src/renderer/src/lib/canvas-card'
+import { fileCard, scrollsFurther } from '../../src/renderer/src/lib/canvas-card'
 import { cardNote } from '../../src/shared/canvas-retarget'
 
 describe('a canvas card for a file (decision 316)', () => {
@@ -93,5 +93,21 @@ describe('the note a canvas card names, for any case of its path', () => {
         expect(cardNote(notes, md ? written : written.slice(0, -3))).toBe(notes[0])
       })
     )
+  })
+})
+
+describe('the wheel over a card’s text (decision 587)', () => {
+  const box = (scrollTop: number) => ({ scrollTop, scrollHeight: 280, clientHeight: 80 })
+
+  it('scrolls the text while it has more to show that way', () => {
+    expect(scrollsFurther(box(0), 40)).toBe(true)
+    expect(scrollsFurther(box(100), -40)).toBe(true)
+  })
+
+  it('leaves the board to pan at either end, and for text that fits', () => {
+    expect(scrollsFurther(box(0), -40)).toBe(false)
+    expect(scrollsFurther(box(200), 40)).toBe(false)
+    expect(scrollsFurther({ scrollTop: 0, scrollHeight: 60, clientHeight: 80 }, 40)).toBe(false)
+    expect(scrollsFurther(box(100), 0)).toBe(false)
   })
 })
