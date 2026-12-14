@@ -498,6 +498,7 @@
 | Move to… names the folder and the note in its way as they are spelt (590) | Done 2026-12-14 |
 | Search rows keep a line's spaces (591) | Done 2026-12-14 |
 | A Python block stopped at input() shows its own traceback, on a line of its own (592) | Done 2026-12-14 |
+| A JavaScript block's require is given after its last line (593) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8223,6 +8224,20 @@
     and the scenarios that run Python or type into blocks, 5 files, pass on the Mac.
     Gates: GATES592
 
+593. **A JavaScript block's require is given after its last line** (2026-12-14, the third audit's files-search 17, low).
+    Decision 515 put `import { createRequire … }; const require = …;` before a block's first line, so an error on line 1
+    printed that text as the block's line, with the caret and the column (`main.mjs:1:148`) 120 characters on; a block
+    starting `#!/usr/bin/env node` failed with "Invalid or unexpected token", as `#!` must come first; and `import * as
+    require from 'node:path'` failed with "Identifier 'require' has already been declared", as the check did not read a
+    namespace import. The `require` is now given by an import after the block's last line, which is hoisted and so is
+    there from line 1, from a `data:` module that makes it for the block's file as before (`withRequire` in
+    `src/shared/js-require.ts`). An import is read for every name it binds: its default, a namespace, and a named
+    import's local name, so `import { join as require }` counts and `import { require as shim }` does not.
+    Tests: `tests/unit/js-require.test.ts`, failing first, with real runs for the column, the `#!` block and the
+    namespace import, and `js-require.ts` at 100% from its examples; the code-language tests, 7 files, and the scenarios
+    that run JavaScript, 7 files, pass on the Mac.
+    Gates: GATES593
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8563,7 +8578,7 @@ Medium:
 
 Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21,
   decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14,
-  decision 591; 16, decision 592), import-clip 22 to 27, each in its file.
+  decision 591; 16, decision 592; 17, decision 593), import-clip 22 to 27, each in its file.
 
 ## Open questions
 
