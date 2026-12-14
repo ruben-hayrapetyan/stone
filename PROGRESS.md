@@ -424,6 +424,7 @@
 | A running shell block in a notebook takes what is typed under it (516) | Done 2026-12-13 |
 | The branch item's right-click menu stops showing Git (517) | Done 2026-12-14 |
 | A third audit (518) | Done 2026-12-14 |
+| A card dragged on a board grouped by a list moves one value (519) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7193,6 +7194,17 @@
     area, each from a test that fails for the reason the finding gives.
     Gates: GATES518
 
+519. **A card dragged on a board grouped by a list moves one value** (2026-12-14, the third audit's canvas-views 1). A
+    board puts a note in a column for each value of its list, but a drag wrote the column dropped on as the whole list:
+    `topics: [design, research]` dragged from "design" to "ops" became `[ops]`, and "research" was gone without a word.
+    The move now swaps the value of the column the card left for the column it is dropped on, in its place, and takes
+    the value out when dropped on "No value"; a value the list already holds is not written twice (`movedList` in
+    `src/shared/board-move.ts`, FULLY_COVERED). A single value is written as before.
+    Tests: `tests/unit/board-move.test.ts`, with a random suite, failing first (no module);
+    `tests/ui/board-list-move.test.ts`, a list's card dragged and a single value's, the list's failing first on the Mac
+    (`topics: [ops]`).
+    Gates: GATES519
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7483,7 +7495,8 @@ High:
 1. Typing not yet in the note is lost on ⌘W, ⌘1 or Quit: in a table cell, which ⌘S doesn't save either (editor 1),
    and in a canvas text card or a view's cell (canvas-views 2).
 2. A slash command picked after words on a line deletes the words (editor 2).
-3. Dragging a board card between columns of a list property replaces the whole list (canvas-views 1).
+3. Dragging a board card between columns of a list property replaces the whole list
+   (canvas-views 1). Fixed in decision 519.
 4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5).
 5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
    number (canvas-views 4).
@@ -7492,7 +7505,8 @@ High:
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
    unbounded on the main process (files-search 2).
 9. Editing a cell of a table under a list item takes the table out of the item (editor 3).
-10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes `C#a` (editor 4).
+10. A `#` at the end of a word opens tag suggestions that take the next Enter: `C#` Enter writes
+    `C#a` (editor 4).
 11. Imports: a page or text file not saved as UTF-8 comes in garbled for good (import-clip 3); a Notion page
     titled `.NET migration` is passed over with its subpages (2); a Notion property named `% Complete` breaks the
     frontmatter, one named `# Guests` is lost (4); a link the import writes in a table row splits it (5); every

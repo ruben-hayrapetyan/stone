@@ -9,7 +9,8 @@ import type {
   ViewKind,
   ViewRollup
 } from '@shared/types'
-import { cellDraft, formatProperty } from '@shared/properties'
+import { cellDraft, formatProperty, valueToStrings } from '@shared/properties'
+import { movedList } from '@shared/board-move'
 import { linkNameFor } from '@shared/link-name'
 import { buildRelationIndex, evaluateRollup } from '@shared/rollups'
 import { BUILT_IN, builtInValue, groupRows, newRowFrontmatter, runView, timelineGroups } from '@shared/view-query'
@@ -695,10 +696,11 @@ function BoardShape({
 }: {
   groups: { key: string; notes: NoteMeta[] }[]
   groupBy: string | null
-  onMove: (relPath: string, value: string) => void
+  onMove: (relPath: string, from: string, to: string) => void
 }) {
   const openNote = useStone((s) => s.openNote)
-  const [dragging, setDragging] = useState<string | null>(null)
+  // The card and the column it left: a note with a list is in a column for each value, and the move is of one.
+  const [dragging, setDragging] = useState<{ relPath: string; from: string } | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
   const editable = Boolean(groupBy) && groupBy !== 'tag' && groupBy !== 'edited'
@@ -722,9 +724,8 @@ function BoardShape({
             if (!editable || !dragging) return
             e.preventDefault()
             setOver(null)
-            const relPath = e.dataTransfer.getData('text/stone-note') || dragging
             setDragging(null)
-            if (relPath) onMove(relPath, group.key)
+            onMove(dragging.relPath, dragging.from, group.key)
           }}
         >
           <header className="board__head">
@@ -739,9 +740,9 @@ function BoardShape({
                 type="button"
                 className="board__card"
                 draggable={editable}
-                data-dragging={dragging === note.relPath}
+                data-dragging={dragging?.relPath === note.relPath}
                 onDragStart={(e) => {
-                  setDragging(note.relPath)
+                  setDragging({ relPath: note.relPath, from: group.key })
                   e.dataTransfer.effectAllowed = 'move'
                   e.dataTransfer.setData('text/stone-note', note.relPath)
                 }}
@@ -961,13 +962,20 @@ export function DatabaseView() {
     }
   }
 
-  const moveCard = (relPath: string, value: string): void => {
+  const moveCard = (relPath: string, from: string, to: string): void => {
     if (!view?.groupBy) return
     if (BUILT_IN.includes(view.groupBy)) {
       toast(`"${view.groupBy}" comes from the file itself, so a card cannot be dragged into it.`, 'error')
       return
     }
-    void setNoteProperty(relPath, view.groupBy, value || null, typeOf(view.groupBy))
+    const current = notesByPath.get(relPath)?.frontmatter[view.groupBy]
+    if (Array.isArray(current)) {
+      // A list moves the one value whose column the card left; the whole list became the new column's value.
+      const values = movedList(valueToStrings(current), from, to)
+      void setNoteProperty(relPath, view.groupBy, values.length > 0 ? values.join(', ') : null, 'multi')
+      return
+    }
+    void setNoteProperty(relPath, view.groupBy, to || null, typeOf(view.groupBy))
   }
 
   const persist = (): void => {
