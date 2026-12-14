@@ -487,6 +487,7 @@
 | A board is renamed and moved from the file tree (579) | Done 2026-12-14 |
 | A line typed into a running block shows before the block's answer (580) | Done 2026-12-14 |
 | A new board is named where it is made (581) | Done 2026-12-14 |
+| The canvas view comes back to the board it left (582) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8094,6 +8095,16 @@
     and canvas scenarios, 52 files, pass on the Mac.
     Gates: GATES581
 
+582. **The canvas view comes back to the board it left** (2026-12-14, the third audit's canvas-views 19, low). On
+    `Work/Plan.canvas`, going to the notes and back showed `Boards/Main.canvas`, the newest board, as the view forgot
+    its board each time it was put away. It now opens on the board it left while that board is still there, and on the
+    newest otherwise; a board renamed or moved in the tree meanwhile is followed to its new place (`rememberBoard`,
+    `rememberMove` and `openingBoard` in `src/renderer/src/open-board.ts`). A board asked for by a link or Go to file
+    still comes first.
+    Tests: `tests/ui/canvas-remembered.test.ts`, the board left shown again, and shown under its new name after a rename
+    in the tree, failing first on the Mac; the canvas scenarios, 32 files, pass on the Mac.
+    Gates: GATES582
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8432,7 +8443,8 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
+Low: editor 19 to 25, canvas-views 18 to 25 (19, decision 582), files-search 12 to 18, import-clip 22 to 27, each in its
+  file.
 
 ## Open questions
 

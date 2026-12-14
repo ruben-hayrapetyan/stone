@@ -3,7 +3,7 @@ import { useStone, type TextRequest } from './store'
 import { useBoards } from './boards'
 import { moveChoices, moveTarget } from './lib/move-targets'
 import { boardNameProblem, boardsIn, cleanBoardName } from './lib/note-name'
-import { showBoard } from './open-board'
+import { rememberMove, showBoard } from './open-board'
 
 /**
  * Moves a board to the vault trash, as a note goes, with an Undo unless the caller says it for several (decision
@@ -36,6 +36,7 @@ async function relocate(from: string, to: string): Promise<string> {
   await canvasSaves.flush()
   const { relPath } = await window.stone.canvas.move(from, to)
   useBoards.setState((state) => ({ boards: state.boards.map((board) => (board === from ? relPath : board)) }))
+  rememberMove(from, relPath)
   // The notes whose links followed it are read again.
   await useStone.getState().refreshVault()
   return relPath

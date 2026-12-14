@@ -5,6 +5,24 @@ import { useStone } from './store'
 let asked: string | null = null
 let showing: ((relPath: string) => void) | null = null
 
+/** The board the canvas view showed last, which it comes back to (decision 582). */
+let left: string | null = null
+
+/** Kept by the canvas view as it shows each board. */
+export function rememberBoard(relPath: string | null): void {
+  if (relPath !== null) left = relPath
+}
+
+/** Keeps the board left when it is renamed or moved while the view is away. */
+export function rememberMove(from: string, to: string): void {
+  if (left === from) left = to
+}
+
+/** The board the view opens on when nothing asked for one: the one it left while it is there, or else the first. */
+export function openingBoard(listed: string[]): string | null {
+  return left !== null && listed.includes(left) ? left : (listed[0] ?? null)
+}
+
 /** Shows a board in the canvas view, from a link or Go to file (decision 485). */
 export function showBoard(relPath: string): void {
   if (showing) showing(relPath)

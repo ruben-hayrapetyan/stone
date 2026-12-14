@@ -16,7 +16,7 @@ import { CanvasTextCard } from './CanvasTextCard'
 import { boardFromDisk, canvasSaves } from '../canvas-saves'
 import { fileVersions, onFileChanged } from '../file-changes'
 import { isShownKind } from '@shared/attachments'
-import { onBoardAsked } from '../open-board'
+import { onBoardAsked, openingBoard, rememberBoard } from '../open-board'
 
 /**
  * The canvas.
@@ -102,13 +102,15 @@ export function CanvasView() {
       .list()
       .then((list) => {
         setFiles(list)
-        setRelPath((current) => current ?? list[0]?.relPath ?? null)
+        setRelPath((current) => current ?? openingBoard(list.map((file) => file.relPath)))
       })
       .catch(() => setFiles([]))
   }, [])
 
   // A link or Go to file asks for a board (decision 485).
   useEffect(() => onBoardAsked(setRelPath), [])
+  // Come back to when the view is drawn again, where it showed the newest board (decision 582).
+  useEffect(() => rememberBoard(relPath), [relPath])
 
   // Listed by the name it was given, where every new board was "Canvas" (decision 581).
   const showCreated = (created: string): void => {
