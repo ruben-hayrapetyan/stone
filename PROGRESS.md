@@ -8702,6 +8702,13 @@ Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, 
   decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601; 26,
   decision 602; 27, decision 603), each in its file.
 
+  The rest of the low items would each add something, and were asked (2026-12-14). Answered 2026-12-14: build all
+  six. Ticking a task writes its `✅` date and unticking takes it off, as Obsidian Tasks does (editor 19); ⌘B and ⌘I
+  work in a table cell, and the cell's menu and the palette add and delete rows and columns (editor 22); the Links
+  panel lists the links out of the note too (files-search 12); Import is a command in the palette and the File menu,
+  and so are Export as HTML and as Markdown (import-clip 24, editor 25); and a board's toolbar adds pictures, PDFs,
+  boards and web pages as well as notes (canvas-views 24).
+
 ## Open questions
 
 - **Where else does "Stop showing Git for this vault" go?** (2026-12-13, decision 513) The answer to the question
