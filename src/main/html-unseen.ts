@@ -74,13 +74,19 @@ function attributesOf(text: string): Map<string, string> {
 // over (decision 398). MathJax 2's drawing, and its preview, beside the script holding the TeX (decision 404).
 const DRAWN_MATHS_RE = /(?:^|\s)(?:katex-html|MathJax_Preview)(?:\s|$)/
 const MATHJAX_FRAME_RE = /^MathJax-Element-\d+-Frame$/
+// A wiki's `[edit]` beside each section's heading, the site's control and not what the page says: Wikipedia now puts
+// it beside the heading, where decision 506 does not look, and a clip had one under every heading (decision 602).
+const SITE_CONTROL_RE = /(?:^|\s)mw-editsection(?:\s|$)/
 
 /** Whether a browser shows nothing of what a token opens, or shows only what the page also writes as text. */
 function unseen({ name, closing, attributes }: Token): boolean {
   if (closing) return false
   if (name === '' || RAW_TEXT.has(name) || FURNITURE.has(name)) return true
   const found = attributesOf(attributes)
-  if (DRAWN_MATHS_RE.test(found.get('class') ?? '') || MATHJAX_FRAME_RE.test(found.get('id') ?? '')) return true
+  const classes = found.get('class') ?? ''
+  if (DRAWN_MATHS_RE.test(classes) || SITE_CONTROL_RE.test(classes) || MATHJAX_FRAME_RE.test(found.get('id') ?? '')) {
+    return true
+  }
   const hidden = found.get('hidden')
   // Folded text that a search opens, as Wikipedia folds a section on a phone, is part of the page.
   if (hidden !== undefined && hidden.toLowerCase() !== 'until-found') return true

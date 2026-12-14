@@ -66,6 +66,26 @@ describe('what a page does not show (decision 386)', () => {
   })
 })
 
+// Wikipedia puts its `[edit]` link beside each section's heading, in `div.mw-heading`, and a clip had
+// `[[edit](https://en.wikipedia.org/w/index.php?…)]` under every heading (decision 602).
+describe('a wiki’s link to edit a section (decision 602)', () => {
+  const edit = (n: number): string =>
+    '<span class="mw-editsection"><span class="mw-editsection-bracket">[</span>' +
+    `<a href="/w/index.php?title=Stone&amp;action=edit&amp;section=${n}" title="Edit section"><span>edit</span></a>` +
+    '<span class="mw-editsection-bracket">]</span></span>'
+
+  it('stays out, beside the heading as Wikipedia now writes it, or inside it as it did', () => {
+    const now = `<div class="mw-heading mw-heading2"><h2 id="History">History</h2>${edit(1)}</div><p>Old rocks.</p>`
+    expect(htmlToMarkdown(now)).toBe('## History\n\nOld rocks.')
+    const before = `<h2><span class="mw-headline" id="Uses">Uses</span>${edit(2)}</h2><p>Walls.</p>`
+    expect(htmlToMarkdown(before)).toBe('## Uses\n\nWalls.')
+  })
+
+  it('leaves a page’s own words called edit, and a class that only begins the same', () => {
+    expect(htmlToMarkdown('<p><span class="mw-editsectionx">edit</span> this</p>')).toBe('edit this')
+  })
+})
+
 describe('what a page does not show, for any nesting (decision 386)', () => {
   it('stays out, and what it shows comes in', () => {
     const word = fc.stringMatching(/^[a-z]{1,8}$/)

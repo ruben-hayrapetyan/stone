@@ -507,6 +507,7 @@
 | A data: picture in a code block stays in the code (599) | Done 2026-12-14 |
 | A page saved with its files comes in as one note with its pictures (600) | Done 2026-12-14 |
 | A name keeps its words apart where a / or : stood between them (601) | Done 2026-12-14 |
+| A Wikipedia clip has no [edit] under its headings (602) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8334,6 +8335,16 @@
     of every caller, 44 files, and the clip, import and attachment scenarios, 59 files, pass on the Mac.
     Gates: GATES601
 
+602. **A Wikipedia clip has no [edit] under its headings** (2026-12-14, the third audit's import-clip 26, low). A clip
+    of a Wikipedia page had `[[edit](https://en.wikipedia.org/w/index.php?title=Stone&action=edit&section=1)]` as a
+    paragraph after each section heading: Wikipedia now puts its edit link beside the `<h2>`, inside `div.mw-heading`,
+    where decision 506's rule for a heading's own link does not look. MediaWiki's section edit link,
+    `span.mw-editsection`, is the site's control and not what the page says, and is now left out with what a page does
+    not show, beside a heading or inside it as Wikipedia wrote it before (`withoutUnseen` in `src/main/html-unseen.ts`).
+    Tests: `tests/unit/html-unseen.test.ts`, failing first, with `html-unseen.ts` at 100% from its examples; the HTML
+    conversion tests, 34 files, pass.
+    Gates: GATES602
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8675,8 +8686,8 @@ Medium:
 Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, decision 598), canvas-views 18 to 25
   (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
   decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
-  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601), each in
-  its file.
+  decision 593; 18, decision 594), import-clip 22 to 27 (22, decision 599; 23, decision 600; 25, decision 601; 26,
+  decision 602), each in its file.
 
 ## Open questions
 
