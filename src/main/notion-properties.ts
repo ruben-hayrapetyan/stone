@@ -15,6 +15,20 @@ export function notionProperty(name: string, value: string): string | null {
   return `${key}: ${yamlScalar(notionDate(text) ?? text)}`
 }
 
+// A name starting as the body might, with a space, a list mark, `#`, `>`, `|` or a link's `[`, starts no property;
+// nor does a web address, as a name's colon is followed by a space or by nothing.
+const PROPERTY_LINE_RE = /^([^\s:#>|\[*+-][^:\n]{0,59}):(?:[ \t]+(.*))?$/
+
+/**
+ * A `Name: value` line of the block Notion writes under a database page's title. Names were read from letters,
+ * digits, spaces, `_` and `-` alone, so `Done?: Yes`, `Estimate (h): 3` or `Créé le: …` ended the block, and the
+ * properties after it came in as body text (third audit, import 9).
+ */
+export function notionPropertyLine(line: string): { name: string; value: string } | null {
+  const found = PROPERTY_LINE_RE.exec(line)
+  return found ? { name: found[1], value: found[2] ?? '' } : null
+}
+
 // What no plain YAML key starts with, as the panel lists keys (`TOP_KEY_RE` in frontmatter.ts); `<<` and `~` are
 // keys YAML reads as a merge and as null.
 const NOT_KEY_START_RE = /^[\s#'"\-?,&*!|>%@`<~]+/

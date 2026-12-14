@@ -6,7 +6,7 @@
 import fc from 'fast-check'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
-import { notionProperty } from '../../src/main/notion-properties'
+import { notionProperty, notionPropertyLine } from '../../src/main/notion-properties'
 import { listFrontmatterKeys } from '../../src/shared/frontmatter'
 
 const read = (line: string | null): Record<string, unknown> => matter(`---\n${line}\n---\n`, {}).data
@@ -77,5 +77,28 @@ describe('a Notion page’s property, for any value (decision 345)', () => {
         expect(read(written).tags).toEqual(tags.map((name) => name.replace(/\s+/g, '-')))
       })
     )
+  })
+})
+
+describe('notionPropertyLine (third audit, import 9)', () => {
+  it('reads a name with a question mark, brackets, an accent, a full stop or a slash', () => {
+    expect(notionPropertyLine('Done?: Yes')).toEqual({ name: 'Done?', value: 'Yes' })
+    expect(notionPropertyLine('Estimate (h): 3')).toEqual({ name: 'Estimate (h)', value: '3' })
+    expect(notionPropertyLine('Créé le: December 1, 2026')).toEqual({ name: 'Créé le', value: 'December 1, 2026' })
+    expect(notionPropertyLine('No.: 4')).toEqual({ name: 'No.', value: '4' })
+    expect(notionPropertyLine('Owner/Team: Ann Lee')).toEqual({ name: 'Owner/Team', value: 'Ann Lee' })
+    expect(notionPropertyLine('% Complete: 50%')).toEqual({ name: '% Complete', value: '50%' })
+  })
+
+  it('reads one with no value, and the value’s own colons', () => {
+    expect(notionPropertyLine('Tags:')).toEqual({ name: 'Tags', value: '' })
+    expect(notionPropertyLine('Link: https://example.org/a')).toEqual({ name: 'Link', value: 'https://example.org/a' })
+  })
+
+  it('reads no property from a line that starts the body', () => {
+    const body = ['https://example.org', '- Item: one', '# Heading: two', '> Quote: three', '| a: b |', ' Lead: x']
+    for (const line of body) {
+      expect(notionPropertyLine(line), line).toBeNull()
+    }
   })
 })

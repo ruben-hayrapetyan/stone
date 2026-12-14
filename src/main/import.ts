@@ -19,7 +19,7 @@ import {
   relinkNotePaths,
   stripNotionHash
 } from './import-paths'
-import { notionProperty } from './notion-properties'
+import { notionProperty, notionPropertyLine } from './notion-properties'
 import { notionCallouts } from './notion-blocks'
 import { notionFrontmatter, notionHtmlProperties, readsProperties } from './notion-page'
 import { resourceFileName, withMedia, type EnexResource, type PlacedMedia } from './enex-media'
@@ -100,9 +100,9 @@ function convertNotionNote(
   while (withProperties && scan < lines.length) {
     const line = lines[scan]
     if (!line.trim()) break
-    const prop = /^([A-Za-z][A-Za-z0-9 _-]{0,40}):\s*(.*)$/.exec(line)
+    const prop = notionPropertyLine(line)
     if (!prop) break
-    const written = notionProperty(prop[1], prop[2])
+    const written = notionProperty(prop.name, prop.value)
     if (written) props.push(written)
     scan++
   }

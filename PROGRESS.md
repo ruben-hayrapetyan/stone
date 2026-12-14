@@ -464,6 +464,7 @@
 | A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do (556) | Done 2026-12-14 |
 | An import reads a link's address as Stone does: brackets, angle brackets and a title (557) | Done 2026-12-14 |
 | An import points markdown links between its notes at where they went (558) | Done 2026-12-14 |
+| A Notion property named with a `?`, brackets or an accent is read as one (559) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7751,6 +7752,18 @@
     each failing first on the Mac.
     Gates: GATES558
 
+559. **A Notion property named with a `?`, brackets or an accent is read as one** (2026-12-14, the third audit's
+    import-clip 9). The block of `Name: value` lines Notion writes under a database page's title was read only while
+    each name held letters, digits, spaces, `_` and `-`: `Done?: Yes` ended it, so `Fix bug` kept `Done?`, `Assignee`
+    and `Tags` as body text, and `Estimate (h)`, `Créé le`, `No.` or `Owner/Team` did the same to the properties after
+    them. `notionPropertyLine` in `main/notion-properties.ts` now reads any name, up to its first colon, but one that
+    starts as the body might (a space, a list mark, `#`, `>`, `|` or `[`); a web address is no property, as a name's
+    colon is followed by a space or by nothing. The names become keys as decision 524 has it.
+    Tests: `tests/unit/notion-properties.test.ts`, the names read and the lines that start the body, failing first;
+    `tests/ui/notion-database-properties.test.ts`, a database page whose `Done?`, `Estimate (h)` and `Créé le` come in
+    as frontmatter with `Assignee` after them, failing first on the Mac.
+    Gates: GATES559
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8081,10 +8094,10 @@ Medium:
   run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
   notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
-  `?`, brackets or accents (9), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12),
-  no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped
-  `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's
-  three warnings (20), progress and a second click (21).
+  `?`, brackets or accents (9, decision 559), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one
+  name (12), no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15),
+  wrapped `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the
+  import's three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
