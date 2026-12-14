@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { Text } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { openingCaret, repeatedTitle } from '../../src/renderer/src/editor/title-line'
+import { openingCaret, openingLine, repeatedTitle } from '../../src/renderer/src/editor/title-line'
 
 const doc = (text: string): Text => Text.of(text.split('\n'))
 const hidden = (text: string, relPath = 'Projects/Launch plan.md') => repeatedTitle(doc(text), relPath)
@@ -89,6 +89,18 @@ describe('openingCaret', () => {
 
   it('counts a Windows line ending as one character, as the editor does', () => {
     expect(openingCaret('# Launch plan\r\nBody', 'Projects/Launch plan.md')).toBe(14)
+  })
+})
+
+describe('openingLine (third audit, canvas-views 3)', () => {
+  it('is the line openingCaret is on, so a note made with frontmatter opens below it', () => {
+    expect(openingLine('---\nstatus: open\n---\n\n', 'Inbox/Third.md')).toBe(3)
+    expect(openingLine('---\na: 1\n---\n# Third\n\nBody', 'Inbox/Third.md')).toBe(5)
+  })
+
+  it('is the first line of a note without frontmatter', () => {
+    expect(openingLine('', 'Inbox/Third.md')).toBe(0)
+    expect(openingLine('Body\nMore', 'Inbox/Third.md')).toBe(0)
   })
 })
 

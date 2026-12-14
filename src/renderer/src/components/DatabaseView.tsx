@@ -967,12 +967,7 @@ export function DatabaseView() {
    */
   const addRow = async (groupKey?: string): Promise<void> => {
     if (!view) return
-    const content = newRowFrontmatter(view, groupKey, typeOf)
-    const created = await newNote(view.folder || undefined)
-    if (created && content) {
-      await window.stone.notes.save(created, content)
-      await useStone.getState().refreshVault()
-    }
+    await newNote(view.folder || undefined, { body: newRowFrontmatter(view, groupKey, typeOf) })
   }
 
   const moveCard = (relPath: string, from: string, to: string): void => {

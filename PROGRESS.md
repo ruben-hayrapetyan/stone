@@ -432,6 +432,7 @@
 | Five ways an import lost or broke what it brought in (524) | Done 2026-12-14 |
 | Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit (525) | Done 2026-12-14 |
 | A saved view is not lost to a double-click, and deleting one offers Undo (526) | Done 2026-12-14 |
+| A note added from a filtered view is typed into below its frontmatter (527) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7295,6 +7296,16 @@
     first on the Mac (the view gone; no toast).
     Gates: GATES526
 
+527. **A note added from a filtered view is typed into below its frontmatter** (2026-12-14, the third audit's
+    canvas-views 3). A view's New made an empty note, opened it with the caret at its start, and then wrote the filters'
+    values into it as frontmatter (decision 423). The editor took that in as an outside change and left the caret where
+    it was, in front of the hidden frontmatter, so the first words typed pushed it down: the note lost its properties
+    and left the view it was made in. The note is now made with its frontmatter, and a note made with a body opens with
+    the caret where any note opens, below its frontmatter (`openingLine` in `editor/title-line.ts`), not at line 0.
+    Tests: `tests/unit/title-line.test.ts`, `openingLine`, failing first; `tests/ui/view-new-rows.test.ts`, words typed
+    into a note made from a filtered view, failing first on the Mac (the frontmatter no longer first).
+    Gates: GATES527
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7590,7 +7601,7 @@ High:
 4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5). Fixed in decision 526.
 5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
    number (canvas-views 4). Fixed in decision 520.
-6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3).
+6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3). Fixed in decision 527.
 7. Renaming a tag to two words keeps the first; to digits, writes a tag Stone doesn't read (files-search 1).
 8. A stopped runaway regex leaves the last search's rows listed and Replace all live, which runs the pattern
    unbounded on the main process (files-search 2).

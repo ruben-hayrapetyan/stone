@@ -58,3 +58,11 @@ export function openingCaret(text: string, relPath: string): number {
   if (front === 0) return 0
   return front < doc.lines ? doc.line(front + 1).from : doc.length
 }
+
+/**
+ * The line, from 0, that `openingCaret` is on: where a note made with a body opens. Opened at line 0, a note a view
+ * made with its filters' frontmatter took the first words typed in front of it (third audit, canvas-views 3).
+ */
+export function openingLine(text: string, relPath: string): number {
+  return text.slice(0, openingCaret(text, relPath)).split(/\r\n|\r|\n/).length - 1
+}

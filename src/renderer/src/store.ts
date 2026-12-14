@@ -49,6 +49,7 @@ import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
 import { textFileSaves } from './text-file-saves'
 import { writeDrafts } from './lib/drafts'
+import { openingLine } from './editor/title-line'
 import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
@@ -138,6 +139,11 @@ export interface OpenOpts {
   line?: number
   /** The words a search matched on that line, selected once it is revealed (decision 124). */
   match?: LineMatch
+}
+
+/** A new note's own: what it holds as it is made, as the frontmatter a view's filters give it. */
+export interface NewNoteOpts extends OpenOpts {
+  body?: string
 }
 
 /**
@@ -358,9 +364,9 @@ interface StoneState {
   consumeReveal: (relPath: string) => void
 
   /** Create a note with this name and open it with the caret in its body; returns its path. */
-  createNote: (title: string, folder?: string, opts?: OpenOpts) => Promise<string | null>
+  createNote: (title: string, folder?: string, opts?: NewNoteOpts) => Promise<string | null>
   /** Ask for a name, then create the note; nothing is written if the name is dismissed. */
-  newNote: (folder?: string, opts?: OpenOpts) => Promise<string | null>
+  newNote: (folder?: string, opts?: NewNoteOpts) => Promise<string | null>
   createFromTemplate: (title: string, templateRelPath: string, folder?: string) => Promise<void>
   /** Ask for a name, then create a note from the template beside the open one. */
   newNoteFromTemplate: (templateRelPath: string) => Promise<void>
@@ -1442,16 +1448,18 @@ export const useStone = create<StoneState>((set, get) => ({
 
   // ----------------------------------------------------------- note actions
 
-  async createNote(title, folder, opts = {}) {
+  async createNote(title, folder, { body = '', ...opts } = {}) {
     const target = folder ?? newNoteFolder()
     try {
-      // Empty body: the filename is the title, so an H1 would just duplicate it.
-      const { relPath } = await window.stone.notes.create(target, title, '')
+      // No heading: the filename is the title, so an H1 would just duplicate it. A body given is written as the
+      // note is made: written after it was open, a view's frontmatter came in as an outside change, and the caret
+      // stayed in front of it (third audit, canvas-views 3).
+      const { relPath } = await window.stone.notes.create(target, title, body)
       await get().refreshVault()
       // A note you just made is a note you meant to open, so it never lands in
-      // the preview tab that the next click would take back. Line 0 puts the
-      // caret in its body, so the next keystrokes are its first words.
-      await get().openNote(relPath, { keep: true, line: 0, ...opts })
+      // the preview tab that the next click would take back. The caret goes to
+      // its body, so the next keystrokes are its first words.
+      await get().openNote(relPath, { keep: true, line: openingLine(body, relPath), ...opts })
       set({ view: 'notes' })
       return relPath
     } catch (err) {
