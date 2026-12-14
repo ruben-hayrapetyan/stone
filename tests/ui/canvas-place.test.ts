@@ -29,6 +29,8 @@ describe('a card added to a canvas (decision 200)', () => {
   it('leaves the cards already there in sight', async () => {
     ok(dir, 'run', 'view-canvas')
     ok(dir, 'click', 'text=New canvas')
+    // A new board is named before it is made (decision 581).
+    ok(dir, 'type', 'Placed\n')
     ok(dir, 'click', 'text=Note card')
     ok(dir, 'type', 'Note')
     ok(dir, 'press', 'Enter')
