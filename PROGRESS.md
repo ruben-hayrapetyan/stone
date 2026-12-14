@@ -8624,6 +8624,29 @@ Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 
   Answered 2026-12-13: yes; while a shell block runs, an input line under its output sends what is typed to it,
   through a named pipe.
 
+- **Should an arrow on a board be selectable?** (2026-12-14, the third audit's canvas-views 7) An arrow can't be
+  clicked, deleted or labelled: its SVG takes no pointer, so the only way to remove one is to delete a card, which
+  removes that card's other arrows too. Obsidian selects an arrow on click, deletes it with Delete and edits its label
+  on double-click. Answered 2026-12-14: a click selects an arrow and Delete or Backspace removes it; no label editing
+  yet.
+
+- **Should boards be files in the tree?** (2026-12-14, the third audit's canvas-views 8) "+ Canvas" makes
+  `Canvas.canvas`, then `Canvas 2.canvas`, without a name, and lists both as "Canvas"; nothing renames, moves or deletes
+  a board, and the tree lists only notes and folders, so `Boards/` reads as empty. Answered 2026-12-14: yes; the tree
+  lists `.canvas` files, a new board is named inline as a note is, and the tree's rename, move and delete work on
+  boards, as in VS Code and Obsidian.
+
+- **What becomes of a view's unsaved changes on switching?** (2026-12-14, the third audit's canvas-views 13) Switching a
+  database view to Board, grouping it or filtering it makes a draft with a "Save view" button, and switching to another
+  view drops the draft without a word. Answered 2026-12-14: each view keeps its draft while Stone runs, shown again on
+  switching back, with Save view, until saved or discarded.
+
+- **Should a shell block's input line take the keys, and its clock stop?** (2026-12-14, the third audit's files-search 8
+  and 9) A bash or zsh block shows its input line for its whole run, since a shell does not say when it reads (decision
+  516), but focus stays in the note, so an answer for `read` is typed into the code; and a block waiting at `read` is
+  stopped at the 30 s limit, where a Python block's clock stops while it waits (decision 153). Answered 2026-12-14: the
+  input line takes the keys when a shell block starts running, as VS Code's terminal does; the 30 s limit stays.
+
 Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
 test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three
 copies at once: replacing one match at a time (21 runs), the column selection drag (24 runs of its group and
