@@ -24,6 +24,7 @@ import {
   deleteColumn,
   deleteRow,
   findTable,
+  historyFromCell,
   insertColumn,
   insertRow,
   setCell,
@@ -1393,6 +1394,17 @@ export class TableWidget extends WidgetType {
         event.preventDefault()
         apply(cell, goingTo(null))
         view.focus()
+        return
+      }
+
+      // ⌘Z takes back the table's own edits once nothing typed in the cell is left to undo, and ⌘⇧Z brings them
+      // back (third audit, editor 8); what is typed in a cell is the cell's own to undo first.
+      const mod = IS_MAC ? event.metaKey : event.ctrlKey
+      if (mod && !event.altKey && event.key.toLowerCase() === 'z' && cell.textContent === (cell.dataset.source ?? '')) {
+        const current = model()
+        if (current && historyFromCell(view, { fromLine: current.fromLine, row: r, col: c }, !event.shiftKey)) {
+          event.preventDefault()
+        }
         return
       }
 

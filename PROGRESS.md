@@ -451,6 +451,7 @@
 | A table is as wide as its header, and a longer row's last cells stay as written (543) | Done 2026-12-14 |
 | A table in a callout or a quote is drawn as a table (544) | Done 2026-12-14 |
 | A link in a table cell is followed on a click and shows its card on a hover (545) | Done 2026-12-14 |
+| ⌘Z in a table cell takes back the table's own edits (546) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7553,6 +7554,17 @@
     where it now is.
     Gates: GATES545
 
+546. **⌘Z in a table cell takes back the table's own edits** (2026-12-14, the third audit's editor 8). A cell is its own
+    text field, so ⌘Z in one undid only what was typed in it: after Q, Enter and Z, the first ⌘Z took the Z and the rest
+    did nothing, leaving the row Enter added. Once nothing typed in the cell is left to undo, ⌘Z in a cell now takes
+    back the note's last change, and ⌘⇧Z brings it back (`historyFromCell` in `editor/table.ts`); a table's write is one
+    change, so the row and the cell written before it go together, as in Obsidian. The table is drawn again by the
+    change, so the caret goes back to the cell where it was, or the nearest one the table still has, and to the note
+    when the change takes the table away.
+    Tests: `tests/unit/table-undo.test.ts`, undo and redo from a cell, a table moved by an undo above it, and one taken
+    away; `tests/ui/table-undo.test.ts`, the audit's keys, failing first on the Mac.
+    Gates: GATES546
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7864,10 +7876,10 @@ High:
 
 Medium:
 - Editor: a row longer than its header (editor 5, decision 543), tables in callouts and quotes (6, decision 544), links
-  in table cells (7, decision 545), ⌘Z in a cell (8), fifteen of Obsidian's callout types (9), a callout with no title
-  (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#` offering tags
-  (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click
-  and cancelled tasks (18).
+  in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9), a callout
+  with no title (10), Obsidian Tasks marks (11), a setext first heading (12), inline footnote numbers (13), `[[Note#`
+  offering tags (14), pasting formatted text (15), maths in exported HTML (16), the contents block (17), task boxes on a
+  right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for

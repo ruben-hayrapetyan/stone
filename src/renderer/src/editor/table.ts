@@ -6,6 +6,7 @@ import {
   type Text,
   type Transaction
 } from '@codemirror/state'
+import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import type { EditorView } from '@codemirror/view'
 import {
   alignmentsOf,
@@ -300,6 +301,31 @@ export function writeTable(view: EditorView, model: TableModel, edit: TableEdit)
     ...(inside ? { selection: EditorSelection.cursor(escape) } : {})
   })
   return true
+}
+
+/**
+ * Undo or redo the note's last change from a table cell, `back` for undo. A cell's ⌘Z undid only what was typed in
+ * it, so a row added by Enter, with the cell written before it, stayed (third audit, editor 8). The table is drawn
+ * again by the change, so the caret goes back to the cell where it was, or the nearest one the table still has.
+ * Returns whether there was a change to take back or bring back.
+ */
+export function historyFromCell(view: EditorView, at: PendingFocus, back: boolean): boolean {
+  if ((back ? undoDepth : redoDepth)(view.state) === 0) return false
+  return (back ? undo : redo)({
+    state: view.state,
+    dispatch: (tr) => {
+      const start = tr.startState.doc.line(at.fromLine).from
+      const table = findTable(tr.newDoc, tr.newDoc.lineAt(tr.changes.mapPos(start, 1)).number)
+      const last = (count: number): number => Math.max(0, count - 1)
+      pending = table && {
+        fromLine: table.fromLine,
+        row: Math.min(at.row, last(table.rows.length)),
+        col: Math.min(at.col, last(widthOf(table.rows, table.align)))
+      }
+      view.dispatch(tr)
+      if (!table) view.focus()
+    }
+  })
 }
 
 /**
