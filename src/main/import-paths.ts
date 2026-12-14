@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { sanitizeFilename } from '@shared/file-names'
 import { nameKey } from '@shared/link-index'
-import { LINK_INSIDE, decodePath, linkDestination } from '@shared/markdown-link'
+import { LINK_INSIDE, decodePath, linkDestination, markdownPath } from '@shared/markdown-link'
 
 // Notion appends a 32-character hash to every file and folder name of an export.
 const NOTION_HASH_RE = /\s+[0-9a-f]{32}(?=$|\.)/i
@@ -110,6 +110,31 @@ function placesByName(placed: ReadonlyMap<string, string>): Map<string, string |
   }
   byNameOf.set(placed, byName)
   return byName
+}
+
+// A link that is no picture, its address read as Stone reads one.
+const MARKDOWN_LINK_RE = new RegExp(String.raw`(?<!!)(\[[^\]\n]*\]\()(${LINK_INSIDE})\)`, 'g')
+
+/**
+ * An imported note's markdown links to the export's other notes, each pointed at where its note went, from the
+ * vault's root as Stone writes its own; read from the note's folder, then from the export's root, as Obsidian writes a
+ * path in the vault. Only `[[links]]` were relinked, so a second import's `[ideas](Ideas.md)` led to the first
+ * import's note, `[setup](Q%26A%3A%20setup.md)` led nowhere once the note was written as "Q&A setup", and a page's
+ * `install.html` to a file Stone does not open (third audit, import 7). `placed` is keyed as for `relinkNotePaths`.
+ */
+export function relinkMarkdownNotes(body: string, noteDir: string, placed: ReadonlyMap<string, string>): string {
+  return body.replace(MARKDOWN_LINK_RE, (whole, opening: string, inside: string) => {
+    const { href, title } = linkDestination(inside)
+    const hash = href.indexOf('#')
+    const address = hash < 0 ? href : href.slice(0, hash)
+    const written = decodePath(address)
+    if (/^[a-z][a-z0-9+.-]*:/i.test(written) || !NOTE_FILE_RE.test(written)) return whole
+    const page = written.replace(NOTE_FILE_RE, '')
+    const fromNote = nameKey(path.posix.join(noteDir, page))
+    const put = placed.get(fromNote) ?? placed.get(nameKey(path.posix.normalize(page).replace(/^\//, '')))
+    if (put === undefined) return whole
+    return `${opening}${markdownPath(`${put}.md`)}${hash < 0 ? '' : href.slice(hash)}${title})`
+  })
 }
 
 // Notion's markdown export links a page's `.md` file and its HTML export the page's `.html` (decision 397). Its

@@ -15,6 +15,7 @@ import {
   isPassedOver,
   notionLinks,
   pipesEscapedInTables,
+  relinkMarkdownNotes,
   relinkNotePaths,
   stripNotionHash
 } from './import-paths'
@@ -258,7 +259,8 @@ export async function runImport(
     else body = raw.endsWith('\n') ? raw : `${raw}\n`
 
     const withFiles = relinkEmbeds(relinkAssets(body, exportDir, placed), exportDir, placed, attachmentsFolder)
-    await write(names[index], relinkNotePaths(withFiles, notesAt), importedFolders(exportDir))
+    const linked = relinkNotePaths(relinkMarkdownNotes(withFiles, exportDir, notesAt), notesAt)
+    await write(names[index], linked, importedFolders(exportDir))
   }
 
   return { imported, skipped, folder: destination, warnings }

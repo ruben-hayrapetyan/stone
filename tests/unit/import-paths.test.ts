@@ -10,6 +10,7 @@ import {
   isPassedOver,
   isImportedFile,
   notionLinks,
+  relinkMarkdownNotes,
   pipesEscapedInTables,
   relinkNotePaths,
   stripNotionHash
@@ -107,6 +108,50 @@ describe('an imported note’s links by path, for any path (decision 346)', () =
         expect(relinkNotePaths(`[[${target}]]`, placedAt)).toBe(`[[Imported/${target}|${target}]]`)
       })
     )
+  })
+})
+
+describe('an imported note’s markdown links to the export’s notes (third audit, import 7)', () => {
+  const notes = new Map([
+    ['ideas', 'Imported/Markdown/Ideas 2'],
+    ['projects/website', 'Imported/Markdown/Projects/Website 2'],
+    ['q&a: setup', 'Imported/Markdown/Q&A setup'],
+    ['daily/2024-01-02', 'Imported/Markdown/Daily/2024-01-02'],
+    ['guide/install', 'Imported/Site/guide/install']
+  ])
+
+  it('lead where each note went, from the vault’s root, keeping a heading and a title', () => {
+    const body = '[ideas](Ideas.md) and [website](Projects/Website.md#Launch "The site")'
+    expect(relinkMarkdownNotes(body, '', notes)).toBe(
+      '[ideas](/Imported/Markdown/Ideas%202.md) and ' +
+        '[website](/Imported/Markdown/Projects/Website%202.md#Launch "The site")'
+    )
+  })
+
+  it('are read from the note’s folder, then from the export’s root, as Obsidian writes a path in the vault', () => {
+    expect(relinkMarkdownNotes('[site](../Projects/Website.md)', 'Daily', notes)).toBe(
+      '[site](/Imported/Markdown/Projects/Website%202.md)'
+    )
+    expect(relinkMarkdownNotes('[site](Projects/Website.md)', 'Daily', notes)).toBe(
+      '[site](/Imported/Markdown/Projects/Website%202.md)'
+    )
+    expect(relinkMarkdownNotes('[site](/Projects/Website.md)', 'Daily', notes)).toBe(
+      '[site](/Imported/Markdown/Projects/Website%202.md)'
+    )
+  })
+
+  it('lead to a note written under another name, and to a page that came as a note', () => {
+    expect(relinkMarkdownNotes('[setup](Q%26A%3A%20setup.md)', '', notes)).toBe(
+      '[setup](/Imported/Markdown/Q%26A%20setup.md)'
+    )
+    expect(relinkMarkdownNotes('[the install guide](guide/install.html)', '', notes)).toBe(
+      '[the install guide](/Imported/Site/guide/install.md)'
+    )
+  })
+
+  it('leave a picture, a web page, a file that is no note, and a note the export did not hold', () => {
+    const body = '![](Ideas.md) [w](https://x.org/a.md) [pdf](Ideas.pdf) [gone](Gone.md) [here](#Heading)'
+    expect(relinkMarkdownNotes(body, '', notes)).toBe(body)
   })
 })
 

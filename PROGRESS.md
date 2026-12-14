@@ -463,6 +463,7 @@
 | The contents block lists the Outline's headings, by the words the page shows (555) | Done 2026-12-14 |
 | A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do (556) | Done 2026-12-14 |
 | An import reads a link's address as Stone does: brackets, angle brackets and a title (557) | Done 2026-12-14 |
+| An import points markdown links between its notes at where they went (558) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7735,6 +7736,21 @@
     page and whose picture names its file, and a folder's three pictures naming theirs, failing first on the Mac.
     Gates: GATES557
 
+558. **An import points markdown links between its notes at where they went** (2026-12-14, the third audit's import-clip
+    7). Only `[[links]]` (decisions 346 and 498) and Notion's page links were pointed at where their notes went;
+    markdown links were left as written. From an Obsidian vault with "Use [[Wikilinks]]" off, a daily note's
+    `[site](Projects/Website.md)` opened the vault's own Website; a second import's `[ideas](Ideas.md)` led to the first
+    import's note; `[setup](Q%26A%3A%20setup.md)` led nowhere once the note was written as "Q&A setup"; and a folder of
+    pages kept `[the install guide](guide/install.html)`, a file Stone does not open. `relinkMarkdownNotes` in
+    `main/import-paths.ts` now points each link to one of the export's notes at where it went, read from the note's
+    folder and then from the export's root, as Obsidian writes a path in the vault, and written from the vault's root as
+    Stone writes its own; a `#heading` and a title stay. Pictures, web pages and files that are no note are left to the
+    other passes.
+    Tests: `tests/unit/import-paths.test.ts`, the ways a link is read and what is left, failing first;
+    `tests/ui/import-markdown-links.test.ts`, the audit's daily note, second import, `Q&A: setup` and folder of pages,
+    each failing first on the Mac.
+    Gates: GATES558
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8064,11 +8080,11 @@ Medium:
   a shell block's input (9), outputs after a block added above on disk (10, decision 540), shell input and tracebacks
   run into the line before (11, decision 539).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6, decision 557), markdown links between imported
-  notes (7), picture links in angle brackets or with a title (8, decision 557), Notion property names with `?`, brackets
-  or accents (9), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space
-  indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped `data:` pictures
-  (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's three warnings
-  (20), progress and a second click (21).
+  notes (7, decision 558), picture links in angle brackets or with a title (8, decision 557), Notion property names with
+  `?`, brackets or accents (9), 24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12),
+  no-break space indents (13), bold beside punctuation (14), tables in list items, quotes and callouts (15), wrapped
+  `data:` pictures (16), Evernote attachments without a name (17), symbolic links (18), `.txt` files (19), the import's
+  three warnings (20), progress and a second click (21).
 
 Low: editor 19 to 25, canvas-views 18 to 25, files-search 12 to 18, import-clip 22 to 27, each in its file.
 
