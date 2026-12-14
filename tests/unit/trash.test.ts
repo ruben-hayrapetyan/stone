@@ -4,7 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  deletedAtOf, emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashEntryName, trashFolder, trashNote, trashStamp
+  deletedAtOf, emptyTrash, folderContents, listTrash, previewTrashed, restoreFromTrash, trashEntryName, trashFolder,
+  trashNote, trashStamp
 } from '../../src/main/vault/trash'
 
 let vault: string
@@ -75,7 +76,8 @@ describe('trashing and restoring a note', () => {
     expect(trashed).toBe('.trash/Site 2026-11-30T12-00-00.md')
     expect(contents()).toEqual({})
     expect(await listTrash(vault)).toEqual([
-      { relPath: trashed, title: 'Site', kind: 'note', notes: 1, deletedAt: NOON.getTime(), size: 7, from: 'Projects' }
+      { relPath: trashed, title: 'Site', kind: 'note', notes: 1, files: 0, deletedAt: NOON.getTime(), size: 7,
+        from: 'Projects' }
     ])
     expect(await restoreFromTrash(vault, trashed, 'Inbox')).toBe('Projects/Site.md')
     expect(contents()).toEqual({ 'Projects/Site.md': '# Site\n' })
@@ -117,7 +119,8 @@ describe('trashing and restoring a folder', () => {
     expect(trashed).toBe('.trash/Archive 2026-11-30T12-00-00')
     expect(contents()).toEqual({ 'Keep.md': 'keep' })
     expect(await listTrash(vault)).toEqual([
-      { relPath: trashed, title: 'Archive', kind: 'folder', notes: 2, deletedAt: NOON.getTime(), size: 10, from: '' }
+      { relPath: trashed, title: 'Archive', kind: 'folder', notes: 2, files: 1, deletedAt: NOON.getTime(), size: 10,
+        from: '' }
     ])
     expect(await restoreFromTrash(vault, trashed, 'Inbox')).toBe('Archive')
     expect(contents()).toEqual({ 'Archive/Old.md': 'old', 'Archive/2025/Plan.md': 'plan', 'Archive/image.png': 'png', 'Keep.md': 'keep' })
@@ -236,12 +239,16 @@ describe('previewTrashed', () => {
     expect(await previewTrashed(vault, entry.relPath)).toEqual({ kind: 'note', text: '# Plan\n\nShip it.\n' })
   })
 
-  it('gives the notes a trashed folder holds, by path inside it', async () => {
-    write({ 'Box/One.md': '1', 'Box/Deep/Two.md': '2', 'Box/picture.png': 'x' })
-    await trashFolder(vault, 'Box')
-    const [entry] = await listTrash(vault)
-    expect(await previewTrashed(vault, entry.relPath)).toEqual({ kind: 'folder', notes: ['Deep/Two.md', 'One.md'] })
-  })
+  it('gives the files a trashed folder holds, pictures too, by path inside it (third audit, canvas-views 11)',
+    async () => {
+      write({ 'Box/One.md': '1', 'Box/Deep/Two.md': '2', 'Box/picture.png': 'x', 'Box/.DS_Store': '' })
+      await trashFolder(vault, 'Box')
+      const [entry] = await listTrash(vault)
+      expect(await previewTrashed(vault, entry.relPath)).toEqual({
+        kind: 'folder',
+        files: ['Deep/Two.md', 'One.md', 'picture.png']
+      })
+    })
 
   it('cuts a very long note short', async () => {
     write({ 'Long.md': 'x'.repeat(50_000) })
@@ -255,5 +262,29 @@ describe('previewTrashed', () => {
     write({ 'Private.md': 'secret' })
     await expect(previewTrashed(vault, 'Private.md')).rejects.toThrow(/trash/)
     await expect(previewTrashed(vault, '.trash/../Private.md')).rejects.toThrow(/trash/)
+  })
+})
+
+describe('what a folder holds, before it is trashed (third audit, canvas-views 11)', () => {
+  it('counts its notes and its other files at any depth, boards, pictures and PDFs, but not hidden ones', async () => {
+    write({
+      'Boards/Main.canvas': '{}',
+      'Boards/Old/Plan.md': 'plan',
+      'Boards/scan.pdf': 'pdf',
+      'Boards/.DS_Store': '',
+      'Boards/.hidden/inner.md': 'x'
+    })
+    expect(await folderContents(vault, 'Boards')).toEqual({ notes: 1, files: 2 })
+  })
+
+  it('lists a trashed folder of boards with what it holds', async () => {
+    write({ 'Boards/Main.canvas': '{"nodes":[]}' })
+    await trashFolder(vault, 'Boards', NOON)
+    const [entry] = await listTrash(vault)
+    expect([entry.notes, entry.files]).toEqual([0, 1])
+  })
+
+  it('refuses a folder outside the vault', async () => {
+    await expect(folderContents(vault, '../elsewhere')).rejects.toThrow()
   })
 })

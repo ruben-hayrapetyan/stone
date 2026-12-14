@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { TrashEntry, TrashPreview } from '@shared/types'
+import { contentsText } from '@shared/folder-contents'
 import { useStone } from '../store'
 import { relativeDay, toISODate } from '../lib/dates'
 import { sizeText } from '../lib/size-text'
@@ -47,7 +48,8 @@ export function TrashView() {
         <div className="tasks__head">
           <h1 className="tasks__title">Trash</h1>
           <span className="cal__year">
-            {trash.length} note{trash.length === 1 ? '' : 's'}
+            {/* An entry is a note or a folder: "1 note" headed a list of one folder. */}
+            {trash.length} item{trash.length === 1 ? '' : 's'}
           </span>
           <div className="cal__tools">
             {confirming ? (
@@ -130,7 +132,7 @@ function TrashRow({
         <b className="truncate">{entry.title}</b>
         {entry.from !== null && <div className="trashrow__from truncate">{entry.from || 'Vault root'}</div>}
         <span>
-          {entry.kind === 'folder' && `folder · ${entry.notes} note${entry.notes === 1 ? '' : 's'} · `}
+          {entry.kind === 'folder' && `folder · ${contentsText(entry)} · `}
           deleted {relativeDay(toISODate(new Date(entry.deletedAt)))} · {sizeText(entry.size)}
         </span>
       </div>
@@ -172,8 +174,8 @@ function Preview({ entry }: { entry: TrashEntry }) {
       {preview?.kind === 'note' && <pre className="trash__text">{preview.text}</pre>}
       {preview?.kind === 'folder' && (
         <ul className="trash__notes">
-          {preview.notes.map((note) => (
-            <li key={note}>{note.replace(/\.md$/i, '')}</li>
+          {preview.files.map((file) => (
+            <li key={file}>{file.replace(/\.md$/i, '')}</li>
           ))}
         </ul>
       )}

@@ -7,6 +7,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { TrashPreview } from '@shared/types'
+import type { FolderContents } from '@shared/folder-contents'
 import { noteStem } from '@shared/file-names'
 import {
   assertInsideVault,
@@ -28,6 +29,8 @@ export interface TrashedItem {
   kind: 'note' | 'folder'
   /** How many notes it holds: 1 for a note. */
   notes: number
+  /** How many other files it holds, boards, pictures and PDFs: 0 for a note. */
+  files: number
   deletedAt: number
   size: number
   /** The folder it was deleted from, '' for the vault's top; null when the trash has no record (decision 511). */
@@ -86,22 +89,37 @@ export async function trashFolder(vaultPath: string, relPath: string, now = new 
   return moveIntoTrash(vaultPath, abs, '', now)
 }
 
-/** The notes in a folder and the bytes of everything in it, at any depth. */
-async function measure(dir: string): Promise<{ notes: number; size: number }> {
+/**
+ * The notes and the other files in a folder, at any depth, and the bytes of everything in it. Hidden files, a
+ * `.DS_Store`, are no one's work and go uncounted. Only notes were counted, so a folder of boards, pictures or PDFs
+ * read as holding nothing in the dialog that trashes it and in the trash (third audit, canvas-views 11).
+ */
+async function measure(dir: string): Promise<FolderContents & { size: number }> {
   let notes = 0
+  let files = 0
   let size = 0
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
       const inner = await measure(full)
-      notes += inner.notes
+      if (!entry.name.startsWith('.')) [notes, files] = [notes + inner.notes, files + inner.files]
       size += inner.size
     } else {
       size += (await fs.stat(full)).size
+      if (entry.name.startsWith('.')) continue
       if (entry.name.toLowerCase().endsWith('.md')) notes++
+      else files++
     }
   }
-  return { notes, size }
+  return { notes, files, size }
+}
+
+/** What a folder of the vault holds, for the dialog that asks before trashing it. */
+export async function folderContents(vaultPath: string, relPath: string): Promise<FolderContents> {
+  const abs = toAbsPath(vaultPath, relPath)
+  assertInsideVault(vaultPath, abs)
+  const { notes, files } = await measure(abs)
+  return { notes, files }
 }
 
 export async function listTrash(vaultPath: string): Promise<TrashedItem[]> {
@@ -113,7 +131,7 @@ export async function listTrash(vaultPath: string): Promise<TrashedItem[]> {
     const isNote = entry.isFile() && entry.name.toLowerCase().endsWith('.md')
     if (!isNote && !entry.isDirectory()) continue
     const stat = await fs.stat(full)
-    const measured = isNote ? { notes: 1, size: stat.size } : await measure(full)
+    const measured = isNote ? { notes: 1, files: 0, size: stat.size } : await measure(full)
     const origin = (await fs.readFile(`${full}${ORIGIN}`, 'utf8').catch(() => '')).trim()
     out.push({
       relPath: `.trash/${entry.name}`,
@@ -171,11 +189,13 @@ export async function emptyTrash(vaultPath: string): Promise<number> {
 
 const PREVIEW_CHARS = 20_000
 
-async function notesUnder(dir: string, prefix = ''): Promise<string[]> {
+/** The files a folder holds at any depth, hidden ones left out, as `measure` counts them. */
+async function filesUnder(dir: string, prefix = ''): Promise<string[]> {
   const found: string[] = []
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) found.push(...(await notesUnder(path.join(dir, entry.name), `${prefix}${entry.name}/`)))
-    else if (entry.name.toLowerCase().endsWith('.md')) found.push(`${prefix}${entry.name}`)
+    if (entry.name.startsWith('.')) continue
+    if (entry.isDirectory()) found.push(...(await filesUnder(path.join(dir, entry.name), `${prefix}${entry.name}/`)))
+    else found.push(`${prefix}${entry.name}`)
   }
   return found
 }
@@ -183,6 +203,6 @@ async function notesUnder(dir: string, prefix = ''): Promise<string[]> {
 export async function previewTrashed(vaultPath: string, trashRelPath: string): Promise<TrashPreview> {
   const source = path.resolve(vaultPath, trashRelPath)
   if (!source.startsWith(path.join(vaultPath, '.trash') + path.sep)) throw new Error('Only what is in the trash can be previewed.')
-  if ((await fs.stat(source)).isDirectory()) return { kind: 'folder', notes: (await notesUnder(source)).sort() }
+  if ((await fs.stat(source)).isDirectory()) return { kind: 'folder', files: (await filesUnder(source)).sort() }
   return { kind: 'note', text: (await fs.readFile(source, 'utf8')).slice(0, PREVIEW_CHARS) }
 }

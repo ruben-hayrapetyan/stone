@@ -440,6 +440,7 @@
 | A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown (532) | Done 2026-12-14 |
 | A day with a time is edited in a field for both (533) | Done 2026-12-14 |
 | A board has a column for each value its property takes (534) | Done 2026-12-14 |
+| A folder of boards, pictures or PDFs says what it holds when trashed and in the trash (535) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7391,6 +7392,20 @@
     first on the Mac.
     Gates: GATES534
 
+535. **A folder of boards, pictures or PDFs says what it holds when trashed and in the trash** (2026-12-14, the third
+    audit's canvas-views 11). Only notes were counted: `Boards/` holding `Main.canvas` was "0 notes inside." in the
+    dialog that trashes it, "folder · 0 notes" in the trash under a heading of "1 note", and its preview listed nothing,
+    so someone who believed it empty might empty the trash, which can't be undone. The dialog and the trash now count
+    the other files too, hidden ones aside, as "2 files" or "3 notes and 1 other file" (`contentsText` in
+    `src/shared/folder-contents.ts`, `folderContents` and `measure` in `src/main/vault/trash.ts`), the trash's heading
+    counts its items, and a folder's preview lists every file it holds. The file tree's number still counts notes, which
+    its tip names, as the tree lists only notes and folders; listing boards and other files there is the open question
+    of canvas-views 8.
+    Tests: `tests/unit/folder-contents.test.ts`, with a random suite, and `tests/unit/trash.test.ts`, failing first;
+    `tests/ui/folder-contents.test.ts`, the dialog, the trash row and the preview of a folder holding a board and a PDF,
+    failing first on the Mac.
+    Gates: GATES535
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7707,10 +7722,10 @@ Medium:
   (15), maths in exported HTML (16), the contents block (17), task boxes on a right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9), Backspace in Settings deleting a card (10, decision 531),
-  folders holding only boards, pictures or PDFs read as empty (11), board columns for values no note has (12, decision
-  534), a view's unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day with a time in
-  a date field (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property" with a name the
-  note has (17, decision 530).
+  folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for values no note has
+  (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14, decision 532), a day
+  with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision 532), "Add a property"
+  with a name the note has (17, decision 530).
 - Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
   names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
   (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for

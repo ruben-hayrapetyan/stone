@@ -25,6 +25,7 @@ import type {
   VaultEvent,
   VaultStats
 } from '@shared/types'
+import type { FolderContents } from '@shared/folder-contents'
 import { embedKind, type AssetPlace } from '@shared/attachments'
 import { markdownPath } from '@shared/markdown-link'
 import { headingIndex, splitTarget } from '@shared/sections'
@@ -71,7 +72,15 @@ import {
 import { FilesByName, walkFiles } from './files-by-name'
 import { isCaseAlias } from './case-alias'
 import { skippedInVault } from './skip-list'
-import { emptyTrash, listTrash, previewTrashed, restoreFromTrash, trashFolder, trashNote } from './trash'
+import {
+  emptyTrash,
+  folderContents,
+  listTrash,
+  previewTrashed,
+  restoreFromTrash,
+  trashFolder,
+  trashNote
+} from './trash'
 import { countMatches, replaceIn, undoable } from './replace'
 import { replaceMatchAt, replacementFor, type MatchSpan } from '@shared/replace-one'
 import { lineMatches } from '@shared/search-lines'
@@ -1548,6 +1557,11 @@ export class Vault extends EventEmitter {
     } catch (err) {
       return { error: (err as Error).message }
     }
+  }
+
+  async folderContents(relPath: string): Promise<FolderContents> {
+    if (!this.vaultPath) throw new Error('No vault is open.')
+    return folderContents(this.vaultPath, relPath)
   }
 
   async previewTrash(trashRelPath: string): Promise<TrashPreview> {

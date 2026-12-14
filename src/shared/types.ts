@@ -345,6 +345,8 @@ export interface TrashEntry {
   kind: 'note' | 'folder'
   /** How many notes it holds: 1 for a note. */
   notes: number
+  /** How many other files it holds, boards, pictures and PDFs: 0 for a note. */
+  files: number
   deletedAt: number
   size: number
   /** The folder it was deleted from, '' for the vault's top; null when the trash has no record (decision 511). */
@@ -352,7 +354,7 @@ export interface TrashEntry {
 }
 
 /** What a trashed item holds, to look at before restoring it: a note's text, or the notes in a folder. */
-export type TrashPreview = { kind: 'note'; text: string } | { kind: 'folder'; notes: string[] }
+export type TrashPreview = { kind: 'note'; text: string } | { kind: 'folder'; files: string[] }
 
 /** A point-in-time copy kept under `.stone/snapshots`. */
 export interface Snapshot {

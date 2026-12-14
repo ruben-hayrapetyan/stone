@@ -59,6 +59,7 @@ import type {
   ReplaceChange,
   ReplaceCount
 } from '@shared/types'
+import type { FolderContents } from '@shared/folder-contents'
 
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
 
@@ -171,6 +172,8 @@ const api = {
     move: (fromRel: string, toRel: string) =>
       call<{ relPath: string }>('folders:move', fromRel, toRel),
     remove: (relPath: string) => call<{ trashed: string | null }>('folders:delete', relPath),
+    /** What a folder holds at any depth, notes and other files, for the dialog that trashes it. */
+    contents: (relPath: string) => call<FolderContents>('folders:contents', relPath),
     /** Open the note that defines a folder, creating it if there is none yet. */
     note: (relPath: string) => call<{ relPath: string }>('folders:note', relPath)
   },

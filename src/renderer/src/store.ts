@@ -27,6 +27,7 @@ import type {
 } from '@shared/types'
 import { listItems, setProperty } from '@shared/frontmatter'
 import { folderNotePath } from '@shared/folder-note'
+import { contentsText } from '@shared/folder-contents'
 import { isShownKind } from '@shared/attachments'
 import { isBoardName } from '@shared/board-links'
 import { openBoardNamed } from './open-board'
@@ -1529,10 +1530,11 @@ export const useStone = create<StoneState>((set, get) => ({
   },
 
   async deleteFolder(relPath, quiet = false) {
-    const notes = get().notes.filter((note) => note.relPath.startsWith(`${relPath}/`)).length
+    // Boards, pictures and PDFs too: a folder of them was "0 notes inside" (third audit, canvas-views 11).
+    const holds = quiet ? null : await window.stone.folders.contents(relPath).catch(() => null)
     const confirmed = quiet || await window.stone.dialog.confirm({
       message: `Move “${relPath.split('/').pop()}” and everything in it to the trash?`,
-      detail: `${notes} note${notes === 1 ? '' : 's'} inside. You can restore it from Trash, or with Undo.`,
+      detail: `${holds ? `${contentsText(holds)} inside. ` : ''}You can restore it from Trash, or with Undo.`,
       confirmLabel: 'Move to Trash'
     })
     if (!confirmed) return null

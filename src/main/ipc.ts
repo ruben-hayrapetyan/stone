@@ -591,6 +591,8 @@ export function registerIpc(): void {
     return result
   })
 
+  handle('folders:contents', (relPath: string) => vault.folderContents(relPath))
+
   handle('folders:delete', async (relPath: string) => {
     const result = await vault.deleteFolder(relPath)
     if (!result.ok) throw new Error(result.error ?? 'That folder could not be moved to the trash.')
