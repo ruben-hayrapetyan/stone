@@ -503,6 +503,7 @@
 | The word count leaves out a block id and a titled callout's type, and counts a tag once (595) | Done 2026-12-14 |
 | A markdown link to a note shows the note's card on hover (596) | Done 2026-12-14 |
 | A wikilink to a heading or a block reads Target › Second section in the editor (597) | Done 2026-12-14 |
+| A table cell draws inline maths and breaks its line at <br> (598) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8288,6 +8289,14 @@
     files, pass on the Mac.
     Gates: GATES597
 
+598. **A table cell draws inline maths and breaks its line at <br>** (2026-12-14, the third audit's editor 24, low). A
+    cell drew code, bold and links, but showed `$x^2$ math` and `one<br>two` as typed; Obsidian draws both, and `<br>`
+    is the usual way to break a line in a GFM cell. A cell now draws `$…$` maths by the pattern the editor and the
+    export share (decision 240), so `$5 and $10` stays as written, and breaks its line at `<br>`, `<br/>` or `<br />`
+    (`renderCell` in `src/renderer/src/editor/widgets.ts`). A cell with the caret in it still shows what is typed.
+    Tests: `tests/ui/table-cell-math.test.ts`, failing first on the Mac; the table scenarios, 18 files, pass on the Mac.
+    Gates: GATES598
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8626,10 +8635,10 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597), canvas-views 18 to 25 (19, decision 582;
-  18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588),
-  files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18,
-  decision 594), import-clip 22 to 27, each in its file.
+Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, decision 598), canvas-views 18 to 25
+  (19, decision 582; 18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20,
+  decision 588), files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17,
+  decision 593; 18, decision 594), import-clip 22 to 27, each in its file.
 
 ## Open questions
 

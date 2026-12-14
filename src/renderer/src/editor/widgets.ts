@@ -19,6 +19,7 @@ import { enqueueRender, openPdf } from '../lib/pdfjs'
 import { EmbeddedQuery } from '../components/EmbeddedQuery'
 import { composing } from '../lib/composing'
 import { LINK_INSIDE, linkAddress } from '@shared/markdown-link'
+import { inlineMathPattern } from '@shared/inline-math'
 import {
   asModel,
   deleteColumn,
@@ -1038,8 +1039,11 @@ export type { CellAlign }
 // A path may hold balanced brackets, `pic%20(1).png`, as CommonMark reads it (decision 199).
 const CELL_MARKS =
   /(\*\*|__)(?=\S)([\s\S]*?\S)\1|(\*|_)(?=\S)([\s\S]*?\S)\3|`([^`]+)`|~~([\s\S]+?)~~|==([\s\S]+?)==|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/
-// A link's path may sit in angle brackets, or carry a title, as CommonMark writes it (decision 292).
-const CELL_RE = new RegExp(String.raw`${CELL_MARKS.source}|\[([^\]]*)\]\((${LINK_INSIDE})\)`)
+// A link's path may sit in angle brackets, or carry a title, as CommonMark writes it (decision 292). Inline maths and
+// `<br>`, the way to break a line in a GFM cell, were shown as typed (decision 598).
+const CELL_RE = new RegExp(
+  String.raw`${CELL_MARKS.source}|\[([^\]]*)\]\((${LINK_INSIDE})\)|${inlineMathPattern().source}|(<[bB][rR]\s*\/?>)`
+)
 
 function renderCell(text: string, into: HTMLElement): void {
   let rest = text
@@ -1072,7 +1076,8 @@ function renderCell(text: string, into: HTMLElement): void {
       // An address as a markdown link in prose has it, to a note, a file or the web (third audit, editor 7).
       link.dataset.href = url
       into.appendChild(link)
-    }
+    } else if (m[12] !== undefined) into.appendChild(new MathWidget(m[12], false).toDOM())
+    else if (m[13] !== undefined) into.appendChild(document.createElement('br'))
 
     rest = rest.slice(m.index + m[0].length)
   }
