@@ -35,6 +35,8 @@ import { parseEmbed } from '@shared/attachments'
 import { folderOf, LINK_INSIDE, linkAddress } from '@shared/markdown-link'
 import { safeColour } from '@shared/text-colour'
 import { TAG_NAME } from '@shared/note-tags'
+import { linkPartBreaks } from '@shared/sections'
+import { LinkPartBreak } from './link-parts'
 import { fenceInfo as readFence } from '@shared/code-langs'
 import { toISODate } from '../lib/dates'
 import { collectLatexMacros } from '@shared/latex-macros'
@@ -1194,6 +1196,13 @@ function buildDecorations(
           labelEnd,
           Decoration.mark({ class: 'tok-wikilink', attributes: { 'data-wikilink': target } })
         )
+        // `Target#Second section` reads `Target › Second section`, as its card and the export say (decision 597).
+        if (!wl[3]) {
+          for (const { at, shown } of linkPartBreaks(label)) {
+            const shownAs = shown ? Decoration.replace({ widget: new LinkPartBreak(shown) }) : HIDE
+            pushReplace(state, labelStart + at, labelStart + at + 1, shownAs)
+          }
+        }
       }
 
       if (line.to >= doc.length) break

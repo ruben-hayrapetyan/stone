@@ -256,6 +256,22 @@ export function sliceSection(
   return found.slice(0, end).join('\n')
 }
 
+/**
+ * Where a wikilink's label, `Target#Second section`, breaks between its note and its parts, and what each `#` shows
+ * as: ` › `, as the link's card and the export say, or nothing for a `#` that names nothing before or after it, so
+ * `#Heading`, a part of the note the link is in, reads as the heading. The editor showed the `#` (decision 597).
+ */
+export function linkPartBreaks(label: string): { at: number; shown: string }[] {
+  const breaks: { at: number; shown: string }[] = []
+  let named = label.split('#')[0] !== ''
+  for (let at = label.indexOf('#'); at !== -1; at = label.indexOf('#', at + 1)) {
+    const next = label.slice(at + 1).split('#')[0] !== ''
+    breaks.push({ at, shown: named && next ? ' › ' : '' })
+    named ||= next
+  }
+  return breaks
+}
+
 /** `Note › Heading` — what an embed of part of a note should call itself. */
 export function sectionLabel(title: string, heading: string | null, block: string | null): string {
   const part = heading ? heading.split('#').filter(Boolean).join(' › ') : block ? `^${block}` : ''

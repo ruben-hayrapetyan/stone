@@ -502,6 +502,7 @@
 | Shift+F10 opens the right-click menu of what has focus (594) | Done 2026-12-14 |
 | The word count leaves out a block id and a titled callout's type, and counts a tag once (595) | Done 2026-12-14 |
 | A markdown link to a note shows the note's card on hover (596) | Done 2026-12-14 |
+| A wikilink to a heading or a block reads Target › Second section in the editor (597) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -8275,6 +8276,18 @@
     links, 28 files, pass on the Mac.
     Gates: GATES596
 
+597. **A wikilink to a heading or a block reads Target › Second section in the editor** (2026-12-14, the third audit's
+    editor 23, low). The editor showed `[[Target#Second section]]` as `Target#Second section` and `[[Target#^blk1]]` as
+    `Target#^blk1`, where the link's card and the export say `Target › Second section` and `Target › ^blk1`; Obsidian's
+    live preview shows `Target > Second section`. The editor now shows each `#` between a note and its parts as ` › `,
+    and leaves out one that names nothing, so `[[#Links]]`, a heading in the note it is in, reads `Links`
+    (`linkPartBreaks` in `src/shared/sections.ts`, drawn by `LinkPartBreak` in `src/renderer/src/editor/link-parts.ts`).
+    The link still goes to `Target#Second section`, and a click on the ` › ` follows it. An alias is shown as written.
+    Tests: `tests/unit/link-part-breaks.test.ts`, failing first, with `sections.ts` at 100% from its examples;
+    `tests/ui/wikilink-parts.test.ts`, failing first on the Mac; the scenarios with heading and block wikilinks, 18
+    files, pass on the Mac.
+    Gates: GATES597
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8613,10 +8626,10 @@ Medium:
   files (19, decision 569), the import's three warnings (20, decision 570), progress and a second click (21, decision
   571).
 
-Low: editor 19 to 25 (20, decision 595; 21, decision 596), canvas-views 18 to 25 (19, decision 582; 18, decision 583;
-  25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588), files-search 12 to 18 (15,
-  decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18, decision 594), import-clip
-  22 to 27, each in its file.
+Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597), canvas-views 18 to 25 (19, decision 582;
+  18, decision 583; 25, decision 584; 22, decision 585; 21, decision 586; 23, decision 587; 20, decision 588),
+  files-search 12 to 18 (15, decision 589; 13, decision 590; 14, decision 591; 16, decision 592; 17, decision 593; 18,
+  decision 594), import-clip 22 to 27, each in its file.
 
 ## Open questions
 
