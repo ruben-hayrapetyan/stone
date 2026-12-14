@@ -512,6 +512,7 @@
 | Ticking a task writes the day it was done, and unticking takes it off (604) | Done 2026-12-14 |
 | A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu (605) | Done 2026-12-14 |
 | A scenario's clipper listens on a port the system says is free (607) | Done 2026-12-14 |
+| The input-method test knows the new board's name field (608) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
 ## Decisions
@@ -8401,6 +8402,14 @@
     Tests: the 16 clip and import scenarios pass on the Mac; the failure came once in three runs, so it is not shown
     failing first.
     Gates: GATES607
+
+608. **The input-method test knows the new board's name field** (2026-12-14, found by the unit suite on the Linux box).
+    Decision 288's test keeps a list of the files where Enter or Escape acts on text being typed, each of which must
+    leave a key alone while an input method is composing, and fails on a file that acts on them and is not listed.
+    Decision 581's name field for a new board guards its keys, but was not added to the list, and the unit suite had not
+    been run in full since; the test failed. It is listed now.
+    Tests: `tests/unit/ime-guards.test.ts` failed on the Linux box and passes.
+    Gates: GATES608
 
 606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
     the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the

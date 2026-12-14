@@ -19,6 +19,7 @@ const GUARDED = [
   'components/DatabaseView.tsx',
   'components/InlineEdit.tsx',
   'components/InlineName.tsx',
+  'components/NewBoardButton.tsx',
   'components/NoteView.tsx',
   'components/PageDressing.tsx',
   'components/PromptDialog.tsx',
