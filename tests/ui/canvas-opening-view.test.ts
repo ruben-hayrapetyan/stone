@@ -3,6 +3,8 @@
  * one from Obsidian whose cards lay above and left of the origin opened on an empty screen, and a board switched to
  * kept the last one's pan.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
@@ -18,6 +20,9 @@ beforeAll(() => {
     'Far.canvas': JSON.stringify(far, null, '\t'),
     'Wide.canvas': JSON.stringify(wide, null, '\t')
   })
+  // The newest board opens first. Written a millisecond apart, Wide was the newer and opened first now and then.
+  const later = new Date(Date.now() + 60_000)
+  fs.utimesSync(path.join(vault, 'Far.canvas'), later, later)
   ok(dir, 'launch', '--vault', vault)
   ok(dir, 'run', 'view-canvas')
 }, 120_000)
