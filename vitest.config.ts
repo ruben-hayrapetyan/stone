@@ -76,6 +76,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/claimed-lines.ts',
   'src/renderer/src/editor/link-marks.ts',
   'src/renderer/src/editor/line-facts.ts',
+  'src/renderer/src/editor/contents-block.ts',
   'src/renderer/src/editor/conflict-markers.ts',
   'src/renderer/src/editor/diff-turns.ts',
   'src/renderer/src/editor/bullets.ts',

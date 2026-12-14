@@ -78,7 +78,7 @@ import { hiddenMarkEnd } from './heading-mark'
 import { changesReveal, comparedLines, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
-import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf, type FenceIndex } from './fence-index'
+import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf } from './fence-index'
 import { fenceIdField } from './fence-ids'
 import {
   CALLOUT_OPEN_RE,
@@ -105,8 +105,8 @@ import { onlyClaimed } from './claimed-lines'
 import { addressPart, typedAsIs } from './link-marks'
 import type { SyntaxNode } from '@lezer/common'
 import { inlineMathPattern } from '@shared/inline-math'
-import { headingText } from '@shared/sections'
-import { setextAsAtx, type SetextHeading } from '@shared/setext'
+import { type SetextHeading } from '@shared/setext'
+import { contentsEntries, contentsLevels } from './contents-block'
 
 /**
  * Live preview.
@@ -474,45 +474,6 @@ export function finishFigureAtCursor(view: EditorView): boolean {
 }
 
 /**
- * `levels: 2-3` inside a ```toc block — which headings to list.
- *
- * The default skips h1, because in a note whose title is already at the top of
- * the page an h1 is usually that title repeated, and a contents list whose only
- * entry is the name of the note it is in is furniture.
- */
-const TOC_LEVELS_RE = /^\s*levels?\s*:\s*([1-6])\s*(?:-\s*([1-6]))?\s*$/m
-
-function tocRange(body: string): string {
-  const asked = TOC_LEVELS_RE.exec(body)
-  if (!asked) return '2-6'
-  return `${asked[1]}-${asked[2] ?? asked[1]}`
-}
-
-/** The note's headings, as a contents list. */
-function tocEntries(
-  doc: Text,
-  fences: FenceIndex,
-  body: string
-): Array<{ level: number; text: string; line: number }> {
-  const [min, max] = tocRange(body).split('-').map(Number)
-  const entries: Array<{ level: number; text: string; line: number }> = []
-  const frontmatter = frontmatterEnd(doc)
-  // A setext heading is listed as a `#` one is (decision 490).
-  const headingLines = setextAsAtx(doc.toJSON())
-
-  for (let n = frontmatter + 1; n <= doc.lines; n++) {
-    if (fences.has(n)) continue
-    const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(headingLines[n - 1])
-    if (!heading) continue
-    const level = heading[1].length
-    if (level < min || level > max) continue
-    const text = headingText(heading[2]).replace(/\s*\^[A-Za-z0-9-]+\s*$/, '').replace(/[*_`~]/g, '').trim()
-    if (text) entries.push({ level, text, line: n })
-  }
-  return entries
-}
-
-/**
  * Fence languages that are drawn as something else entirely: a diagram, an
  * equation, a query, a figure, a contents list. Everything else is code, and
  * gets the header bar.
@@ -626,7 +587,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
               : isQuery
                 ? new QueryWidget(body)
                 : isToc
-                  ? new TocWidget(tocEntries(doc, fences, body), tocRange(body))
+                  ? new TocWidget(contentsEntries(doc.toString(), body), contentsLevels(body))
                   : new MathWidget(body, true, macros, macrosKey),
         block: true
       })

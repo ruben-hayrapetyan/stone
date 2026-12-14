@@ -460,6 +460,7 @@
 | `[[Note#` lists the note's headings, and `[[Note#^` its blocks (552) | Done 2026-12-14 |
 | Pasting formatted text writes it as markdown (553) | Done 2026-12-14 |
 | A note exported as HTML shows its maths set, as MathML (554) | Done 2026-12-14 |
+| The contents block lists the Outline's headings, by the words the page shows (555) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7698,6 +7699,17 @@
     as MathML and no TeX shown, failing first on the Mac.
     Gates: GATES554
 
+555. **The contents block lists the Outline's headings, by the words the page shows** (2026-12-14, the third audit's
+    editor 17). A ```toc block read the headings itself, skipping fences only: it listed headings parked in a `%%` aside
+    or an HTML comment, which the Outline leaves out (decision 486), and named each by its markup with every star,
+    underscore, backtick and tilde cut, so `## snake_case_name` read "snakecasename", ``## Use `a*b` `` "Use ab", and
+    `## Beta [[Target|linked]]` kept its brackets. It now lists the Outline's headings by the words the page shows
+    (decisions 254 and 258): `contentsEntries` in `editor/contents-block.ts` reads them with `headingsOf` and
+    `shownHeadings`, at the levels the block asks for.
+    Tests: `tests/unit/contents-block.test.ts`, the headings left out, their names and the levels, failing first;
+    `tests/ui/contents-block.test.ts`, the audit's `Toc3.md` listed as the Outline lists it, failing first on the Mac.
+    Gates: GATES555
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -8012,8 +8024,8 @@ Medium:
   in table cells (7, decision 545), ⌘Z in a cell (8, decision 546), fifteen of Obsidian's callout types (9, decision
   547), a callout with no title (10, decision 548), Obsidian Tasks marks (11, decision 549), a setext first heading (12,
   decision 550), footnote numbers (13, decision 551), `[[Note#` offering tags (14, decision 552), pasting formatted text
-  (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17), task boxes on a right-click
-  and cancelled tasks (18).
+  (15, decision 553), maths in exported HTML (16, decision 554), the contents block (17, decision 555), task boxes on a
+  right-click and cancelled tasks (18).
 - Canvas and views: a click rewriting the board's file (canvas-views 6, decision 531), arrows (7), naming, moving and
   deleting boards (8), a board deleted on disk while open (9, decision 536), Backspace in Settings deleting a card (10,
   decision 531), folders holding only boards, pictures or PDFs read as empty (11, decision 535), board columns for
