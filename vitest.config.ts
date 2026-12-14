@@ -217,6 +217,7 @@ export const FULLY_COVERED = [
   'src/shared/line-changes.ts',
   'src/shared/frontmatter.ts',
   'src/shared/board-move.ts',
+  'src/shared/view-restore.ts',
   'src/renderer/src/editor/compare-diff.ts',
   'src/shared/lsp-edits.ts',
   'src/shared/lsp-replies.ts',

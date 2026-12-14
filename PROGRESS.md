@@ -431,6 +431,7 @@
 | A block from the slash menu keeps the words before it (523) | Done 2026-12-14 |
 | Five ways an import lost or broke what it brought in (524) | Done 2026-12-14 |
 | Typing not yet in a field's note or board is kept by ⌘S, a key to another view and Quit (525) | Done 2026-12-14 |
+| A saved view is not lost to a double-click, and deleting one offers Undo (526) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7281,6 +7282,19 @@
     `tests/ui/held-drafts-quit.test.ts`, a cell when Stone quits, failing first.
     Gates: GATES525
 
+526. **A saved view is not lost to a double-click, and deleting one offers Undo** (2026-12-14, the third audit's
+    canvas-views 5). "Save view" was drawn in the trash button's place while a view had unsaved changes, so the first
+    click of a double-click near its right edge saved the view and the second deleted it, with its filters, sorts and
+    rollups: no question, no word and no Undo, and a single click on the trash did the same. Save view now comes first
+    among the view's tools, so that nothing moves under the pointer when it goes, and the trash button stays where it
+    is. Deleting a view says so, with an Undo that puts the view back at its place among the views and shows it again
+    (`view-delete.ts`, and `viewRestored` in `src/shared/view-restore.ts`, FULLY_COVERED), as deleting a canvas card
+    does (decision 181).
+    Tests: `tests/unit/view-restore.test.ts`, with a random suite, failing first (no module);
+    `tests/ui/view-delete.test.ts`, a double-click near Save view's right edge and Delete view's Undo, each failing
+    first on the Mac (the view gone; no toast).
+    Gates: GATES526
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7573,7 +7587,7 @@ High:
 2. A slash command picked after words on a line deletes the words (editor 2). Fixed in decision 523.
 3. Dragging a board card between columns of a list property replaces the whole list
    (canvas-views 1). Fixed in decision 519.
-4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5).
+4. A double-click on "Save view" deletes the view, and Delete view never asks (canvas-views 5). Fixed in decision 526.
 5. A number written with a leading zero, `zip: 01234`, is rewritten bare on any edit and read back as another
    number (canvas-views 4). Fixed in decision 520.
 6. A note added from a filtered view takes the first words typed in front of its frontmatter (canvas-views 3).

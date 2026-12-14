@@ -35,6 +35,7 @@ import { TaskRow } from './TaskRow'
 import { ContextMenu, useContextMenu } from './ContextMenu'
 import { composing } from '../lib/composing'
 import { holdDraft, type Draft } from '../lib/drafts'
+import { deleteViewWithUndo } from '../view-delete'
 // A view names a note by its file, as the tree and tabs do; its `title` is still what it sorts and filters by
 // (decision 508).
 import { treeLabel } from '../lib/tree-label'
@@ -893,7 +894,6 @@ export function DatabaseView() {
   const activeViewId = useStone((s) => s.activeViewId)
   const setActiveView = useStone((s) => s.setActiveView)
   const saveView = useStone((s) => s.saveView)
-  const deleteView = useStone((s) => s.deleteView)
   const setNoteProperty = useStone((s) => s.setNoteProperty)
   const newNote = useStone((s) => s.newNote)
   const toast = useStone((s) => s.toast)
@@ -1059,6 +1059,14 @@ export function DatabaseView() {
         </div>
 
         <div className="dbview__tools">
+          {/* First of the tools, so that nothing moves into its place when it goes: it stood where the trash button
+              then stood, and a double-click on it deleted the view it saved (third audit, canvas-views 5). */}
+          {draft && (
+            <button type="button" className="btn btn--primary btn--sm" onClick={persist}>
+              Save view
+            </button>
+          )}
+
           <div className="dbview__kinds">
             {KINDS.map(({ id, label, icon: Glyph }) => (
               <button
@@ -1090,20 +1098,14 @@ export function DatabaseView() {
             Configure
           </button>
 
-          {draft ? (
-            <button type="button" className="btn btn--primary btn--sm" onClick={persist}>
-              Save view
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm btn--icon"
-              aria-label="Delete view"
-              onClick={() => void deleteView(view.id)}
-            >
-              <IconTrash size={13} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm btn--icon"
+            aria-label="Delete view"
+            onClick={() => void deleteViewWithUndo(view)}
+          >
+            <IconTrash size={13} />
+          </button>
         </div>
       </div>
 
