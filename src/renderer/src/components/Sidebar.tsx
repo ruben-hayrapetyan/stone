@@ -36,6 +36,7 @@ import { bulkMenu } from '../tree-bulk'
 import { moveNoteTo } from '../move-note'
 import { focusPaneEditor } from '../lib/pane-focus'
 import { treeIndent } from '../lib/tree-indent'
+import { folded } from '@shared/folded'
 
 /** A note or folder being named in a box in the tree, and where it goes. */
 interface Naming {
@@ -46,15 +47,19 @@ interface Naming {
 }
 
 
+/**
+ * Whether a note's name, path, tags, aliases or opening hold the filter's text, in either Unicode form (third audit,
+ * files-search 4).
+ */
 function matches(note: NoteMeta, needle: string): boolean {
   if (!needle) return true
-  const q = needle.toLowerCase()
+  const q = folded(needle)
   return (
-    note.title.toLowerCase().includes(q) ||
-    note.relPath.toLowerCase().includes(q) ||
-    note.tags.some((t) => t.toLowerCase().includes(q)) ||
-    note.aliases.some((a) => a.toLowerCase().includes(q)) ||
-    note.excerpt.toLowerCase().includes(q)
+    folded(note.title).includes(q) ||
+    folded(note.relPath).includes(q) ||
+    note.tags.some((t) => folded(t).includes(q)) ||
+    note.aliases.some((a) => folded(a).includes(q)) ||
+    folded(note.excerpt).includes(q)
   )
 }
 

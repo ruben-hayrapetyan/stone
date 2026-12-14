@@ -7,6 +7,7 @@ import path from 'node:path'
 import type { NoteMeta, SearchOptions } from '@shared/types'
 import { noteStem } from '@shared/file-names'
 import { isWithinTag } from '@shared/note-tags'
+import { eitherForm, folded } from '@shared/folded'
 
 /**
  * A word's edges in any alphabet, as a letter, a mark, a digit or an underscore does not stand on the other side.
@@ -19,7 +20,9 @@ const WORD_END = String.raw`(?![\p{L}\p{M}\p{N}_])`
 /** The query as a pattern, honouring the regex, case and whole-word options; null when it is no pattern yet. */
 export function searchPattern(text: string, options: SearchOptions, global = false): RegExp | null {
   if (!text) return null
-  const source = options.regex ? text : escapeRegex(text)
+  // Typed text matches a letter written in either Unicode form; a regular expression is left as typed (third audit,
+  // files-search 4).
+  const source = options.regex ? text : eitherForm(escapeRegex(text))
   // `^` and `$` are a line's start and end, as in the find bar and VS Code; the rows are read a line at a time,
   // and the count and the replace read the whole note (decision 272).
   const flags = `m${global ? 'g' : ''}${options.caseSensitive ? '' : 'i'}`
@@ -41,14 +44,26 @@ function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** What a query searches for, the `path:`, `file:` and `tag:` that narrow where, and the words a note must not hold. */
+/** A `path:`, `file:` or `tag:` of a query, by its value as compared, and whether a `-` before it leaves out. */
+export interface ScopeFilter {
+  kind: 'path' | 'file' | 'tag'
+  value: string
+  negated: boolean
+}
+
+/** What a query searches for, the operators that narrow where, and the words a note must not hold. */
 export interface SearchScope {
   text: string
-  path: string | null
-  file: string | null
-  tag: string | null
+  filters: ScopeFilter[]
   without: string[]
 }
+
+/**
+ * `path:`, `file:` or `tag:` after a space or the start, a `-` before it to leave out what it names. Only the first of
+ * each kind was taken, so `tag:proj tag:home` searched the words "tag:home"; and `-path:Notes` was a word to leave
+ * out that no note holds, so it left out nothing (third audit, files-search 5 and 6).
+ */
+const OPERATOR = /(^|\s+)(-?)(path|file|tag):("[^"]+"|\S+)(\s+|$)/i
 
 /** `-word`: a dash after a space or the start, then a word; a dash inside a word, alone or doubled is text. */
 const WITHOUT = /(^|\s+)-([^\s"-]\S*)(\s+|$)/
@@ -72,22 +87,20 @@ export function extractOperators(query: string, regex = false): SearchScope {
     // One space keeps apart the parts the operator stood between.
     text = before && after ? `${before} ${after}` : before + after
   }
-  const take = (name: string): string | null => {
-    const match = new RegExp(String.raw`(^|\s+)${name}:("[^"]+"|\S+)(\s+|$)`, 'i').exec(text)
-    if (!match) return null
+  const filters: ScopeFilter[] = []
+  for (let match = OPERATOR.exec(text); match; match = OPERATOR.exec(text)) {
     cut(match)
-    return match[2].replace(/^"|"$/g, '').toLowerCase()
+    const kind = match[3].toLowerCase() as ScopeFilter['kind']
+    const value = folded(match[4].replace(/^"|"$/g, ''))
+    filters.push({ kind, value: kind === 'tag' ? value.replace(/^#/, '') : value, negated: match[2] === '-' })
   }
-  const pathScope = take('path')
-  const fileScope = take('file')
-  const tagScope = take('tag')
   const without: string[] = []
   for (let match = WITHOUT.exec(text); !regex && match; match = WITHOUT.exec(text)) {
     cut(match)
     without.push(match[2])
   }
   if (!regex) text = text.replace(QUOTED_DASH, '$1$2')
-  return { text, path: pathScope, file: fileScope, tag: tagScope ? tagScope.replace(/^#/, '') : null, without }
+  return { text, filters, without }
 }
 
 /** Whether a note's text holds none of the words its query leaves out, by the search's case and whole-word options. */
@@ -95,12 +108,15 @@ export function holdsNoneOf(text: string, scope: SearchScope, options: SearchOpt
   return scope.without.every((word) => !searchPattern(word, { ...options, regex: false })!.test(text))
 }
 
-/** Whether a note is inside a query's `path:`, `file:` and `tag:` filters. Search and replace share it. */
+/** Whether a note is inside each of a query's operators, and outside each it leaves out. Search and replace share it. */
 export function inSearchScope(meta: NoteMeta, scope: SearchScope): boolean {
-  if (scope.path && !meta.relPath.toLowerCase().includes(scope.path)) return false
-  if (scope.file && !noteStem(path.basename(meta.relPath)).toLowerCase().includes(scope.file)) return false
+  return scope.filters.every((filter) => named(meta, filter) !== filter.negated)
+}
+
+/** Whether a note is what an operator names, its path, its name or a tag, in either Unicode form. */
+function named(meta: NoteMeta, { kind, value }: ScopeFilter): boolean {
+  if (kind === 'path') return folded(meta.relPath).includes(value)
+  if (kind === 'file') return folded(noteStem(path.basename(meta.relPath))).includes(value)
   // A tag takes in the tags nested under it, as renaming it renames them (decision 366).
-  const { tag } = scope
-  if (tag && !meta.tags.some((t) => isWithinTag(t.toLowerCase(), tag))) return false
-  return true
+  return meta.tags.some((tag) => isWithinTag(folded(tag), value))
 }

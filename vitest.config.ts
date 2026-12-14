@@ -193,6 +193,7 @@ export const FULLY_COVERED = [
   'src/shared/nl-date.ts',
   'src/shared/date-field.ts',
   'src/shared/folder-contents.ts',
+  'src/shared/folded.ts',
   'src/shared/properties.ts',
   'src/shared/view-query.ts',
   'src/shared/query.ts',

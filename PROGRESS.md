@@ -442,6 +442,7 @@
 | A board has a column for each value its property takes (534) | Done 2026-12-14 |
 | A folder of boards, pictures or PDFs says what it holds when trashed and in the trash (535) | Done 2026-12-14 |
 | An open board deleted on disk is named as deleted (536) | Done 2026-12-14 |
+| The vault search takes every operator, a dash before one, and either Unicode form (537) | Done 2026-12-14 |
 
 ## Decisions
 
@@ -7417,6 +7418,22 @@
     Mac (the list read "Synced").
     Gates: GATES536
 
+537. **The vault search takes every operator, a dash before one, and either Unicode form** (2026-12-14, the third
+    audit's files-search 4, 5 and 6). Only the first `path:`, `file:` and `tag:` of a query were operators, so `tag:proj
+    tag:home` searched the words "tag:home" and listed notes without #home that mention home. A dash before an operator,
+    which decision 495 took from Obsidian, was read as a word to leave out, `path:Notes`, that no note holds, so `tea
+    -path:Notes` left out nothing while looking filtered. And names and words were compared as written, so a note named
+    and written with `n` and a combining tilde, as macOS and some keyboards write it, was missed by `file:Señor`, by
+    `niño` and by the tree's filter typed with `ñ`, though quick open and links found it (decisions 282 and 283). A
+    query's operators are now a list of filters, each of which a note must match, or with a dash must not (`ScopeFilter`
+    in `search-pattern.ts`); names, tags, the index's words and the tree's filter compare in one form (`folded` in
+    `src/shared/folded.ts`); and typed text matches a letter in either form where it stands, so its rows and Replace all
+    find it in place (`eitherForm`). A regular expression is still searched as typed.
+    Tests: `tests/unit/search-operators.test.ts`, with a random suite that typed text finds itself written in either
+    form, failing first; `tests/ui/search-operators.test.ts`, two tags, `-path:` and `-tag:`, and a name and a word in
+    the other form in the vault search and the tree's filter, failing first on the Mac.
+    Gates: GATES537
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -7737,11 +7754,11 @@ Medium:
   values no note has (12, decision 534), a view's unsaved changes (13), a note added from a view filtered by tag (14,
   decision 532), a day with a time in a date field (15, decision 533), `is` on a checkbox or a relation (16, decision
   532), "Add a property" with a name the note has (17, decision 530).
-- Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3),
-  names and text in the other Unicode form (4), a second operator of a kind (5), `-path:`, `-tag:` and `-file:`
-  (6), Run all across two notebook languages (7), stopping a shell block, and `read` stopped at 30 s (8), focus for
-  a shell block's input (9), outputs after a block added above on disk (10), shell input and tracebacks run into
-  the line before (11).
+- Files, search and notebooks: pictures linked relative to their note through renames and moves (files-search 3), names
+  and text in the other Unicode form (4, decision 537), a second operator of a kind (5, decision 537), `-path:`, `-tag:`
+  and `-file:` (6, decision 537), Run all across two notebook languages (7), stopping a shell block, and `read` stopped
+  at 30 s (8), focus for a shell block's input (9), outputs after a block added above on disk (10), shell input and
+  tracebacks run into the line before (11).
 - Imports and the clipper: Notion titles with parentheses (import-clip 6), markdown links between imported notes
   (7), picture links in angle brackets or with a title (8), Notion property names with `?`, brackets or accents (9),
   24-hour Notion dates (10), Notion relations (11), two Notion pages of one name (12), no-break space indents (13),

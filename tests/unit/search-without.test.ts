@@ -18,9 +18,10 @@ describe('a query’s -word (decision 495)', () => {
     expect(extractOperators('-draft')).toMatchObject({ text: '', without: ['draft'] })
     expect(extractOperators('path:work plan -draft tag:#x')).toEqual({
       text: 'plan',
-      path: 'work',
-      file: null,
-      tag: 'x',
+      filters: [
+        { kind: 'path', value: 'work', negated: false },
+        { kind: 'tag', value: 'x', negated: false }
+      ],
       without: ['draft']
     })
   })

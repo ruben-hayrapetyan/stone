@@ -90,6 +90,7 @@ import { mentionLines, mentionNames } from '@shared/mention-link'
 import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, holdsNoneOf, inSearchScope, searchPattern } from './search-pattern'
+import { folded } from '@shared/folded'
 import { compareNames } from '@shared/name-order'
 import { oneAtATime } from '@shared/one-at-a-time'
 
@@ -134,10 +135,13 @@ export class Vault extends EventEmitter {
   /** Keeps a copy of every save under `.stone/snapshots` when enabled. */
   snapshotsEnabled = true
 
+  // Words in one Unicode form, so `niño` typed finds a note that writes it with a combining tilde (third audit,
+  // files-search 4).
   private search_ = new MiniSearch<IndexedDoc>({
     fields: ['title', 'body', 'tags'],
     storeFields: ['title'],
-    searchOptions: { boost: { title: 3, tags: 2 }, prefix: true, fuzzy: 0.2 }
+    processTerm: folded,
+    searchOptions: { boost: { title: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: folded }
   })
 
   async open(vaultPath: string): Promise<void> {
