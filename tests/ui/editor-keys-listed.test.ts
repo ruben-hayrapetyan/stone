@@ -6,7 +6,7 @@
  * opened the find bar while from the tree it opened the trash.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ctl, newSession, ok, until, writeVault } from './ctl'
+import { IS_MAC, ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
 
@@ -20,6 +20,8 @@ afterAll(() => {
 })
 
 const evalIn = <T>(js: string): T => ok(dir, 'eval', js).value as T
+/** The key Mod with a letter, as the list shows it on this platform. */
+const modKey = (letter: string): string => (IS_MAC ? `⌘${letter}` : `Ctrl\\+${letter}`)
 const FILTER = 'css=[role="dialog"] input[aria-label="Filter commands by name or key"]'
 /** The Keyboard list's rows as shown: each command's name, its keys and what is said under it. */
 const listed = (): string[] =>
@@ -50,9 +52,9 @@ async function inTheNote(): Promise<void> {
 
 describe('the editor’s keys in Settings › Keyboard (decision 638)', () => {
   it('lists Bold, Find and the others with the keys the editor answers', async () => {
-    expect((await filterShortcuts('bold')).join('|')).toMatch(/Bold.*⌘B/)
-    expect((await filterShortcuts('find')).join('|')).toMatch(/Find in this note.*⌘F/)
-    expect((await filterShortcuts('cmd d')).join('|')).toMatch(/Add the next match.*⌘D/)
+    expect((await filterShortcuts('bold')).join('|')).toMatch(new RegExp(`Bold.*${modKey('B')}`))
+    expect((await filterShortcuts('find')).join('|')).toMatch(new RegExp(`Find in this note.*${modKey('F')}`))
+    expect((await filterShortcuts('cmd d')).join('|')).toMatch(new RegExp(`Add the next match.*${modKey('D')}`))
   })
 
   it('names the clash when ⌘F is given to another command', async () => {
