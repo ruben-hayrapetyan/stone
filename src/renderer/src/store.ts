@@ -49,6 +49,7 @@ import { movesSettled, movesUnderWay, movingOnDisk, noteBackOnDisk, noteRemovedO
 import { recentNotesMoved } from './recents'
 import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
+import { moveElsewhereEnded, moveElsewhereStarted } from './moves-elsewhere'
 import { refreshBoards } from './boards'
 import { textFileSaves } from './text-file-saves'
 import { writeDrafts } from './lib/drafts'
@@ -840,6 +841,8 @@ export const useStone = create<StoneState>((set, get) => ({
         fileChangedOnDisk(event.relPath, event.gone === true)
         return
       }
+      if (event.type === 'moving-elsewhere') return moveElsewhereStarted(event.id, followMove)
+      if (event.type === 'moved-elsewhere') return moveElsewhereEnded(event.id, event.moved)
       // A note the disk still holds under another spelling was renamed outside Stone, not deleted (decision 450).
       if (event.type === 'note-removed') {
         if (event.to) void followMove({ kind: 'note', from: event.relPath, to: event.to })

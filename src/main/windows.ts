@@ -65,6 +65,13 @@ export function allVaultPaths(): string[] {
   return [...entries.values()].map((e) => e.vault.vaultPath).filter((p): p is string => Boolean(p))
 }
 
+/** The other windows open on a vault, which a move one of them makes in it has to reach (decision 627). */
+export function otherWindowsOn(vaultPath: string, except: BrowserWindow | null): BrowserWindow[] {
+  return [...entries.values()]
+    .filter((entry) => entry.win !== except && entry.vault.vaultPath === vaultPath && !entry.win.isDestroyed())
+    .map((entry) => entry.win)
+}
+
 export function windowCount(): number {
   return entries.size
 }

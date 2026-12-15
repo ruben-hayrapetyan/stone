@@ -530,6 +530,7 @@
 | Two windows on one vault leave the layout of the one closed last (624) | Done 2026-12-15 |
 | A PDF tab keeps its page and zoom while it stays open (625) | Done 2026-12-15 |
 | A new split opens where its split is, and a tab comes back to the line it was left at (626) | Done 2026-12-15 |
+| A note renamed in one window is followed in the other windows on its vault (627) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9204,6 +9205,20 @@
     FULLY_COVERED); tests/ui/note-opens-at-top.test.ts passing again.
     Gates: GATES626
 
+627. **A note renamed in one window is followed in the other windows on its vault** (2026-12-15, the fourth audit's
+    tabs-windows 11, medium). Each window has its own copy of the vault, and Stone's own moves were followed only in the
+    window that made them: another window on the same vault saw the old path go, struck its tab through as deleted
+    outside Stone, and Save again wrote the old file back beside the renamed one, the links pointing at the new. Main
+    now tells the other windows on the vault as a rename or move of a note, board or folder starts and as it ends
+    (`movedForAll` in `main/ipc.ts`, two new vault events). Each holds the move as its own while it is under way, so the
+    paths it removes are not taken for deletions and its saves wait (decision 615), and then follows it as its own:
+    tabs, unsaved text, closed tabs, favourites and recent notes (`moves-elsewhere.ts`). Notes whose links the move
+    rewrote reach the other window from disk, as before.
+    Tests: tests/ui/rename-other-window.test.ts (a note open in the first window renamed in a second on the same vault:
+    back in the first, its tab has the new name, is not called deleted, and typing lands in the renamed file with no old
+    file written back; seen failing on f5c4ad8, the tab keeping the old name).
+    Gates: GATES627
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9582,7 +9597,7 @@ Medium:
   620), the keys nowhere after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a
   folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8,
   fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
-  splits (10), a rename in another window (11).
+  splits (10), a rename in another window (11, fixed in decision 627).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the

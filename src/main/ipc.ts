@@ -19,7 +19,9 @@ import type {
   Settings,
   Task,
   TaskStatus,
-  ReplaceChange
+  ReplaceChange,
+  MovedElsewhere,
+  VaultEvent
 } from '@shared/types'
 import {
   buildTaskLine,
@@ -115,7 +117,7 @@ import {
   type ClipperHooks
 } from './clipper'
 import { htmlToMarkdown } from './html-markdown'
-import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
+import { activeVault, activeWindow, allVaults, otherWindowsOn, registerWindow, vaultForWindow } from './windows'
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
 import { createLayoutKeeper, readLayout } from './layouts'
@@ -220,6 +222,35 @@ function safeAllTasks(): Task[] {
 }
 
 /** Create this window's vault, wire its events to it alone, and track it. */
+let movesMade = 0
+
+/**
+ * A move one window makes, told to the other windows on its vault as it starts and as it ends. Each window has its own
+ * copy of the vault and saw only the old path go: it took the note for deleted, and Save again wrote it back beside
+ * the moved one. Told, it holds its saves while the move is under way and then follows it as its own (decision 627).
+ */
+async function movedForAll(
+  kind: MovedElsewhere['kind'],
+  from: string,
+  act: () => Promise<{ relPath: string } | { error: string }>
+): Promise<{ relPath: string }> {
+  const others = vault.vaultPath ? otherWindowsOn(vault.vaultPath, currentWindow()) : []
+  const id = ++movesMade
+  const tell = (event: VaultEvent): void => {
+    for (const win of others) if (!win.isDestroyed()) win.webContents.send('vault:event', event)
+  }
+  tell({ type: 'moving-elsewhere', id })
+  let moved: MovedElsewhere | null = null
+  try {
+    const result = await act()
+    if ('error' in result) throw new Error(result.error)
+    moved = { kind, from, to: result.relPath }
+    return result
+  } finally {
+    tell({ type: 'moved-elsewhere', id, moved })
+  }
+}
+
 const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')
 const layouts = createLayoutKeeper(layoutsFile)
 
@@ -515,22 +546,18 @@ export function registerIpc(): void {
 
   handle('notes:delete', (relPath: string) => vault.deleteNote(relPath))
 
-  handle('notes:rename', async (relPath: string, title: string) => {
-    const result = await vault.renameNote(relPath, title)
-    if ('error' in result) throw new Error(result.error)
-    return result
-  })
+  handle('notes:rename', (relPath: string, title: string) =>
+    movedForAll('note', relPath, () => vault.renameNote(relPath, title))
+  )
 
   handle('notes:backlinks', (relPath: string) => vault.backlinks(relPath))
   handle('notes:problems', (savedViews: string[]) => vault.problems(Array.isArray(savedViews) ? savedViews.map(String) : []))
   handle('notes:mentions', (relPath: string) => vault.unlinkedMentions(relPath))
   handle('notes:linkedMentions', (relPath: string) => vault.linkedMentions(relPath))
 
-  handle('notes:move', async (relPath: string, folder: string) => {
-    const result = await vault.moveNote(relPath, folder)
-    if ('error' in result) throw new Error(result.error)
-    return result
-  })
+  handle('notes:move', (relPath: string, folder: string) =>
+    movedForAll('note', relPath, () => vault.moveNote(relPath, folder))
+  )
 
   handle('notes:duplicate', async (relPath: string) => {
     const note = await vault.getNote(relPath)
@@ -579,17 +606,13 @@ export function registerIpc(): void {
     return result
   })
 
-  handle('folders:rename', async (relPath: string, name: string) => {
-    const result = await vault.renameFolder(relPath, name)
-    if ('error' in result) throw new Error(result.error)
-    return result
-  })
+  handle('folders:rename', (relPath: string, name: string) =>
+    movedForAll('folder', relPath, () => vault.renameFolder(relPath, name))
+  )
 
-  handle('folders:move', async (fromRel: string, toRel: string) => {
-    const result = await vault.movePath(fromRel, toRel)
-    if ('error' in result) throw new Error(result.error)
-    return result
-  })
+  handle('folders:move', (fromRel: string, toRel: string) =>
+    movedForAll('folder', fromRel, () => vault.movePath(fromRel, toRel))
+  )
 
   /** The folder's defining note, written the first time it is asked for. */
   handle('folders:note', async (relPath: string) => {
@@ -1069,11 +1092,7 @@ export function registerIpc(): void {
     vault.vaultPath && Array.isArray(files) ? missingFiles(vault.vaultPath, files.map(String)) : []
   )
 
-  handle('canvas:move', async (from: string, to: string) => {
-    const result = await vault.movePath(from, to)
-    if ('error' in result) throw new Error(result.error)
-    return result
-  })
+  handle('canvas:move', (from: string, to: string) => movedForAll('note', from, () => vault.movePath(from, to)))
 
   // Into the vault trash, as a note goes, where it was deleted for good (decision 578).
   handle('canvas:delete', (relPath: string) => vault.deleteFile(relPath))

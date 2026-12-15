@@ -788,6 +788,13 @@ export type CaptureAction =
   | { type: 'show' }
   | { type: 'new-note'; title: string; content?: string }
 
+/** A file, a note or a board, or a folder moved from `from` to the path `to`, as `Move` in `path-move.ts` is. */
+export interface MovedElsewhere {
+  kind: 'note' | 'folder'
+  from: string
+  to: string
+}
+
 /** Emitted by main whenever the on-disk vault changes. */
 export type VaultEvent =
   | { type: 'note-changed'; note: NoteMeta }
@@ -802,6 +809,12 @@ export type VaultEvent =
    */
   | { type: 'file-changed'; relPath: string; gone?: true }
   | { type: 'folders-changed' }
+  /**
+   * A move Stone makes in another window on this vault, under way and then made (`moved`, null when it failed), for
+   * this window to hold its saves and follow it as its own (decision 627).
+   */
+  | { type: 'moving-elsewhere'; id: number }
+  | { type: 'moved-elsewhere'; id: number; moved: MovedElsewhere | null }
   | { type: 'reindexed'; count: number }
   | { type: 'conflict'; relPath: string; backupPath: string }
   | { type: 'reminder'; title: string; body: string; relPath: string | null }
