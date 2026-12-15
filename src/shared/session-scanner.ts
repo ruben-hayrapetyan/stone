@@ -1,3 +1,5 @@
+import { anchorOf, couldBeAnchor } from './jshell-places'
+
 /**
  * Reading a notebook session's output streams, which its driver closes after each block with a marker line
  * (decision 152): what came before the marker is the block's, and the marker says how it ended.
@@ -26,7 +28,8 @@ export function scanner(
   emit: (text: string) => void,
   done: (status: string | null) => void,
   asks: () => void = () => {},
-  listens: () => void = () => {}
+  listens: () => void = () => {},
+  anchors?: (id: number) => void
 ): Scanner {
   let buf = ''
   let owed = false
@@ -44,6 +47,12 @@ export function scanner(
     for (let nl = buf.indexOf('\n'); nl !== -1; nl = buf.indexOf('\n')) {
       const line = buf.slice(0, nl)
       buf = buf.slice(nl + 1)
+      const anchor = anchors ? anchorOf(line, nonce) : null
+      if (anchor !== null) {
+        // jshell's echo of the anchor in front of the block (decision 649): its number is Stone's, not the block's.
+        anchors?.(anchor)
+        continue
+      }
       const signal = signalOf(line)
       if (signal) {
         // Said with a newline in front, as the end marker is; that newline is the protocol's.
@@ -70,7 +79,7 @@ export function scanner(
     // A partial line that cannot become the marker is the block's own output,
     // and waiting for its newline would make a prompt or a progress bar look
     // like nothing happening.
-    if (buf && !nonce.startsWith(buf) && !buf.startsWith(nonce)) {
+    if (buf && !nonce.startsWith(buf) && !buf.startsWith(nonce) && !(anchors && couldBeAnchor(buf, nonce))) {
       out += buf
       buf = ''
     }

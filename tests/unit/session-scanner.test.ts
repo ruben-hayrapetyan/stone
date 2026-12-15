@@ -60,6 +60,32 @@ describe('scanner', () => {
   })
 })
 
+describe('a scanner reading a jshell session, whose blocks start with an anchor (decision 649)', () => {
+  function anchored(chunks: string[]): { printed: string; anchors: number[] } {
+    const pieces: string[] = []
+    const anchors: number[] = []
+    const feed = scanner(NONCE, (text) => pieces.push(text), () => {}, undefined, undefined, (id) => anchors.push(id))
+    for (const chunk of chunks) feed(chunk)
+    return { printed: pieces.join(''), anchors }
+  }
+
+  it('takes the anchor out of what the block printed, and says which snippet it was', () => {
+    const block = `$12 ==> "${NONCE}:SNIPPET"\nhello\n\n${NONCE} \n`
+    expect(anchored([block])).toEqual({ printed: 'hello\n', anchors: [12] })
+  })
+
+  it('holds back a partial line that could be the anchor until the line shows whether it is', () => {
+    expect(anchored(['$1', `2 ==> "${NONCE}:SNIPPET"\nhi\n`])).toEqual({ printed: 'hi', anchors: [12] })
+    expect(anchored(['$1', '2 ==> 3\n'])).toEqual({ printed: '$12 ==> 3', anchors: [] })
+  })
+
+  it('shows such a partial line at once in a session that writes no anchor', () => {
+    const pieces: string[] = []
+    scanner(NONCE, (text) => pieces.push(text), () => {})('$1')
+    expect(pieces).toEqual(['$1'])
+  })
+})
+
 describe('a scanner settled, as input is typed or the error stream speaks (third audit, files-search 11)', () => {
   const settled = (chunks: string[], settleAfter: number): string[] => {
     const pieces: string[] = []

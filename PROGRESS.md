@@ -552,6 +552,7 @@
 | A code block in a list item runs without the item's indent (646) | Done 2026-12-15 |
 | A broken Mermaid diagram leaves nothing outside its own box (647) | Done 2026-12-15 |
 | A variable's arrow passes under the object between, to its own (648) | Done 2026-12-15 |
+| A Java notebook error names the block and its line (649) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9618,6 +9619,24 @@
     88c8649 with `b`'s wire through the first Node).
     Gates: GATES648
 
+649. **A Java notebook error names the block and its line** (2026-12-15, the fourth audit's figures-outputs 11, medium).
+    jshell splits each block into snippets, numbers them across the whole session, and names a frame by snippet: a block
+    failing on its third line said `at (#11:1)`, and a method from an earlier block `at Box.get (#9:5)`; the variable
+    was `"REPL.$JShell$11.s"`. Each Java block is now sent behind an anchor, a string expression whose echo `$12 ==>
+    "…:SNIPPET"` carries its own snippet number; the session's reader takes the echo out of the output, and the block's
+    snippets are found by splitting it as jshell does (statements, declarations with bodies, `} else`, `do … while`,
+    `}.toString()`, strings and comments; checked against jshell 25's own split). A frame is then named as a Java file's
+    is, by block and line: `at Box.get (<block 1>:4)`, `at (<block 2>:4)`, and a variable by its own name, `"s"`
+    (`shared/jshell-places.ts`). The anchor's value is left out of the variables panel. A snippet jshell rejects takes
+    no number, so a block that fails to compile part way can have the frames after that point a snippet out; it is
+    reported as an error first, and the next block starts from its own anchor.
+    Tests: tests/unit/jshell-places.test.ts (jshell's own split of a sample of statements, frames named, an anchor read
+    and held, and a random suite of blocks; 100% from the examples); tests/unit/session-scanner.test.ts (the anchor
+    taken out of the output and held when split, only in a session that writes one); tests/unit/variables.test.ts (the
+    anchors' values left out); tests/unit/java-session-lines.test.ts (real jshell: a block's own line, a method's line
+    in an earlier block, nothing of the anchor printed or listed; the first two seen failing on 3788ffe).
+    Gates: GATES649
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10009,8 +10028,8 @@ Medium:
   under the wrong block (3, fixed in decision 643), a failed block's figure drawn under the next (4, fixed in decision
   642), figures in exported HTML (5), run output in exports (6), `display()` outside a notebook (7, fixed in decision
   644), output held until a program ends (8, fixed in decision 645), a block in a list item (9, fixed in decision 646),
-  blocks and figures in callouts and quotes (10), Java errors' line numbers (11), a `boxes` figure's arrows (12, fixed
-  in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
+  blocks and figures in callouts and quotes (10), Java errors' line numbers (11, fixed in decision 649), a `boxes`
+  figure's arrows (12, fixed in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).

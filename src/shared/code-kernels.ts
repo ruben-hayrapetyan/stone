@@ -33,6 +33,7 @@
  */
 
 import { JAVA_MARKERS, javaComplete, javaEntryCall, javaShape } from './code-langs'
+import { anchorExpression } from './jshell-places'
 
 /** What a block becomes before it is written to the session. */
 export interface KernelCell {
@@ -77,6 +78,11 @@ export interface CodeKernel {
    * (decision 516). Without the path it reads nothing, as before.
    */
   pipesInput?: boolean
+  /**
+   * Whether each block is sent behind an anchor whose echo says which number its first snippet gets, by which the
+   * session names the frames of an error by block and line, as jshell does not (decision 649).
+   */
+  placesSnippets?: boolean
 }
 
 // ------------------------------------------------------------------- drivers
@@ -493,8 +499,10 @@ export const CODE_KERNELS: CodeKernel[] = [
         JAVA_MARKERS
       ].join('\n') + '\n',
     prepare: javaPrepare,
+    // The anchor first, so that the block's first snippet is the one after it (decision 649).
     wire: (code, nonce) =>
       [
+        anchorExpression(nonce),
         code,
         `System.out.print("\\n${nonce} \\n");`,
         `System.err.print("\\n${nonce}\\n");`,
@@ -505,7 +513,8 @@ export const CODE_KERNELS: CodeKernel[] = [
     // it only ever speaks to report a problem.
     classify: (line) => (line.startsWith('|') ? 'err' : 'out'),
     failed: (text) => /^\|\s+(Error|Exception)/m.test(text),
-    reject: javaReject
+    reject: javaReject,
+    placesSnippets: true
   }
 ]
 

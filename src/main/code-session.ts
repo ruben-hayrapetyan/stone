@@ -2,6 +2,7 @@ import { notFoundHint } from '@shared/not-found'
 import { movePath, type Move } from '@shared/path-move'
 import { parseVariables, variablesProbe, type SessionVariable } from '@shared/variables'
 import { scanner, type Scanner } from '@shared/session-scanner'
+import { placeBlock, placeFrames, type SnippetPlaces } from '@shared/jshell-places'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import type { Socket } from 'node:net'
@@ -116,6 +117,8 @@ interface Session {
   idle: NodeJS.Timeout | null
   /** The named pipe a shell block reads what is typed from, for a driver that reads one (decision 516). */
   inputPath: string | null
+  /** Which block and line each of jshell's snippets is, for naming an error's frames (decision 649). */
+  places: SnippetPlaces
 }
 
 /**
@@ -214,7 +217,8 @@ function deliverLate(session: Session, cell: Cell, stream: 'out' | 'err', text: 
 
 /** Hands a run of output to the block, as much of it as shows now. */
 function deliver(session: Session, cell: Cell, stream: 'out' | 'err', text: string): void {
-  const { now, passed } = cell.cap.take(stream, text)
+  const placed = session.kernel.placesSnippets ? placeFrames(text, session.places) : text
+  const { now, passed } = cell.cap.take(stream, placed)
   if (now) show(session, cell, stream, now)
   if (passed) cell.onChunk('err', HELD_BACK)
 }
@@ -316,6 +320,7 @@ async function start(
     queue: [],
     current: null,
     last: null,
+    places: new Map(),
     ready: Promise.resolve(),
     dead: false,
     idle: null,
@@ -613,7 +618,9 @@ function pump(session: Session): void {
       if (!cell.input) return
       cell.listening = true
       cell.onPhase('reading')
-    }),
+    }, session.kernel.placesSnippets ? (id) => {
+      if (!cell.quiet) placeBlock(session.places, id + 1, String(count), cell.code)
+    } : undefined),
     // What the block writes to its error stream comes after what it printed before (third audit, files-search 11).
     err: scanner(
       session.nonce,

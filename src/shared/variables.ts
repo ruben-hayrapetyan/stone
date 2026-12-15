@@ -41,10 +41,13 @@ function readPython(out: string): SessionVariable[] | null {
 
 const JSHELL_VAR = /^\|\s+(\S.*?)\s+([A-Za-z_$][\w$]*)\s+=\s(.*)$/
 
+/** The value each block's anchor leaves in jshell (decision 649), which is Stone's and no variable of the note's. */
+const ANCHOR_VALUE = /^"__STONE_\w+__:SNIPPET"$/
+
 function readJshell(out: string): SessionVariable[] {
   return out.split('\n').flatMap((line) => {
     const m = JSHELL_VAR.exec(line)
-    return m ? [{ name: m[2], type: m[1], value: m[3] }] : []
+    return m && !ANCHOR_VALUE.test(m[3]) ? [{ name: m[2], type: m[1], value: m[3] }] : []
   })
 }
 

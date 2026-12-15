@@ -40,6 +40,14 @@ describe('parseVariables', () => {
     expect(parseVariables('bash', 'x=1')).toBeNull()
   })
 
+  it('leaves out the values Stone’s anchors leave in jshell, one a block (decision 649)', () => {
+    const out = '|    int x = 5\n|    String $3 = "__STONE_ab12cd34__:SNIPPET"\n|    int $4 = 7\n'
+    expect(parseVariables('java', out)).toEqual([
+      { name: 'x', type: 'int', value: '5' },
+      { name: '$4', type: 'int', value: '7' }
+    ])
+  })
+
   it('reads an empty jshell as no variables', () => {
     expect(parseVariables('java', '')).toEqual([])
   })
