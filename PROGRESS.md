@@ -9000,7 +9000,10 @@
     finding gives. The settings auditor pressed an error toast's Copy button by mistake, writing its message to the
     system clipboard, which the brief forbade; nothing else outside its folder was touched.
     Tests: none; it changed no code.
-    Gates: GATES612
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 613. **A code or text file open in two splits keeps the typing of both** (2026-12-14, the fourth audit's tabs-windows 1,
     high). Each split of a code or text file had its own editor, and both held the file's one pending write (decision
@@ -9016,7 +9019,10 @@
     and a random suite; split-follow.ts in FULLY_COVERED); tests/ui/text-file-splits.test.ts (typing in the second split
     straight after the first keeps both on disk and in both splits; a split opened while typing waits shows it; both
     seen failing on HEAD).
-    Gates: GATES613
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 614. **Nothing takes input while a window switches vaults** (2026-12-14, the fourth audit's long-sessions 4, high). A
     switch takes seconds in a large vault (3.3 to 4.3 s for 5,500 notes), and the old vault stayed on screen, editable
@@ -9028,7 +9034,10 @@
     has gone, ends the mark and says why as before.
     Tests: tests/ui/typing-while-busy.test.ts (typing straight after a switch to a 3,000-note vault begins leaves the
     new vault without the note or the words, seen failing on HEAD, which wrote `Notes/Draft.md` there).
-    Gates: GATES614
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 615. **Typing while a note is moved or renamed is saved in the moved note** (2026-12-14, the fourth audit's
     long-sessions 3, high, its typing; the seconds a move takes are long-sessions 1 and 2). A move or a rename takes
@@ -9042,7 +9051,10 @@
     Tests: tests/unit/move-gate.test.ts (no move, one, two together, one that fails; move-gate.ts in FULLY_COVERED);
     tests/ui/typing-while-busy.test.ts (typing straight after a move or a rename in a 3,000-note vault lands in the
     moved note, the old path does not come back and no copy is left, both seen failing on HEAD).
-    Gates: GATES615
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 616. **A burst of outside changes and a large move keep the window answering** (2026-12-14, the fourth audit's
     long-sessions 1 and 2, high, and the seconds of long-sessions 3). Three costs, each paid once per note: every note
@@ -9066,7 +9078,10 @@
     with the Links panel open and typing meanwhile: no frame or round trip to main over 2 s, no reload, every backlink
     and the typing there after; a folder of 300 notes renamed answers within 5 s with the page answering throughout;
     both seen failing on HEAD, a 4.0 to 5.1 s frame and 23.4 s).
-    Gates: GATES616
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 617. **A block that prints fast is drawn every so often, not once a line** (2026-12-15, the fourth audit's
     figures-outputs 1, high). A program's output comes from main a line at a time, and each line drew the block's whole
@@ -9082,7 +9097,10 @@
     gives what drawing each as it came gives; held-output.ts in FULLY_COVERED); tests/ui/fast-output.test.ts (20,000
     lines from Python: every line shown, no frame over 2 s; a program printing without end stops within 5 s of being
     asked; both seen failing on HEAD, a 15.1 s frame, and Stop not answered within 90 s).
-    Gates: GATES617
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 618. **A board's cards are reached and used from the keyboard** (2026-12-15, the fourth audit's settings-keys 1, high).
     Tab went from a board's toolbar to four invisible "Connect from …" ports on every card, which take a drag alone,
@@ -9102,7 +9120,10 @@
     card and none for a port or a link, the arrows round four cards, Enter and Escape in a text card, Shift and an arrow
     then Delete, Enter on a note card; all five seen failing on HEAD, which made 18 stops on the board, none of them a
     card).
-    Gates: GATES618
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 619. **A note's save waits for a move only while one is under way** (2026-12-15, found by the gate for decisions 612 to
     618). Decision 615 made every save wait for Stone's own moves to settle, a turn even when none was under way, so a
@@ -9115,7 +9136,10 @@
     was written.
     Tests: tests/ui/save-race.test.ts and tests/ui/callout-types.test.ts, failing on the Mac on 973a9c4, alone and in
     the full suite, and passing after; tests/ui/typing-while-busy.test.ts still passes.
-    Gates: GATES619
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 620. **Every way of bringing a tab or a split to front puts the keys in its editor** (2026-12-15, the fourth audit's
     tabs-windows 4 and 5, medium). A click on a tab left the keys on its label, a tab dragged to another split left them
@@ -9129,7 +9153,10 @@
     Tests: tests/ui/keys-follow-tabs.test.ts (Next and Previous tab with typing landing, ⌘W and ⌘⇧T, a click on a tab,
     Split the editor from the palette and from the button, a tab dragged to another split; the click, the splits and the
     drag seen failing on 99fbde0, the rest passing there since decision 615).
-    Gates: GATES620
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 621. **Back and Forward pass over a note moved to the trash** (2026-12-15, the fourth audit's tabs-windows 3, medium).
     Back onto a trashed note showed its tab's name over an empty split, with no header, no Back or Forward and the keys
@@ -9140,7 +9167,10 @@
     and for any history a step never lands on a gone place; the three seen failing first; nav-history.ts in
     FULLY_COVERED); tests/ui/back-past-trash.test.ts (First, Short and Home followed in one tab, Short trashed: Back
     goes to First and shows it, Forward to Home; seen failing on 99fbde0, landing on Short).
-    Gates: GATES621
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 622. **A folder in the breadcrumb shows the folder and writes nothing** (2026-12-15, the fourth audit's tabs-windows 6,
     medium). A folder in a note's breadcrumb made the folder's note, `Many/Many.md` holding `# Many`, unasked and
@@ -9153,7 +9183,10 @@
     Tests: tests/ui/breadcrumb-folders.test.ts (a crumb without a folder note shows the folder open in a hidden tree
     with the keys on its row and writes no file; one with a folder note opens it; Reveal this note in the file tree
     brings out a hidden tree; the tips; all but the folder note's seen failing on 2e94dcb).
-    Gates: GATES622
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 623. **A split given the keys stays where it was read** (2026-12-15, the fourth audit's tabs-windows 9, medium). With
     one note in two splits, ⌘⌥1 back to the left split put it at the note's top, and since decision 620 a click on its
@@ -9168,7 +9201,10 @@
     above it are measured; added to the lows.
     Tests: tests/ui/one-note-two-splits.test.ts (the left split read 3,000 px down, the keys in the right: ⌘⌥1 and a
     click on the left split's tab leave it there; both seen failing on da1bf3a, at the top).
-    Gates: GATES623
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 624. **Two windows on one vault leave the layout of the one closed last** (2026-12-15, the fourth audit's tabs-windows
     2, medium). A window wrote its tabs and splits only as they changed, under the vault's path alone (decision 49), so
@@ -9182,7 +9218,10 @@
     the window left, or by a window that saved none or already closed; layouts.ts in FULLY_COVERED);
     tests/ui/window-layouts.test.ts (two splits and four tabs in the first window, Home in a second on the same vault,
     the second closed, quit and launch: the first's come back; seen failing on ee04f85, Home alone).
-    Gates: GATES624
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 625. **A PDF tab keeps its page and zoom while it stays open** (2026-12-15, the fourth audit's tabs-windows 7, medium).
     A paper read to page 3 at 150 % started over at page 1 and 100 % after a look at a note's tab, as the viewer kept
@@ -9195,7 +9234,10 @@
     let go past 64, and for any tabs and files the last place kept; pdf-places.ts in FULLY_COVERED);
     tests/ui/pdf-tab-place.test.ts (a three-page PDF read to page 3 at 150 % comes back there after a note's tab, and
     opened afresh starts at page 1 and 100 %; the first seen failing on a453f6e).
-    Gates: GATES625
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 626. **A new split opens where the split it came from is, and a tab comes back to the line it was left at** (2026-12-15,
     the fourth audit's tabs-windows 8, medium, and the low found in decision 623). A new split of a note opened at the
@@ -9213,7 +9255,10 @@
     at the same paragraph with its lines drawn; a tab shown again has the same paragraph at its top; both seen failing
     on d3bd930, with no line drawn and two paragraphs off); tests/unit/tab-places.test.ts (tab-places.ts in
     FULLY_COVERED); tests/ui/note-opens-at-top.test.ts passing again.
-    Gates: GATES626
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 627. **A note renamed in one window is followed in the other windows on its vault** (2026-12-15, the fourth audit's
     tabs-windows 11, medium). Each window has its own copy of the vault, and Stone's own moves were followed only in the
@@ -9227,7 +9272,10 @@
     Tests: tests/ui/rename-other-window.test.ts (a note open in the first window renamed in a second on the same vault:
     back in the first, its tab has the new name, is not called deleted, and typing lands in the renamed file with no old
     file written back; seen failing on f5c4ad8, the tab keeping the old name).
-    Gates: GATES627
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 628. **A settings file edited by hand shows in the window as soon as it is saved** (2026-12-15, the fourth audit's
     settings-keys 2, medium). A change to settings.json made by hand, in Stone's own settings file pane or by a sync
@@ -9239,7 +9287,10 @@
     Tests: tests/ui/settings-file-edit.test.ts (the theme and text size edited in the file show; a vault theme and a
     snippet named in it are put in and taken out again; both seen failing on 64cb6c4, the window at light and 16 px with
     neither).
-    Gates: GATES628
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 629. **With a dialog open, the app menu's commands wait as its shortcuts do** (2026-12-15, the fourth audit's
     settings-keys 3, medium). A dialog owns the keyboard, so the page leaves a shortcut alone while one is open; on
@@ -9252,7 +9303,10 @@
     Tests: tests/ui/dialog-holds-menu.test.ts (with Settings open, File › Close this tab and File › Create a note leave
     the tab and open nothing; with it closed, Close this tab closes the tab; seen failing on 3e0ebc3, the tab closed
     behind Settings).
-    Gates: GATES629
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 630. **Tab in a picker leaves the keys in its field** (2026-12-15, the fourth audit's settings-keys 4, medium). In the
     palette, Go to file and the theme picker, Tab put the keys on the first row, a button, where Escape left the picker
@@ -9262,7 +9316,10 @@
     has the same rows and gets the same; a row is still chosen with the pointer.
     Tests: tests/ui/picker-tab.test.ts (Tab in the palette, Go to file and the theme picker leaves the keys in the
     field, ArrowDown moves the highlight and Escape closes; all three seen failing on c9f1a32, the keys on a row).
-    Gates: GATES630
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 631. **Settings › Line width sets how wide the page's text runs** (2026-12-15, the fourth audit's settings-keys 5,
     medium). The slider wrote `editorWidth` and said "708px of measure.", but no stylesheet read it: the note set a
@@ -9273,7 +9330,10 @@
     is drawn at launch, from Settings and from a settings file edited by hand (decision 628).
     Tests: tests/ui/line-width.test.ts (560 to 1000 at 16 px text widens the page by 440 px; 800 at 16 px to 20 px text
     widens it by 200 px; seen failing on 4414d08, by 0 and by 177).
-    Gates: GATES631
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 632. **Closing the theme picker or Recent vaults gives the keys back** (2026-12-15, the fourth audit's settings-keys 6,
     medium). The theme picker, Recent vaults and the board's file picker focused their field with `autoFocus`, which
@@ -9283,7 +9343,10 @@
     the keys were, as Settings does.
     Tests: tests/ui/picker-focus-back.test.ts (Escape from the theme picker and from Recent vaults leaves the keys in
     the note, and what is typed next reaches the file; both seen failing on d720898, the keys on the page).
-    Gates: GATES632
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 633. **A pair whose first key opens a dialog runs, as ⌘K's do** (2026-12-15, the fourth audit's settings-keys 7,
     medium). Settings › Keyboard took ⌘P ⌘J for Open the trash without a warning, but pressing it opened Go to file and
@@ -9295,7 +9358,10 @@
     Tests: tests/ui/pair-after-dialog-key.test.ts (⌘P ⌘J opens the trash and leaves no dialog; ⌘N ⌘J opens the boards
     and makes no note; ⌘P alone still opens Go to file; the first two seen failing on 1169c0c, the view still the
     notes).
-    Gates: GATES633
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 634. **The app menu greys what does not apply to what is in front** (2026-12-15, the fourth audit's settings-keys 8,
     medium). No item in the app menu was ever greyed. With nothing open, Save, Export as Markdown, Pin this tab, Run the
@@ -9312,7 +9378,10 @@
     greyed is a change to send); tests/ui/menu-applies.test.ts (nothing open greys Export, Save and Run and keeps Close
     this tab; a greyed item can't be chosen; a note brings them back; a board greys Pin and Split and keeps Show the
     outline; seen failing on 39e89d3, every item offered).
-    Gates: GATES634
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 635. **F6 reaches the view in front in every view, and the side panel's content** (2026-12-15, the fourth audit's
     settings-keys 9, medium). Decision 125's F6 moves between the file tree, the note, the terminal, the side panel and
@@ -9327,7 +9396,10 @@
     Tests: tests/ui/f6-every-view.test.ts (F6 and Shift+F6 between the view and the status bar in the boards, views,
     library and trash; from the note F6 lands in the outline's content, not on Close panel; all five seen failing on
     33faab5, at the status bar and the panel's head).
-    Gates: GATES635
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 636. **A settings file or a PDF opened by a command gets the keys** (2026-12-15, the fourth audit's settings-keys 13,
     medium). "Open the settings file" and "Open this vault's settings file", from the palette, the Tools menu or a key,
@@ -9338,7 +9410,10 @@
     as an editor does (`data-takes-keys`, found by `focusPaneEditor`), so Go to file hands them to a PDF too.
     Tests: tests/ui/opened-with-keys.test.ts (the app's settings file chosen in the palette, the vault's settings file,
     and a PDF from Go to file each have the keys; all three seen failing on 33faab5, the keys on the page).
-    Gates: GATES636
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 637. **A vault theme and CSS snippets belong to the vault they were chosen in** (2026-12-15, the fourth audit's
     settings-keys 11, medium; the first audit's app 9 in part). Settings › Themes and plugins calls it "Vault theme",
@@ -9361,7 +9436,10 @@
     tests/ui/vault-look.test.ts (a theme and snippet chosen in one vault are drawn there, not drawn or listed in a
     second vault with a file of the same name, and back on reopening the first; seen failing on 22613b7, the second
     vault's Rose.css drawn); tests/ui/settings-file-edit.test.ts and tests/ui/editor-low.test.ts as above.
-    Gates: GATES637
+    Gates: its check passed on debian, at 100% coverage (439 files, 3,871 tests); gated together with 612 to 637 on
+    7826fce, which holds them all. Three full debian UI runs were clean (1,273 passed, 14 skipped each), and so was
+    the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
+    failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
 ## Friction log
 
