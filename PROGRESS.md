@@ -9738,7 +9738,9 @@
     Tests: tests/unit/vault-mentions.test.ts (the mentions found without reading a note from disk, seen failing on
     644028b with five reads); tests/ui/links-follow-note.test.ts (120 ms after a note is opened in a 5,000-note vault
     the panel counts its linked mentions, not the last note's; seen failing on 644028b).
-    Gates: GATES652
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 653. **The local graph starts one link out, with a depth to widen it** (2026-12-15, the fourth audit's long-sessions 12,
     medium). The local graph was fixed at two links out, so any note two steps from an index note held the whole vault:
@@ -9749,7 +9751,9 @@
     Tests: tests/unit/graph-ring.test.ts (examples and a for-any suite, 100% from the examples);
     tests/ui/local-graph-depth.test.ts (a note next to an index note shows its one neighbour, then at depth 2 sixty
     notes and the count of the rest; seen failing on 1bf74b9 with 102 drawn and no depth to choose).
-    Gates: GATES653
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 654. **A keystroke in a long paragraph costs what it costs elsewhere** (2026-12-15, the fourth audit's long-sessions 10,
     medium). Lines with no blank line between them are one paragraph, and a pasted log or transcript is a paragraph of
@@ -9766,7 +9770,9 @@
     tests/unit/long-paragraphs.test.ts (a 5,000-line paragraph read in parts cut between lines, a short one whole,
     emphasis still read); both 100% from the examples; tests/ui/long-paragraph-keys.test.ts (a key in 5,000 lines costs
     within four times a key in the same lines in paragraphs of five; seen failing on f18a5ae, 68.6 ms).
-    Gates: GATES654
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 655. **A pause in typing no longer holds up a long note while its problems are found** (2026-12-15, the first part of
     the fourth audit's long-sessions 11, medium). A note's problems, its broken links, missing headings and the rest,
@@ -9779,7 +9785,9 @@
     Tests: tests/ui/huge-note-problems.test.ts (no timer in the page runs 60 ms or more after typing in a 60,000-line
     note, seen failing on 9047f46 at 161 ms; a link to no note typed into it is still marked); the problems scenarios
     (problems, markdown-link-problems, own-links, own-anchors and 13 more) pass with the worker.
-    Gates: GATES655
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 656. **A key in a 60,000-line note reaches the screen in 25 ms, not 215** (2026-12-15, the rest of the fourth audit's
     long-sessions 11, medium). A profile of four keys in the audit's `Huge-60k.md` found the 200 ms after decision 655
@@ -9806,7 +9814,9 @@
     (`inBlock`), tests/unit/md-structure.test.ts (the lines read once, through a counting Proxy) and
     tests/unit/line-facts.test.ts (the `UNDERLINE` fact, no line read without one, and a for-any suite against reading
     every line); the new and changed modules at 100% from the examples.
-    Gates: GATES656
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 657. **A save is reported once, and the Problems list checks only what it changed** (2026-12-15, the main process's part
     of the fourth audit's long-sessions 7, medium). Five autosaves in the audit's 5,000-note vault took 4.35 s of the
@@ -9827,7 +9837,9 @@
     notes whose questions now answer differently, checked again, through a counting mock of `noteProblems`; a for-any
     suite of saves against finding every note's problems afresh; 100% from the examples);
     tests/unit/vault-problems-saved.test.ts (the same through the vault and a real save).
-    Gates: GATES657
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 658. **The overview ruler finds a long note's headings off the page** (2026-12-15, a slip of decision 656). Decision 656
     had the ruler carry its heading marks along while typing and find them again once typing pauses, on the page: 51 to
@@ -9841,7 +9853,9 @@
     Tests: tests/ui/huge-note-problems.test.ts (decision 655's scenario, seen failing at 78 ms on 91cbda5);
     tests/ui/huge-note-keys.test.ts and tests/ui/editor-features.test.ts (the ruler's heading marks after opening and
     after typing a heading); tests/unit/note-text.test.ts (words and headings read; 100%).
-    Gates: GATES658
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 659. **After a save a window reads the note saved, not the whole vault** (2026-12-15, the rest of the fourth audit's
     long-sessions 7, medium). After decision 657 each save still sent every window to read the whole vault: 5.1 MB of
@@ -9862,7 +9876,9 @@
     tests/unit/change-log.test.ts, tests/unit/vault-order.test.ts and tests/unit/vault-changes.test.ts (the log, the
     orders, and the window's merge by example and, for any run of changes, against reading the whole vault; 100% from
     the examples); the scenarios on tasks, the Start page, database views, outside changes, renames and vault switches.
-    Gates: GATES659
+    Gates: its check passed on debian, at 100% coverage (458 files, 4,026 tests); gated together with 652 to 659 on
+    f421afe, which holds them all, with c6ce1aa, the fix to decision 638's scenario. Three full debian UI runs were
+    clean (1,305 passed, 14 skipped each), and so was the full UI suite on the Mac (1,318 passed, 1 skipped).
 
 660. **A window opened on a vault shows at once, and reads the vault behind "Reading the vault…"** (2026-12-15, the
     first part of the fourth audit's long-sessions 9, medium). A window opened on a vault, as a new window is or
