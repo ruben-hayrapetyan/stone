@@ -927,8 +927,11 @@ export function Editor({
     // that split's caret and the line at its top, as VS Code's Split Editor does: the note's remembered state is
     // where an editor for it last closed, which that split may have long left (decision 626).
     const beside = ownLine === null && !fresh ? editorFor(docKey) : null
-    // An open note this window just moved left its state under its old path as its editor closed (decision 169).
-    const remembered = beside?.state ?? docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? '')
+    // A split showing the note has its current state, its blocks' ids among it: a state made afresh numbered them anew
+    // and showed each output under another block (decision 643). An open note this window just moved left its state
+    // under its old path as its editor closed (decision 169).
+    const live = editorFor(docKey)?.state
+    const remembered = live ?? docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? '')
     const kept = resumable(remembered, value, config)
     const resumed = kept && fresh ? kept.update({ selection: { anchor: openingCaret(value, docKey) } }).state : kept
 

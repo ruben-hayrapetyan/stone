@@ -546,6 +546,7 @@
 | Back returns from a board, and Go to file says a board opens in the boards view (640) | Done 2026-12-15 |
 | A note keeps every block's output; the cap counts notes, not blocks (641) | Done 2026-12-15 |
 | A failing block's figure is drawn under it, not under the next block (642) | Done 2026-12-15 |
+| A note opened afresh in a second split shows each output under its own block (643) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9528,6 +9529,21 @@
     the next block).
     Gates: GATES642
 
+643. **A note opened afresh in a second split shows each output under its own block** (2026-12-15, the fourth audit's
+    figures-outputs 3, medium). A block's output is filed under the id its editor gives the block's opening line
+    (decision 154), and an editor made afresh numbers the fences from the top, while one that has been edited handed out
+    its ids as blocks appeared. A second split made with Split the editor already starts from the split beside it
+    (decision 626), which is why the audit's own repro passes on HEAD; but a note opened afresh in the other split, from
+    the tree or Go to file, took the state its last closed editor left, or none, and numbered the blocks anew: after a
+    block was added above two run ones, the new split showed the first output under the added block. Any new editor of a
+    note now starts from a live editor of it when one is open, its ids, text and history with it, and a fresh open still
+    puts the caret on the opening line (decision 611).
+    Tests: tests/ui/split-outputs.test.ts (a split made after a block was added above shows each output under its own
+    block, as the first does; a block run in the new split shows under it in both; the note opened afresh in the other
+    split shows the outputs in place, seen failing on 6f0655a with them one block off; the first two pass on 6f0655a
+    too, through decision 626).
+    Gates: GATES643
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9916,10 +9932,10 @@ Medium:
   fixed in decision 638), a vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast
   (12, fixed in decision 639), files opened by a command without the keys (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2, fixed in decision 641), a second split's outputs
-  under the wrong block (3), a failed block's figure drawn under the next (4, fixed in decision 642), figures in
-  exported HTML (5), run output in exports (6), `display()` outside a notebook (7), output held until a program ends
-  (8), a block in a list item (9), blocks and figures in callouts and quotes (10), Java errors' line numbers (11), a
-  `boxes` figure's arrows (12), a broken Mermaid diagram's leftovers (13).
+  under the wrong block (3, fixed in decision 643), a failed block's figure drawn under the next (4, fixed in decision
+  642), figures in exported HTML (5), run output in exports (6), `display()` outside a notebook (7), output held until a
+  program ends (8), a block in a list item (9), blocks and figures in callouts and quotes (10), Java errors' line
+  numbers (11), a `boxes` figure's arrows (12), a broken Mermaid diagram's leftovers (13).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
