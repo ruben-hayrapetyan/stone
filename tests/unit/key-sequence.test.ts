@@ -1,6 +1,8 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { bindingsOf, firstKey, menuKey, reachable, secondKey, type Bindings } from '../../src/renderer/src/lib/key-sequence'
+import {
+  bindingsOf, firstKey, keysThatRun, menuKey, reachable, secondKey, type Bindings
+} from '../../src/renderer/src/lib/key-sequence'
 
 /** The shortcuts Stone ships with, as far as these examples need them. */
 const stone = bindingsOf<string>([
@@ -137,6 +139,34 @@ describe('menuKey', () => {
     ])
     expect(menuKey('settings', ['Mod+,', 'F1'], taken)).toBe('F1')
     expect(menuKey('open-folder', ['Mod+,'], taken)).toBe('Mod+,')
+  })
+})
+
+// The palette, the start page and the tips showed a key a later command had taken (decision 675).
+describe('keysThatRun', () => {
+  const table = bindingsOf([
+    ['Mod+P', 'go-to-file'],
+    ['F2', 'go-to-file'],
+    ['Mod+K Mod+P', 'go-to-file'],
+    ['Mod+P', 'view-trash'],
+    ['Mod+K Mod+T', 'theme'],
+    ['Mod+K Mod+T', 'trash-all'],
+    ['Mod+K', 'palette'],
+    ['Mod+K T', 'tidy']
+  ])
+
+  it('keeps the keys and the pairs that still run the command, in their order', () => {
+    expect(keysThatRun('go-to-file', ['F2', 'Mod+K Mod+P'], table)).toEqual(['F2', 'Mod+K Mod+P'])
+  })
+
+  it('leaves out a key or a pair a later command has taken', () => {
+    expect(keysThatRun('go-to-file', ['Mod+P', 'F2'], table)).toEqual(['F2'])
+    expect(keysThatRun('view-trash', ['Mod+P'], table)).toEqual(['Mod+P'])
+    expect(keysThatRun('theme', ['Mod+K Mod+T'], table)).toEqual([])
+  })
+
+  it('leaves out a pair that cannot be pressed, its second key taken by the palette its first opens', () => {
+    expect(keysThatRun('tidy', ['Mod+K T'], table)).toEqual([])
   })
 })
 

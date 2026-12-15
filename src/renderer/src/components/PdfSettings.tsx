@@ -1,6 +1,7 @@
 import type { Settings } from '@shared/types'
 import { useStone } from '../store'
-import { COMMANDS_BY_ID, keysFor } from '../commands'
+import { COMMANDS_BY_ID } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { SettingField } from './SettingField'
 
@@ -42,7 +43,7 @@ export function PdfSettings() {
   if (!settings) return null
 
   const command = COMMANDS_BY_ID.get('export-pdf')
-  const chord = command ? keysFor(command, settings.keybindings)[0] : null
+  const chord = command ? keysShown(command, settings.keybindings)[0] : null
 
   return (
     <section>

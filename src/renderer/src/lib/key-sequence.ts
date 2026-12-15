@@ -86,7 +86,19 @@ export function reachable<T>(binding: string, bindings: Bindings<T>): boolean {
  * runs the command; a later command that took the key left the menu showing it against both (decision 167).
  */
 export function menuKey<T>(command: T, bindings: string[], table: Bindings<T>): string | undefined {
-  return bindings.find((binding) => !binding.includes(' ') && table.single.get(binding) === command)
+  return keysThatRun(command, bindings, table).find((binding) => !binding.includes(' '))
+}
+
+/**
+ * The keys and pairs that still run a command, as the palette, the start page and a tip show them: one a later
+ * command took runs that one, and a pair whose second key the palette takes cannot be pressed (decision 675).
+ */
+export function keysThatRun<T>(command: T, bindings: string[], table: Bindings<T>): string[] {
+  return bindings.filter((binding) =>
+    binding.includes(' ')
+      ? table.pairs.get(binding) === command && reachable(binding, table)
+      : table.single.get(binding) === command
+  )
 }
 
 /** Normalised keys put Mod first. */

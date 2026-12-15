@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SearchHit } from '@shared/types'
 import { useStone } from '../store'
-import { COMMANDS, commandLabel, keysFor } from '../commands'
+import { COMMANDS, commandLabel } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { IconFolder, IconNote, IconPuzzle, IconSearch } from '../ui/icons'
 import { useFocusTrap } from '../lib/focus-trap'
@@ -88,7 +89,7 @@ export function CommandPalette() {
     const ctx = { query }
     const built = COMMANDS.filter((c) => !c.paletteHidden).map((command) => {
       const Icon = command.icon
-      const [chord = command.editorKeys?.[0]] = keysFor(command, overrides)
+      const [chord = command.editorKeys?.[0]] = keysShown(command, overrides)
       return {
         id: command.id,
         label: commandLabel(command, ctx),

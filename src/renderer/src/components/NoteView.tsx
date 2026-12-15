@@ -35,6 +35,7 @@ import { closeDeleted, saveAgain } from '../deleted-notes'
 import { convertToUtf8 } from '../not-utf8'
 import { focusPaneEditor, withPaneEditor } from '../lib/pane-focus'
 import { loadSplitNote } from '../load-split-note'
+import { tipWithKey } from '../shown-keys'
 import { renamedHeading } from '@shared/title-heading'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
@@ -508,7 +509,7 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
                 type="button"
                 className="note__crumb-file"
                 aria-label="Open another file in this pane"
-                data-tip={`Open another file in this pane (${window.stone.platform === 'darwin' ? '⌘P' : 'Ctrl P'})`}
+                data-tip={tipWithKey('Open another file in this pane', 'go-to-file', settings?.keybindings ?? {})}
               >
                 <span className="truncate">{treeLabel(relPath)}</span>
                 <IconChevronDown size={11} />

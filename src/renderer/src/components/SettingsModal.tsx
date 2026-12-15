@@ -17,7 +17,8 @@ import { SettingField } from './SettingField'
 import { BUILT_IN_THEMES } from '@shared/themes'
 import { folderSetting } from '@shared/file-names'
 import { endPreview, previewLook } from '../theme-preview'
-import { COMMANDS, keysFor } from '../commands'
+import { COMMANDS } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { VaultSet } from './VaultSet'
 import { composing } from '../lib/composing'
@@ -53,7 +54,8 @@ export function SettingsModal() {
   const open = useStone((s) => s.settingsOpen)
   const setOpen = useStone((s) => s.setSettingsOpen)
   const settings = useStone((s) => s.settings)
-  const [canvasChord] = keysFor(COMMANDS.find((command) => command.id === 'view-canvas')!, settings?.keybindings ?? {})
+  const canvasCommand = COMMANDS.find((command) => command.id === 'view-canvas')!
+  const [canvasChord] = keysShown(canvasCommand, settings?.keybindings ?? {})
   const canvasKey = canvasChord ? formatChord(canvasChord) : ''
   const vaultPath = useStone((s) => s.vaultPath)
   const updateSettings = useStone((s) => s.updateSettings)

@@ -7,7 +7,8 @@ import { canSplit as gridCanSplit, columnsOf } from '../lib/pane-grid'
 import { setTabPinned } from '../tab-pinning'
 import { ColumnDivider, RowDivider } from './PaneDividers'
 import { treeLabel } from '../lib/tree-label'
-import { COMMANDS, keysFor } from '../commands'
+import { COMMANDS } from '../commands'
+import { keysShown } from '../shown-keys'
 import { keysToFront } from '../region-focus'
 import { NoteView } from './NoteView'
 import { StartPage } from './StartPage'
@@ -172,7 +173,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   const folders = tabFolders(panes.flatMap((p) => p.tabs.map((t) => ({ path: tabPath(t.relPath), name: tabLabel(t.relPath) }))))
 
   const tabMenu = (tabId: string, index: number): MenuItem[] => {
-    const [closeKeys] = keysFor(
+    const [closeKeys] = keysShown(
       COMMANDS.find((c) => c.id === 'close-tab')!,
       useStone.getState().settings?.keybindings ?? {}
     )

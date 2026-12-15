@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react'
 import { recentForStart, starredForStart, startSections, todayForStart, type StartRow } from '@shared/start-page'
 import { useStone } from '../store'
-import { COMMANDS, commandLabel, keysFor } from '../commands'
+import { COMMANDS, commandLabel } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { today } from '../lib/dates'
 import { recentNotes } from '../recents'
@@ -30,7 +31,7 @@ function useKeyFor(): (id: string) => string | null {
   const keybindings = useStone((s) => s.settings?.keybindings)
   return (id) => {
     const command = COMMANDS.find((c) => c.id === id)
-    const [chord] = command ? keysFor(command, keybindings ?? {}) : []
+    const [chord] = command ? keysShown(command, keybindings ?? {}) : []
     return chord ? formatChord(chord) : null
   }
 }

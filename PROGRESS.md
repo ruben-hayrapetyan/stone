@@ -578,6 +578,7 @@
 | A narrow split keeps its notice, its head and its page inside it (672) | Done 2026-12-15 |
 | The "+" for a new tab stays in sight with more tabs than fit (673) | Done 2026-12-15 |
 | Tango's focus ring is at 3:1 or more on every ground (674) | Done 2026-12-15 |
+| A key given to another command is shown against that command only (675) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10115,6 +10116,22 @@
     Tests: tests/unit/theme-tokens.test.ts (the focus ring at 3:1 or more on every ground of Limestone, Basalt and
     Tango; failing first on Tango's nine grounds, 1.58 to 2.67); the token check.
     Gates: GATES674
+
+675. **A key given to another command is shown against that command only** (2026-12-15, the fourth audit's settings-keys
+    15, low). With ⌘P bound to "Open the trash", ⌘P opened the trash and the native menu dropped it from Go to a file
+    (decision 167), but the palette still listed "Go to a file ⌘P", the start page's hints "Go to a file ⌘P", and the
+    tips of "Open another file in this pane" in a note's and a document's head said ⌘P, which was written into the code.
+    Every place that shows a command's keys, the palette, the start page, the title bar, the tab menu, the settings
+    pages and those two tips, now shows the keys that still run it (`keysShown` in `shown-keys.ts`, over `keysThatRun`
+    in `lib/key-sequence.ts`, which `menuKey` now uses too): a key a later command took, or a pair whose second key the
+    palette takes, is left out, and a hint with no key left is not shown. The keyboard settings list still shows every
+    binding, since that is where they are edited.
+    Tests: tests/unit/key-sequence.test.ts (keys and pairs that still run a command kept in order; one taken by a later
+    command and an unreachable pair left out; failing first; 100%); tests/ui/taken-keys-shown.test.ts (the tip names ⌘P
+    while it runs Go to a file; once bound to the trash, the palette shows it against Open the trash and not Go to a
+    file, the tip names no key, and the start page's hints leave Go to a file out; seen failing on all three); 9
+    scenarios of keys, tips and bindings.
+    Gates: GATES675
 
 ## Friction log
 

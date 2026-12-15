@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { isDarkTheme, nextTheme, themeLabel } from '@shared/themes'
 import type { Settings } from '@shared/types'
 import { useStone, type View } from '../store'
-import { COMMANDS_BY_ID, keysFor } from '../commands'
+import { COMMANDS_BY_ID } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { exportNoteToPdf } from '../export-note'
 import { Tip } from '../ui/Tip'
@@ -47,7 +48,7 @@ const VIEWS: {
 function hintFor(id: string, overrides: Settings['keybindings']): string | undefined {
   const command = COMMANDS_BY_ID.get(id)
   if (!command) return undefined
-  const [chord] = keysFor(command, overrides)
+  const [chord] = keysShown(command, overrides)
   return chord ? formatChord(chord) : undefined
 }
 

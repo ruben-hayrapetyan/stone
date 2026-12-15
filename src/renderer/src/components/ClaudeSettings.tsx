@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ClaudeStatus, ClaudeTools } from '@shared/types'
 import { useStone } from '../store'
-import { COMMANDS_BY_ID, keysFor } from '../commands'
+import { COMMANDS_BY_ID } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { SuggestInput } from './SuggestInput'
 import { SettingField } from './SettingField'
@@ -59,7 +60,7 @@ export function ClaudeSettings() {
   if (!settings) return null
 
   const command = COMMANDS_BY_ID.get('claude')
-  const chord = command ? keysFor(command, settings.keybindings)[0] : null
+  const chord = command ? keysShown(command, settings.keybindings)[0] : null
 
   return (
     <section>

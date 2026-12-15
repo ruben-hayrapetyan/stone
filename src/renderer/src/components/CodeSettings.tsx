@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { CODE_LANGUAGES, commandFor } from '@shared/code-langs'
 import { useStone } from '../store'
-import { COMMANDS_BY_ID, keysFor } from '../commands'
+import { COMMANDS_BY_ID } from '../commands'
+import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
 import { SettingField } from './SettingField'
 import { VaultSet } from './VaultSet'
@@ -23,7 +24,7 @@ export function CodeSettings({ children }: { children?: ReactNode }) {
 
   const runners = settings.codeRunners
   const command = COMMANDS_BY_ID.get('run-code-block')
-  const chord = command ? keysFor(command, settings.keybindings)[0] : null
+  const chord = command ? keysShown(command, settings.keybindings)[0] : null
 
   const setRunner = (id: string, value: string): void => {
     const next = { ...runners }

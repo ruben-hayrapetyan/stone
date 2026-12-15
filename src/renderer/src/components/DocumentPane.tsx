@@ -6,6 +6,7 @@ import { IconChevronDown, IconCloud, IconLink, IconRefresh, IconSearch } from '.
 import { describeError } from '../lib/errors'
 import { treeLabel } from '../lib/tree-label'
 import { writeBeside } from '../write-beside'
+import { tipWithKey } from '../shown-keys'
 
 /**
  * A document, open in a pane like any note.
@@ -25,6 +26,7 @@ export function DocumentPane({
   paneIndex: number
   placeKey: string
 }) {
+  const keybindings = useStone((s) => s.settings?.keybindings)
   const documents = useStone((s) => s.documents)
   const notes = useStone((s) => s.notes)
   const openNote = useStone((s) => s.openNote)
@@ -106,7 +108,7 @@ export function DocumentPane({
         <button
           type="button"
           className="docpane__name truncate"
-          data-tip={`Open another file in this pane (${window.stone.platform === 'darwin' ? '⌘P' : 'Ctrl P'})`}
+          data-tip={tipWithKey('Open another file in this pane', 'go-to-file', keybindings ?? {})}
           onClick={() => setQuickOpen(paneIndex)}
         >
           <b className="truncate">{doc.name}</b>
