@@ -564,6 +564,7 @@
 | The overview ruler finds a long note's headings off the page (658) | Done 2026-12-15 |
 | After a save a window reads the note saved, not the whole vault (659) | Done 2026-12-15 |
 | A window opened on a vault shows at once, and reads the vault behind "Reading the vault…" (660) | Done 2026-12-15 |
+| Reading a vault reads its notes several at once, and counts each note's words once (661) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9876,6 +9877,21 @@
     where all 12,003 were already listed when the window showed); the full UI suite on the Mac.
     Gates: GATES660
 
+661. **Reading a vault reads its notes several at once, and counts each note's words once** (2026-12-15, the second part
+    of the fourth audit's long-sessions 9, medium). Reading the audit's 5,000 notes took 2.6 s of main: 1.1 s waiting on
+    one file after another, since each read was awaited before the next began, and of the 1.5 s of work, 0.46 s counting
+    words, each note's twice (once for its listing, once for the vault's total). Notes are now read sixteen at a time
+    (`fewAtATime` in `shared/few-at-a-time.ts`, answers in the list's order), and the vault's word total adds up the
+    listings' counts. A reindex there went from 2.58 s to 1.95, and stone-ctl's launch from 3.4 s to 2.7 (4.5 when the
+    audit measured it). What is left is mostly MiniSearch indexing every note (0.6 s), parsing (0.4 s) and the excerpts
+    (0.2 s). No index is kept between launches, so each launch still reads every note; keeping one is a question for the
+    user, under Open questions.
+    Tests: tests/unit/vault-reading.test.ts (a real vault of 40 notes: more than one read under way at once, and 40 word
+    counts with the same total; seen failing, one at a time and 80 counts); tests/unit/few-at-a-time.test.ts (answers in
+    order however the work finishes, never more under way than asked, an empty list, a failure, and for any list what
+    one at a time gives; 100% from the examples); the scenarios that read, reindex or count the vault.
+    Gates: GATES661
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10279,6 +10295,14 @@ Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, lo
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).
 
 ## Open questions
+
+- **Keep the vault's index between launches?** (2026-12-15, decisions 660 and 661, the fourth audit's long-sessions 9)
+  Each launch and each vault opened reads every note again: 2.7 s for 5,000 notes, about 11 s for 20,000, behind
+  "Reading the vault…". Obsidian keeps its index on disk and reads only the files changed since. Stone could keep each
+  note's listing, tasks and links in a file under its settings folder, read it at launch, and read again only the notes
+  whose time or size changed; the search index would be built behind the open window. The cost is a cache that must
+  never disagree with the files, and a file the size of the index (some MB for 5,000 notes). Recommended: yes, as its
+  own decision, after the fourth audit's other mediums.
 
 - **Where else does "Stop showing Git for this vault" go?** (2026-12-13, decision 513) The answer to the question
   before put it in the palette and "the Source Control panel's menu", and Stone has no Source Control panel: Git

@@ -44,7 +44,7 @@ import { listCanvases, readCanvas, writeCanvas } from '../canvas'
 import { RESERVED_KEYS, inferProperties, relationTargets } from '@shared/properties'
 import { folderDefinedBy, folderNotePath, homeFolder } from '@shared/folder-note'
 import { parseNote, type ParsedNote } from './parse'
-import { countWords } from '@shared/word-count'
+import { fewAtATime } from '@shared/few-at-a-time'
 import {
   carryHistory,
   appendLine,
@@ -103,6 +103,9 @@ import { oneAtATime } from '@shared/one-at-a-time'
 /** How long after a folder appears the vault looks into it again; see `lookAgain`. */
 const SECOND_LOOK_MS = 1000
 
+/** How many notes are read at once while the vault is read: enough to keep the disk busy while each is parsed. */
+const READS_AT_ONCE = 16
+
 interface IndexedDoc {
   id: string
   title: string
@@ -120,7 +123,6 @@ export class Vault extends EventEmitter {
 
   private notes = new Map<string, NoteMeta>()
   private tasks = new Map<string, Task[]>()
-  private words = new Map<string, number>()
   private hashes = new Map<string, string>()
   /** Each note's text as last read, so the Problems panel can check links against the index as it is now. */
   private contents = new Map<string, string>()
@@ -175,7 +177,6 @@ export class Vault extends EventEmitter {
     this.changes.everythingChanged()
     this.notes.clear()
     this.tasks.clear()
-    this.words.clear()
     this.hashes.clear()
     this.contents.clear()
     this.backlinkMap.clear()
@@ -214,20 +215,22 @@ export class Vault extends EventEmitter {
     if (!this.vaultPath) return
     const files = await walkMarkdown(this.vaultPath)
 
-    const read: Array<{ parsed: ParsedNote; raw: string }> = []
-    for (const file of files) {
-      try {
-        const raw = await readNote(file.absPath)
-        const parsed = parseNote(file.relPath, file.absPath, withLf(raw), {
-          mtimeMs: file.mtimeMs,
-          birthtimeMs: file.birthtimeMs,
-          size: file.size
-        })
-        read.push({ parsed, raw })
-      } catch {
-        // Unreadable file (permissions, eviction). Leave it out of the index.
-      }
-    }
+    const read = (
+      await fewAtATime(files, READS_AT_ONCE, async (file) => {
+        try {
+          const raw = await readNote(file.absPath)
+          const parsed = parseNote(file.relPath, file.absPath, withLf(raw), {
+            mtimeMs: file.mtimeMs,
+            birthtimeMs: file.birthtimeMs,
+            size: file.size
+          })
+          return [{ parsed, raw }]
+        } catch {
+          // Unreadable file (permissions, eviction). Leave it out of the index.
+          return []
+        }
+      })
+    ).flat()
 
     if (run !== this.reindexRuns) {
       await this.latestReindex
@@ -237,7 +240,6 @@ export class Vault extends EventEmitter {
     this.changes.everythingChanged()
     this.notes.clear()
     this.tasks.clear()
-    this.words.clear()
     this.hashes.clear()
     this.contents.clear()
     this.search_.removeAll()
@@ -266,7 +268,6 @@ export class Vault extends EventEmitter {
     this.changes.noteChanged(parsed.meta.relPath)
     this.notes.set(parsed.meta.relPath, parsed.meta)
     this.tasks.set(parsed.meta.relPath, parsed.tasks)
-    this.words.set(parsed.meta.relPath, countWords(text))
     this.hashes.set(parsed.meta.relPath, hashContent(raw))
     this.contents.set(parsed.meta.relPath, text)
   }
@@ -280,7 +281,6 @@ export class Vault extends EventEmitter {
     this.changes.noteChanged(relPath)
     this.notes.delete(relPath)
     this.tasks.delete(relPath)
-    this.words.delete(relPath)
     this.hashes.delete(relPath)
     this.contents.delete(relPath)
     if (this.search_.has(relPath)) this.search_.discard(relPath)
@@ -1002,7 +1002,7 @@ export class Vault extends EventEmitter {
       notes: this.notes.size,
       tasks: tasks.length,
       openTasks: tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length,
-      words: [...this.words.values()].reduce((a, b) => a + b, 0),
+      words: [...this.notes.values()].reduce((sum, note) => sum + note.words, 0),
       tags: this.tagCounts().length
     }
   }

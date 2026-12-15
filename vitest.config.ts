@@ -174,6 +174,7 @@ export const FULLY_COVERED = [
   'src/main/vault/change-log.ts',
   'src/shared/vault-order.ts',
   'src/renderer/src/lib/vault-changes.ts',
+  'src/shared/few-at-a-time.ts',
   'src/shared/data-pictures.ts',
   'src/shared/markdown-link.ts',
   'src/shared/file-stamp.ts',
