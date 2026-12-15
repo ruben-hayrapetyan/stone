@@ -1,7 +1,6 @@
 import { getSearchQuery, searchPanelOpen } from '@codemirror/search'
-import type { Text } from '@codemirror/state'
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view'
-import { headingsOf } from '../lib/quick-query'
+import { headingsOffThePage } from '../lib/note-text-client'
 import { overviewMarks } from '../lib/overview'
 import { documentOffset, jumpToLine, pageScroller } from './page-scroller'
 
@@ -30,10 +29,11 @@ class OverviewRuler {
   private frame = 0
   private readonly onResize = (): void => this.schedule()
   /**
-   * Where each heading's line starts. Finding them reads the whole note, 36 ms in 60,000 lines, so while typing they
-   * are carried along with the text and found again once it pauses (decision 656).
+   * Where each heading's line starts. Finding them reads the whole note, 50 ms in 60,000 lines, so while typing they
+   * are carried along with the text and found again, off the page, once it pauses (decisions 656 and 657).
    */
-  private headings: number[]
+  private headings: number[] = []
+  private destroyed = false
   private findTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly view: EditorView) {
@@ -44,7 +44,7 @@ class OverviewRuler {
     // Beside the page, not in it, so it stays put while the page scrolls.
     ;(this.scroller.parentElement ?? view.dom).append(this.track)
     window.addEventListener('resize', this.onResize)
-    this.headings = headingStarts(view.state.doc)
+    this.findHeadings()
     this.schedule()
   }
 
@@ -59,6 +59,7 @@ class OverviewRuler {
   }
 
   destroy(): void {
+    this.destroyed = true
     if (this.findTimer) clearTimeout(this.findTimer)
     cancelAnimationFrame(this.frame)
     window.removeEventListener('resize', this.onResize)
@@ -69,9 +70,18 @@ class OverviewRuler {
     if (this.findTimer) clearTimeout(this.findTimer)
     this.findTimer = setTimeout(() => {
       this.findTimer = null
-      this.headings = headingStarts(this.view.state.doc)
-      this.schedule()
+      this.findHeadings()
     }, TYPING_PAUSE_MS)
+  }
+
+  private findHeadings(): void {
+    const { doc } = this.view.state
+    void headingsOffThePage(doc.toString()).then((headings) => {
+      // Headings found in text typed over since are dropped; the pause after that typing finds them again.
+      if (this.destroyed || this.view.state.doc !== doc) return
+      this.headings = headings.map((heading) => doc.line(heading.line + 1).from)
+      this.schedule()
+    })
   }
 
   private schedule(): void {
@@ -120,10 +130,6 @@ class OverviewRuler {
       })
     )
   }
-}
-
-function headingStarts(doc: Text): number[] {
-  return headingsOf(doc.toString()).map((heading) => doc.line(heading.line + 1).from)
 }
 
 export const overviewRuler = ViewPlugin.fromClass(OverviewRuler)

@@ -561,6 +561,7 @@
 | A pause in typing no longer holds up a long note while its problems are found (655) | Done 2026-12-15 |
 | A key in a 60,000-line note reaches the screen in 25 ms, not 215 (656) | Done 2026-12-15 |
 | A save is reported once, and the Problems list checks only what it changed (657) | Done 2026-12-15 |
+| The overview ruler finds a long note's headings off the page (658) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9768,6 +9769,20 @@
     suite of saves against finding every note's problems afresh; 100% from the examples);
     tests/unit/vault-problems-saved.test.ts (the same through the vault and a real save).
     Gates: GATES657
+
+658. **The overview ruler finds a long note's headings off the page** (2026-12-15, a slip of decision 656). Decision 656
+    had the ruler carry its heading marks along while typing and find them again once typing pauses, on the page: 51 to
+    78 ms in 60,000 lines, at every pause, which decision 655's scenario caught (no timer of the page over 60 ms after a
+    pause). The word count's worker now reads a note's headings too (`lib/note-text.worker.ts`,
+    `lib/note-text-client.ts`, both read through `read` in `lib/note-text.ts`), and the ruler asks it when a note opens
+    and after each pause, dropping an answer for text typed over since. The longest timer after a pause in that note
+    went from 51 to 78 ms to 5 to 8. One frame of 75 to 93 ms is left after a pause there, and it is the note's 60,000
+    problems (every line of that note links to a note that does not exist) coming back from decision 655's worker and
+    being drawn; it grows with the problems, not the note, and is left.
+    Tests: tests/ui/huge-note-problems.test.ts (decision 655's scenario, seen failing at 78 ms on 91cbda5);
+    tests/ui/huge-note-keys.test.ts and tests/ui/editor-features.test.ts (the ruler's heading marks after opening and
+    after typing a heading); tests/unit/note-text.test.ts (words and headings read; 100%).
+    Gates: GATES658
 
 ## Friction log
 
