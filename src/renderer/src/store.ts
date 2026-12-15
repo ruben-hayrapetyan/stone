@@ -334,6 +334,9 @@ interface StoneState {
 
   refreshVault: () => Promise<void>
   loadLocalGraph: () => Promise<void>
+  /** How many links out the local graph reaches (decision 653). */
+  localGraphDepth: number
+  setLocalGraphDepth: (depth: number) => void
   patchNoteMeta: (relPath: string, patch: Partial<NoteMeta>) => void
 
   openNote: (relPath: string, opts?: OpenOpts) => Promise<void>
@@ -886,6 +889,11 @@ export const useStone = create<StoneState>((set, get) => ({
     }))
   },
 
+  localGraphDepth: 1,
+  setLocalGraphDepth(depth) {
+    set({ localGraphDepth: depth })
+  },
+
   async loadLocalGraph() {
     const relPath = get().activeRelPath
     if (!relPath) {
@@ -893,7 +901,7 @@ export const useStone = create<StoneState>((set, get) => ({
       return
     }
     try {
-      set({ localGraph: await window.stone.vault.localGraph(relPath, 2) })
+      set({ localGraph: await window.stone.vault.localGraph(relPath, get().localGraphDepth) })
     } catch {
       set({ localGraph: null })
     }

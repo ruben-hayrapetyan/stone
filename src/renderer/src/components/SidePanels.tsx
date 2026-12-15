@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import type { GraphData, Mention, NoteMeta, PropertyType } from '@shared/types'
+import type { Mention, NoteMeta, PropertyType } from '@shared/types'
 import { linkFirstMention, mentionNames } from '@shared/mention-link'
 import { linkedRows } from '@shared/link-lines'
 import { missingPart, previewOf } from '@shared/link-preview'
@@ -15,6 +15,7 @@ import { DocsPanel } from './DocsPanel'
 import { ProblemsPanel } from './ProblemsPanel'
 import { OutgoingLinks } from './OutgoingLinks'
 import { HistoryPanel } from './VersionsPanel'
+import { LocalGraphPanel } from './LocalGraphPanel'
 import {
   IconBook,
   IconBraces,
@@ -592,92 +593,6 @@ function CommentsPanel() {
 }
 
 // -------------------------------------------------------------- local graph
-
-/**
- * The neighbourhood of the open note, laid out on a small circle rather than
- * simulated. At the sizes a side panel allows, a force layout spends its time
- * settling into what a ring would have given immediately.
- */
-function LocalGraphPanel() {
-  const graph = useStone((s) => s.localGraph)
-  const relPath = useStone((s) => s.activeRelPath)
-  const openNote = useStone((s) => s.openNote)
-  const loadLocalGraph = useStone((s) => s.loadLocalGraph)
-
-  useEffect(() => {
-    void loadLocalGraph()
-  }, [relPath, loadLocalGraph])
-
-  if (!graph || graph.nodes.length <= 1) {
-    return <p className="panel__empty">This note has no links yet.</p>
-  }
-
-  return <GraphRing graph={graph} centre={relPath} onOpen={(p) => void openNote(p)} />
-}
-
-function GraphRing({
-  graph,
-  centre,
-  onOpen
-}: {
-  graph: GraphData
-  centre: string | null
-  onOpen: (relPath: string) => void
-}) {
-  const size = 240
-  const middle = size / 2
-  const others = graph.nodes.filter((n) => n.relPath !== centre)
-  const radius = others.length > 8 ? 92 : 74
-
-  const position = new Map<string, { x: number; y: number }>()
-  if (centre) position.set(centre, { x: middle, y: middle })
-  others.forEach((node, index) => {
-    const angle = (index / others.length) * Math.PI * 2 - Math.PI / 2
-    position.set(node.relPath, {
-      x: middle + Math.cos(angle) * radius,
-      y: middle + Math.sin(angle) * radius
-    })
-  })
-
-  return (
-    <svg className="localgraph" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Local graph">
-      {graph.edges.map((edge, index) => {
-        const a = position.get(edge.source)
-        const b = position.get(edge.target)
-        if (!a || !b) return null
-        return (
-          <line
-            key={index}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
-            className="localgraph__edge"
-          />
-        )
-      })}
-      {graph.nodes.map((node) => {
-        const point = position.get(node.relPath)
-        if (!point) return null
-        const isCentre = node.relPath === centre
-        const label = treeLabel(node.relPath)
-        return (
-          <g
-            key={node.relPath}
-            className={`localgraph__node ${isCentre ? 'localgraph__node--centre' : ''}`}
-            onClick={() => !isCentre && onOpen(node.relPath)}
-          >
-            <circle cx={point.x} cy={point.y} r={isCentre ? 7 : 4.5} />
-            <title>{node.relPath.replace(/\.md$/i, '')}</title>
-            <text x={point.x} y={point.y + (isCentre ? 20 : 16)} textAnchor="middle">
-              {label.length > 16 ? `${label.slice(0, 15)}…` : label}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
 
 // ------------------------------------------------------------------- shell
 

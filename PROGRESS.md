@@ -556,6 +556,7 @@
 | A tab left open keeps its undo history, caret and scroll (650) | Done 2026-12-15 |
 | The vault search says when it lists only the first notes (651) | Done 2026-12-15 |
 | The Links panel shows the note in front's links as it opens (652) | Done 2026-12-15 |
+| The local graph starts one link out, with a depth to widen it (653) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9675,6 +9676,17 @@
     the panel counts its linked mentions, not the last note's; seen failing on 644028b).
     Gates: GATES652
 
+653. **The local graph starts one link out, with a depth to widen it** (2026-12-15, the fourth audit's long-sessions 12,
+    medium). The local graph was fixed at two links out, so any note two steps from an index note held the whole vault:
+    5,002 notes on a ring of 240 pixels, one solid white disc with the note's dot in it. It now starts at one link, as
+    Obsidian's does, with a depth of 1, 2 or 3 above it; and the ring shows at most 60 notes, the nearest first, saying
+    how many more there are ("41 more notes not shown"), so a hub reads as a hub (`ringNodes` in `lib/graph-ring.ts`).
+    The panel moved out of `SidePanels.tsx` into `LocalGraphPanel.tsx`.
+    Tests: tests/unit/graph-ring.test.ts (examples and a for-any suite, 100% from the examples);
+    tests/ui/local-graph-depth.test.ts (a note next to an index note shows its one neighbour, then at depth 2 sixty
+    notes and the count of the rest; seen failing on 1bf74b9 with 102 drawn and no depth to choose).
+    Gates: GATES653
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10071,7 +10083,7 @@ Medium:
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
   search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7), opening a note reading
   every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10)
-  and in a 60,000-line note (11), the local graph (12).
+  and in a 60,000-line note (11), the local graph (12, fixed in decision 653).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).
