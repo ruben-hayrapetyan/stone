@@ -576,6 +576,7 @@
 | Back and Forward are greyed out with nowhere to go (670) | Done 2026-12-15 |
 | A split shows its note however it came to be open (671) | Done 2026-12-15 |
 | A narrow split keeps its notice, its head and its page inside it (672) | Done 2026-12-15 |
+| The "+" for a new tab stays in sight with more tabs than fit (673) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10090,6 +10091,18 @@
     words or past its edge; the head narrow, on one row, its folder and state apart, every button inside it; no split
     scrolling sideways; each seen failing before its fix); 13 scenarios of the head, crumbs and notices.
     Gates: GATES672
+
+673. **The "+" for a new tab stays in sight with more tabs than fit** (2026-12-15, the fourth audit's tabs-windows 19,
+    low; first noted by the first audit as nav 9, which decision 48 left). The "+" scrolled with the tabs, so with the
+    last of 20 tabs in front the strip stopped 24 px short and the "+" sat past its edge, and with an earlier tab in
+    front it was far past it. It now stays after the last tab, and is held at the strip's right edge when tabs run past
+    it, as Obsidian keeps it: sticky, opaque as tabs pass under it, the right fade ending where it begins, and the
+    active tab brought into sight clear of it (scroll padding). It stays inside the strip, which takes a tab dropped
+    after the last one.
+    Tests: tests/ui/tab-plus-in-sight.test.ts (20 tabs: with the last in front and with the first, the "+" inside the
+    strip, not over the active tab, and the button under its middle; seen failing, 24 px and 585 px past the edge); 21
+    tab strip scenarios.
+    Gates: GATES673
 
 ## Friction log
 

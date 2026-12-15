@@ -198,6 +198,9 @@ body.is-resizing * {
     #000 calc(100% - var(--fade-right)),
     transparent 100%
   );
+  /* The active tab is brought into sight clear of the "+" held at the right edge (decision 673). */
+  scroll-padding-inline-end: var(--new-room);
+  --new-room: 24px;
 }
 
 .tabstrip__tabs[data-hidden-left='true'] {
@@ -206,6 +209,15 @@ body.is-resizing * {
 
 .tabstrip__tabs[data-hidden-right='true'] {
   --fade-right: 24px;
+  /* The fade ends where the "+" begins, so the "+" itself is never faded. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--fade-left),
+    #000 calc(100% - var(--new-room) - var(--fade-right)),
+    transparent calc(100% - var(--new-room)),
+    #000 calc(100% - var(--new-room))
+  );
 }
 
 .tabstrip__tabs::-webkit-scrollbar {
@@ -310,13 +322,20 @@ body.is-resizing * {
   height: 22px;
   border: 0;
   border-radius: var(--r-xs);
-  background: none;
   cursor: pointer;
   flex: 0 0 auto;
+  /*
+   * After the last tab, and held at the strip's right edge when more tabs than fit run past it, as Obsidian keeps
+   * it: it scrolled with the tabs and sat past the edge (decision 673). Opaque, as tabs pass under it.
+   */
+  position: sticky;
+  right: 0;
+  background: var(--bg-page);
+  box-shadow: -4px 0 0 var(--bg-page);
 }
 
 .tabstrip__new:hover {
-  background: var(--bg-hover);
+  background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-page);
   color: var(--text);
 }
 
