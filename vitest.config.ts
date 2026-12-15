@@ -226,6 +226,7 @@ export const FULLY_COVERED = [
   'src/shared/canvas-retarget.ts',
   'src/shared/canvas-text.ts',
   'src/shared/card-files.ts',
+  'src/renderer/src/editor/split-follow.ts',
   'src/shared/link-preview.ts',
   'src/shared/display-protocol.ts',
   'src/shared/line-changes.ts',

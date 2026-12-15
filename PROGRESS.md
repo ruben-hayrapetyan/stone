@@ -516,6 +516,7 @@
 | Import and the note's Markdown and HTML exports are commands, in the palette and the File menu (609) | Done 2026-12-14 |
 | A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was (611) | Done 2026-12-14 |
 | A fourth audit (612) | Done 2026-12-14 |
+| A code or text file open in two splits keeps the typing of both (613) | Done 2026-12-14 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -8977,6 +8978,22 @@
     Tests: none; it changed no code.
     Gates: GATES612
 
+613. **A code or text file open in two splits keeps the typing of both** (2026-12-14, the fourth audit's tabs-windows 1,
+    high). Each split of a code or text file had its own editor, and both held the file's one pending write (decision
+    456), so typing in the second split within the write's 500 ms wrote that split's document, which never had the first
+    split's typing, over it: gone from the file and from both splits, with no notice, as decision 464's conflict copy
+    looks only for a change made on disk. A note's splits share one document and were never affected. The pane now keeps
+    a list of the editors showing each file, and a change typed in one is copied at once into the others, not added to
+    their undo history, so every split shows one text and the write holds all of it (`followedChange` in
+    `editor/split-follow.ts`: the same change when the split showed what the typed one did, else the part that differs).
+    A split opened while typing waits to be written starts from what an open split shows rather than from the disk,
+    which lacked it.
+    Tests: tests/unit/split-follow.test.ts (the same change, a drifted split brought to the typed text, nothing to do,
+    and a random suite; split-follow.ts in FULLY_COVERED); tests/ui/text-file-splits.test.ts (typing in the second split
+    straight after the first keeps both on disk and in both splits; a split opened while typing waits shows it; both
+    seen failing on HEAD).
+    Gates: GATES613
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9339,7 +9356,7 @@ High:
    500 at once crash it, losing what was typed meanwhile (long-sessions 1).
 2. Renaming a folder of 250 notes in Stone freezes a 5,000-note window for a minute and crashes it (long-sessions 2).
 3. A code or text file open in two splits loses one split's typing when the other is typed in straight after
-   (tabs-windows 1).
+   (tabs-windows 1). Fixed in decision 613.
 4. Moving or renaming one note takes 3.5 to 4.7 s in a 5,000-note vault, and typing meanwhile splits the note across
    files (long-sessions 3).
 5. Typing during a vault switch is saved into the new vault as a stray copy, and lost from its note (long-sessions 4).
