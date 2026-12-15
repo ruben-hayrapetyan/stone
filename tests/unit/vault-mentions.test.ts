@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Vault } from '../../src/main/vault/store'
 
 let root: string
@@ -36,6 +36,14 @@ describe('unlinked mentions', () => {
       ['ByHeading.md', 0, '- about two, mostly'],
       ['ByName.md', 1, 'See Second for the rest.']
     ])
+  })
+
+  it('looks in the text the vault already holds, reading no note from disk again (decision 652)', async () => {
+    const reads = vi.spyOn(Vault.prototype as unknown as { readText: (p: string) => Promise<string> }, 'readText')
+    const found = await vault.unlinkedMentions('Second.md')
+    expect(found).toHaveLength(3)
+    expect(reads).not.toHaveBeenCalled()
+    reads.mockRestore()
   })
 
   it('passes over a name in the frontmatter, code, a web address or another link (decision 217)', async () => {

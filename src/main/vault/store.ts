@@ -721,12 +721,10 @@ export class Vault extends EventEmitter {
     for (const [candidate, candidateMeta] of this.notes) {
       if (candidate === relPath || linked.has(candidate)) continue
       if (out.length >= limit) break
-      let raw: string
-      try {
-        raw = await this.readText(candidateMeta.path)
-      } catch {
-        continue
-      }
+      // The text the vault holds, as the search reads it: one file read a note cost half a second in a 5,000-note
+      // vault on each note opened (decision 652).
+      const raw = this.contents.get(candidate)
+      if (raw === undefined) continue
       // Prose only: a name in the frontmatter, code or another link is not a mention to link (decision 217).
       const line = mentionLines(raw, names)[0]
       if (line === undefined) continue

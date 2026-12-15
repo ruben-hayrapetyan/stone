@@ -555,6 +555,7 @@
 | A Java notebook error names the block and its line (649) | Done 2026-12-15 |
 | A tab left open keeps its undo history, caret and scroll (650) | Done 2026-12-15 |
 | The vault search says when it lists only the first notes (651) | Done 2026-12-15 |
+| The Links panel shows the note in front's links as it opens (652) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9661,6 +9662,19 @@
     failing on c5283ea).
     Gates: GATES651
 
+652. **The Links panel shows the note in front's links as it opens** (2026-12-15, the fourth audit's long-sessions 8,
+    medium). Opening a note waited for both of the Links panel's lists before showing either, and the unlinked mentions
+    were looked for by reading each note's file from disk, though the vault already holds every note's text: in a
+    5,000-note vault that took over half a second a note, and the panel kept the last note's "22 linked mentions" for
+    0.65 s. The unlinked mentions are now looked for in the text the vault holds; the linked ones are shown as soon as
+    they are known, with the unlinked list empty until found; and either is set only while its note is still the one in
+    front, so a slow answer for a note already left no longer overwrites the next one's (`loadLinks` in `store.ts`, used
+    by opening a note and by Back and Forward).
+    Tests: tests/unit/vault-mentions.test.ts (the mentions found without reading a note from disk, seen failing on
+    644028b with five reads); tests/ui/links-follow-note.test.ts (120 ms after a note is opened in a 5,000-note vault
+    the panel counts its linked mentions, not the last note's; seen failing on 644028b).
+    Gates: GATES652
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10056,8 +10070,8 @@ Medium:
   figure's arrows (12, fixed in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
   search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7), opening a note reading
-  every note (8), launch and switch reading every note (9), a keystroke in a long paragraph (10) and in a 60,000-line
-  note (11), the local graph (12).
+  every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10)
+  and in a 60,000-line note (11), the local graph (12).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).

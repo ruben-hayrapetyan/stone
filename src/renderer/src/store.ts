@@ -1030,11 +1030,7 @@ export const useStone = create<StoneState>((set, get) => ({
       }
     })
 
-    const [backlinks, mentions] = await Promise.all([
-      window.stone.notes.backlinks(relPath),
-      window.stone.notes.mentions(relPath).catch(() => [] as Mention[])
-    ])
-    set({ backlinks, mentions })
+    await loadLinks(relPath, set, get)
     if (get().sidePanel === 'comments') void get().loadComments()
     if (get().sidePanel === 'history') void get().loadSnapshots()
     if (get().sidePanel === 'localgraph') void get().loadLocalGraph()
@@ -2156,9 +2152,22 @@ async function hydrate(
       }
     }
   })
-  const [backlinks, mentions] = await Promise.all([
-    window.stone.notes.backlinks(relPath),
-    window.stone.notes.mentions(relPath).catch(() => [] as Mention[])
-  ])
-  set({ backlinks, mentions })
+  await loadLinks(relPath, set, get)
+}
+
+/**
+ * The Links panel's lists for a note: its linked mentions as soon as they are known, its unlinked ones once found,
+ * each only while it is still the note in front. Waiting for both showed the last note's links meanwhile, for most of
+ * a second in a large vault, and a slow answer for a note already left could overwrite the next one's (decision 652).
+ */
+async function loadLinks(
+  relPath: string,
+  set: (partial: Partial<StoneState>) => void,
+  get: () => StoneState
+): Promise<void> {
+  const mentions = window.stone.notes.mentions(relPath).catch(() => [] as Mention[])
+  const backlinks = await window.stone.notes.backlinks(relPath)
+  if (get().activeRelPath === relPath) set({ backlinks, mentions: [] })
+  const found = await mentions
+  if (get().activeRelPath === relPath) set({ mentions: found })
 }
