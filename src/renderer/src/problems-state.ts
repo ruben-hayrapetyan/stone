@@ -42,7 +42,7 @@ export function dropLiveProblems(relPath: string): void {
   if (live.delete(relPath)) publish()
 }
 
-const viewNames = (views: SavedView[]): string[] => views.flatMap((view) => [view.name, view.id])
+export const viewNames = (views: SavedView[]): string[] => views.flatMap((view) => [view.name, view.id])
 
 let cached: { notes: NoteMeta[]; views: SavedView[]; lookup: ProblemLookup } | null = null
 

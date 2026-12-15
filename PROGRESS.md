@@ -558,6 +558,7 @@
 | The Links panel shows the note in front's links as it opens (652) | Done 2026-12-15 |
 | The local graph starts one link out, with a depth to widen it (653) | Done 2026-12-15 |
 | A keystroke in a long paragraph costs what it costs elsewhere (654) | Done 2026-12-15 |
+| A pause in typing no longer holds up a long note while its problems are found (655) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9704,6 +9705,19 @@
     emphasis still read); both 100% from the examples; tests/ui/long-paragraph-keys.test.ts (a key in 5,000 lines costs
     within four times a key in the same lines in paragraphs of five; seen failing on f18a5ae, 68.6 ms).
     Gates: GATES654
+
+655. **A pause in typing no longer holds up a long note while its problems are found** (2026-12-15, the first part of
+    the fourth audit's long-sessions 11, medium). A note's problems, its broken links, missing headings and the rest,
+    were found again in the page 250 ms after each edit, and in a 60,000-line note that took 150 ms, so a key typed
+    after any pause waited for it. They are now found in a worker, as the Git gutter's diffs are (decision 138):
+    `editor/problems.worker.ts` keeps its own copy of what links are checked against, sent again whenever the vault's
+    notes or saved views change, and `editor/problems-client.ts` asks it, finding them in the page should the worker
+    fail. An answer for text that has since changed, or for a note no longer shown, is dropped, and a newer check
+    follows. Profiling the rest of the key's 200 ms is decision 656.
+    Tests: tests/ui/huge-note-problems.test.ts (no timer in the page runs 60 ms or more after typing in a 60,000-line
+    note, seen failing on 9047f46 at 161 ms; a link to no note typed into it is still marked); the problems scenarios
+    (problems, markdown-link-problems, own-links, own-anchors and 13 more) pass with the worker.
+    Gates: GATES655
 
 ## Friction log
 

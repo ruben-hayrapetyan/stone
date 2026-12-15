@@ -1,8 +1,9 @@
 import { StateEffect, StateField, type EditorState, type Extension, type Text, type Transaction } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, showTooltip, type DecorationSet, type Tooltip, type ViewUpdate } from '@codemirror/view'
-import { nextProblem, noteProblems, type Problem } from '@shared/problems'
+import { nextProblem, type Problem } from '@shared/problems'
 import { useStone } from '../store'
-import { currentLookup, dropLiveProblems, problemsIn, setLiveProblems } from '../problems-state'
+import { dropLiveProblems, problemsIn, setLiveProblems } from '../problems-state'
+import { problemsOffThePage } from './problems-client'
 import { notePathFacet } from './run-code'
 
 /**
@@ -132,16 +133,19 @@ const checker = ViewPlugin.fromClass(
 
     schedule(ms: number): void {
       if (this.timer) clearTimeout(this.timer)
-      this.timer = setTimeout(() => this.check(), ms)
+      this.timer = setTimeout(() => void this.check(), ms)
     }
 
-    check(): void {
+    async check(): Promise<void> {
       this.timer = null
       const state = this.view.state
-      if (!this.relPath || !this.view.dom.isConnected) return
-      const meta = useStone.getState().notes.find((note) => note.relPath === this.relPath)
-      const problems = noteProblems(state.doc.toString(), currentLookup(), meta?.frontmatterError ?? null, this.relPath)
-      setLiveProblems(this.relPath, problems)
+      const relPath = this.relPath
+      if (!relPath || !this.view.dom.isConnected) return
+      const meta = useStone.getState().notes.find((note) => note.relPath === relPath)
+      const problems = await problemsOffThePage(state.doc.toString(), relPath, meta?.frontmatterError ?? null)
+      // Typed into, moved to another note or closed meanwhile: a newer check is coming, or none is wanted.
+      if (this.view.state.doc !== state.doc || this.relPath !== relPath || !this.view.dom.isConnected) return
+      setLiveProblems(relPath, problems)
       const key = JSON.stringify(problems)
       if (key === this.drawn) return
       this.drawn = key
