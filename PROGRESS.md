@@ -543,6 +543,7 @@
 | A vault theme and CSS snippets belong to the vault they were chosen in (637) | Done 2026-12-15 |
 | Find, Bold and the editor's other keys are commands, listed and changeable in Settings (638) | Done 2026-12-15 |
 | Grey text meets WCAG AA in Limestone, Basalt and Tango (639) | Done 2026-12-15 |
+| Back returns from a board, and Go to file says a board opens in the boards view (640) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9481,6 +9482,24 @@
     tests/ui/themes.test.ts still passes.
     Gates: GATES639
 
+640. **Back returns from a board, and Go to file says a board opens in the boards view** (2026-12-15, the fourth audit's
+    tabs-windows 10, medium; the user's answer of 2026-12-15 under Open questions). A link to a board, or Go to file,
+    turned the window into the canvas view, and ⌃- or ⌘[ there stepped the hidden note tab's history or did nothing, so
+    the note came back only through ⌘1; ⇧↵ and ⌘↵ on a board in Go to file did what ↵ does without a word. The user
+    chose to keep boards a view of their own rather than open them in tabs. Back in the canvas view now returns to the
+    view the boards were opened from, the note a link was followed from among them, and leaves the note's own history
+    alone (`viewBackTo` in `lib/view-back.ts`, beside the trash's rule that Back from it is back to the notes; the view
+    is noted as the canvas view opens, `followBoardsOpenedFrom` in `open-board.ts`, started from App since the store is
+    not made yet when that module loads). In Go to file, ⇧↵ and ⌘↵ on a board still open it in the boards view and say
+    "A board opens in the boards view, not in a split." or "… not in a new tab." Forward does not go back into the
+    boards.
+    Tests: tests/unit/view-back.test.ts (the trash to the notes; the boards to the view they were opened from, or the
+    notes when Stone started on them; null, the tab's history, in the notes and the other views; 100% from the
+    examples); tests/ui/board-back.test.ts (⌃- and ⌘[ from a board a link was followed into return to that note, not the
+    one before it in the tab; Back from the boards opened from the views view returns there; ⇧↵ and ⌘↵ on a board in Go
+    to file say where it opens and leave one pane; all five seen failing on 9183ca9).
+    Gates: GATES640
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9858,8 +9877,9 @@ Medium:
   trashed note (3, fixed in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision
   620), the keys nowhere after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a
   folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8,
-  fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
-  splits (10), a rename in another window (11, fixed in decision 627).
+  fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), Back from a board (10,
+  fixed in decision 640, boards kept a view of their own by the user's choice), a rename in another window (11, fixed in
+  decision 627).
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a

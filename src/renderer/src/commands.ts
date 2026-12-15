@@ -53,6 +53,8 @@ import { saveAgain } from './deleted-notes'
 import { convertToUtf8 } from './not-utf8'
 import { writeDrafts } from './lib/drafts'
 import { renameInDialog } from './rename-in-dialog'
+import { boardsOpenedFrom } from './open-board'
+import { viewBackTo } from './lib/view-back'
 import {
   IconBoard,
   IconBook,
@@ -229,8 +231,11 @@ export const COMMANDS: CommandDef[] = [
     // it here took a system-wide text gesture away everywhere in the app.
     // In a note Mod+[ outdents, so VS Code's own Back key works there too.
     defaultKeys: ['Mod+[', IS_MAC ? 'Ctrl+-' : 'Alt+ArrowLeft'],
-    // The trash is laid over the notes, so Back from it is back to them.
-    run: () => (s().view === 'trash' ? s().setView('notes') : s().goBack())
+    run: () => {
+      const view = viewBackTo(s().view, boardsOpenedFrom())
+      if (view) s().setView(view)
+      else s().goBack()
+    }
   },
   {
     id: 'forward',

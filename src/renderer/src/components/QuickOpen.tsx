@@ -45,6 +45,11 @@ type Mode = 'here' | 'tab' | 'split'
 
 const LIMIT = 40
 
+function toastBoardsView(mode: 'tab' | 'split'): void {
+  const asked = mode === 'split' ? 'a split' : 'a new tab'
+  useStone.getState().toast(`A board opens in the boards view, not in ${asked}.`, 'info')
+}
+
 function emptyText(query: string, noteInFront: boolean): string {
   const parsed = parseQuickQuery(query)
   if (parsed.kind === 'symbol') return parsed.text ? `No heading in the vault matches “${parsed.text}”.` : 'Type part of a heading.'
@@ -241,9 +246,11 @@ export function QuickOpen() {
         icon: 'board' as const,
         score: hit.score,
         recency: 0,
-        open: () => {
+        open: (mode: Mode) => {
           setQuickOpen(null)
           showBoard(relPath)
+          // Boards stay a view of their own (decision 640), so the split and tab keys say so rather than nothing.
+          if (mode !== 'here') toastBoardsView(mode)
         }
       }
     })

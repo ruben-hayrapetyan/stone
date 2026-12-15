@@ -23,6 +23,7 @@ import { followLanguageServers } from './lsp-state'
 import { followProblems } from './problems-state'
 import { followGit } from './git-state'
 import { followToasts } from './notification-state'
+import { followBoardsOpenedFrom } from './open-board'
 import { followWindowWidth } from './window-width'
 import { followTerminals } from './terminal-state'
 import { TerminalPanel } from './components/TerminalPanel'
@@ -59,6 +60,7 @@ export function App() {
   useEffect(() => followProblems(), [])
   useEffect(() => followGit(), [])
   useEffect(() => followToasts(), [])
+  useEffect(() => followBoardsOpenedFrom(), [])
   useEffect(() => followWindowWidth(), [])
   useEffect(() => followTerminals(), [])
   const boot = useStone((s) => s.boot)

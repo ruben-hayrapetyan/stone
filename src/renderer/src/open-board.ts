@@ -1,5 +1,5 @@
 import { boardFor, noBoardMessage } from '@shared/board-links'
-import { useStone } from './store'
+import { useStone, type View } from './store'
 
 /** A board asked for before the canvas view was drawn, which it shows when it is. */
 let asked: string | null = null
@@ -7,6 +7,20 @@ let showing: ((relPath: string) => void) | null = null
 
 /** The board the canvas view showed last, which it comes back to (decision 582). */
 let left: string | null = null
+
+/** The view the boards were opened from, which Back returns to (decision 640). */
+let openedFrom: View | null = null
+
+/** Notes the view each switch to the boards comes from. */
+export function followBoardsOpenedFrom(): () => void {
+  return useStone.subscribe((state, before) => {
+    if (state.view === 'canvas' && before.view !== 'canvas') openedFrom = before.view
+  })
+}
+
+export function boardsOpenedFrom(): View | null {
+  return openedFrom
+}
 
 /** Kept by the canvas view as it shows each board. */
 export function rememberBoard(relPath: string | null): void {
