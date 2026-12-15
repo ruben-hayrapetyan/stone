@@ -74,7 +74,8 @@ export function ThemePicker() {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <input
-          autoFocus
+          // Focused by the focus trap, once it has noted where the keys were to give them back (decision 632).
+          data-autofocus
           className="palette__input"
           placeholder="Choose a theme; each is shown as you move to it"
           value={query}

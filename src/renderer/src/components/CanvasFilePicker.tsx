@@ -73,7 +73,8 @@ export function CanvasFilePicker({
         <input
           className="palette__input"
           placeholder="Add a note, picture, PDF or board…"
-          autoFocus
+          // Focused by the focus trap, once it has noted where the keys were to give them back (decision 632).
+          data-autofocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {

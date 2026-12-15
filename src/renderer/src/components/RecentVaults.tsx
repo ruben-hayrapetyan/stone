@@ -65,7 +65,8 @@ export function RecentVaults() {
     <div className="overlay overlay--top" onMouseDown={close} role="presentation">
       <div className="palette" ref={dialog} role="dialog" aria-modal="true" aria-label="Open a recent vault" onMouseDown={(e) => e.stopPropagation()}>
         <input
-          autoFocus
+          // Focused by the focus trap, once it has noted where the keys were to give them back (decision 632).
+          data-autofocus
           className="palette__input"
           placeholder="Open a recent vault…"
           value={query}
