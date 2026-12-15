@@ -531,6 +531,7 @@
 | A PDF tab keeps its page and zoom while it stays open (625) | Done 2026-12-15 |
 | A new split opens where its split is, and a tab comes back to the line it was left at (626) | Done 2026-12-15 |
 | A note renamed in one window is followed in the other windows on its vault (627) | Done 2026-12-15 |
+| A settings file edited by hand shows in the window as soon as it is saved (628) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9219,6 +9220,18 @@
     file written back; seen failing on f5c4ad8, the tab keeping the old name).
     Gates: GATES627
 
+628. **A settings file edited by hand shows in the window as soon as it is saved** (2026-12-15, the fourth audit's
+    settings-keys 2, medium). A change to settings.json made by hand, in Stone's own settings file pane or by a sync
+    reached the store, and Settings showed it, but the window kept its theme, text size, vault theme and snippets until
+    a relaunch or a change made in Settings, as only boot and `updateSettings` drew them (decision 113 promised that
+    hand edits stick). The settings watcher now draws what changed, as `updateSettings` does: the theme, the text size,
+    Vim mode, the vault theme and the snippets (`showSettings` in `settings-sync.ts`). A change made in Settings is in
+    the store already, so nothing is drawn twice.
+    Tests: tests/ui/settings-file-edit.test.ts (the theme and text size edited in the file show; a vault theme and a
+    snippet named in it are put in and taken out again; both seen failing on 64cb6c4, the window at light and 16 px with
+    neither).
+    Gates: GATES628
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9598,11 +9611,11 @@ Medium:
   folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8,
   fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
   splits (10), a rename in another window (11, fixed in decision 627).
-- Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
-  (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
-  two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
-  editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone and Tango contrast
-  (12), files opened by a command without the keys (13).
+- Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
+  menu bar from a dialog (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and
+  Recent vaults (6), a two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the
+  notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone and
+  Tango contrast (12), files opened by a command without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
