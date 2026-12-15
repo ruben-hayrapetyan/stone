@@ -1,0 +1,5 @@
+#!/bin/sh
+# stone-ctl for the session kept beside this script.
+export STONE_CTL_DIR="$(cd "$(dirname "$0")" && pwd)/session"
+cd /Users/rubenhayrapetyan/Downloads/Code/stone
+exec node scripts/stone-ctl.mjs "$@"

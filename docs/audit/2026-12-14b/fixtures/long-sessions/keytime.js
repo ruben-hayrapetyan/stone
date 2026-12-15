@@ -1,0 +1,1 @@
+(()=>{window.__evt=[]; window.__po && window.__po.disconnect(); window.__po=new PerformanceObserver(l=>{for(const e of l.getEntries()) if(e.name==='keydown') window.__evt.push(Math.round(e.duration))}); window.__po.observe({type:'event', durationThreshold:16, buffered:false}); return 'ok'})()

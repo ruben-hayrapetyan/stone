@@ -1,0 +1,2 @@
+(() => { const e = document.activeElement; if (!e) return 'none'; const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+return [e.tagName, e.getAttribute('role')||'', JSON.stringify(e.getAttribute('aria-label')||e.title||(e.textContent||'').trim().slice(0,40)), e.className.toString().slice(0,40), 'outline:'+cs.outlineStyle+' '+cs.outlineWidth+' '+cs.outlineColor, 'shadow:'+cs.boxShadow.slice(0,60), 'rect:'+Math.round(r.x)+','+Math.round(r.y)+','+Math.round(r.width)+'x'+Math.round(r.height)].join(' | ') })()

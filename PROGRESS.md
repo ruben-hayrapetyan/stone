@@ -515,6 +515,7 @@
 | The input-method test knows the new board's name field (608) | Done 2026-12-14 |
 | Import and the note's Markdown and HTML exports are commands, in the palette and the File menu (609) | Done 2026-12-14 |
 | A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was (611) | Done 2026-12-14 |
+| A fourth audit (612) | Done 2026-12-14 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -8964,6 +8965,18 @@
     of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
     UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
+612. **A fourth audit** (2026-12-14, the user's yes to the plan that ended the third audit's fixes). The third audit's
+    items were all fixed and the friction log held nothing open, so four auditors drove headless copies through
+    `stone-ctl` over the areas the first three read least or that changed most since: tabs, splits and windows;
+    settings, key bindings and keyboard-only use; what code blocks produce, figures and outputs; and long sessions with
+    large vaults, where the day's scroll report came from. Each wrote down what it reproduced, with the commands: 79
+    findings, 7 high (`docs/audit/2026-12-14b/`, ranked in the friction log under "Fourth audit"). Nothing in the app
+    changed. The highs are fixed first, then the medium items by area, each from a test that fails for the reason the
+    finding gives. The settings auditor pressed an error toast's Copy button by mistake, writing its message to the
+    system clipboard, which the brief forbade; nothing else outside its folder was touched.
+    Tests: none; it changed no code.
+    Gates: GATES612
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9314,6 +9327,45 @@ Low: editor 19 to 25 (20, decision 595; 21, decision 596; 23, decision 597; 24, 
   605); the Links panel lists the links out of the note too (files-search 12, decision 606); Import is a command in the
   palette and the File menu, and so are Export as HTML and as Markdown (import-clip 24, editor 25, decision 609); and a
   board's toolbar adds pictures, PDFs, boards and web pages as well as notes (canvas-views 24, decision 610).
+
+### Fourth audit (2026-12-14)
+
+`docs/audit/2026-12-14b/` (decision 612): tabs, splits and windows, settings and keyboard use, figures and run outputs,
+and long sessions with large vaults. "tabs-windows", "settings-keys", "figures-outputs" and "long-sessions" are its
+files, and the number after each entry is its place there. High first; the medium and low items after them, by area.
+
+High:
+1. A burst of outside changes, as a sync or a branch switch makes, stops a 5,000-note window for tens of seconds, and
+   500 at once crash it, losing what was typed meanwhile (long-sessions 1).
+2. Renaming a folder of 250 notes in Stone freezes a 5,000-note window for a minute and crashes it (long-sessions 2).
+3. A code or text file open in two splits loses one split's typing when the other is typed in straight after
+   (tabs-windows 1).
+4. Moving or renaming one note takes 3.5 to 4.7 s in a 5,000-note vault, and typing meanwhile splits the note across
+   files (long-sessions 3).
+5. Typing during a vault switch is saved into the new vault as a stray copy, and lost from its note (long-sessions 4).
+6. A block that prints many short lines freezes the window for over a minute, Stop included (figures-outputs 1).
+7. A canvas card cannot be reached from the keyboard (settings-keys 1).
+
+Medium:
+- Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3), Split
+  the editor leaving the keys in the old split (4), the keys nowhere after a tab is moved, closed or clicked (5), the
+  breadcrumb writing a folder note (6), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits
+  jumping to its top (9), boards in tabs and splits (10), a rename in another window (11).
+- Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
+  (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
+  two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
+  editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone and Tango contrast
+  (12), files opened by a command without the keys (13).
+- Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
+  (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
+  `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
+  figures in callouts and quotes (10), Java errors' line numbers (11), a `boxes` figure's arrows (12), a broken Mermaid
+  diagram's leftovers (13).
+- Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
+  (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
+  note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
+
+Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file.
 
 ## Open questions
 
