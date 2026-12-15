@@ -11,10 +11,18 @@ import { pageScroller, jumpToLine } from './page-scroller'
 /** Rows past this many would cover too much of the note. */
 const MOST_ROWS = 5
 
+/** How long typing pauses before the note is read again for its headings and blocks. */
+const TYPING_PAUSE_MS = 250
+
 class StickyScroll {
   private readonly scroller: HTMLElement
   private readonly box: HTMLElement
+  /**
+   * The note's lines as last read. Reading them, and its headings and blocks from them, takes 17 ms in 60,000 lines,
+   * so while typing the rows stay as they were and the note is read again once it pauses (decision 656).
+   */
   private lines: string[] | null = null
+  private readTimer: ReturnType<typeof setTimeout> | null = null
   private shown = ''
   private frame = 0
 
@@ -31,15 +39,25 @@ class StickyScroll {
   }
 
   update(update: ViewUpdate): void {
-    if (update.docChanged) this.lines = null
+    if (update.docChanged) this.readAgainOnPause()
     const panels = update.state.facet(showPanel) !== update.startState.facet(showPanel)
-    if (update.docChanged || update.geometryChanged || panels) this.schedule()
+    if (update.geometryChanged || panels) this.schedule()
   }
 
   destroy(): void {
+    if (this.readTimer) clearTimeout(this.readTimer)
     cancelAnimationFrame(this.frame)
     this.scroller.removeEventListener('scroll', this.schedule)
     this.box.remove()
+  }
+
+  private readAgainOnPause(): void {
+    if (this.readTimer) clearTimeout(this.readTimer)
+    this.readTimer = setTimeout(() => {
+      this.readTimer = null
+      this.lines = null
+      this.schedule()
+    }, TYPING_PAUSE_MS)
   }
 
   private readonly schedule = (): void => {

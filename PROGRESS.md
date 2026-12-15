@@ -559,6 +559,7 @@
 | The local graph starts one link out, with a depth to widen it (653) | Done 2026-12-15 |
 | A keystroke in a long paragraph costs what it costs elsewhere (654) | Done 2026-12-15 |
 | A pause in typing no longer holds up a long note while its problems are found (655) | Done 2026-12-15 |
+| A key in a 60,000-line note reaches the screen in 25 ms, not 215 (656) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9719,6 +9720,33 @@
     (problems, markdown-link-problems, own-links, own-anchors and 13 more) pass with the worker.
     Gates: GATES655
 
+656. **A key in a 60,000-line note reaches the screen in 25 ms, not 215** (2026-12-15, the rest of the fourth audit's
+    long-sessions 11, medium). A profile of four keys in the audit's `Huge-60k.md` found the 200 ms after decision 655
+    in passes that each read the whole note at every key. The status bar counted its words, 100 ms, even while hidden,
+    as the count ran before the bar checked whether it was shown; it now counts only while shown, in a worker once
+    typing pauses (`lib/word-count-client.ts`). The marks beside the scrollbar found every heading again, 36 ms; their
+    places are now carried along with each edit and the headings found again on a pause. The brackets' rules, given as
+    language data, were worked out for whatever rule a key asked for, and indenting on input asks at every key, which
+    parsed up to the caret, 48 ms at the end of the note; they are now worked out only when the brackets are asked for.
+    The twisty of the note's first heading found where its section ended, reading to the note's end, 16 ms; a heading
+    folds when the line under it is not a heading as high, which is all `headingFolds` in `editor/heading-fold.ts`
+    reads. Where the caret was, for the menus and suggestions, read every line for code blocks, 12 ms; prose is now
+    answered by the fence index the editor keeps (`FenceIndex.inBlock`). Sticky scroll read the note again at every key
+    and every change of the page's height, 17 ms; it reads it again once typing pauses, and its headings and blocks are
+    read once per reading (`lib/md-structure.ts`), which also spares each scroll. A note's maths macros, 7 ms, are read
+    only when a formula is drawn, and its setext headings, 8 ms, are not looked for in a note with no line of `=` or `-`
+    alone (a new `UNDERLINE` line fact). Measured with the audit's probes: a key to its frame from 215 ms to 25 in
+    `Huge-60k.md`, at the top and the end, and from 80 to 13 in `Huge-20k.md`; a 1,000-line note takes 11.
+    Tests: tests/ui/huge-note-keys.test.ts (the middle of eight keys to their frame, near the top and at the end of a
+    60,000-line note, within 40 ms of a 200-line note's, seen failing on 7977786 at 204 and 175 against 50; the status
+    bar's count and the ruler's marks still follow typing); tests/unit/heading-fold.test.ts (one line read of 100,000,
+    and a for-any suite against the section's end), tests/unit/write-context.test.ts (prose answered without reading the
+    note), tests/unit/pairs-editor.test.ts (asking another rule parses nothing more), tests/unit/fence-index.test.ts
+    (`inBlock`), tests/unit/md-structure.test.ts (the lines read once, through a counting Proxy) and
+    tests/unit/line-facts.test.ts (the `UNDERLINE` fact, no line read without one, and a for-any suite against reading
+    every line); the new and changed modules at 100% from the examples.
+    Gates: GATES656
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10115,7 +10143,8 @@ Medium:
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
   search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7), opening a note reading
   every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10,
-  fixed in decision 654) and in a 60,000-line note (11), the local graph (12, fixed in decision 653).
+  fixed in decision 654) and in a 60,000-line note (11, fixed in decisions 655 and 656), the local graph (12, fixed in
+  decision 653).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).

@@ -44,30 +44,53 @@ export interface StickyLine {
   level: number
 }
 
+/** Where a note's code blocks run, and its headings outside them, in order. */
+interface Shape {
+  spans: FenceSpan[]
+  headings: StickyLine[]
+}
+
+/**
+ * Each note's shape, by the lines it was read from. Sticky scroll asks again at every scroll and every change of the
+ * page's height, of lines it read once, and reading them each time took 17 ms in 60,000 lines (decision 656).
+ */
+const shapes = new WeakMap<string[], Shape>()
+
+function shapeOf(lines: string[]): Shape {
+  let shape = shapes.get(lines)
+  if (shape !== undefined) return shape
+  const spans = fenceSpans(lines)
+  // The blocks are in order and do not overlap, so one walk down them serves
+  // every line: searching them all per line grew with lines times blocks (decision 128).
+  let next = 0
+  const inBlock = (line: number): boolean => {
+    while (next < spans.length && spans[next].end < line) next++
+    return spans[next] !== undefined && spans[next].start <= line
+  }
+  const headings: StickyLine[] = []
+  // A setext heading is pinned as a `#` one is (decision 490).
+  setextAsAtx(lines).forEach((text, line) => {
+    const heading = inBlock(line) ? null : HEADING.exec(text)
+    if (heading) headings.push({ line, text: headingText(heading[2]), level: heading[1].length })
+  })
+  shape = { spans, headings }
+  shapes.set(lines, shape)
+  return shape
+}
+
 /**
  * What stays pinned while `top` is the first line in view: the headings it
  * sits under, outermost first, and the opening line of a code block it is in.
  */
 export function stickyLines(lines: string[], top: number): StickyLine[] {
-  const spans = fenceSpans(lines)
-  // The blocks are in order and do not overlap, so one walk down them serves
-  // every line: searching them all per line grew with lines times blocks (decision 128).
-  let next = 0
-  const blockAt = (line: number): FenceSpan | undefined => {
-    while (next < spans.length && spans[next].end < line) next++
-    return spans[next] !== undefined && spans[next].start <= line ? spans[next] : undefined
-  }
+  const { spans, headings } = shapeOf(lines)
   const chain: StickyLine[] = []
-  // A setext heading is pinned as a `#` one is (decision 490).
-  const headingLines = setextAsAtx(lines)
-  for (let line = 0; line < top; line++) {
-    const heading = blockAt(line) ? null : HEADING.exec(headingLines[line])
-    if (!heading) continue
-    const level = heading[1].length
-    while (chain.length > 0 && chain[chain.length - 1].level >= level) chain.pop()
-    chain.push({ line, text: headingText(heading[2]), level })
+  for (const heading of headings) {
+    if (heading.line >= top) break
+    while (chain.length > 0 && chain[chain.length - 1].level >= heading.level) chain.pop()
+    chain.push(heading)
   }
-  const block = blockAt(top)
+  const block = spans.find((span) => span.start <= top && top <= span.end)
   if (block && block.start < top) chain.push({ line: block.start, text: lines[block.start].trim(), level: 0 })
   return chain
 }

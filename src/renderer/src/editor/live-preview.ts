@@ -76,6 +76,7 @@ import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
 import { repeatedTitle } from './title-line'
 import { hiddenMarkEnd } from './heading-mark'
+import { headingFolds, headingLevel } from './heading-fold'
 import { changesReveal, comparedLines, editorFocus, liveLines as caretLines, revealHold, revealing, setEditorFocus } from './live-lines'
 import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
@@ -306,12 +307,11 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
     if (fence) return lineNumber
   }
 
-  const heading = /^ {0,3}(#{1,6})\s/.exec(text)
-  if (heading) {
-    const level = heading[1].length
+  const level = headingLevel(text)
+  if (level > 0) {
     for (let n = lineNumber + 1; n <= doc.lines; n++) {
-      const next = /^ {0,3}(#{1,6})\s/.exec(doc.line(n).text)
-      if (next && next[1].length <= level) return n - 1
+      const next = headingLevel(doc.line(n).text)
+      if (next > 0 && next <= level) return n - 1
     }
     return doc.lines
   }
@@ -337,6 +337,8 @@ function sectionEnd(state: EditorState, lineNumber: number): number {
 
 /** True when this line owns something worth collapsing. */
 export function isFoldable(state: EditorState, lineNumber: number): boolean {
+  const level = headingLevel(state.doc.line(lineNumber).text)
+  if (level > 0 && !fencesOf(state.doc).has(lineNumber)) return headingFolds(state.doc, lineNumber, level)
   return sectionEnd(state, lineNumber) > lineNumber
 }
 
@@ -451,6 +453,18 @@ function macrosOf(doc: Text): ReturnType<typeof collectLatexMacros> {
 }
 
 /**
+ * Makes formulas with the note's macros, read when the first is made. Most keys have no formula on screen, and reading
+ * the macros reads the whole note: 7 ms a key in 60,000 lines (decision 656).
+ */
+function formulasOf(doc: Text): (tex: string, display: boolean) => MathWidget {
+  let read: { macros: ReturnType<typeof collectLatexMacros>; key: string } | null = null
+  return (tex, display) => {
+    read ??= { macros: macrosOf(doc), key: JSON.stringify(macrosOf(doc)) }
+    return new MathWidget(tex, display, read.macros, read.key)
+  }
+}
+
+/**
  * Shift-Enter inside a fenced block: get out of it.
  *
  * A code block swallows Tab and Enter, so once the caret is in one there is no
@@ -532,8 +546,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
   const attachments = handlers.attachmentsFolder()
   const noteFolder = folderOf(state.facet(notePathFacet))
   const taken = new Set<number>()
-  const macros = macrosOf(doc)
-  const macrosKey = JSON.stringify(macros)
+  const formula = formulasOf(doc)
 
   const liveLines = caretLines(state)
 
@@ -597,7 +610,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
                 ? new QueryWidget(body)
                 : isToc
                   ? new TocWidget(contentsEntries(doc.toString(), body), contentsLevels(body))
-                  : new MathWidget(body, true, macros, macrosKey),
+                  : formula(body, true),
         block: true
       })
     )
@@ -654,7 +667,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
     claim(
       line,
       line,
-      Decoration.replace({ widget: new MathWidget(inline[1], true, macros, macrosKey), block: true })
+      Decoration.replace({ widget: formula(inline[1], true), block: true })
     )
   }
 
@@ -732,8 +745,7 @@ function buildDecorations(
   const todayISO = toISODate(new Date())
   const attachments = handlers.attachmentsFolder()
   const noteFolder = folderOf(view.state.facet(notePathFacet))
-  const macros = macrosOf(doc)
-  const macrosKey = JSON.stringify(macros)
+  const formula = formulasOf(doc)
   const facts = factsOf(doc)
 
   // Lines holding a cursor show their raw markers so they stay editable.
@@ -1130,7 +1142,7 @@ function buildDecorations(
             state,
             base + at,
             base + at + math[0].length,
-            Decoration.replace({ widget: new MathWidget(math[1], false, macros, macrosKey) })
+            Decoration.replace({ widget: formula(math[1], false) })
           )
         }
       }

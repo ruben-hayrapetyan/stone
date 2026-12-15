@@ -3,7 +3,7 @@ import { StateField, type ChangeSet, type Text } from '@codemirror/state'
 import { TABLE_ROW_RE, TABLE_RULE_RE, tableLine } from '@shared/table-model'
 import { fencesOf } from './fence-index'
 import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
-import { setextHeadings, type SetextHeading } from '@shared/setext'
+import { UNDERLINE as UNDERLINE_RE, setextHeadings, type SetextHeading } from '@shared/setext'
 
 /**
  * What kind of line each line of a note is, for the passes that read every
@@ -87,6 +87,8 @@ export const EMBED = 128
 export const FENCE_MARK = 256
 export const CONFLICT = 512
 export const FOOTNOTE_REF = 1024
+/** A line of `=` or `-` alone, which could underline a setext heading. */
+export const UNDERLINE = 2048
 
 /** How many `>` a line opens with. 0 for a line that is not quoted, or is Git's `>>>>>>> origin/main`. */
 export function quoteDepth(text: string): number {
@@ -100,10 +102,12 @@ function footnotesIn(text: string): number {
 }
 
 function flagsOf(text: string): number {
+  // Git's `=======` underlines the words above it all the same, as markdown reads it.
+  const underline = UNDERLINE_RE.test(text) ? UNDERLINE : 0
   // As markdown the `>>>>>>>` line was a quote, which hid the conflict (decision 172).
-  if (CONFLICT_MARKER_RE.test(text)) return CONFLICT
+  if (CONFLICT_MARKER_RE.test(text)) return CONFLICT | underline
   const trimmed = text.trim()
-  let flags = 0
+  let flags = underline
   if (/^ {0,3}#{1,6}\s/.test(text)) flags |= HEADING
   if (/^\s*>/.test(text)) flags |= QUOTE
   if (COMMENT_FENCE_RE.test(text)) flags |= COMMENT_FENCE
@@ -133,6 +137,11 @@ export class LineFacts {
 
   is(n: number, flag: number): boolean {
     return (this.flags[n - 1] & flag) !== 0
+  }
+
+  /** Whether any line has the fact. */
+  some(flag: number): boolean {
+    return this.flags.some((flags) => (flags & flag) !== 0)
   }
 
   quoteDepth(n: number): number {
@@ -306,8 +315,13 @@ function fencePairs(doc: Text, facts: LineFacts): LineRange[] {
  * opens and closes nothing. An unclosed block runs to the end of the note,
  * which is what the writer sees in Obsidian and what the exporter drops.
  */
-/** The note's setext headings, their lines from 0 (decision 490). */
-export const setextOf = perVersion((doc): SetextHeading[] => setextHeadings(doc.toJSON()))
+/**
+ * The note's setext headings, their lines from 0 (decision 490). A note with no line that could underline one has
+ * none, and is not read for them: 8 ms a key in 60,000 lines (decision 656).
+ */
+export const setextOf = perVersion((doc): SetextHeading[] =>
+  factsOf(doc).some(UNDERLINE) ? setextHeadings(doc.toJSON()) : []
+)
 
 export const commentRanges = perVersion((doc) => {
   const fences = fencesOf(doc)

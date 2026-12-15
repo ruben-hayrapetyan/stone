@@ -91,6 +91,29 @@ function edited(before: string, from: number, to: number, insert: string): { ind
   return { index: updateFences(scanFences(state.doc), tr.state.doc, tr.changes), after: tr.state.doc }
 }
 
+describe('FenceIndex.inBlock (decision 656)', () => {
+  const index = (...lines: string[]) => scanFences(Text.of(lines))
+
+  it('is true on a closed block’s lines, its two fences included, and false around it', () => {
+    const fences = index('Words', '```js', 'let a = 1', '```', 'After')
+    expect([1, 2, 3, 4, 5].map((n) => fences.inBlock(n))).toEqual([false, true, true, true, false])
+  })
+
+  it('is true from the opening of a block left open to the end of the note', () => {
+    const fences = index('Words', '```py', 'x = 1')
+    expect([1, 2, 3].map((n) => fences.inBlock(n))).toEqual([false, true, true])
+  })
+
+  it('is true between $$ lines', () => {
+    const fences = index('$$', 'x^2', '$$', 'Words')
+    expect([1, 2, 3, 4].map((n) => fences.inBlock(n))).toEqual([true, true, true, false])
+  })
+
+  it('is false throughout a note with no fence', () => {
+    expect(index('One', 'Two').inBlock(1)).toBe(false)
+  })
+})
+
 describe('updateFences', () => {
   const NOTE = 'intro\n```js\nlet a\n```\nmiddle\n$$\nx\n$$\nend'
 

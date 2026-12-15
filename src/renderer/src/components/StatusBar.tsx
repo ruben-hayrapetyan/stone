@@ -3,7 +3,7 @@ import { isDocTarget, useStone } from '../store'
 import { cursorSnapshot, subscribeCursor } from '../editor/status-feed'
 import { noteSessions, subscribeSessions } from '../editor/run-code'
 import { statusItems } from '../lib/status-line'
-import { countWords } from '@shared/word-count'
+import { useWordCount } from '../lib/word-count-client'
 import { countBySeverity, problemCountLabel } from '@shared/problems'
 import { useVaultProblems } from './ProblemsPanel'
 import { IconWarning, IconX } from '../ui/icons'
@@ -28,7 +28,9 @@ export function StatusBar() {
   const cursor = useSyncExternalStore(subscribeCursor, cursorSnapshot)
   // Sessions change outside the store; the version makes the list read again.
   const sessionsVersion = useSyncExternalStore(subscribeSessions, sessionVersion)
-  const words = useMemo(() => (content === null ? 0 : countWords(content)), [content])
+  // Counted only while the bar is shown: hidden, it counted a long note's words at every key all the same
+  // (decision 656).
+  const words = useWordCount(shown ? relPath : null, content)
   const problems = useVaultProblems()
   const counts = useMemo(() => countBySeverity(problems.flatMap((note) => note.problems)), [problems])
   const setSidePanel = useStone((s) => s.setSidePanel)

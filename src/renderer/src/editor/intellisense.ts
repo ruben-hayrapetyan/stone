@@ -17,6 +17,7 @@ import { symbolsIn, type CodeSymbol } from '../lib/symbols'
 import { vocabFor } from '../lib/vocab'
 import { useStone } from '../store'
 import { closesFence, fenceOpening } from '@shared/fences'
+import { fencesOf } from './fence-index'
 
 /**
  * Suggestions inside the two places a note stops being prose: an equation and
@@ -162,8 +163,14 @@ export function contextAt(state: EditorState, pos: number): WriteContext {
   if (cache && cache.doc === doc && cache.pos === pos) return cache.context
 
   const line = doc.lineAt(pos).number
-  const blocks = scanBlocks(doc)
   let context: WriteContext = { kind: 'prose' }
+  // Most keys are typed in prose, which the fence index the editor keeps answers without reading every line for
+  // blocks: 12 ms a key in 60,000 lines (decision 656).
+  if (!fencesOf(doc).inBlock(line)) {
+    cache = { doc, pos, context }
+    return context
+  }
+  const blocks = scanBlocks(doc)
 
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i]

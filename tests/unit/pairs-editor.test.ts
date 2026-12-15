@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
-import { LanguageDescription, ensureSyntaxTree, type LanguageSupport } from '@codemirror/language'
+import { LanguageDescription, ensureSyntaxTree, syntaxTreeAvailable, type LanguageSupport } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
 import { closeBrackets, insertBracket } from '@codemirror/autocomplete'
@@ -270,6 +270,35 @@ describe('Go to Bracket and Select to Bracket', () => {
     const state = stateOf('js', 'f(a, b|c)')
     expect(show(state.update(selectToBracket(state)!).state, 'js')).toBe('f⟦(a, bc)⟧')
     expect(selectToBracket(stateOf('js', 'x = |1'))).toBeNull()
+  })
+})
+
+describe('the brackets’ language data, far down a long note (decision 656)', () => {
+  /**
+   * A note whose code block lies past what a new editor parses at once, and near enough for the brackets' rules to
+   * parse to it within their budget on a slow machine: 3,000 repeats were past it on debian.
+   */
+  const farBlock = (): EditorState =>
+    EditorState.create({
+      doc: `${'Words go here.\n\n'.repeat(300)}\`\`\`js\nlet a = 1\n\`\`\``,
+      extensions: [markdown({ base: markdownLanguage, codeLanguages: languages }), pairs()]
+    })
+  const inTheBlock = (state: EditorState): number => state.doc.toString().indexOf('= 1')
+
+  it('parses nothing more when another rule, such as indenting on input, is asked for at every key', () => {
+    const state = farBlock()
+    expect(syntaxTreeAvailable(state, inTheBlock(state))).toBe(false)
+    state.languageDataAt('indentOnInput', inTheBlock(state))
+    expect(syntaxTreeAvailable(state, inTheBlock(state))).toBe(false)
+  })
+
+  it('still gives the block’s own brackets when they are asked for', () => {
+    const state = farBlock()
+    const near = stateOf('js', 'let a = |1')
+    // Stone's own come first; a parsed block adds its grammar's after them.
+    const [asked] = state.languageDataAt('closeBrackets', inTheBlock(state))
+    expect(asked).toEqual(near.languageDataAt('closeBrackets', near.selection.main.head)[0])
+    expect(asked).not.toEqual(near.languageDataAt('closeBrackets', 0)[0])
   })
 })
 

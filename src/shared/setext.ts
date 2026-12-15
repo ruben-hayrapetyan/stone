@@ -7,7 +7,7 @@ import { frontmatterLines, proseLines } from './visible-text'
  * section under one found nothing.
  */
 
-const UNDERLINE = /^ {0,3}(?:(=+)|-+)[ \t]*$/
+export const UNDERLINE = /^ {0,3}(?:(=+)|-+)[ \t]*$/
 /** A `#` heading or a rule: a block of its own, so words after it begin a new paragraph. */
 const OWN_BLOCK = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:-[ \t]*){3,}$)/
 /** A list item, a quote, a table row or HTML: the words after it, up to a blank line, are its own. */

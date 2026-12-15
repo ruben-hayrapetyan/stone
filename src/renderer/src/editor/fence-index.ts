@@ -47,6 +47,12 @@ export class FenceIndex {
     return this.get(n) !== undefined
   }
 
+  /** Whether line `n` is in a fenced region, its fence lines included, or opens one left open to the end. */
+  inBlock(n: number): boolean {
+    const region = this.regions[this.lastStartingBy(n)]
+    return region !== undefined && (region.end === 0 || n <= region.end)
+  }
+
   /** Whether a scan reaching line `n` would be outside every fence. */
   outsideBefore(n: number): boolean {
     const region = this.regions[this.lastStartingBy(n - 1)]

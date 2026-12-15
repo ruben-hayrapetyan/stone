@@ -218,10 +218,16 @@ export function pairs(file?: PairContext): Extension {
     file ? fileContext.of(file) : [],
     autoClosed,
     Prec.highest(
-      EditorState.languageData.of((state, pos) => {
-        const rules = rulesAt(state, pos)
-        return [{ closeBrackets: { brackets: rules.brackets, before: rules.before, stringPrefixes: rules.stringPrefixes ?? [] } }]
-      })
+      // Worked out only when the brackets are what is asked for. Indenting on input asks the language data at every
+      // key, and the rules parse up to the caret: 48 ms a key at the end of a 60,000-line note (decision 656).
+      EditorState.languageData.of((state, pos) => [
+        {
+          get closeBrackets() {
+            const rules = rulesAt(state, pos)
+            return { brackets: rules.brackets, before: rules.before, stringPrefixes: rules.stringPrefixes ?? [] }
+          }
+        }
+      ])
     )
   ]
 }

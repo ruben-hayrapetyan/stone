@@ -133,3 +133,28 @@ describe('stickyLines in a long note', () => {
     )
   })
 })
+
+/**
+ * Sticky scroll asks again at every scroll and every change of the page's height, of lines it read once: reading
+ * them all each time took 17 ms in 60,000 lines (PROGRESS.md decision 656).
+ */
+describe('stickyLines, asked again of the same lines (decision 656)', () => {
+  it('reads them once, however often it is asked', () => {
+    const doc = Array.from({ length: 1000 }, (_, i) => (i % 100 === 0 ? `## Part ${i}` : i === 550 ? '```' : 'prose'))
+    let reads = 0
+    const counted = new Proxy(doc, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads++
+        return Reflect.get(target, key, receiver)
+      }
+    })
+    expect(stickyLines(counted, 450)).toEqual([{ line: 400, text: 'Part 400', level: 2 }])
+    reads = 0
+    expect(stickyLines(counted, 350)).toEqual([{ line: 300, text: 'Part 300', level: 2 }])
+    expect(stickyLines(counted, 950)).toEqual([
+      { line: 500, text: 'Part 500', level: 2 },
+      { line: 550, text: '```', level: 0 }
+    ])
+    expect(reads).toBeLessThan(5)
+  })
+})

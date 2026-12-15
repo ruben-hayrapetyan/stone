@@ -1,4 +1,5 @@
 import { getSearchQuery, searchPanelOpen } from '@codemirror/search'
+import type { Text } from '@codemirror/state'
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view'
 import { headingsOf } from '../lib/quick-query'
 import { overviewMarks } from '../lib/overview'
@@ -13,6 +14,9 @@ import { documentOffset, jumpToLine, pageScroller } from './page-scroller'
 /** Past this many matches a search marks the track solid, and finding them all costs more than it tells. */
 const MOST_HITS = 2000
 
+/** How long typing pauses before the headings are found again. */
+const TYPING_PAUSE_MS = 250
+
 interface Item {
   kind: 'heading' | 'hit' | 'caret'
   top: number
@@ -25,6 +29,12 @@ class OverviewRuler {
   private readonly track: HTMLElement
   private frame = 0
   private readonly onResize = (): void => this.schedule()
+  /**
+   * Where each heading's line starts. Finding them reads the whole note, 36 ms in 60,000 lines, so while typing they
+   * are carried along with the text and found again once it pauses (decision 656).
+   */
+  private headings: number[]
+  private findTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly view: EditorView) {
     this.scroller = pageScroller(view)
@@ -34,19 +44,34 @@ class OverviewRuler {
     // Beside the page, not in it, so it stays put while the page scrolls.
     ;(this.scroller.parentElement ?? view.dom).append(this.track)
     window.addEventListener('resize', this.onResize)
+    this.headings = headingStarts(view.state.doc)
     this.schedule()
   }
 
   update(update: ViewUpdate): void {
+    if (update.docChanged) {
+      this.headings = this.headings.map((from) => update.changes.mapPos(from))
+      this.findHeadingsOnPause()
+    }
     if (update.docChanged || update.selectionSet || update.geometryChanged || update.transactions.some((tr) => tr.effects.length > 0)) {
       this.schedule()
     }
   }
 
   destroy(): void {
+    if (this.findTimer) clearTimeout(this.findTimer)
     cancelAnimationFrame(this.frame)
     window.removeEventListener('resize', this.onResize)
     this.track.remove()
+  }
+
+  private findHeadingsOnPause(): void {
+    if (this.findTimer) clearTimeout(this.findTimer)
+    this.findTimer = setTimeout(() => {
+      this.findTimer = null
+      this.headings = headingStarts(this.view.state.doc)
+      this.schedule()
+    }, TYPING_PAUSE_MS)
   }
 
   private schedule(): void {
@@ -58,10 +83,11 @@ class OverviewRuler {
     const { state } = this.view
     const offset = documentOffset(this.view, this.scroller)
     const at = (pos: number): number => offset + this.view.lineBlockAt(pos).top
-    const items: Item[] = headingsOf(state.doc.toString()).map((heading) => {
-      const line = state.doc.line(heading.line + 1)
-      return { kind: 'heading', top: at(line.from), line: line.number }
-    })
+    const items: Item[] = this.headings.map((from) => ({
+      kind: 'heading',
+      top: at(from),
+      line: state.doc.lineAt(from).number
+    }))
     const query = searchPanelOpen(state) ? getSearchQuery(state) : null
     if (query?.valid) {
       const cursor = query.getCursor(state)
@@ -94,6 +120,10 @@ class OverviewRuler {
       })
     )
   }
+}
+
+function headingStarts(doc: Text): number[] {
+  return headingsOf(doc.toString()).map((heading) => doc.line(heading.line + 1).from)
 }
 
 export const overviewRuler = ViewPlugin.fromClass(OverviewRuler)

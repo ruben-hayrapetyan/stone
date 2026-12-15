@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { EditorState, Text } from '@codemirror/state'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   CALLOUT,
   COMMENT_FENCE,
@@ -12,6 +12,7 @@ import {
   QUOTE,
   TABLE_ROW,
   TABLE_RULE,
+  UNDERLINE,
   calloutRuns,
   commentRanges,
   factsOf,
@@ -21,11 +22,13 @@ import {
   lineFactsField,
   markedFences,
   scanLineFacts,
+  setextOf,
   updateLineFacts,
   type LineFacts
 } from '../../src/renderer/src/editor/line-facts'
 import { fencesOf, type FenceIndex } from '../../src/renderer/src/editor/fence-index'
 import { closesFence, fenceOpening, type FenceOpening } from '../../src/shared/fences'
+import { setextHeadings } from '../../src/shared/setext'
 
 /**
  * What each line of a note is, kept per version and rebuilt from the last by
@@ -227,6 +230,34 @@ describe('the asides on a line (decision 236)', () => {
   })
 })
 
+describe('setextOf, and the lines that could underline a heading (decision 656)', () => {
+  it('marks a line of = or - alone, under three spaces of indent at most', () => {
+    const facts = scanLineFacts(Text.of(['===', '---', '   --', '    ---', '- item', '=a']))
+    expect([1, 2, 3, 4, 5, 6].map((n) => facts.is(n, UNDERLINE))).toEqual([true, true, true, false, false, false])
+  })
+
+  it('finds the headings underlined with = or -', () => {
+    expect(setextOf(Text.of(['Title', '=====', '', 'Part', '---']))).toEqual([
+      { start: 0, underline: 1, level: 1 },
+      { start: 3, underline: 4, level: 2 }
+    ])
+  })
+
+  it('finds one underlined with seven =, the line Git also writes between the sides of a conflict', () => {
+    expect(scanLineFacts(Text.of(['======='])).is(1, UNDERLINE)).toBe(true)
+    expect(setextOf(Text.of(['Title', '=======']))).toEqual([{ start: 0, underline: 1, level: 1 }])
+  })
+
+  it('reads no line of a note where no line could underline a heading', () => {
+    const doc = Text.of(Array.from({ length: 10_000 }, (_, n) => `Line ${n}`))
+    // The editor keeps the facts up to date edit by edit.
+    factsOf(doc)
+    const read = vi.spyOn(doc, 'toJSON')
+    expect(setextOf(doc)).toEqual([])
+    expect(read).not.toHaveBeenCalled()
+  })
+})
+
 describe('updateLineFacts', () => {
   const edited = (before: string, from: number, to: number, insert: string): { facts: LineFacts; after: Text } => {
     const state = EditorState.create({ doc: before })
@@ -401,6 +432,16 @@ describe('what the facts answer, for any note', () => {
     fc.assert(
       fc.property(note, (text) => {
         expect(calloutRuns(text)).toEqual(oldCalloutRuns(text))
+      })
+    )
+  })
+
+  it('finds the same setext headings as reading every line', () => {
+    const underlined = fc.array(fc.constantFrom('Words', '===', '---', '=======', '', '- item', '```', '---\ntitle: x'))
+    fc.assert(
+      fc.property(underlined, (lines) => {
+        const text = Text.of(lines.length ? lines.join('\n').split('\n') : [''])
+        expect(setextOf(text)).toEqual(setextHeadings(text.toJSON()))
       })
     )
   })
