@@ -45,7 +45,7 @@ import { reloadOpenNote } from './outside-change'
 import { readVault } from './vault-read'
 import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
-import { movesSettled, movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
+import { movesSettled, movesUnderWay, movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import { recentNotesMoved } from './recents'
 import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
@@ -469,8 +469,9 @@ const saves = createSaveQueue((relPath) => writeDoc(relPath), 900)
 
 async function writeDoc(relPath: string): Promise<void> {
   // Not while a move or rename Stone makes is under way, which would write the old path back beside the moved note:
-  // the note's buffer follows the move, and its save is made again under the new path (decision 615).
-  await movesSettled()
+  // the note's buffer follows the move, and its save is made again under the new path (decision 615). Waited on
+  // only then: a save that waited a turn every time took in typing it had always left to the next save (decision 619).
+  if (movesUnderWay()) await movesSettled()
   // Read at write time, so a save queued behind another writes the newest text.
   const doc = useStone.getState().docs[relPath]
   if (!doc || doc.deletedOnDisk || doc.notUtf8) return

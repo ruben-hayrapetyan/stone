@@ -66,6 +66,9 @@ describe('Obsidian’s callout types and their aliases (third audit, editor 9)',
   it('are each drawn in their type’s tint and glyph, and none as an unknown type is', async () => {
     ok(dir, 'resize', '1280x2600')
     ok(dir, 'call', 'openNote', JSON.stringify('Kinds.md'))
+    // The note opens with the caret at its top, on a callout, whose source the caret's line shows while it has the
+    // keys, which the editor before it had (decisions 611 and 615).
+    ok(dir, 'eval', 'document.activeElement?.blur(); 1')
     const drawn = await until(looks, (found) => Object.keys(found).length === KINDS.length, 15_000).catch(looks)
     expect(Object.keys(drawn).sort()).toEqual([...KINDS].sort())
     for (const [type, aliases] of Object.entries(TYPES)) {

@@ -522,6 +522,7 @@
 | A burst of outside changes and a large move keep the window answering (616) | Done 2026-12-14 |
 | A block that prints fast is drawn every so often, not once a line (617) | Done 2026-12-15 |
 | A board's cards are reached and used from the keyboard (618) | Done 2026-12-15 |
+| A note's save waits for a move only while one is under way (619) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9084,6 +9085,19 @@
     then Delete, Enter on a note card; all five seen failing on HEAD, which made 18 stops on the board, none of them a
     card).
     Gates: GATES618
+
+619. **A note's save waits for a move only while one is under way** (2026-12-15, found by the gate for decisions 612 to
+    618). Decision 615 made every save wait for Stone's own moves to settle, a turn even when none was under way, so a
+    save took in text typed in that turn, which it had always left to the next save; tests/ui/save-race.test.ts,
+    decision 110's typing during a save, no longer saw the edit land while the write was on its way. A save now waits
+    only while a move is under way. The gate also found tests/ui/callout-types.test.ts drawing the first callout as its
+    source: the note it opens starts with the caret at its top (decision 611), on a callout, and since decision 615 the
+    editor that replaces one with the keys takes them, as following a link or Back should; the caret's line shows its
+    source then, as anywhere in the editor. The test now takes the keys away before it looks, as the editor was when it
+    was written.
+    Tests: tests/ui/save-race.test.ts and tests/ui/callout-types.test.ts, failing on the Mac on 973a9c4, alone and in
+    the full suite, and passing after; tests/ui/typing-while-busy.test.ts still passes.
+    Gates: GATES619
 
 ## Friction log
 

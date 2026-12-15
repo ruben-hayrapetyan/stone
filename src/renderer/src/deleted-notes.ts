@@ -36,6 +36,10 @@ export function movesSettled(): Promise<void> {
   return moves.settled()
 }
 
+export function movesUnderWay(): boolean {
+  return moves.underWay()
+}
+
 async function checkRemoved(relPath: string): Promise<void> {
   if (moves.underWay()) {
     setTimeout(() => void checkRemoved(relPath), SETTLE_MS)
