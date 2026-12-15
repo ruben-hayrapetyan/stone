@@ -550,6 +550,7 @@
 | A Python block run on its own has display() and draws the figures it leaves open (644) | Done 2026-12-15 |
 | Ruby, Perl, Lua, C and C++ show output as they print it, and keep it when they crash (645) | Done 2026-12-15 |
 | A code block in a list item runs without the item's indent (646) | Done 2026-12-15 |
+| A broken Mermaid diagram leaves nothing outside its own box (647) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9591,6 +9592,17 @@
     on b78e6a8 with the IndentationError).
     Gates: GATES646
 
+647. **A broken Mermaid diagram leaves nothing outside its own box** (2026-12-15, the fourth audit's figures-outputs 13,
+    medium). Mermaid lays a diagram out in a scratch element it adds to the page's body; when the source would not
+    parse, it drew its error graphic there and left it. The note showed its own "could not be drawn" box, but the bomb
+    and "Syntax error in text" sat below the app, and opening the manual at a section later scrolled the page 50 px up
+    under it, the top bar gone, until a reload. Both the editor's diagrams and the print window's now draw through one
+    helper that removes the scratch element whether the drawing worked or not (`drawMermaid` in `lib/mermaid-draw.ts`).
+    Tests: tests/ui/mermaid-leftovers.test.ts (a diagram that will not parse says so in its box; nothing of Mermaid's is
+    left on the page's body; opening the manual at a section leaves the page unscrolled and the top bar at the top; the
+    last two seen failing on 02ffd83, `dstone-mermaid-1` left and the bar at -50).
+    Gates: GATES647
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9983,7 +9995,7 @@ Medium:
   642), figures in exported HTML (5), run output in exports (6), `display()` outside a notebook (7, fixed in decision
   644), output held until a program ends (8, fixed in decision 645), a block in a list item (9, fixed in decision 646),
   blocks and figures in callouts and quotes (10), Java errors' line numbers (11), a `boxes` figure's arrows (12), a
-  broken Mermaid diagram's leftovers (13).
+  broken Mermaid diagram's leftovers (13, fixed in decision 647).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).

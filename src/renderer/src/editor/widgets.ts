@@ -39,6 +39,7 @@ import {
   type TableModel
 } from './table'
 import { CELL_MARKERS, enterTableCell, TABLE_CELL_ACTIONS, wrapInCell } from './table-cell-commands'
+import { drawMermaid } from '../lib/mermaid-draw'
 
 /**
  * The block and inline widgets live preview swaps in for raw markdown.
@@ -840,8 +841,8 @@ export class MermaidWidget extends WidgetType {
     wrap.textContent = 'Rendering diagram…'
 
     void loadMermaid()
-      .then((mermaid) => mermaid.render(`stone-mermaid-${++mermaidSeq}`, this.source))
-      .then(({ svg }) => {
+      .then((mermaid) => drawMermaid(mermaid, `stone-mermaid-${++mermaidSeq}`, this.source))
+      .then((svg) => {
         wrap.innerHTML = svg
       })
       .catch((err: Error) => {

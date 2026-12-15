@@ -32,6 +32,7 @@ import 'katex/dist/katex.min.css'
 import '../styles/tokens.css'
 import '../styles/viz.css'
 import '../styles/print.css'
+import { drawMermaid } from '../lib/mermaid-draw'
 
 declare global {
   interface Window {
@@ -203,7 +204,7 @@ async function renderDiagrams(root: HTMLElement): Promise<void> {
   for (const figure of figures) {
     const source = figure.dataset.src ?? ''
     try {
-      const { svg } = await mermaid.render(`stone-print-mermaid-${++seq}`, source)
+      const svg = await drawMermaid(mermaid, `stone-print-mermaid-${++seq}`, source)
       figure.innerHTML = svg
       figure.classList.add('md-mermaid--drawn')
     } catch (err) {
