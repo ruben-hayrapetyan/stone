@@ -16,6 +16,7 @@
 
 import { ownEntry } from './own-entry'
 import { withRequire } from './js-require'
+import { lineBuffered } from './line-by-line'
 
 export interface CodeLanguage {
   id: string
@@ -30,12 +31,12 @@ export interface CodeLanguage {
   aliases: string[]
   /**
    * How one particular block of this language runs, where a single command line
-   * cannot say it. Java is the only one here that needs it, and needs all three
-   * parts: the file name is part of the program, since `java Foo.java` runs the
-   * class called `Foo`; a block with no `main` in it is compiled or handed to
-   * jshell rather than launched; and the jshell path has a `/exit` appended to
-   * close the session. The command a plan carries is still only a default — an
-   * override in Settings is the user saying what to run, and wins.
+   * cannot say it. Java needs all three parts: the file name is part of the
+   * program, since `java Foo.java` runs the class called `Foo`; a block with no
+   * `main` in it is compiled or handed to jshell rather than launched; and the
+   * jshell path has a `/exit` appended to close the session. JavaScript, C and
+   * C++ add to the block's text. The command a plan carries is still only a
+   * default — an override in Settings is the user saying what to run, and wins.
    */
   plan?: (code: string, platform: string) => RunPlan
 }
@@ -613,6 +614,11 @@ export function javaPlan(code: string, platform: string): RunPlan {
   }
 }
 
+const C_COMMAND = 'cc -o {dir}/{name} {file} && {dir}/{name}'
+const C_WINDOWS = 'cc -o {dir}/{name}.exe {file} && {dir}/{name}.exe'
+const CPP_COMMAND = 'c++ -o {dir}/{name} {file} && {dir}/{name}'
+const CPP_WINDOWS = 'c++ -o {dir}/{name}.exe {file} && {dir}/{name}.exe'
+
 export const CODE_LANGUAGES: CodeLanguage[] = [
   {
     id: 'javascript',
@@ -718,17 +724,28 @@ export const CODE_LANGUAGES: CodeLanguage[] = [
     id: 'c',
     label: 'C',
     ext: 'c',
-    command: 'cc -o {dir}/{name} {file} && {dir}/{name}',
-    windows: 'cc -o {dir}/{name}.exe {file} && {dir}/{name}.exe',
-    aliases: ['c']
+    command: C_COMMAND,
+    windows: C_WINDOWS,
+    aliases: ['c'],
+    // Standard output a line at a time, so it shows as printed and outlives a crash (decision 645).
+    plan: (code, platform) => ({
+      name: 'main',
+      text: lineBuffered('c', code),
+      command: platform === 'win32' ? C_WINDOWS : C_COMMAND
+    })
   },
   {
     id: 'cpp',
     label: 'C++',
     ext: 'cpp',
-    command: 'c++ -o {dir}/{name} {file} && {dir}/{name}',
-    windows: 'c++ -o {dir}/{name}.exe {file} && {dir}/{name}.exe',
-    aliases: ['cpp', 'c++', 'cxx']
+    command: CPP_COMMAND,
+    windows: CPP_WINDOWS,
+    aliases: ['cpp', 'c++', 'cxx'],
+    plan: (code, platform) => ({
+      name: 'main',
+      text: lineBuffered('cpp', code),
+      command: platform === 'win32' ? CPP_WINDOWS : CPP_COMMAND
+    })
   },
   {
     id: 'swift',

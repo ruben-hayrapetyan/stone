@@ -8,6 +8,8 @@ import { commandFor, languageFor } from '@shared/code-langs'
 import type { CodeRunResult } from '@shared/types'
 import { displayParser, type DisplayItem, type Piece } from '@shared/display-protocol'
 import { displayEnv, pythonRunnerFor } from './python-display'
+import { lineHelpers } from './line-helpers'
+import { lineByLineEnv } from '@shared/line-by-line'
 import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
 
 /**
@@ -190,6 +192,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
   const started = Date.now()
   // Over SSH the helpers are not on the other machine, so Python there draws nothing.
   const pictures = host ? {} : await displayEnv(process.env)
+  const lineByLine = host ? {} : lineByLineEnv(language.id, await lineHelpers(), process.env, path.delimiter)
 
   try {
     return await new Promise<CodeRunResult>((resolve, reject) => {
@@ -207,7 +210,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
           FORCE_COLOR: '0',
           NO_COLOR: '1',
           TERM: 'dumb',
-          ...pictures
+          ...pictures,
+          ...lineByLine
         }
       })
 

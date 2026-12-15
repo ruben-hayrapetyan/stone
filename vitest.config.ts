@@ -255,6 +255,7 @@ export const FULLY_COVERED = [
   'src/shared/git.ts',
   'src/renderer/src/lib/code-guides.ts',
   'src/shared/replace-one.ts',
+  'src/shared/line-by-line.ts',
   'src/renderer/src/lib/recent-list.ts',
   'src/renderer/src/lib/quick-query.ts',
   'src/renderer/src/lib/other-fences.ts',
