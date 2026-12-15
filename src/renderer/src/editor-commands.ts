@@ -6,15 +6,25 @@ import { activeEditor } from './editor/insert'
 import { changeSelectionCase, joinSelectedLines, sortSelectedLines } from './editor/line-commands'
 import { foldAll, unfoldAll } from './editor/live-preview'
 import { openQuickOpen } from './quick-open-request'
+import { selectNextOccurrence } from '@codemirror/search'
+import { toggleFoldAtCursor, toggleTaskAtCursor } from './editor/caret-toggles'
+import { openFind, openReplace } from './editor/find-bar'
+import { insertMath, setBlockKind, wrapSelection } from './editor/format'
+import { ownKeysOf } from './editor/user-keys'
+import { selectLinesAtEachCursor } from './editor/vscode-keys'
 import {
   IconArrowLeft,
   IconArrowRight,
+  IconBraces,
+  IconCheck,
   IconCollapseAll,
   IconComment,
   IconCopy,
   IconHash,
   IconList,
+  IconNote,
   IconOutline,
+  IconSearch,
   IconSort,
   IconTrash
 } from './ui/icons'
@@ -34,6 +44,38 @@ function inEditor(run: (view: EditorView) => boolean): () => void {
 }
 
 const quickOpenWith = (query: string) => (): void => openQuickOpen(useStone.getState().activePane, query)
+
+/**
+ * A key the editor answers itself, Find's ⌘F or Bold's ⌘B, as a command: Settings › Keyboard lists it, finds it by
+ * name or key, warns when another command has it, and can give it away (decision 638).
+ */
+type EditorAction = (view: EditorView) => boolean
+
+const ownKey = (id: string, label: string, icon: CommandDef['icon'], run: EditorAction): CommandDef => ({
+  id,
+  label,
+  group: 'Editor',
+  icon,
+  defaultKeys: [],
+  editorKeys: ownKeysOf(id),
+  run: inEditor(run)
+})
+
+const EDITOR_OWN_KEY_COMMANDS: CommandDef[] = [
+  ownKey('find', 'Find in this note', IconSearch, openFind),
+  ownKey('replace', 'Replace in this note', IconSearch, openReplace),
+  ownKey('bold', 'Bold', IconNote, (v) => wrapSelection(v, '**')),
+  ownKey('italic', 'Italic', IconNote, (v) => wrapSelection(v, '*')),
+  ownKey('underline', 'Underline', IconNote, (v) => wrapSelection(v, '<u>')),
+  ownKey('highlight', 'Highlight', IconNote, (v) => wrapSelection(v, '==')),
+  ownKey('inline-code', 'Inline code', IconBraces, (v) => wrapSelection(v, '`')),
+  ownKey('insert-math', 'Insert math', IconBraces, insertMath),
+  ownKey('toggle-task', 'Make a task, or move it on', IconCheck, toggleTaskAtCursor),
+  ownKey('fold-section', 'Fold or unfold this section', IconCollapseAll, toggleFoldAtCursor),
+  ownKey('bullet-list', 'Bulleted list', IconList, (v) => setBlockKind(v, 'bullet')),
+  ownKey('select-line', 'Select the line', IconList, selectLinesAtEachCursor),
+  ownKey('add-next-match', 'Add the next match', IconSearch, selectNextOccurrence)
+]
 
 export const EDITOR_COMMANDS: CommandDef[] = [
   {
@@ -71,5 +113,6 @@ export const EDITOR_COMMANDS: CommandDef[] = [
     icon: IconList,
     defaultKeys: [],
     run: () => void useStone.getState().updateSettings({ statusBar: !useStone.getState().settings?.statusBar })
-  }
+  },
+  ...EDITOR_OWN_KEY_COMMANDS
 ]

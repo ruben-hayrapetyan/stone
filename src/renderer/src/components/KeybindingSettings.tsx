@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { COMMANDS, buildKeymap, commandLabel, keysFor, type CommandGroup } from '../commands'
+import { COMMANDS, buildKeymap, commandLabel, keysFor, type CommandDef, type CommandGroup } from '../commands'
+import { ownKeysOf } from '../editor/user-keys'
 import { chordFromEvent, formatChord } from '../lib/keys'
 import { bindingMatches, clashText } from '../lib/keybinding-search'
 import { reachable } from '../lib/key-sequence'
@@ -53,16 +54,28 @@ export function KeybindingSettings() {
     })
   }, [asked])
 
+  /**
+   * A command's keys as listed: the user's, else its own and those the note's editor answers for it, which the user
+   * can change here too (decision 638).
+   */
+  const shownKeys = useCallback(
+    (command: CommandDef): string[] =>
+      overrides[command.id] !== undefined
+        ? keysFor(command, overrides)
+        : keysFor({ ...command, defaultKeys: [...command.defaultKeys, ...ownKeysOf(command.id)] }, overrides),
+    [overrides]
+  )
+
   /** Chord → command ids, so a clash can be named rather than silently resolved. */
   const clashes = useMemo(() => {
     const seen = new Map<string, string[]>()
     for (const command of COMMANDS) {
-      for (const chord of keysFor(command, overrides)) {
+      for (const chord of shownKeys(command)) {
         seen.set(chord, [...(seen.get(chord) ?? []), command.id])
       }
     }
     return seen
-  }, [overrides])
+  }, [shownKeys])
 
   if (!settings) return null
 
@@ -97,7 +110,7 @@ export function KeybindingSettings() {
     }
     const command = COMMANDS.find((c) => c.id === id)
     if (!command) return
-    setKeys(id, [...keysFor(command, overrides), chord === 'Enter' ? first : `${first} ${chord}`])
+    setKeys(id, [...shownKeys(command), chord === 'Enter' ? first : `${first} ${chord}`])
     stopRecording()
   }
 
@@ -121,7 +134,10 @@ export function KeybindingSettings() {
     ...new Set(keys.flatMap((k) => clashes.get(k) ?? []).filter((other) => other !== id).map(labelOf))
   ]
 
-  const visible = COMMANDS.filter((c) => bindingMatches(filter, commandLabel(c, { query: '' }), keysFor(c, overrides)) || bindingMatches(filter, idWords(c.id), []))
+  const visible = COMMANDS.filter(
+    (c) =>
+      bindingMatches(filter, commandLabel(c, { query: '' }), shownKeys(c)) || bindingMatches(filter, idWords(c.id), [])
+  )
 
   return (
     <section ref={section}>
@@ -158,7 +174,7 @@ export function KeybindingSettings() {
               {group}
             </div>
             {rows.map((command) => {
-              const keys = keysFor(command, overrides)
+              const keys = shownKeys(command)
               const custom = overrides[command.id] !== undefined
               const clash = clashText(sharing(command.id, keys))
               const unreachable = unreachableText(keys)

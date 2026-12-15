@@ -541,6 +541,7 @@
 | F6 reaches the view in front in every view, and the side panel's content (635) | Done 2026-12-15 |
 | A settings file or a PDF opened by a command gets the keys (636) | Done 2026-12-15 |
 | A vault theme and CSS snippets belong to the vault they were chosen in (637) | Done 2026-12-15 |
+| Find, Bold and the editor's other keys are commands, listed and changeable in Settings (638) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9441,6 +9442,29 @@
     the full UI suite on the Mac (1,286 passed, 1 skipped). A first gate at 627 was stopped when editor-low's 4b
     failed once in run 2, reading the output before its last line end; the scenario now waits for it (decision 637).
 
+638. **Find, Bold and the editor's other keys are commands, listed and changeable in Settings** (2026-12-15, the fourth
+    audit's settings-keys 10, medium; the third audit's tools 7, still open). The note's editor answers ⌘F, ⌘B, ⌘D and
+    its other keys itself, and none of them was a command: the palette's "find" listed only Find references, the Edit
+    menu had no Find, Settings › Keyboard had no Find, Bold or ⌘D, and binding ⌘F to Open the trash showed no clash,
+    while in a note ⌘F still opened the find bar and from the tree it opened the trash. Each of the editor's own keys is
+    now a command with the key it answers, in the palette and in Settings › Keyboard: Find and Replace in this note,
+    Bold, Italic, Underline, Highlight, Inline code, Insert math, Make a task, Fold or unfold this section, Bulleted
+    list, Select the line and Add the next match, beside the language server's F12, ⇧F12, F2 and ⌘. (`EDITOR_OWN_KEYS`
+    in `editor/user-keys.ts`). Settings lists those keys, finds them by name or key and names a clash with them; and, as
+    VS Code lets a user's binding win over an editor default, the editor gives a key up once the user gives it to
+    another command, makes it the first of a pair, or gives its command other keys (`editorGivesUp` in
+    `lib/editor-key-owner.ts`), so the key reaches the app. Find and Replace are in the Edit menu, greyed without a note
+    in front (decision 634). The keys stay the editor's, so ⌘B in the file tree's filter still types nothing into a
+    note. A table cell's keys are answered in the cell, and are not listed yet. ⌘⇧E now shows its real overlap: in a
+    note it inserts math, elsewhere it splits the editor.
+    Tests: tests/unit/editor-key-owner.test.ts (kept while nobody changed it; given up to another command, to a pair it
+    starts, or when its command has other keys; kept beside more keys; for any bindings, given up exactly when another
+    has it or its own moved; 100% from the examples); tests/unit/menu-applies.test.ts (Find greyed with nothing open);
+    tests/ui/editor-keys-listed.test.ts (Bold ⌘B, Find ⌘F and Add the next match ⌘D listed and found by "cmd d"; ⌘F
+    given to Open the trash names the clash and opens the trash in a note; Find moved to ⌘⇧F leaves ⌘F; Find and Replace
+    in the Edit menu; all five seen failing on 7826fce).
+    Gates: GATES638
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9824,9 +9848,9 @@ Medium:
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a
   two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
-  decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10), a
-  vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast (12), files opened by a
-  command without the keys (13, fixed in decision 636).
+  decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10,
+  fixed in decision 638), a vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast
+  (12), files opened by a command without the keys (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
@@ -10194,6 +10218,18 @@ and a tab shown again coming back 40 to 85 px off its place (found in decision 6
   516), but focus stays in the note, so an answer for `read` is typed into the code; and a block waiting at `read` is
   stopped at the 30 s limit, where a Python block's clock stops while it waits (decision 153). Answered 2026-12-14: the
   input line takes the keys when a shell block starts running, as VS Code's terminal does; the 30 s limit stays.
+
+- **How far should text contrast go?** (2026-12-15, the fourth audit's settings-keys 12) Limestone's secondary grey
+  was 4.07:1 against the page, below WCAG's 4.5:1 for text, and its fainter greys (folder names, "Saved", counts,
+  placeholders) 2.0 to 2.8:1; Tango's fainter greys 2.4 to 3.5:1, and Basalt's faintest 2.9:1. Answered 2026-12-15:
+  all three text tiers, keeping three steps: secondary and faint text at least 4.5:1, the faintest (hints,
+  placeholders) at least 3:1, in every theme.
+
+- **Should a board open in a tab, and Back return from it?** (2026-12-15, the fourth audit's tabs-windows 10) A board
+  opened from a link or Go to file turns the window into the boards view, ⌃- can't return from it, and ⇧↵ or ⌘↵ on a
+  board in Go to file open no split or tab; Obsidian opens boards in tabs. Answered 2026-12-15: boards stay a view of
+  their own; opening one is recorded so Back returns to where you were, and Go to file's split and tab keys on a board
+  say it opens in the boards view instead of doing nothing.
 
 Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
 test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three

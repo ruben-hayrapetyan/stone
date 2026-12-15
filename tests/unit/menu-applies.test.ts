@@ -9,7 +9,9 @@ const aBoardOverANote: InFront = { notesView: false, tab: 'note' }
 
 describe('appliesInFront', () => {
   it('greys what acts on a note when no tab is open', () => {
-    for (const id of ['save', 'export-markdown', 'export-html', 'run-code-block', 'fold-all', 'outline', 'pin-tab']) {
+    const noteItems = ['save', 'export-markdown', 'export-html', 'run-code-block', 'fold-all', 'outline', 'pin-tab']
+    noteItems.push('find')
+    for (const id of noteItems) {
       expect(appliesInFront(id, nothingOpen), id).toBe(false)
     }
   })

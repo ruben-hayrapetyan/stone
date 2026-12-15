@@ -55,6 +55,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/version-text.ts',
   'src/renderer/src/lib/menu-entries.ts',
   'src/renderer/src/lib/menu-applies.ts',
+  'src/renderer/src/lib/editor-key-owner.ts',
   'src/renderer/src/lib/save-failure.ts',
   'src/renderer/src/lib/tag-choices.ts',
   'src/renderer/src/lib/editor-keys.ts',

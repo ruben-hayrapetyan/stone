@@ -27,7 +27,9 @@ const ON_THE_NOTE = new Set([
   'format-code-block',
   'edit-with-claude',
   'fold-all',
-  'unfold-all'
+  'unfold-all',
+  'find',
+  'replace'
 ])
 
 /** Panels about the note in front, which bring the notes view forward to show it. */

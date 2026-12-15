@@ -6,6 +6,7 @@ import { changeReport, insideBlocks, textChanges, type ChangeCounts, type LspEdi
 import { IS_MAC } from '../lib/keys'
 import { useStone } from '../store'
 import { requestAt } from './lsp'
+import { yieldingToUser } from './user-keys'
 
 /**
  * Going to code and changing it through the block's language server
@@ -236,7 +237,7 @@ const listKeys = (run: (keys: ListKeys) => void) => (view: EditorView): boolean 
 }
 
 const actionKeys = Prec.highest(
-  keymap.of([
+  keymap.of(yieldingToUser([
     { key: 'ArrowDown', run: listKeys((keys) => keys.move(1)) },
     { key: 'ArrowUp', run: listKeys((keys) => keys.move(-1)) },
     { key: 'Enter', run: listKeys((keys) => keys.pick()) },
@@ -252,7 +253,7 @@ const actionKeys = Prec.highest(
     { key: 'Shift-F12', run: findReferences },
     { key: 'F2', run: renameSymbol },
     { key: 'Mod-.', run: quickFix }
-  ])
+  ]))
 )
 
 /** Mod-click on a name in a block goes to its definition, as in VS Code; anywhere else it is left alone. */

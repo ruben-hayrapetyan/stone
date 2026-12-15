@@ -62,7 +62,7 @@ const LAYOUT: Record<string, (string | null | Submenu)[]> = {
     'reopen-closed-tab',
     'pin-tab'
   ],
-  Edit: [],
+  Edit: ['find', 'replace'],
   View: [
     'view-notes',
     'view-views',
@@ -221,6 +221,9 @@ export function buildAppMenu(commands: MenuCommand[] = current): void {
       { role: 'pasteAndMatchStyle' },
       { role: 'delete' },
       { role: 'selectAll' },
+      // Find and Replace in the note, as VS Code's Edit menu has them (decision 638).
+      { type: 'separator' },
+      ...itemsFor('Edit', byId),
       ...(isMac
         ? ([
             { type: 'separator' },

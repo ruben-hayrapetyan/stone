@@ -10,7 +10,7 @@ import { goToLine } from '../quick-open-request'
  * typed; it is bound in the editor too so that it wins over Find next, which
  * has Mod+G where Ctrl is Mod.
  */
-function selectLinesAtEachCursor(view: EditorView): boolean {
+export function selectLinesAtEachCursor(view: EditorView): boolean {
   const { state } = view
   const text = state.doc.toString()
   const ranges = state.selection.ranges.map((range) => {

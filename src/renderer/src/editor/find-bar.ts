@@ -5,6 +5,7 @@ import { countLabel, expandReplacement, keepCase, matchIndex } from '@shared/fin
 import { IS_MAC } from '../lib/keys'
 import { findSeed } from './find-seed'
 import { composing } from '../lib/composing'
+import { yieldingToUser } from './user-keys'
 
 /**
  * Stone's find bar (PROGRESS.md decision 101), in place of CodeMirror's: a
@@ -305,13 +306,13 @@ function openWithSeed(view: EditorView): void {
   view.dispatch({ effects: [setSearchQuery.of(query), seeded.of(null)] })
 }
 
-function openFind(view: EditorView): boolean {
+export function openFind(view: EditorView): boolean {
   openWithSeed(view)
   return true
 }
 
 /** Opens the bar with the replace field ready, as VS Code's Replace does. */
-function openReplace(view: EditorView): boolean {
+export function openReplace(view: EditorView): boolean {
   openWithSeed(view)
   const focusReplace = (): void => view.dom.querySelector<HTMLInputElement>('.cm-find [aria-label="Replace"]')?.select()
   focusReplace()
@@ -357,6 +358,12 @@ export function findBar(): Extension {
     scopeField,
     keepCaseField,
     search({ top: true, createPanel: (view) => new FindPanel(view) }),
-    keymap.of([{ key: 'Mod-f', run: openFind }, { key: 'Mod-Alt-f', run: openReplace }, ...(IS_MAC ? [] : [{ key: 'Mod-h', run: openReplace }])])
+    keymap.of(
+      yieldingToUser([
+        { key: 'Mod-f', run: openFind },
+        { key: 'Mod-Alt-f', run: openReplace },
+        ...(IS_MAC ? [] : [{ key: 'Mod-h', run: openReplace }])
+      ])
+    )
   ]
 }
