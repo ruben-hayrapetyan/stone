@@ -169,12 +169,20 @@ export function wire(
   to: { x: number; y: number },
   bow = 0
 ): string {
+  const { c1, c2 } = wireControls(from, to, bow)
+  return `M ${round(from.x)} ${round(from.y)} C ${round(c1.x)} ${round(c1.y)}, ${round(c2.x)} ${round(c2.y)}, ${round(to.x)} ${round(to.y)}`
+}
+
+/** The control points of `wire`, for whoever has to know where it runs. */
+export function wireControls(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  bow: number
+): { c1: { x: number; y: number }; c2: { x: number; y: number } } {
   const dx = to.x - from.x
   const back = dx < 40
   const reach = back ? Math.max(56, Math.abs(dx) * 0.5 + 48) : Math.max(28, dx * 0.5)
-  const c1 = { x: from.x + reach, y: from.y + bow }
-  const c2 = { x: to.x - reach, y: to.y + bow }
-  return `M ${round(from.x)} ${round(from.y)} C ${round(c1.x)} ${round(c1.y)}, ${round(c2.x)} ${round(c2.y)}, ${round(to.x)} ${round(to.y)}`
+  return { c1: { x: from.x + reach, y: from.y + bow }, c2: { x: to.x - reach, y: to.y + bow } }
 }
 
 /**

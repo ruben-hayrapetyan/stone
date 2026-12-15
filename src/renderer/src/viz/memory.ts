@@ -18,6 +18,7 @@
  */
 
 import { accentStyle, arrowDefs, elbow, ellipsize, label, round, svg, textWidth, underpass, wire } from './svg'
+import { clearCurve, curveLowest, curvePath } from './clear-wire'
 import { annotate, items, readSource, VizError } from './source'
 import type { Figure } from './tree'
 import { ownEntry } from '@shared/own-entry'
@@ -995,13 +996,18 @@ export function drawMemory(source: string, style: Style = 'regions'): Figure {
       const from = fieldExit(box, field)
       const to = boxEntry(target, field.pointer, from)
       // A pointer that goes backwards or straight down bows clear of the boxes
-      // between its ends rather than drawing a line through them.
+      // between its ends rather than drawing a line through them; one going
+      // forwards into a side dips round any box in its way, or it seems to
+      // point at that one.
       const bow = to.x < from.x ? Math.max(20, Math.abs(to.y - from.y) * 0.25) : 0
+      const between = boxes.filter((other) => other !== box && other !== target)
+      const clear = bow === 0 && Math.abs(to.x - target.x) < 2 ? clearCurve(from, to, between) : null
+      if (clear) underhang = Math.max(underhang, curveLowest(clear) + 12)
       wires.appendChild(
         svg('path', {
           class: `viz-wire${field.dim ? ' is-dim' : ''}${field.highlight ? ' is-marked' : ''}`,
           style: accentStyle(field.accent),
-          d: wire(from, to, bow),
+          d: clear ? curvePath(clear) : wire(from, to, bow),
           'marker-end': arrow
         })
       )
