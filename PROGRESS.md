@@ -553,6 +553,7 @@
 | A broken Mermaid diagram leaves nothing outside its own box (647) | Done 2026-12-15 |
 | A variable's arrow passes under the object between, to its own (648) | Done 2026-12-15 |
 | A Java notebook error names the block and its line (649) | Done 2026-12-15 |
+| A tab left open keeps its undo history, caret and scroll (650) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9637,6 +9638,17 @@
     in an earlier block, nothing of the anchor printed or listed; the first two seen failing on 3788ffe).
     Gates: GATES649
 
+650. **A tab left open keeps its undo history, caret and scroll** (2026-12-15, the fourth audit's long-sessions 5,
+    medium). Only the tab on screen has an editor; the others' states were held in a list of the 24 notes shown last,
+    open tab or not, so after going through 25 other tabs the first came back at the top, its caret on line 1, and ⌘Z
+    did nothing. The list now never lets go of a note open in a tab, however many there are, as VS Code keeps each open
+    editor's; of the notes no longer open, the 24 left last are kept as before (`docsToForget` in
+    `lib/remembered-docs.ts`).
+    Tests: tests/unit/remembered-docs.test.ts (examples and a for-any suite, 100% from the examples);
+    tests/ui/many-tabs-kept.test.ts (a tab left while 25 others were opened comes back with its scroll, its caret and
+    the typing ⌘Z takes out; seen failing on c5283ea, at the top, on line 1, the typing kept).
+    Gates: GATES650
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10030,9 +10042,10 @@ Medium:
   644), output held until a program ends (8, fixed in decision 645), a block in a list item (9, fixed in decision 646),
   blocks and figures in callouts and quotes (10), Java errors' line numbers (11, fixed in decision 649), a `boxes`
   figure's arrows (12, fixed in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
-- Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
-  (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
-  note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
+- Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
+  search's 200-note stop (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and
+  switch reading every note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph
+  (12).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).

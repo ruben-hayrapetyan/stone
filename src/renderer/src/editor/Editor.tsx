@@ -114,6 +114,7 @@ import { IS_MAC } from '../lib/keys'
 import { revealRange, type LineMatch } from '../lib/reveal-range'
 import { earlierPath, onNotesMoved } from '../lib/doc-moves'
 import { conflictMarkers } from './conflict-markers'
+import { docsToForget } from '../lib/remembered-docs'
 
 /**
  * Which grammar highlights a fence.
@@ -306,9 +307,10 @@ function applyLink(view: EditorView, name: string, from: number, to: number): vo
 /**
  * Per-note editor state, kept across tab switches.
  *
- * Bounded and ordered by last use: a long session touches more notes than are
- * worth holding whole documents for, and the ones you left ten notes ago are
- * the ones you are least likely to return to.
+ * Ordered by last use, and bounded for the notes no longer open: a long session
+ * touches more notes than are worth holding whole documents for, and the ones
+ * you left ten notes ago are the ones you are least likely to return to. An
+ * open tab's is kept however many there are (decision 650).
  */
 const MAX_REMEMBERED = 24
 const docStates = new Map<string, EditorState>()
@@ -343,11 +345,10 @@ function rememberDoc(key: string, state: EditorState, topLine: number): void {
   docStates.delete(key)
   docStates.set(key, state)
   topLines.set(key, topLine)
-  while (docStates.size > MAX_REMEMBERED) {
-    const oldest = docStates.keys().next().value as string | undefined
-    if (oldest === undefined) break
-    docStates.delete(oldest)
-    topLines.delete(oldest)
+  const open = new Set(useStone.getState().panes.flatMap((pane) => pane.tabs.map((tab) => tab.relPath)))
+  for (const left of docsToForget([...docStates.keys()], open, MAX_REMEMBERED)) {
+    docStates.delete(left)
+    topLines.delete(left)
   }
 }
 

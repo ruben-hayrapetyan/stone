@@ -115,6 +115,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/save-queue.ts',
   'src/renderer/src/lib/open-doc.ts',
   'src/renderer/src/lib/tab-moves.ts',
+  'src/renderer/src/lib/remembered-docs.ts',
   'src/renderer/src/lib/search-summary.ts',
   'src/renderer/src/lib/size-text.ts',
   'src/renderer/src/lib/canvas-removal.ts',
