@@ -560,6 +560,7 @@
 | A keystroke in a long paragraph costs what it costs elsewhere (654) | Done 2026-12-15 |
 | A pause in typing no longer holds up a long note while its problems are found (655) | Done 2026-12-15 |
 | A key in a 60,000-line note reaches the screen in 25 ms, not 215 (656) | Done 2026-12-15 |
+| A save is reported once, and the Problems list checks only what it changed (657) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9746,6 +9747,27 @@
     tests/unit/line-facts.test.ts (the `UNDERLINE` fact, no line read without one, and a for-any suite against reading
     every line); the new and changed modules at 100% from the examples.
     Gates: GATES656
+
+657. **A save is reported once, and the Problems list checks only what it changed** (2026-12-15, the main process's part
+    of the fourth audit's long-sessions 7, medium). Five autosaves in the audit's 5,000-note vault took 4.35 s of the
+    main process. Each save was reported more than once, by the save and again, once or twice, when the watcher saw the
+    file written, and each report sent every window to read the whole vault again. The watcher's report of a file whose
+    text and time are what the index holds is now dropped (`readInChanged` in `main/vault/store.ts`). After each report
+    the Problems list was found again over every note's text, 260 ms. `ProblemsCache` (`main/vault/problems-cache.ts`)
+    now keeps each note's problems with the text they were found in, and each question its check asked of the vault:
+    whether a name finds a note, that note's headings or block ids, whether a saved view exists, whether a path is a
+    note. When names, headings, blocks or views change, the vault is asked those questions again, and a note is checked
+    again only if an answer differs, so a heading typed in a note that thousands of lines link to by name leaves their
+    notes alone. The audit's repro types into a heading. Measured there: five saves from 4.35 s of main to 0.98,
+    `problems()` from 260 ms to 14 after a save and 1 ms otherwise, and the slowest of main's answers after a save from
+    275 ms, twice, to 110, once. What remains is each window reading the whole vault again after a save, 5.1 MB of notes
+    and 2.6 MB of tasks; that is decision 658.
+    Tests: tests/unit/vault-watch.test.ts (a save reported once, and a change from another program after it still
+    reported; seen failing on af0e9f4, three reports); tests/unit/problems-cache.test.ts (only the changed note, or the
+    notes whose questions now answer differently, checked again, through a counting mock of `noteProblems`; a for-any
+    suite of saves against finding every note's problems afresh; 100% from the examples);
+    tests/unit/vault-problems-saved.test.ts (the same through the vault and a real save).
+    Gates: GATES657
 
 ## Friction log
 

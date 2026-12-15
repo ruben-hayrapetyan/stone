@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { existsSync } from 'node:fs'
+import { existsSync, type Stats } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
@@ -33,7 +33,8 @@ import { headingIndex, splitTarget } from '@shared/sections'
 import { linkLines } from '@shared/link-lines'
 import { buildLinkIndex, nameKey, resolveName } from '@shared/link-index'
 import { countTags, isWithinTag, renameTagIn } from '@shared/note-tags'
-import { noteProblems, problemLookup, type NoteProblems } from '@shared/problems'
+import type { NoteProblems } from '@shared/problems'
+import { ProblemsCache } from './problems-cache'
 import { rewriteLinks } from '@shared/link-rewrite'
 import { movedCard, retargetCards } from '@shared/canvas-retarget'
 import { listCanvases, readCanvas, writeCanvas } from '../canvas'
@@ -312,14 +313,10 @@ export class Vault extends EventEmitter {
    * link points at clears the link's problem without touching the linking note.
    */
   problems(savedViews: string[]): NoteProblems[] {
-    const lookup = problemLookup(this.notes.values(), savedViews)
-    const found: NoteProblems[] = []
-    for (const [relPath, raw] of [...this.contents].sort(([a], [b]) => a.localeCompare(b))) {
-      const problems = noteProblems(raw, lookup, this.notes.get(relPath)?.frontmatterError ?? null, relPath)
-      if (problems.length > 0) found.push({ relPath, problems })
-    }
-    return found
+    return this.problemsFound.problems(this.notes, this.contents, savedViews)
   }
+
+  private readonly problemsFound = new ProblemsCache()
 
   /**
    * Split a raw link into its note part and its in-note anchor.
@@ -429,7 +426,8 @@ export class Vault extends EventEmitter {
         relPath = to
       }
       if (!this.notes.has(relPath)) await this.forgetOtherSpellings(relPath, absPath)
-      this.emitEvent({ type: 'note-changed', note: await this.readIn(absPath, relPath) })
+      const note = await this.readInChanged(absPath, relPath)
+      if (note) this.emitEvent({ type: 'note-changed', note })
     } catch {
       this.forget(relPath)
       this.linksStale = true
@@ -440,7 +438,25 @@ export class Vault extends EventEmitter {
   /** One note read into the index in place of what it held there; the links are built again when next read. */
   private async readIn(absPath: string, relPath: string): Promise<NoteMeta> {
     const st = await fs.stat(absPath)
+    return this.takeIn(absPath, relPath, st, await readNote(absPath))
+  }
+
+  /**
+   * The note read in, or null when the file holds what the index does. The watcher reports each of Stone's own saves,
+   * and reading it in again told every window to read the whole vault again, most of a second of this process in
+   * 5,000 notes (decision 657).
+   */
+  private async readInChanged(absPath: string, relPath: string): Promise<NoteMeta | null> {
+    const st = await fs.stat(absPath)
     const raw = await readNote(absPath)
+    const held =
+      this.notes.get(relPath)?.mtime === st.mtimeMs &&
+      this.contents.get(relPath) === withLf(raw) &&
+      this.hashes.get(relPath) === hashContent(raw)
+    return held ? null : this.takeIn(absPath, relPath, st, raw)
+  }
+
+  private takeIn(absPath: string, relPath: string, st: Stats, raw: string): NoteMeta {
     const parsed = parseNote(relPath, absPath, withLf(raw), {
       mtimeMs: st.mtimeMs,
       birthtimeMs: st.birthtimeMs,

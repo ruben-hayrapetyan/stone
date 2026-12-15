@@ -101,3 +101,40 @@ describe('folders changed outside Stone', () => {
     expect(await seen).toBe(true)
   }, 10_000)
 })
+
+/**
+ * A save was reported twice, once by the save and again when the watcher saw the file written, and each report sent
+ * every window to read the whole vault again: in 5,000 notes most of a second of the main process for each pause in
+ * typing (PROGRESS.md decision 657, the fourth audit's long-sessions 7).
+ */
+describe('a note saved in Stone (decision 657)', () => {
+  async function openWithNote(): Promise<{ vaultPath: string; changed: string[] }> {
+    const vaultPath = path.join(root, 'Vault')
+    fs.mkdirSync(vaultPath, { recursive: true })
+    fs.writeFileSync(path.join(vaultPath, 'Note.md'), 'first\n')
+    await vault.open(vaultPath)
+    await new Promise((done) => setTimeout(done, 400))
+    const changed: string[] = []
+    vault.on('vault-event', (event: { type: string; note?: { relPath: string } }) => {
+      if (event.type === 'note-changed') changed.push(event.note!.relPath)
+    })
+    return { vaultPath, changed }
+  }
+
+  it('is reported once, and not again when the watcher sees the file written', async () => {
+    const { changed } = await openWithNote()
+    await vault.saveNote('Note.md', 'second\n')
+    await new Promise((done) => setTimeout(done, 1500))
+    expect(changed).toEqual(['Note.md'])
+  }, 10_000)
+
+  it('is reported again when another program changes it after the save', async () => {
+    const { vaultPath, changed } = await openWithNote()
+    await vault.saveNote('Note.md', 'second\n')
+    await new Promise((done) => setTimeout(done, 1500))
+    fs.writeFileSync(path.join(vaultPath, 'Note.md'), 'third, from elsewhere\n')
+    await new Promise((done) => setTimeout(done, 1500))
+    expect(changed).toEqual(['Note.md', 'Note.md'])
+    expect((await vault.getNote('Note.md'))?.content).toBe('third, from elsewhere\n')
+  }, 10_000)
+})

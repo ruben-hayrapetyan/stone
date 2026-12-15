@@ -142,6 +142,7 @@ export const FULLY_COVERED = [
   'src/renderer/src/editor/heading-mark.ts',
   'src/renderer/src/editor/pairs.ts',
   'src/renderer/src/editor/heading-fold.ts',
+  'src/main/vault/problems-cache.ts',
   'src/renderer/src/editor/long-paragraphs.ts',
   'src/renderer/src/editor/find-seed.ts',
   'src/shared/line-endings.ts',
