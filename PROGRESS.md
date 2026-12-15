@@ -571,6 +571,7 @@
 | A tab's "Open in a new split" opens its note beside its own split, and keeps the tab (665) | Done 2026-12-15 |
 | Tabs closed together come back as they stood (666) | Done 2026-12-15 |
 | A window is titled with its note and vault, and a new one opens beside the last (667) | Done 2026-12-15 |
+| A PDF's Split opens the note last in front beside it, to write about it (668) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10020,6 +10021,18 @@
     seen failing, "Stone"); the window scenarios.
     Gates: GATES667
 
+668. **A PDF's Split opens the note last in front beside it, to write about it** (2026-12-15, the fourth audit's
+    tabs-windows 15, low; the user chose this the same day). The document's Split button, whose tip says "Open beside
+    this, to write about it", split the editor, so the new split showed the same PDF at page 1 with nothing to write in.
+    It now opens beside the document the note last in front in the vault, as Quick Open's recent list knows it, or, when
+    no note has been in front, asks a new note's name and opens it beside (`writeBeside` in `write-beside.ts`). The
+    other answers offered were a new note about the PDF, Go to file in an empty split, and a copy of the PDF with its
+    tip changed.
+    Tests: tests/ui/doc-split-note.test.ts (a lecture note, then the PDF in a new tab: Split puts the lecture beside it
+    and keeps the PDF; with no note before, a new note named as asked beside it; both seen failing on a3976c0, two
+    copies of the PDF and no name asked); the document scenario.
+    Gates: GATES668
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10423,6 +10436,10 @@ Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, lo
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).
 
 ## Open questions
+
+- **What should a PDF's Split open?** (2026-12-15, the fourth audit's tabs-windows 15) It opened a second copy of the
+  PDF, though its tip says "Open beside this, to write about it". Answered 2026-12-15: the note last in front, or a new
+  note when there is none (decision 668).
 
 - **Keep the vault's index between launches?** (2026-12-15, decisions 660 and 661, the fourth audit's long-sessions 9)
   Each launch and each vault opened reads every note again: 2.7 s for 5,000 notes, about 11 s for 20,000, behind

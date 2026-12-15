@@ -5,6 +5,7 @@ import { PdfViewer } from './PdfViewer'
 import { IconChevronDown, IconCloud, IconLink, IconRefresh, IconSearch } from '../ui/icons'
 import { describeError } from '../lib/errors'
 import { treeLabel } from '../lib/tree-label'
+import { writeBeside } from '../write-beside'
 
 /**
  * A document, open in a pane like any note.
@@ -28,7 +29,6 @@ export function DocumentPane({
   const notes = useStone((s) => s.notes)
   const openNote = useStone((s) => s.openNote)
   const toast = useStone((s) => s.toast)
-  const splitPane = useStone((s) => s.splitPane)
   const setQuickOpen = useStone((s) => s.setQuickOpen)
 
   const [url, setUrl] = useState<string | null>(null)
@@ -134,7 +134,7 @@ export function DocumentPane({
             type="button"
             className="btn btn--ghost btn--sm"
             data-tip="Open beside this, to write about it"
-            onClick={() => splitPane()}
+            onClick={() => void writeBeside(paneIndex)}
           >
             Split
           </button>
