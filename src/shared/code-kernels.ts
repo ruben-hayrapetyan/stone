@@ -181,13 +181,19 @@ for line in protocol:
     sys.stdin.ended = False
     try:
         run(src, "<block " + (marker[len(END) + 1:] or str(n)) + ">")
-        show_open_figures()
     except SystemExit as stop:
         # sys.exit ends the block as it would end the program, its code or message kept (decision 166).
         if stop.code not in (None, 0):
             if not isinstance(stop.code, int):
                 sys.stderr.write(str(stop.code) + "\\n")
             status = str(stop.code) if isinstance(stop.code, int) else "1"
+    except BaseException as error:
+        print_from_block(error)
+        status = "1"
+    # A block's figures are drawn under it when it ends, failed or not, as Jupyter's are; left open, they were
+    # drawn under the next block to run (decision 642).
+    try:
+        show_open_figures()
     except BaseException as error:
         print_from_block(error)
         status = "1"

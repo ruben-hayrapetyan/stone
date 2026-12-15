@@ -107,6 +107,38 @@ describe('a block that shows pictures', () => {
     expect(items).toEqual(['text/html: <table><tr><td>1</td></tr></table>', 'image/svg+xml: <svg/>'])
     expect(text).toBe('42\n')
   }, 30_000)
+
+  it('draws a figure a failing block left open under that block, not under the next (decision 642)', async () => {
+    // A stand-in for pyplot, so the order is tested where python3 has no matplotlib.
+    const fakePyplot = [
+      'import sys, types',
+      'class Figure:',
+      '    def savefig(self, buffer, **options): buffer.write(b"PNG of the failing block")',
+      'open_figures = {1: Figure()}',
+      'pyplot = types.ModuleType("matplotlib.pyplot")',
+      'pyplot.get_fignums = lambda: sorted(open_figures)',
+      'pyplot.figure = lambda number: open_figures[number]',
+      'pyplot.close = lambda which: open_figures.clear()',
+      'sys.modules["matplotlib.pyplot"] = pyplot'
+    ].join('\n')
+    const shownUnder: Record<string, string[]> = { failing: [], next: [] }
+    const run = (code: string, block: 'failing' | 'next') =>
+      runInSession({
+        id: 'display-failing-figure',
+        lang: 'python',
+        code,
+        notePath: '/v/Rich.md',
+        cwd: null,
+        timeoutMs: 20_000,
+        overrides: {},
+        onChunk: () => {},
+        onPhase: () => {},
+        onDisplay: (item) => shownUnder[block].push(`${item.mime}: ${decode(item)}`)
+      })
+    await run(`${fakePyplot}\nraise ValueError("after the figure")`, 'failing')
+    await run('print("next block")', 'next')
+    expect(shownUnder).toEqual({ failing: ['image/png: PNG of the failing block'], next: [] })
+  }, 30_000)
 })
 
 const matplotlibCheck = spawnSync('python3', ['-c', 'import sys, matplotlib; print(sys.executable)'], { encoding: 'utf8' })
