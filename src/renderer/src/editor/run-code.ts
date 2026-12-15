@@ -11,6 +11,7 @@ import { onNotesMoved } from '../lib/doc-moves'
 import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
 import { displayElement } from './run-output'
+import { createHeldOutput } from './held-output'
 import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
 import { runBatches, stopsRunAll } from './run-order'
@@ -145,6 +146,10 @@ const runs = new Map<string, RunState>()
 const listeners = new Map<string, Set<() => void>>()
 /** Which block each run's output goes to; see `lib/run-routes` for why a finished run keeps its route. */
 const routes = createRunRoutes()
+/** Output not drawn yet: a program printing fast is drawn every so often, not once a line (decision 617). */
+const held = createHeldOutput()
+const OUTPUT_DRAWN_EVERY_MS = 50
+let drawSoon: ReturnType<typeof setTimeout> | null = null
 
 let seq = 0
 let subscribed = false
@@ -167,8 +172,23 @@ function emit(key: string): void {
   for (const fn of listeners.get(key) ?? []) fn()
 }
 
+/** The block's state with the output held for it taken in, so that nothing changes it before what came first. */
+function takeHeld(key: string): RunState {
+  const state = runState(key)
+  const chunks = held.take(key, state.chunks)
+  if (chunks === state.chunks) return state
+  const taken = { ...state, chunks }
+  runs.set(key, taken)
+  return taken
+}
+
+function drawHeld(): void {
+  drawSoon = null
+  for (const key of held.keys()) patch(key, {})
+}
+
 function patch(key: string, next: Partial<RunState>): void {
-  const state = { ...runState(key), ...next }
+  const state = { ...takeHeld(key), ...next }
   runs.delete(key)
   runs.set(key, state)
   emit(key)
@@ -188,6 +208,7 @@ function patch(key: string, next: Partial<RunState>): void {
  * (decision 169).
  */
 onNotesMoved((move, moved) => {
+  drawHeld()
   routes.move(moved)
   for (const [key, state] of [...runs]) {
     const to = movedRunKey(key, moved)
@@ -268,21 +289,14 @@ function listen(): void {
   window.stone.code.onChunk(({ id, stream, text }) => {
     const key = routes.blockOf(id)
     if (!key) return
-    const state = runState(key)
-    const chunks = state.chunks.slice()
-    const last = chunks[chunks.length - 1]
-    // Consecutive writes to the same stream are one run of text: the pane
-    // renders a span per chunk, and a chatty program would otherwise build
-    // thousands of them.
-    if (last && last.stream === stream) chunks[chunks.length - 1] = { stream, text: last.text + text }
-    else chunks.push({ stream, text })
-    patch(key, { chunks })
+    held.hold(key, stream, text)
+    drawSoon ??= setTimeout(drawHeld, OUTPUT_DRAWN_EVERY_MS)
   })
 
   window.stone.code.onDisplay(({ id, item }) => {
     const key = routes.blockOf(id)
     if (!key) return
-    patch(key, { chunks: [...runState(key).chunks, { stream: 'display', text: '', display: item }] })
+    patch(key, { chunks: [...takeHeld(key).chunks, { stream: 'display', text: '', display: item }] })
   })
 
   // Where a run has got to before it has anything to print — queued behind an
@@ -394,6 +408,7 @@ export function sendInput(key: string, text: string | null): void {
 }
 
 export function clearRun(key: string): void {
+  held.take(key, [])
   runs.delete(key)
   emit(key)
 }
@@ -906,11 +921,10 @@ class RunWidget extends WidgetType {
         bar.appendChild(el)
       }
 
-      const text = overwriteReturns(state.chunks.map((chunk) => chunk.text).join(''))
-      if (text) {
-        bar.appendChild(
-          button('Copy', 'cm-run__act', () => void navigator.clipboard.writeText(text))
-        )
+      // The text is put together when it is copied: joined on every draw, it cost a fast program's output squared.
+      if (state.chunks.some((chunk) => chunk.text)) {
+        const copied = (): string => overwriteReturns(runState(this.key).chunks.map((chunk) => chunk.text).join(''))
+        bar.appendChild(button('Copy', 'cm-run__act', () => void navigator.clipboard.writeText(copied())))
       }
       if (state.status === 'done') {
         bar.appendChild(button('Clear', 'cm-run__act', () => clearRun(this.key)))

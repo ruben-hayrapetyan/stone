@@ -520,6 +520,7 @@
 | Nothing takes input while a window switches vaults (614) | Done 2026-12-14 |
 | Typing while a note is moved or renamed is saved in the moved note (615) | Done 2026-12-14 |
 | A burst of outside changes and a large move keep the window answering (616) | Done 2026-12-14 |
+| A block that prints fast is drawn every so often, not once a line (617) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9047,6 +9048,22 @@
     both seen failing on HEAD, a 4.0 to 5.1 s frame and 23.4 s).
     Gates: GATES616
 
+617. **A block that prints fast is drawn every so often, not once a line** (2026-12-15, the fourth audit's
+    figures-outputs 1, high). A program's output comes from main a line at a time, and each line drew the block's whole
+    output again, ran it through the terminal's carriage returns again and joined it all again for Copy: work in the
+    square of the output. 50,000 short lines printed in 48 ms held the window for 71 s in the audit, Stop included, and
+    20,000 held it for 15 s here. Output that comes for a block is now held and drawn every 50 ms (`createHeldOutput` in
+    `editor/held-output.ts`); anything else that changes the block (its end, a picture, a prompt, a move of its note)
+    takes in what is held first, so the order is as it was, and Clear drops it. Copy joins the text when it is pressed.
+    Jupyter batches a stream's output the same way. The 20,000 lines now show with no frame over about 150 ms, and Stop
+    ends a program printing without end in half a second.
+    Tests: tests/unit/held-output.test.ts (writes joined on one stream and kept apart across streams and pictures; held
+    output written after the block's, once, kept apart by block; for any writes, holding them and drawing them at once
+    gives what drawing each as it came gives; held-output.ts in FULLY_COVERED); tests/ui/fast-output.test.ts (20,000
+    lines from Python: every line shown, no frame over 2 s; a program printing without end stops within 5 s of being
+    asked; both seen failing on HEAD, a 15.1 s frame, and Stop not answered within 90 s).
+    Gates: GATES617
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9416,6 +9433,7 @@ High:
 5. Typing during a vault switch is saved into the new vault as a stray copy, and lost from its note (long-sessions 4).
    Fixed in decision 614.
 6. A block that prints many short lines freezes the window for over a minute, Stop included (figures-outputs 1).
+   Fixed in decision 617.
 7. A canvas card cannot be reached from the keyboard (settings-keys 1).
 
 Medium:
