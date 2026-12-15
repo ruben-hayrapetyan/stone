@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { onlyChanges, sameEntries, type MenuEntry } from '../../src/renderer/src/lib/menu-entries'
 
 const zenOff: MenuEntry[] = [
-  { id: 'save', label: 'Save this note', accelerator: 'CommandOrControl+S' },
-  { id: 'zen-mode', label: 'Zen mode' }
+  { id: 'save', label: 'Save this note', accelerator: 'CommandOrControl+S', enabled: true },
+  { id: 'zen-mode', label: 'Zen mode', enabled: true }
 ]
-const zenOn: MenuEntry[] = [zenOff[0], { id: 'zen-mode', label: 'Leave zen mode' }]
+const zenOn: MenuEntry[] = [zenOff[0], { id: 'zen-mode', label: 'Leave zen mode', enabled: true }]
 
 function recorder(): { sent: MenuEntry[][]; publish: (entries: MenuEntry[]) => void } {
   const sent: MenuEntry[][] = []
@@ -24,7 +24,7 @@ describe('sameEntries', () => {
 
   it('tells a changed, added or dropped key apart', () => {
     const rebound = [{ ...zenOff[0], accelerator: 'CommandOrControl+Shift+S' }, zenOff[1]]
-    const unbound = [{ id: 'save', label: 'Save this note' }, zenOff[1]]
+    const unbound = [{ id: 'save', label: 'Save this note', enabled: true }, zenOff[1]]
     const bound = [zenOff[0], { ...zenOff[1], accelerator: 'F11' }]
     expect(sameEntries(zenOff, rebound)).toBe(false)
     expect(sameEntries(zenOff, unbound)).toBe(false)
@@ -37,7 +37,11 @@ describe('sameEntries', () => {
   })
 
   it('tells a different command in the same place apart', () => {
-    expect(sameEntries(zenOff, [zenOff[0], { id: 'open-editors', label: 'Zen mode' }])).toBe(false)
+    expect(sameEntries(zenOff, [zenOff[0], { id: 'open-editors', label: 'Zen mode', enabled: true }])).toBe(false)
+  })
+
+  it('tells an item greyed or offered again apart (decision 634)', () => {
+    expect(sameEntries(zenOff, [{ ...zenOff[0], enabled: false }, zenOff[1]])).toBe(false)
   })
 })
 
@@ -67,8 +71,13 @@ describe('onlyChanges', () => {
 
 describe('onlyChanges, for any run of states', () => {
   const entry = fc.record(
-    { id: fc.constantFrom('a', 'b'), label: fc.constantFrom('Do it', 'Undo it'), accelerator: fc.constantFrom('F1', 'F2') },
-    { requiredKeys: ['id', 'label'] }
+    {
+      id: fc.constantFrom('a', 'b'),
+      label: fc.constantFrom('Do it', 'Undo it'),
+      accelerator: fc.constantFrom('F1', 'F2'),
+      enabled: fc.boolean()
+    },
+    { requiredKeys: ['id', 'label', 'enabled'] }
   )
 
   it('sends each list that differs from the one before it, so the menu ends as the names are now', () => {

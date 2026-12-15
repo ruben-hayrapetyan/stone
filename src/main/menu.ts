@@ -21,6 +21,8 @@ export interface MenuCommand {
   label: string
   /** Already an Electron accelerator; the renderer owns chord formatting. */
   accelerator?: string
+  /** False when it does not apply to what is in front, so the menu greys it (decision 634). */
+  enabled?: boolean
 }
 
 /** Commands under one item, each with its own shorter name there, as File › Import has them (decision 609). */
@@ -146,6 +148,7 @@ function itemsFor(section: string, byId: Map<string, MenuCommand>): MenuItemCons
     out.push({
       label: command.label,
       accelerator: command.accelerator,
+      enabled: command.enabled !== false,
       click: () => send(command.id)
     })
   }

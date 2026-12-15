@@ -537,6 +537,7 @@
 | Settings › Line width sets how wide the page's text runs (631) | Done 2026-12-15 |
 | Closing the theme picker or Recent vaults gives the keys back (632) | Done 2026-12-15 |
 | A pair whose first key opens a dialog runs, as ⌘K's do (633) | Done 2026-12-15 |
+| The app menu greys what does not apply to what is in front (634) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9293,6 +9294,23 @@
     notes).
     Gates: GATES633
 
+634. **The app menu greys what does not apply to what is in front** (2026-12-15, the fourth audit's settings-keys 8,
+    medium). No item in the app menu was ever greyed. With nothing open, Save, Export as Markdown, Pin this tab, Run the
+    code block and Fold everything did nothing and said nothing. With a board in front of an open note, Pin this tab
+    pinned the note's hidden tab and Split the editor split it, with nothing on screen to show either. The menu now
+    greys a note's commands unless a note is in front in the notes view, the panels about a note (outline, properties,
+    code) unless a note is the tab in front, as they bring the notes view forward themselves, and the tab's own (pin,
+    split) unless a tab is in front in the notes view (`lib/menu-applies.ts`), as macOS and VS Code grey what does not
+    apply. Close this tab stays, as it closes the window when no tab is left. The keys are the page's and are not
+    changed. stone-ctl will not choose a greyed item, as a person cannot. A command chosen while a dialog is open waits,
+    from decision 629, which completes the finding.
+    Tests: tests/unit/menu-applies.test.ts (nothing open, a note, a PDF or code file, a board over a note; for any
+    command and window, what applies at all applies with a note in front); tests/unit/menu-entries.test.ts (an item
+    greyed is a change to send); tests/ui/menu-applies.test.ts (nothing open greys Export, Save and Run and keeps Close
+    this tab; a greyed item can't be chosen; a note brings them back; a board greys Pin and Split and keeps Show the
+    outline; seen failing on 39e89d3, every item offered).
+    Gates: GATES634
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9675,9 +9693,9 @@ Medium:
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a
-  two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8), F6 outside
-  the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone
-  and Tango contrast (12), files opened by a command without the keys (13).
+  two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
+  decision 634), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in
+  every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and

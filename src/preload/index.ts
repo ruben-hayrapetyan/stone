@@ -565,7 +565,7 @@ const api = {
 
   menu: {
     /** The renderer's command registry, so main can build a menu from it. */
-    publish: (commands: { id: string; label: string; accelerator?: string }[]) =>
+    publish: (commands: { id: string; label: string; accelerator?: string; enabled: boolean }[]) =>
       ipcRenderer.send('menu:commands', commands),
     /** Commands for what is being right-clicked, which main adds to the native menu it opens for it (decision 605). */
     offerInContextMenu: (commands: { id: string; label: string }[]) =>

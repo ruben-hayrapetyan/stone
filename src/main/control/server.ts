@@ -205,6 +205,8 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
     if (!args.path) return { items: listMenu(items) }
     const item = findMenuItem(items, String(args.path)) as unknown as MenuItem | null
     if (!item) throw new ControlError(`No menu item "${args.path}"; \`stone-ctl menu\` lists them`, 'target')
+    // A person can't choose a greyed item, so neither can stone-ctl (decision 634).
+    if (!item.enabled) throw new ControlError(`"${args.path}" is greyed out: it does not apply to what is in front`, 'target')
     // With every window closed, as macOS leaves the app, the item is clicked as the menu bar would click it.
     if (!current || current.isDestroyed()) {
       if (item.role) throw new ControlError(`"${args.path}" needs a window, and none is open`, 'app')
