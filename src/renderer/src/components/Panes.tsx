@@ -150,7 +150,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
   const closeOtherTabs = useStone((s) => s.closeOtherTabs)
   const keepTab = useStone((s) => s.keepTab)
   const closeTabsToRight = useStone((s) => s.closeTabsToRight)
-  const tabToNewPane = useStone((s) => s.tabToNewPane)
+  const focusPane = useStone((s) => s.focusPane)
   const setPaneDrag = useStone((s) => s.setPaneDrag)
   const newNote = useStone((s) => s.newNote)
 
@@ -218,7 +218,11 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
         id: 'split',
         label: 'Open in a new split',
         disabled: !gridCanSplit(panes, 'right'),
-        run: () => tabToNewPane({ pane: paneIndex, tabId }, panes.length)
+        // The tab stays, and its note opens beside its own split, as VS Code's Split Right (decision 665).
+        run: () => {
+          focusPane(paneIndex)
+          splitPane('right', relPath)
+        }
       },
       {
         id: 'copy-path',

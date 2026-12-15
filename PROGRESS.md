@@ -568,6 +568,7 @@
 | A note exported as HTML carries its figures drawn (662) | Done 2026-12-15 |
 | A note exported as HTML or PDF carries its blocks' output (663) | Done 2026-12-15 |
 | A code block or a figure in a callout or a quote is drawn as one (664) | Done 2026-12-15 |
+| A tab's "Open in a new split" opens its note beside its own split, and keeps the tab (665) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9975,6 +9976,16 @@
     without marks, the block run without them, and the chart drawn in its callout; failing on e8b00fa, none of them
     drawn); the code block, callout, quote, run, figure, fold and hover scenarios.
     Gates: GATES664
+
+665. **A tab's "Open in a new split" opens its note beside its own split, and keeps the tab** (2026-12-15, the fourth
+    audit's tabs-windows 12, low). The tab menu's item took the tab out of its split, closing the split when the tab was
+    its only one, and made a new split after the last: from the first of three splits it landed at the right edge. VS
+    Code's Split Right, and Stone's own split button, keep the tab and open a copy beside its group. The item now makes
+    the tab's split the active one and splits it to the right with the tab's note (`Panes.tsx`), as the split button
+    does. Dragging a tab to a split's edge still moves it, as dragging does.
+    Tests: tests/ui/tab-split-beside.test.ts (three splits; the first split's tab opened in a new split: four splits, A,
+    A, B, C, the new one active; seen failing on 639717c, B, C, A).
+    Gates: GATES665
 
 ## Friction log
 
