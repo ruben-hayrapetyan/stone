@@ -167,6 +167,12 @@
   box-shadow: 0 0 0 2px var(--accent, var(--text-faint));
 }
 
+/* The card the keys are on (decision 618), outside the ring that shows it chosen. */
+.cnode:focus-visible {
+  outline: 2px solid var(--text-faint);
+  outline-offset: 3px;
+}
+
 /*
  * Below the arrows, which are drawn before every card, as Obsidian draws them: a group's background hid each arrow
  * inside it (decision 430). The world's transform keeps it above the grid.

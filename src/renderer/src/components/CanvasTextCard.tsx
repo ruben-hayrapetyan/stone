@@ -43,7 +43,9 @@ export function CanvasTextCard({
         notePath: canvasPath ?? undefined,
         attachmentsFolder,
         keepLineBreaks: true
-      }).html,
+        // A link here is not followed, and the board is one stop for Tab, on its cards (decision 618). The text is
+        // escaped, so `<a` begins a link and nothing else.
+      }).html.replace(/<a\b/g, '<a tabindex="-1"'),
     [text, canvasPath, attachmentsFolder]
   )
 

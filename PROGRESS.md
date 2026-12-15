@@ -521,6 +521,7 @@
 | Typing while a note is moved or renamed is saved in the moved note (615) | Done 2026-12-14 |
 | A burst of outside changes and a large move keep the window answering (616) | Done 2026-12-14 |
 | A block that prints fast is drawn every so often, not once a line (617) | Done 2026-12-15 |
+| A board's cards are reached and used from the keyboard (618) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9064,6 +9065,26 @@
     asked; both seen failing on HEAD, a 15.1 s frame, and Stop not answered within 90 s).
     Gates: GATES617
 
+618. **A board's cards are reached and used from the keyboard** (2026-12-15, the fourth audit's settings-keys 1, high).
+    Tab went from a board's toolbar to four invisible "Connect from …" ports on every card, which take a drag alone,
+    then to any link in a card; no key reached, opened, edited or moved a card. The board is now one Tab stop, on the
+    card chosen or else the top-left one, as a list in VS Code is; the arrows go to the nearest card the way they point,
+    one straight that way before a nearer one aside (`cardTowards` in `lib/canvas-keys.ts`); Enter does what a
+    double-click does, writing in a text card, which has the keys back when it is left with Escape, and opening a note,
+    a file, a board or a page; Delete removes the card and the keys go on to the next stop; Shift and an arrow moves the
+    card a step of the grid, its group's cards with it. Alt and the arrows were the obvious choice for moving, as design
+    programs use them, but off the Mac they are Back and Forward. A card reached off the screen is brought into the
+    view, and the keys on a card show as a ring outside the one that marks it chosen; a screen reader reads each card by
+    its first line, file or address. The ports and links leave the Tab order. The wiring is
+    `components/canvas-card-keys.ts`, so `CanvasView.tsx` grew by 18 lines.
+    Tests: tests/unit/canvas-keys.test.ts (the card each arrow goes to, one in line first, none that way; the Tab stop;
+    the arrows' names and steps; the view kept or moved to show a card; what a card is called; for any board, the card
+    found lies that way; canvas-keys.ts in FULLY_COVERED); tests/ui/canvas-keys.test.ts (one Tab stop on the top-left
+    card and none for a port or a link, the arrows round four cards, Enter and Escape in a text card, Shift and an arrow
+    then Delete, Enter on a note card; all five seen failing on HEAD, which made 18 stops on the board, none of them a
+    card).
+    Gates: GATES618
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9434,7 +9455,7 @@ High:
    Fixed in decision 614.
 6. A block that prints many short lines freezes the window for over a minute, Stop included (figures-outputs 1).
    Fixed in decision 617.
-7. A canvas card cannot be reached from the keyboard (settings-keys 1).
+7. A canvas card cannot be reached from the keyboard (settings-keys 1). Fixed in decision 618.
 
 Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3), Split

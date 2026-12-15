@@ -13,6 +13,8 @@ import { cardNote } from '@shared/canvas-retarget'
 import { boardChoiceLabel } from '@shared/board-links'
 import { anchor, arrowEnds, bestSides, edgeMiddle, edgePath } from '../lib/canvas-edges'
 import { carried, drawingOrder, movedTo, placesMoved, type Place } from '../lib/canvas-groups'
+import { cardLabel } from '../lib/canvas-keys'
+import { useCardKeys } from './canvas-card-keys'
 import { CanvasNoteCard } from './CanvasNoteCard'
 import { CanvasTextCard } from './CanvasTextCard'
 import { boardFromDisk, canvasSaves } from '../canvas-saves'
@@ -315,6 +317,10 @@ export function CanvasView() {
     })
   }
 
+  // ------------------------------------------------------------------- keys
+
+  const keys = useCardKeys({ data, selected, setSelected, setChosenArrow, setView, save, surface: surfaceRef, step: GRID })
+
   // --------------------------------------------------------------- pointers
 
   const onPointerMove = (event: React.PointerEvent): void => {
@@ -433,6 +439,7 @@ export function CanvasView() {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault()
+        keys.toBoardAfterRemoval(el?.classList.contains('cnode') ?? false)
         remove()
       }
       if (event.key === 'Escape') {
@@ -546,6 +553,7 @@ export function CanvasView() {
           setSelected([])
           setChosenArrow(null)
           setEditing(null)
+          keys.leftWriting()
           drag.current = {
             kind: 'pan',
             startX: event.clientX,
@@ -640,6 +648,18 @@ export function CanvasView() {
             const card = node.type === 'file' ? fileCard(node.file) : null
             const note = node.type === 'file' && card?.kind === 'note' ? cardNote(notes, node.file) : undefined
             const part = node.type === 'file' && card?.kind === 'note' ? cardTarget(node.file, node.subpath) : null
+            const open = (): void => {
+              if (node.type === 'text') setEditing(node.id)
+              if (part) void openTarget(part)
+              else if (node.type === 'file' && card?.kind === 'note') void openNote(note?.relPath ?? node.file)
+              else if (node.type === 'file' && card?.kind === 'canvas' && files.some((f) => f.relPath === node.file))
+                setRelPath(node.file)
+              else if (node.type === 'file') void openFile(node.file)
+              // The address is a link a click is kept from following, so the window is not sent to the page;
+              // nothing opened it (decision 322).
+              else if (node.type === 'link')
+                void window.stone.shell.openExternal(node.url).catch((err: Error) => toast(err.message, 'error'))
+            }
 
             return (
               <div
@@ -647,6 +667,11 @@ export function CanvasView() {
                 data-node-id={node.id}
                 className={`cnode cnode--${node.type}`}
                 data-selected={selectedSet.has(node.id)}
+                role="group"
+                aria-label={cardLabel(node)}
+                tabIndex={node.id === keys.stop ? 0 : -1}
+                onFocus={(event) => keys.focused(event, node)}
+                onKeyDown={(event) => keys.pressed(event, node, open)}
                 style={{
                   left: node.x,
                   top: node.y,
@@ -658,6 +683,7 @@ export function CanvasView() {
                 onPointerDown={(event) => {
                   if (editing === node.id) return
                   event.stopPropagation()
+                  keys.leftWriting()
                   const additive = event.shiftKey
                   const ids = additive
                     ? [...new Set([...selected, node.id])]
@@ -680,18 +706,7 @@ export function CanvasView() {
                     )
                   }
                 }}
-                onDoubleClick={() => {
-                  if (node.type === 'text') setEditing(node.id)
-                  if (part) void openTarget(part)
-                  else if (node.type === 'file' && card?.kind === 'note') void openNote(note?.relPath ?? node.file)
-                  else if (node.type === 'file' && card?.kind === 'canvas' && files.some((f) => f.relPath === node.file))
-                    setRelPath(node.file)
-                  else if (node.type === 'file') void openFile(node.file)
-                  // The address is a link a click is kept from following, so the window is not sent to the page;
-                  // nothing opened it (decision 322).
-                  else if (node.type === 'link')
-                    void window.stone.shell.openExternal(node.url).catch((err: Error) => toast(err.message, 'error'))
-                }}
+                onDoubleClick={open}
               >
                 {node.type === 'text' && (
                   <CanvasTextCard
@@ -701,6 +716,7 @@ export function CanvasView() {
                     onDone={(text) => {
                       setEditing(null)
                       patchNode(node.id, { text } as Partial<CanvasNode>)
+                      keys.doneWriting(node.id)
                     }}
                   />
                 )}
@@ -729,7 +745,7 @@ export function CanvasView() {
 
                 {node.type === 'link' && (
                   <div className="cnode__text">
-                    <a href={node.url} onClick={(e) => e.preventDefault()}>
+                    <a href={node.url} tabIndex={-1} onClick={(e) => e.preventDefault()}>
                       {node.url}
                     </a>
                   </div>
@@ -742,6 +758,8 @@ export function CanvasView() {
                   <button
                     key={side}
                     type="button"
+                    // Taken by a drag alone, so not a stop for Tab (decision 618).
+                    tabIndex={-1}
                     className={`cnode__port cnode__port--${side}`}
                     aria-label={`Connect from the ${side}`}
                     onPointerDown={(event) => {

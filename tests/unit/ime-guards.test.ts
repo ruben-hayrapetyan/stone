@@ -14,6 +14,7 @@ const ROOT = path.join(__dirname, '../../src/renderer/src')
 const GUARDED = [
   'components/CanvasFilePicker.tsx',
   'components/CanvasTextCard.tsx',
+  'components/canvas-card-keys.ts',
   'components/ClaudeDialog.tsx',
   'components/CommandPalette.tsx',
   'components/DatabaseView.tsx',
