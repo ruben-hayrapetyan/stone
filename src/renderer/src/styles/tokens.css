@@ -143,9 +143,10 @@
 
   --text: #37352f;
   --text-strong: #37352f;
-  --text-muted: rgb(55 53 47 / 65%);
-  --text-faint: rgb(55 53 47 / 50%);
-  --text-ghost: rgb(55 53 47 / 36%);
+  /* WCAG AA on every ground, the window's included: 4.5:1 for the two text greys, 3:1 for hints (decision 639). */
+  --text-muted: rgb(55 53 47 / 80%);
+  --text-faint: rgb(55 53 47 / 72%);
+  --text-ghost: rgb(55 53 47 / 57%);
 
   --accent: #2383e2;
   --accent-hover: #0b6bcb;
@@ -231,9 +232,9 @@
 
   --text: rgb(255 255 255 / 81%);
   --text-strong: rgb(255 255 255 / 93%);
-  --text-muted: rgb(255 255 255 / 60%);
-  --text-faint: rgb(255 255 255 / 46%);
-  --text-ghost: rgb(255 255 255 / 32%);
+  --text-muted: rgb(255 255 255 / 62%);
+  --text-faint: rgb(255 255 255 / 52%);
+  --text-ghost: rgb(255 255 255 / 37%);
 
   --accent: #2383e2;
   --accent-hover: #4a9bea;
@@ -312,9 +313,9 @@
 
   --text: #d3d7cf;
   --text-strong: #eeeeec;
-  --text-muted: rgb(211 215 207 / 66%);
-  --text-faint: rgb(211 215 207 / 50%);
-  --text-ghost: rgb(211 215 207 / 34%);
+  --text-muted: rgb(211 215 207 / 87%);
+  --text-faint: rgb(211 215 207 / 79%);
+  --text-ghost: rgb(211 215 207 / 55%);
 
   --accent: #3465a4;
   --accent-hover: #4a7bbd;

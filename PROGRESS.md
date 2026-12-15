@@ -542,6 +542,7 @@
 | A settings file or a PDF opened by a command gets the keys (636) | Done 2026-12-15 |
 | A vault theme and CSS snippets belong to the vault they were chosen in (637) | Done 2026-12-15 |
 | Find, Bold and the editor's other keys are commands, listed and changeable in Settings (638) | Done 2026-12-15 |
+| Grey text meets WCAG AA in Limestone, Basalt and Tango (639) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9465,6 +9466,21 @@
     in the Edit menu; all five seen failing on 7826fce).
     Gates: GATES638
 
+639. **Grey text meets WCAG AA in Limestone, Basalt and Tango** (2026-12-15, the fourth audit's settings-keys 12,
+    medium; the user's answer of 2026-12-15 under Open questions). Limestone's three greys were 65%, 50% and 36% of the
+    text colour: 3.87:1 at best on the window ground the title bar and status bar sit on, folder names 2.67:1, "Saved",
+    counts and placeholders under 2:1; Tango's 66%, 50% and 34% reached 2.1 to 3.8:1 on its raised ground, where toasts
+    and notifications sit; Basalt's faintest was 2.8 to 2.9:1. The user chose all three tiers, keeping three steps: the
+    two text greys at 4.5:1 or more on every ground and the faintest, kept for hints and placeholders, at 3:1. Limestone
+    is now 80%, 72% and 57% (worst 5.8, 4.65, 3.16), Basalt 62%, 52% and 37% (6.17, 4.83, 3.21), Tango 87%, 79% and 55%
+    (5.3, 4.69, 3.13). Tango's steps sit closer together, since its raised ground is light. The high-contrast themes
+    were already at 7:1. Tango's focus ring (14) is a low of its own.
+    Tests: tests/unit/theme-tokens.test.ts (for Limestone, Basalt and Tango: secondary and faint text at 4.5:1 on all
+    nine grounds, the window's and the sunken one's included; the faintest at 3:1; three steps, each fainter than the
+    last; the first two seen failing on 2e625d8 in all three themes, 18, 9, 2, 9, 12 and 9 pairs short);
+    tests/ui/themes.test.ts still passes.
+    Gates: GATES639
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9850,7 +9866,7 @@ Medium:
   two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
   decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10,
   fixed in decision 638), a vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast
-  (12), files opened by a command without the keys (13, fixed in decision 636).
+  (12, fixed in decision 639), files opened by a command without the keys (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and

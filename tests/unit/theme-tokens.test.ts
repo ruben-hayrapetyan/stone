@@ -1,7 +1,9 @@
 /**
  * The high-contrast themes (PROGRESS.md decision 106) are held to WCAG's
  * enhanced bar by reading the stylesheet itself: text at 7:1 against every
- * ground it sits on, and borders and the focus ring at 3:1.
+ * ground it sits on, and borders and the focus ring at 3:1. The others are held
+ * to WCAG AA's 4.5:1 for their grey text, and 3:1 for the faintest, kept for
+ * hints and placeholders (decision 639).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -67,6 +69,42 @@ for (const theme of ['contrast-dark', 'contrast-light']) {
       const short = ['--bg-page', '--bg-sidebar'].flatMap((bg) => LINES.map((line) => [line, bg, ratio(line, bg)] as const)).filter(([, , r]) => r < 3)
       expect(short).toEqual([])
       expect(ratio('--pane-border', '--bg-window')).toBeGreaterThanOrEqual(3)
+    })
+  })
+}
+
+/** Every ground text is drawn on, the title bar's and status bar's window colour among them. */
+const ALL_GROUNDS = [...GROUNDS, '--bg-sunken', '--bg-window']
+
+const themes: [string, string][] = [
+  ['light', ":root,\n:root[data-theme='light']"],
+  ['dark', ":root[data-theme='dark']"],
+  ['tango', ":root[data-theme='tango']"]
+]
+
+for (const [theme, selector] of themes) {
+  describe(`the ${theme} theme's grey text`, () => {
+    const tokens = new Map([...themeTokens(":root,\n:root[data-theme='light']"), ...themeTokens(selector)])
+    const below = (tiers: string[], least: number): string[] =>
+      ALL_GROUNDS.flatMap((bg) =>
+        tiers
+          .map((fg) => [fg, bg, contrastRatio(tokens.get(fg) ?? '', tokens.get(bg) ?? '')] as const)
+          .filter(([, , ratio]) => ratio < least)
+          .map(([fg, ground, ratio]) => `${fg} on ${ground}: ${ratio.toFixed(2)}`)
+      )
+
+    it('puts secondary and faint text at 4.5:1 or more on every ground', () => {
+      expect(below(['--text-muted', '--text-faint'], 4.5)).toEqual([])
+    })
+
+    it('puts the faintest text, for hints and placeholders, at 3:1 or more', () => {
+      expect(below(['--text-ghost'], 3)).toEqual([])
+    })
+
+    it('keeps three steps, each fainter than the last', () => {
+      const alpha = (name: string): number => parseColor(tokens.get(name) ?? '')?.a ?? 0
+      expect(alpha('--text-muted')).toBeGreaterThan(alpha('--text-faint'))
+      expect(alpha('--text-faint')).toBeGreaterThan(alpha('--text-ghost'))
     })
   })
 }
