@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStone } from './store'
 import { COMMANDS, buildKeymap } from './commands'
-import { ChordNote, followKeys } from './key-dispatch'
+import { ChordNote, followKeys, heldByDialog } from './key-dispatch'
 import { followMenuKey } from './menu-key'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
@@ -111,9 +111,10 @@ export function App() {
   useEffect(() => followMenu(), [])
 
   useEffect(() => {
-    // A menu item runs the same command body the keystroke does.
+    // A menu item runs the same command body the keystroke does, and waits as it does while a dialog is open.
     return window.stone.menu.onInvoke((id) => {
-      COMMANDS.find((c) => c.id === id)?.run({ query: '' })
+      const command = COMMANDS.find((c) => c.id === id)
+      if (command && !heldByDialog(command)) command.run({ query: '' })
     })
   }, [])
 

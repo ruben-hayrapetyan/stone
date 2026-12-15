@@ -15,8 +15,12 @@ function isTyping(target: EventTarget | null): boolean {
 /** Commands that still work with a dialog open, because they manage dialogs. */
 const ALWAYS_ALLOWED = new Set(['palette', 'settings', 'keyboard-shortcuts'])
 
-/** A dialog owns the keyboard while it is open, but for the commands that manage dialogs. */
-const heldByDialog = (command: CommandDef | null): boolean =>
+/**
+ * A dialog owns the keyboard while it is open, but for the commands that manage dialogs. The app menu waits too: on
+ * macOS a ⌘ key the page leaves alone goes on to the menu bar, and ⌘W in Settings closed the tab behind it
+ * (decision 629).
+ */
+export const heldByDialog = (command: CommandDef | null): boolean =>
   useStone.getState().modalOpen() && !(command && ALWAYS_ALLOWED.has(command.id))
 
 /** What the window says between the two keys of a pair, or after a pair no shortcut has. */

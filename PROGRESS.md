@@ -532,6 +532,7 @@
 | A new split opens where its split is, and a tab comes back to the line it was left at (626) | Done 2026-12-15 |
 | A note renamed in one window is followed in the other windows on its vault (627) | Done 2026-12-15 |
 | A settings file edited by hand shows in the window as soon as it is saved (628) | Done 2026-12-15 |
+| With a dialog open, the app menu's commands wait as its shortcuts do (629) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9232,6 +9233,19 @@
     neither).
     Gates: GATES628
 
+629. **With a dialog open, the app menu's commands wait as its shortcuts do** (2026-12-15, the fourth audit's
+    settings-keys 3, medium). A dialog owns the keyboard, so the page leaves a shortcut alone while one is open; on
+    macOS the window then hands an unhandled ⌘ key to the menu bar, whose items carry the same keys. ⌘W in Settings
+    closed the note's tab behind it, ⌘N opened New note over it, ⌘P Go to file. Stopping the key in the page would also
+    have stopped a field's own ⌘C or ⌘V if someone bound one to a command, so the menu's commands now wait instead, by
+    the rule the keys follow (`heldByDialog` in `key-dispatch.tsx`): the ones that manage dialogs, Settings, the palette
+    and the shortcuts, still run. A menu item clicked while a dialog is open waits too, which is part of the audit's
+    settings-keys 8. The menu's own roles, copy, paste, close window and quit, are not commands and still work.
+    Tests: tests/ui/dialog-holds-menu.test.ts (with Settings open, File › Close this tab and File › Create a note leave
+    the tab and open nothing; with it closed, Close this tab closes the tab; seen failing on 3e0ebc3, the tab closed
+    behind Settings).
+    Gates: GATES629
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9612,10 +9626,10 @@ Medium:
   fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
   splits (10), a rename in another window (11, fixed in decision 627).
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
-  menu bar from a dialog (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and
-  Recent vaults (6), a two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the
-  notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone and
-  Tango contrast (12), files opened by a command without the keys (13).
+  menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4), the Line width slider (5), focus after
+  the theme picker and Recent vaults (6), a two-key shortcut whose first key opens a dialog (7), menu items never greyed
+  (8), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault
+  (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
