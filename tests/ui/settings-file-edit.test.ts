@@ -47,7 +47,8 @@ describe('a settings file edited by hand (decision 628)', () => {
     editByHand({ activeTheme: 'Themes/zinc.css', cssSnippets: ['Snippets/wide.css'] })
     const both = (): string => `${variable('--zinc-loaded')} ${variable('--wide-loaded')}`
     await until(both, (now) => now === 'yes yes', 8000)
-    editByHand({ activeTheme: null, cssSnippets: [] })
+    // Each vault's look is kept under its path since decision 637, where one named at the top went.
+    editByHand({ vaultLooks: { [vault]: { activeTheme: null, cssSnippets: [] } } })
     await until(both, (now) => now === ' ', 8000)
     expect(both()).toBe(' ')
   })

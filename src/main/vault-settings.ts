@@ -3,7 +3,15 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { Settings } from '@shared/types'
-import { layered, parseVaultSettings, splitPatch } from '@shared/settings-layers'
+import {
+  adoptOldLook,
+  layered,
+  lookFor,
+  parseVaultSettings,
+  splitLook,
+  splitPatch,
+  withLook
+} from '@shared/settings-layers'
 import { repairJson } from './settings-file'
 import { withoutByteOrderMark } from '@shared/line-endings'
 import { forgetVault, rememberVault } from '@shared/recent-vaults'
@@ -54,7 +62,10 @@ async function wholeFile(vaultPath: string): Promise<Record<string, unknown>> {
 export async function settingsFor(vaultPath: string | null): Promise<Settings> {
   const app = await loadSettings()
   if (!vaultPath) return app
-  return layered(app, (await readVaultSettings(vaultPath)).values)
+  const moved = adoptOldLook(app, vaultPath)
+  const settings = moved ? await saveSettings(moved) : app
+  const own = (await readVaultSettings(vaultPath)).values
+  return layered({ ...settings, ...lookFor(settings.vaultLooks, vaultPath) }, own)
 }
 
 // One change at a time: the settings dialog saves a field on every key, and changes made at once shared one temporary
@@ -68,8 +79,10 @@ export function saveSettingsFor(vaultPath: string | null, patch: Partial<Setting
 
 async function writeSettingsFor(vaultPath: string | null, patch: Partial<Settings>): Promise<Settings> {
   if (!vaultPath) return saveSettings(patch)
+  const { look, rest } = splitLook(patch)
+  if (look) await saveSettings({ vaultLooks: withLook((await settingsFor(vaultPath)).vaultLooks, vaultPath, look) })
   const current = (await readVaultSettings(vaultPath)).values
-  const { app, vault } = splitPatch(patch, current)
+  const { app, vault } = splitPatch(rest, current)
   if (Object.keys(app).length) await saveSettings(app as Partial<Settings>)
   if (Object.keys(vault).length) {
     const file = vaultSettingsFile(vaultPath)

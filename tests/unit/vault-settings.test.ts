@@ -199,3 +199,44 @@ describe('watchStoneFiles', () => {
     expect(fake.watchers.map((watcher) => watcher.root)).toEqual([vault])
   })
 })
+
+describe('a vault’s theme and snippets (decision 637)', () => {
+  const other = (): string => {
+    const second = path.join(folder, 'vault2')
+    fs.mkdirSync(second, { recursive: true })
+    return second
+  }
+
+  it('are kept for the vault they were chosen in, and not shown in another', async () => {
+    await vaultSettings.saveSettingsFor(vault, { activeTheme: 'Themes/Rose.css', cssSnippets: ['Snippets/wide.css'] })
+    expect((await vaultSettings.settingsFor(vault)).activeTheme).toBe('Themes/Rose.css')
+    const elsewhere = await vaultSettings.settingsFor(other())
+    expect(elsewhere.activeTheme).toBeNull()
+    expect(elsewhere.cssSnippets).toEqual([])
+  })
+
+  it('are written to the app’s settings under the vault, not to the vault’s file', async () => {
+    await vaultSettings.saveSettingsFor(vault, { activeTheme: 'Themes/Rose.css' })
+    expect(fs.existsSync(vaultSettings.vaultSettingsFile(vault))).toBe(false)
+    const app = readJson(path.join(folder, 'user-data', 'settings.json'))
+    expect(app.vaultLooks).toEqual({ [vault]: { activeTheme: 'Themes/Rose.css', cssSnippets: [] } })
+  })
+
+  it('removed in one vault stay in the other', async () => {
+    const second = other()
+    await vaultSettings.saveSettingsFor(vault, { cssSnippets: ['Snippets/wide.css'] })
+    await vaultSettings.saveSettingsFor(second, { cssSnippets: ['Snippets/wide.css'] })
+    await vaultSettings.saveSettingsFor(second, { cssSnippets: [] })
+    expect((await vaultSettings.settingsFor(vault)).cssSnippets).toEqual(['Snippets/wide.css'])
+  })
+
+  it('chosen app-wide before go to the first vault opened, and to no other', async () => {
+    fs.writeFileSync(
+      path.join(folder, 'user-data', 'settings.json'),
+      JSON.stringify({ activeTheme: 'Themes/Rose.css', cssSnippets: ['Snippets/wide.css'] })
+    )
+    expect((await vaultSettings.settingsFor(vault)).activeTheme).toBe('Themes/Rose.css')
+    expect((await vaultSettings.settingsFor(other())).activeTheme).toBeNull()
+    expect((await vaultSettings.settingsFor(vault)).cssSnippets).toEqual(['Snippets/wide.css'])
+  })
+})

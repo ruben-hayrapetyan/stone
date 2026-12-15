@@ -540,6 +540,7 @@
 | The app menu greys what does not apply to what is in front (634) | Done 2026-12-15 |
 | F6 reaches the view in front in every view, and the side panel's content (635) | Done 2026-12-15 |
 | A settings file or a PDF opened by a command gets the keys (636) | Done 2026-12-15 |
+| A vault theme and CSS snippets belong to the vault they were chosen in (637) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9339,6 +9340,29 @@
     and a PDF from Go to file each have the keys; all three seen failing on 33faab5, the keys on the page).
     Gates: GATES636
 
+637. **A vault theme and CSS snippets belong to the vault they were chosen in** (2026-12-15, the fourth audit's
+    settings-keys 11, medium; the first audit's app 9 in part). Settings › Themes and plugins calls it "Vault theme",
+    but `activeTheme` and `cssSnippets` lived only in the app's settings, by vault-relative path: opening another vault
+    applied that vault's unrelated `Themes/Rose.css`, Settings listed a snippet the vault did not have, and removing it
+    there removed it in the first vault too. Decision 122 moved favourites into the vault and left these two. They are
+    now kept per vault, but in the app's settings under the vault's path (`vaultLooks`), not in the vault's own
+    `.stone/settings.json` as Obsidian keeps them: a shared vault that chose its own CSS on open could hide or restyle
+    the prompt that asks before code runs, the reason no vault key names a program. So a vault's file still can't set
+    them. A look kept app-wide before goes to the first vault that reads it, in place of its own, so nobody's theme
+    vanishes with the change and a hand edit to the top of settings.json shows in the vault open (`adoptOldLook` in
+    `@shared/settings-layers`); decision 628's scenario now takes the look out where it lives. The same gate's second
+    debian run read decision 167's progress line the moment the block said Done, before its last line end: the result
+    and the output reach the page by different routes, which decision 617's 50 ms batching widened, and no one can press
+    Copy in that window, so the scenario now waits for the output to be in.
+    Tests: tests/unit/settings-layers.test.ts (a vault's look, none for another, hand edits of the wrong kind, changed
+    for one vault only, taken out of a change, the old app-wide look adopted, a look set at the top by hand replacing
+    the vault's); tests/unit/vault-settings.test.ts (kept and shown per vault, written to the app's file under the
+    vault, removed in one and kept in the other, the old look going to the first vault opened);
+    tests/ui/vault-look.test.ts (a theme and snippet chosen in one vault are drawn there, not drawn or listed in a
+    second vault with a file of the same name, and back on reopening the first; seen failing on 22613b7, the second
+    vault's Rose.css drawn); tests/ui/settings-file-edit.test.ts and tests/ui/editor-low.test.ts as above.
+    Gates: GATES637
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9723,8 +9747,8 @@ Medium:
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a
   two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
   decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10), a
-  vault theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys
-  (13, fixed in decision 636).
+  vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast (12), files opened by a
+  command without the keys (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and

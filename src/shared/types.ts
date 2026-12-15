@@ -454,6 +454,8 @@ export interface Settings {
   themeFolder: string
   /** The one theme in force, by vault-relative path. */
   activeTheme: string | null
+  /** Each vault's theme and snippets, by its path; the two above are the open vault's (decision 637). */
+  vaultLooks: Record<string, { activeTheme: string | null; cssSnippets: string[] }>
   /** Plugin ids the user has switched on. */
   enabledPlugins: string[]
 

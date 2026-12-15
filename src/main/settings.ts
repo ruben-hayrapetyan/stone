@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cssSnippets: [],
   themeFolder: 'Themes',
   activeTheme: null,
+  vaultLooks: {},
   enabledPlugins: [],
   pdfPageSize: 'A4',
   pdfMargin: 18,

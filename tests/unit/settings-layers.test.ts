@@ -1,6 +1,15 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { VAULT_KEYS, layered, parseVaultSettings, splitPatch } from '../../src/shared/settings-layers'
+import {
+  VAULT_KEYS,
+  adoptOldLook,
+  layered,
+  lookFor,
+  parseVaultSettings,
+  splitLook,
+  splitPatch,
+  withLook
+} from '../../src/shared/settings-layers'
 
 const app = { inboxFolder: 'Notes', favorites: ['A.md'], theme: 'dark', codeRunTimeout: 30, codeRunners: {} as Record<string, string> }
 
@@ -87,5 +96,61 @@ describe('settings layers, for any change', () => {
         expect(after[key as keyof typeof after]).toBe(value)
       })
     )
+  })
+})
+
+describe('a vault’s look, its theme and snippets (decision 637)', () => {
+  const rose = { activeTheme: 'Themes/Rose.css', cssSnippets: ['Snippets/wide.css'] }
+
+  it('is the one chosen for that vault, and none for a vault that has none', () => {
+    const looks = { '/notes': rose }
+    expect(lookFor(looks, '/notes')).toEqual(rose)
+    expect(lookFor(looks, '/other')).toEqual({ activeTheme: null, cssSnippets: [] })
+  })
+
+  it('reads a look edited by hand into the wrong kinds as none of those', () => {
+    const looks = { '/notes': { activeTheme: 3, cssSnippets: 'wide.css' }, '/odd': 'Rose' } as never
+    expect(lookFor(looks, '/notes')).toEqual({ activeTheme: null, cssSnippets: [] })
+    expect(lookFor(looks, '/odd')).toEqual({ activeTheme: null, cssSnippets: [] })
+    expect(lookFor({ '/notes': { cssSnippets: ['a.css', 4] } } as never, '/notes').cssSnippets).toEqual(['a.css'])
+  })
+
+  it('is never set by a vault’s own file, as a shared vault could restyle the prompt before code runs', () => {
+    expect(VAULT_KEYS).not.toContain('activeTheme')
+    expect(VAULT_KEYS).not.toContain('cssSnippets')
+  })
+
+  it('changes for one vault and leaves the others', () => {
+    const looks = withLook({ '/other': rose }, '/notes', { activeTheme: 'Themes/Moss.css' })
+    expect(looks).toEqual({ '/other': rose, '/notes': { activeTheme: 'Themes/Moss.css', cssSnippets: [] } })
+    expect(withLook(looks, '/notes', { cssSnippets: ['a.css'] })['/notes']).toEqual({
+      activeTheme: 'Themes/Moss.css',
+      cssSnippets: ['a.css']
+    })
+  })
+
+  it('is taken out of a change, which leaves the rest for the app and the vault', () => {
+    expect(splitLook({ activeTheme: 'T.css', theme: 'dark' })).toEqual({
+      look: { activeTheme: 'T.css' },
+      rest: { theme: 'dark' }
+    })
+    expect(splitLook({ theme: 'dark' })).toEqual({ look: null, rest: { theme: 'dark' } })
+  })
+
+  it('kept app-wide before goes to the first vault opened since, so nobody’s theme vanishes', () => {
+    const before = { activeTheme: 'Themes/Rose.css', cssSnippets: ['Snippets/wide.css'], vaultLooks: {} }
+    const after = { activeTheme: null, cssSnippets: [], vaultLooks: { '/notes': rose } }
+    expect(adoptOldLook(before, '/notes')).toEqual(after)
+  })
+
+  it('set app-wide by hand replaces the look of the vault that reads it', () => {
+    const handSet = { activeTheme: 'Themes/Moss.css', cssSnippets: [], vaultLooks: { '/notes': rose } }
+    const moss = { activeTheme: 'Themes/Moss.css', cssSnippets: [] }
+    const after = { activeTheme: null, cssSnippets: [], vaultLooks: { '/notes': moss } }
+    expect(adoptOldLook(handSet, '/notes')).toEqual(after)
+  })
+
+  it('kept app-wide is nothing to move when there is none', () => {
+    expect(adoptOldLook({ activeTheme: null, cssSnippets: [], vaultLooks: { '/notes': rose } }, '/notes')).toBeNull()
   })
 })

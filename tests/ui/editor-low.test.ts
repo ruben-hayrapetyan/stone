@@ -212,11 +212,13 @@ describe('4b. a progress line in the output (decision 167)', () => {
       document.querySelector('${RUN} button').click()
       return true
     })()`)
-    // Read once the block has ended: on the Mac its last line end came after `done` was shown, and was read without.
+    // Read once the block has ended and its output is all in: the run's result and its last line end reach the page
+    // by different routes, in either order, and the last line end can come a moment after Done (decision 617 holds
+    // it up to 50 ms); the 2026-12-15 gate read it without.
     const status = (): string => evalIn<string>(`document.querySelector('${RUN} .cm-run__status')?.innerText ?? ''`)
     await until(status, (text) => text.startsWith('Done'), 15_000)
-    const shown = evalIn<string>(`document.querySelector('${RUN} .cm-run__out')?.textContent ?? ''`)
-    expect(shown).toBe('100%ing\ndone\n')
+    const shown = (): string => evalIn<string>(`document.querySelector('${RUN} .cm-run__out')?.textContent ?? ''`)
+    expect(await until(shown, (text) => text.endsWith('\n'), 2000).catch(shown)).toBe('100%ing\ndone\n')
     evalIn(`[...document.querySelectorAll('${RUN} .cm-run__act')].find((b) => b.textContent === 'Copy').click(); true`)
     expect(await until(() => evalIn<string | null>('window.copiedOutput ?? null'), (text) => text !== null)).toBe('100%ing\ndone\n')
   })
