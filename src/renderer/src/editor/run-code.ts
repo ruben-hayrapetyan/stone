@@ -7,6 +7,7 @@ import type { CodeRunResult, CodeSessionInfo } from '@shared/types'
 import { describeError } from '../lib/errors'
 import { useStone } from '../store'
 import { createRunRoutes, movedRunKey } from '../lib/run-routes'
+import { runsToDrop } from '../lib/kept-runs'
 import { onNotesMoved } from '../lib/doc-moves'
 import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
@@ -139,8 +140,8 @@ const IDLE: RunState = {
   input: null
 }
 
-/** Notes a user opens in one sitting; the oldest results are dropped first. */
-const MAX_KEPT = 60
+/** Notes a user runs in one sitting, each with every block's output; the note run longest ago goes first. */
+const MAX_KEPT_NOTES = 24
 
 const runs = new Map<string, RunState>()
 const listeners = new Map<string, Set<() => void>>()
@@ -193,12 +194,10 @@ function patch(key: string, next: Partial<RunState>): void {
   runs.set(key, state)
   emit(key)
 
-  if (runs.size > MAX_KEPT) {
-    for (const [oldest, value] of runs) {
-      if (value.status === 'running' || value.status === 'queued') continue
-      runs.delete(oldest)
-      break
-    }
+  const kept = [...runs].map(([at, run]) => ({ key: at, busy: run.status === 'running' || run.status === 'queued' }))
+  for (const dropped of runsToDrop(kept, MAX_KEPT_NOTES)) {
+    runs.delete(dropped)
+    emit(dropped)
   }
 }
 

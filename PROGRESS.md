@@ -544,6 +544,7 @@
 | Find, Bold and the editor's other keys are commands, listed and changeable in Settings (638) | Done 2026-12-15 |
 | Grey text meets WCAG AA in Limestone, Basalt and Tango (639) | Done 2026-12-15 |
 | Back returns from a board, and Go to file says a board opens in the boards view (640) | Done 2026-12-15 |
+| A note keeps every block's output; the cap counts notes, not blocks (641) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9500,6 +9501,22 @@
     to file say where it opens and leave one pane; all five seen failing on 9183ca9).
     Gates: GATES640
 
+641. **A note keeps every block's output; the cap counts notes, not blocks** (2026-12-15, the fourth audit's
+    figures-outputs 2, medium). Outputs were capped at 60 blocks across all notes, the block changed longest ago dropped
+    first, though the comment said the cap was for notes: Run all in a note of 70 blocks lost the first blocks' output
+    and status, and the outputs of every note run before it. A block's output drawn again from output still held brought
+    its text back without its count, Done or Clear. The cap is now 24 notes, each with every block's output, as a
+    notebook keeps every cell's; the note run longest ago goes whole, a note with a block running or queued stays, and
+    so does the note run last (`runsToDrop` in `lib/kept-runs.ts`). A dropped block's view is told, so a split still
+    showing it draws it without output rather than keep a stale one.
+    Tests: tests/unit/kept-runs.test.ts (a run's note read from its id or place key, an @ or # in the note's name kept;
+    nothing dropped from nothing or from one note of 70 blocks; the note run longest ago dropped whole; a note's latest
+    block counts; a running note kept and the next oldest dropped; nothing dropped when every older note runs; for any
+    runs, whole idle notes dropped oldest first, never the latest, until the cap; 100% from the examples);
+    tests/ui/outputs-kept.test.ts (after a note of 65 blocks runs, an earlier note's two outputs and the first block's
+    count and output are drawn again on reopening; both seen failing on 006cf8c).
+    Gates: GATES641
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9887,11 +9904,11 @@ Medium:
   decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10,
   fixed in decision 638), a vault theme applied in every vault (11, fixed in decision 637), Limestone and Tango contrast
   (12, fixed in decision 639), files opened by a command without the keys (13, fixed in decision 636).
-- Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
-  (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
-  `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
-  figures in callouts and quotes (10), Java errors' line numbers (11), a `boxes` figure's arrows (12), a broken Mermaid
-  diagram's leftovers (13).
+- Figures and outputs: outputs past the sixtieth (figures-outputs 2, fixed in decision 641), a second split's outputs
+  under the wrong block (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output
+  in exports (6), `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9),
+  blocks and figures in callouts and quotes (10), Java errors' line numbers (11), a `boxes` figure's arrows (12), a
+  broken Mermaid diagram's leftovers (13).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
