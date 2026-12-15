@@ -519,6 +519,7 @@
 | A code or text file open in two splits keeps the typing of both (613) | Done 2026-12-14 |
 | Nothing takes input while a window switches vaults (614) | Done 2026-12-14 |
 | Typing while a note is moved or renamed is saved in the moved note (615) | Done 2026-12-14 |
+| A burst of outside changes and a large move keep the window answering (616) | Done 2026-12-14 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9022,6 +9023,30 @@
     moved note, the old path does not come back and no copy is left, both seen failing on HEAD).
     Gates: GATES615
 
+616. **A burst of outside changes and a large move keep the window answering** (2026-12-14, the fourth audit's
+    long-sessions 1 and 2, high, and the seconds of long-sessions 3). Three costs, each paid once per note: every note
+    changed outside Stone read the whole vault into the window again (nine calls to main, megabytes in a large vault),
+    main rebuilt every note's backlinks for each changed note, and a move or a folder rename read every note in the
+    vault again before it answered. 400 notes changed at once in a 3,000-note vault stopped the page for 4 to 5 s, and
+    renaming a folder of 300 notes took 23 s; the audit saw 500 at once crash a 5,000-note window. Now the window reads
+    the vault one read at a time, and the requests made while one is under way share a single read after it
+    (`vault-read.ts`, through `coalesce` in `lib/coalesce.ts`); main marks its link index stale and builds it again when
+    it is next read, once for a burst; and a move reads in only the notes it moved and those whose links it rewrote
+    (`takeInMove`), unless a reindex that began before it is still reading, which a new one overtakes as before
+    (decision 126). The same burst now settles with no frame over about 60 ms, and the folder rename answers in 0.6 s.
+    One note moved there answers in 0.3 s where it took 0.8 s, and a rename builds the link index once instead of once
+    for each note whose links it rewrote; that gain grows with the vault, and the audit's 3.5 to 4.7 s at 5,500 notes
+    was not measured again.
+    Tests: tests/unit/coalesce.test.ts (one at once, one more for any number asked meanwhile, afresh after, past a
+    failure; coalesce.ts in FULLY_COVERED); tests/unit/vault-bursts.test.ts (40 notes changed or 20 removed build the
+    link index once, every change in it; a folder move reads none of the other notes and leaves the moved notes, their
+    links, backlinks and search right; a rename linked from 40 notes builds it once; all four seen failing on HEAD, 40,
+    20, the 40 other notes read, 42); tests/ui/vault-bursts.test.ts (in a 3,000-note vault, 400 notes changed at once
+    with the Links panel open and typing meanwhile: no frame or round trip to main over 2 s, no reload, every backlink
+    and the typing there after; a folder of 300 notes renamed answers within 5 s with the page answering throughout;
+    both seen failing on HEAD, a 4.0 to 5.1 s frame and 23.4 s).
+    Gates: GATES616
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9381,13 +9406,15 @@ files, and the number after each entry is its place there. High first; the mediu
 
 High:
 1. A burst of outside changes, as a sync or a branch switch makes, stops a 5,000-note window for tens of seconds, and
-   500 at once crash it, losing what was typed meanwhile (long-sessions 1).
+   500 at once crash it, losing what was typed meanwhile (long-sessions 1). Fixed in decision 616.
 2. Renaming a folder of 250 notes in Stone freezes a 5,000-note window for a minute and crashes it (long-sessions 2).
+   Fixed in decision 616.
 3. A code or text file open in two splits loses one split's typing when the other is typed in straight after
    (tabs-windows 1). Fixed in decision 613.
 4. Moving or renaming one note takes 3.5 to 4.7 s in a 5,000-note vault, and typing meanwhile splits the note across
-   files (long-sessions 3). Its typing fixed in decision 615.
-5. Typing during a vault switch is saved into the new vault as a stray copy, and lost from its note (long-sessions 4). Fixed in decision 614.
+   files (long-sessions 3). Its typing fixed in decision 615, its seconds cut in decision 616.
+5. Typing during a vault switch is saved into the new vault as a stray copy, and lost from its note (long-sessions 4).
+   Fixed in decision 614.
 6. A block that prints many short lines freezes the window for over a minute, Stop included (figures-outputs 1).
 7. A canvas card cannot be reached from the keyboard (settings-keys 1).
 

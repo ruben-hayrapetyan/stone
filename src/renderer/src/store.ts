@@ -42,6 +42,7 @@ import { notesMoved } from './lib/doc-moves'
 import { createSaveQueue } from './lib/save-queue'
 import { afterRead } from './lib/open-doc'
 import { reloadOpenNote } from './outside-change'
+import { readVault } from './vault-read'
 import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
 import { movesSettled, movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
@@ -969,28 +970,8 @@ export const useStone = create<StoneState>((set, get) => ({
     toastsHeld = false
   },
 
-  async refreshVault() {
-    const [notes, tasks, stats, tags, activity, folders, properties, relations, templates] =
-      await Promise.all([
-        window.stone.notes.list(),
-        window.stone.tasks.all(),
-        window.stone.vault.stats(),
-        window.stone.vault.tags(),
-        window.stone.vault.activity(),
-        window.stone.folders.list().catch(() => [] as string[]),
-        window.stone.vault.properties().catch(() => [] as PropertyDef[]),
-        window.stone.vault.relations().catch(() => [] as RelationEdge[]),
-        window.stone.templates.list().catch(() => [] as NoteMeta[])
-      ])
-    set({ notes, tasks, stats, tags, activity, folders, properties, relations, templates })
-
-    const active = get().activeRelPath
-    // A document can be the active tab, and it has no note metadata to refresh.
-    if (active && !isDocTarget(active)) {
-      const backlinks = await window.stone.notes.backlinks(active)
-      set({ backlinks })
-      await reloadOpenNote(active)
-    }
+  refreshVault() {
+    return readVault()
   },
 
   // ------------------------------------------------------------- navigation

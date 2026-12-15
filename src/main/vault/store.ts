@@ -123,6 +123,11 @@ export class Vault extends EventEmitter {
   private backlinkMap = new Map<string, Set<string>>()
   /** Resolved frontmatter links: which note names which, under which key. */
   private relationEdges: RelationEdge[] = []
+  /**
+   * A note changed since the link index and backlinks were built. They are built again when next read: built for each
+   * changed note, 500 changed at once built them 500 times, tens of seconds in a 5,000-note vault (decision 616).
+   */
+  private linksStale = false
   private watcher: FSWatcher | null = null
   private pending = new Map<string, NodeJS.Timeout>()
   /** Lowercased name → relPath, covering full paths, basenames, and aliases. */
@@ -133,6 +138,8 @@ export class Vault extends EventEmitter {
   private files = new FilesByName()
   /** Counts reindexes, so one that has been overtaken can tell and hand over to the newest. */
   private reindexRuns = 0
+  /** Reindexes still reading. One that began before a move read the vault as it was, and swaps that in last. */
+  private reindexesReading = 0
   private latestReindex: Promise<void> = Promise.resolve()
   /** Keeps a copy of every save under `.stone/snapshots` when enabled. */
   snapshotsEnabled = true
@@ -190,6 +197,15 @@ export class Vault extends EventEmitter {
   }
 
   private async readAndSwap(run: number): Promise<void> {
+    this.reindexesReading++
+    try {
+      await this.readAndSwapNow(run)
+    } finally {
+      this.reindexesReading--
+    }
+  }
+
+  private async readAndSwapNow(run: number): Promise<void> {
     if (!this.vaultPath) return
     const files = await walkMarkdown(this.vaultPath)
 
@@ -282,7 +298,12 @@ export class Vault extends EventEmitter {
    * miss and silently create a junk file.
    */
   resolveLink(target: string): string | null {
+    this.freshLinks()
     return resolveName(this.linkIndex, target)
+  }
+
+  private freshLinks(): void {
+    if (this.linksStale) this.rebuildBacklinks()
   }
 
   /**
@@ -342,6 +363,7 @@ export class Vault extends EventEmitter {
   }
 
   private rebuildBacklinks(): void {
+    this.linksStale = false
     this.rebuildLinkIndex()
     this.backlinkMap.clear()
     this.relationEdges = []
@@ -384,6 +406,7 @@ export class Vault extends EventEmitter {
 
   /** Every resolved frontmatter link in the vault, both directions available. */
   relations(): RelationEdge[] {
+    this.freshLinks()
     return this.relationEdges
   }
 
@@ -406,25 +429,29 @@ export class Vault extends EventEmitter {
         relPath = to
       }
       if (!this.notes.has(relPath)) await this.forgetOtherSpellings(relPath, absPath)
-      const st = await fs.stat(absPath)
-      const raw = await readNote(absPath)
-      const parsed = parseNote(relPath, absPath, withLf(raw), {
-        mtimeMs: st.mtimeMs,
-        birthtimeMs: st.birthtimeMs,
-        size: st.size
-      })
-      this.absorb(parsed, raw)
-
-      const doc = this.toDoc(parsed, raw)
-      if (this.search_.has(relPath)) this.search_.replace(doc)
-      else this.search_.add(doc)
-
-      this.rebuildBacklinks()
-      this.emitEvent({ type: 'note-changed', note: parsed.meta })
+      this.emitEvent({ type: 'note-changed', note: await this.readIn(absPath, relPath) })
     } catch {
       this.forget(relPath)
+      this.linksStale = true
       this.emitEvent({ type: 'note-removed', relPath })
     }
+  }
+
+  /** One note read into the index in place of what it held there; the links are built again when next read. */
+  private async readIn(absPath: string, relPath: string): Promise<NoteMeta> {
+    const st = await fs.stat(absPath)
+    const raw = await readNote(absPath)
+    const parsed = parseNote(relPath, absPath, withLf(raw), {
+      mtimeMs: st.mtimeMs,
+      birthtimeMs: st.birthtimeMs,
+      size: st.size
+    })
+    this.absorb(parsed, raw)
+    const doc = this.toDoc(parsed, raw)
+    if (this.search_.has(relPath)) this.search_.replace(doc)
+    else this.search_.add(doc)
+    this.linksStale = true
+    return parsed.meta
   }
 
   /**
@@ -478,7 +505,7 @@ export class Vault extends EventEmitter {
           if (remove) {
             const relPath = toRelPath(this.vaultPath!, absPath)
             this.forget(relPath)
-            this.rebuildBacklinks()
+            this.linksStale = true
             this.emitEvent({ type: 'note-removed', relPath })
           } else {
             void this.reloadFile(absPath)
@@ -579,6 +606,7 @@ export class Vault extends EventEmitter {
   }
 
   backlinks(relPath: string): NoteMeta[] {
+    this.freshLinks()
     const set = this.backlinkMap.get(relPath)
     if (!set) return []
     return [...set].map((p) => this.notes.get(p)).filter((n): n is NoteMeta => Boolean(n))
@@ -686,6 +714,7 @@ export class Vault extends EventEmitter {
     const names = mentionNames(relPath, meta.title, meta.aliases)
     if (names.length === 0) return []
 
+    this.freshLinks()
     const linked = this.backlinkMap.get(relPath) ?? new Set<string>()
 
     const out: Mention[] = []
@@ -1131,7 +1160,7 @@ export class Vault extends EventEmitter {
     assertInsideVault(this.vaultPath, absPath)
     const trashed = await trashNote(this.vaultPath, absPath)
     this.forget(relPath)
-    this.rebuildBacklinks()
+    this.linksStale = true
     this.emitEvent({ type: 'note-removed', relPath })
     return { ok: true, trashed }
   }
@@ -1409,13 +1438,31 @@ export class Vault extends EventEmitter {
       await carryComments(this.vaultPath, moves).catch(() => {})
       // Files too, for a card that shows a board or a picture moved on its own, not inside a folder (decision 579).
       const everything = new Map([...moves, ...files.map(movedTo)])
-      await this.rewriteLinksTo(plan, everything)
+      const rewritten = await this.rewriteLinksTo(plan, everything)
       await this.retargetCanvases((file) => movedCard(file, notesBefore, everything, { from: fromRel, to: moved }))
-      await this.reindex()
+      await this.takeInMove(moves, rewritten)
       await this.refreshFolders()
       return { relPath: moved }
     } catch (err) {
       return { error: (err as Error).message }
+    }
+  }
+
+  /**
+   * The index after a move: the moved notes under their new paths, and the notes whose links it rewrote, read again.
+   * Nothing else changed, and the move read every note in the vault again, seconds in a large one (decision 616).
+   */
+  private async takeInMove(moves: Map<string, string>, rewritten: string[]): Promise<void> {
+    const vaultPath = this.vaultPath
+    if (!vaultPath) return
+    // A reindex reading the vault from before the move would swap the old paths back in; a newer one overtakes it.
+    if (this.reindexesReading > 0) return this.reindex()
+    for (const from of moves.keys()) this.forget(from)
+    this.linksStale = true
+    const changed = new Set([...[...moves.values()].map((to) => toAbsPath(vaultPath, to)), ...rewritten])
+    for (const absPath of changed) {
+      const relPath = toRelPath(vaultPath, absPath)
+      await this.readIn(absPath, relPath).catch(() => this.forget(relPath))
     }
   }
 
@@ -1469,6 +1516,7 @@ export class Vault extends EventEmitter {
    * the moved notes are read too, for their own relative links.
    */
   private planLinkRewrite(moving: string[]): { resolve: (name: string) => string | null; candidates: string[] } {
+    this.freshLinks()
     const index = new Map(this.linkIndex)
     const resolve = (name: string): string | null => resolveName(index, name)
     const names = new Set(moving.map((relPath) => nameKey(noteStem(path.basename(relPath)))))
