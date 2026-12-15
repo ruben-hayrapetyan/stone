@@ -42,6 +42,7 @@ import { checkForUpdates, registerUpdater, updateState } from './updater'
 import { flushRendererSaves } from './window-flush'
 import { recoverFromCrashes } from './crash-recovery'
 import type { Vault } from './vault/store'
+import { placeNewWindow, type WindowPlace } from './window-place'
 
 const isDev = !app.isPackaged
 
@@ -49,13 +50,7 @@ const isDev = !app.isPackaged
 registerProtocolScheme()
 registerOpenFile()
 
-interface WindowState {
-  width: number
-  height: number
-  x?: number
-  y?: number
-  maximized?: boolean
-}
+type WindowState = WindowPlace
 
 function stateFile(): string {
   return path.join(app.getPath('userData'), 'window-state.json')
@@ -120,7 +115,7 @@ async function readWindowState(): Promise<WindowState> {
 async function persistWindowState(win: BrowserWindow): Promise<void> {
   if (win.isDestroyed()) return
   const bounds = win.getNormalBounds()
-  const state: WindowState = { ...bounds, maximized: win.isMaximized() }
+  const state: WindowState = { ...bounds, maximized: win.isMaximized(), fullScreen: win.isFullScreen() }
   try {
     await fs.mkdir(path.dirname(stateFile()), { recursive: true })
     await fs.writeFile(stateFile(), JSON.stringify(state), 'utf8')
@@ -139,7 +134,7 @@ async function persistWindowState(win: BrowserWindow): Promise<void> {
  */
 function persistWindowStateSync(win: BrowserWindow): void {
   if (win.isDestroyed()) return
-  const state: WindowState = { ...win.getNormalBounds(), maximized: win.isMaximized() }
+  const state: WindowState = { ...win.getNormalBounds(), maximized: win.isMaximized(), fullScreen: win.isFullScreen() }
   try {
     fsSync.mkdirSync(path.dirname(stateFile()), { recursive: true })
     fsSync.writeFileSync(stateFile(), JSON.stringify(state), 'utf8')
@@ -181,7 +176,9 @@ async function openInWindow(winVault: Vault, vaultPath: string, enabledPlugins: 
 
 async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   const settings = await loadSettings()
-  const state = await readWindowState()
+  // A window already open is not hidden by the new one, which opens a step down and right of it (decision 667).
+  const open = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null
+  const state = clampToDisplays(placeNewWindow(await readWindowState(), open ? open.getNormalBounds() : null))
   const theme = resolveTheme(settings.theme)
 
   // macOS takes its icon from the bundle, so setting it here would be ignored.
@@ -242,6 +239,7 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   if (vaultPath) vaultOpening(winVault, openInWindow(winVault, vaultPath, settings.enabledPlugins))
 
   if (state.maximized) win.maximize()
+  if (state.fullScreen) win.setFullScreen(true)
 
   // Show on first paint, but never let a renderer problem leave the user with
   // an invisible running app: fall back to showing the window regardless.

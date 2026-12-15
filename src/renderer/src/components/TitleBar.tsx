@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isDarkTheme, nextTheme, themeLabel } from '@shared/themes'
 import type { Settings } from '@shared/types'
 import { useStone, type View } from '../store'
@@ -6,6 +6,8 @@ import { COMMANDS_BY_ID, keysFor } from '../commands'
 import { formatChord } from '../lib/keys'
 import { exportNoteToPdf } from '../export-note'
 import { Tip } from '../ui/Tip'
+import { windowTitle } from '@shared/window-title'
+import { tabLabel } from './Panes'
 import {
   IconBoard,
   IconNote,
@@ -75,6 +77,12 @@ export function TitleBar() {
   const currentLabel = theme === 'system' ? 'Matching the system' : themeLabel(theme)
   const themeIcon = theme === 'system' ? <IconContrast /> : isDarkTheme(theme) ? <IconMoon /> : <IconSun />
   const canExport = view === 'notes' && Boolean(activeRelPath)
+
+  // The window says which note and vault it shows, so two windows read apart (decision 667).
+  useEffect(() => {
+    const note = view === 'notes' && activeRelPath ? tabLabel(activeRelPath) : null
+    document.title = windowTitle(note, vaultPath ? vaultName(vaultPath) : null)
+  }, [view, activeRelPath, vaultPath])
 
   return (
     <header className="titlebar">

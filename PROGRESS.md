@@ -570,6 +570,7 @@
 | A code block or a figure in a callout or a quote is drawn as one (664) | Done 2026-12-15 |
 | A tab's "Open in a new split" opens its note beside its own split, and keeps the tab (665) | Done 2026-12-15 |
 | Tabs closed together come back as they stood (666) | Done 2026-12-15 |
+| A window is titled with its note and vault, and a new one opens beside the last (667) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9997,6 +9998,21 @@
     back in order; for any tabs closed together, reopened until the pane is as it started; failing first; 100%);
     tests/ui/reopen-closed-together.test.ts (the audit's steps; seen failing on dbf2aad).
     Gates: GATES666
+
+667. **A window is titled with its note and vault, and a new one opens beside the last** (2026-12-15, the fourth audit's
+    tabs-windows 14, low). Every window was titled "Stone", so two windows read the same in the Window menu, Mission
+    Control and ⌘`; every window was made from the one saved place, so File › New window opened exactly over the first
+    and hid it; and full screen was not remembered. A window is now titled with the note in front and the vault, "Plans
+    — Work", as VS Code and Obsidian title theirs, the vault alone in a view with no note and "Stone" with no vault
+    (`windowTitle` in `shared/window-title.ts`, set from the title bar). A new window opens a step down and right of a
+    window already open, at the saved size and never full screen, and in the saved place, full screen if it was, when
+    none is open (`placeNewWindow` in `main/window-place.ts`); full screen is saved with the place. Where a window lands
+    can't be seen by the UI scenarios, whose windows sit off every display, so it is tested as the pure function.
+    Tests: tests/unit/window-place.test.ts (the title with a note, a vault alone and neither; a new window in the saved
+    place with none open, a step from one open and never full screen; for any window open, never exactly over it;
+    failing first; 100%); tests/ui/window-title.test.ts (the title following the note, and the vault alone in the views;
+    seen failing, "Stone"); the window scenarios.
+    Gates: GATES667
 
 ## Friction log
 
