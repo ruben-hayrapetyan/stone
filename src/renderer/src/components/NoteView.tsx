@@ -34,6 +34,7 @@ import { retrySave } from '../save-retry'
 import { closeDeleted, saveAgain } from '../deleted-notes'
 import { convertToUtf8 } from '../not-utf8'
 import { focusPaneEditor, withPaneEditor } from '../lib/pane-focus'
+import { loadSplitNote } from '../load-split-note'
 import { renamedHeading } from '@shared/title-heading'
 import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
@@ -50,6 +51,10 @@ const WEEK_NAME_RE = /^\d{4}-W\d{2}$/
 
 export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneIndex: number; tabId: string }) {
   const doc = useStone((s) => s.docs[relPath])
+  const loaded = Boolean(doc)
+  useEffect(() => {
+    if (!loaded) void loadSplitNote(relPath)
+  }, [loaded, relPath])
   const notes = useStone((s) => s.notes)
   const tags = useStone((s) => s.tags)
   const settings = useStone((s) => s.settings)

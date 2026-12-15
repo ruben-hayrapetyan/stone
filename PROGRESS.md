@@ -574,6 +574,7 @@
 | A PDF's Split opens the note last in front beside it, to write about it (668) | Done 2026-12-15 |
 | Go to file finds the vault's pictures and PDFs, and opens them with the system's app (669) | Done 2026-12-15 |
 | Back and Forward are greyed out with nowhere to go (670) | Done 2026-12-15 |
+| A split shows its note however it came to be open (671) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10059,6 +10060,18 @@
     once a note is behind and Forward once gone back; Back greyed when every note behind is in the trash; seen failing,
     both always pressable); 20 history scenarios.
     Gates: GATES670
+
+671. **A split shows its note however it came to be open** (2026-12-15, found while checking the fourth audit's
+    tabs-windows 18). Only the note a tab was switched to or opened was read into the doc map, so a split whose note no
+    one had read stayed blank until clicked: one made beside with a note not yet read, as a document's Split (668) does
+    with the note last in front and a tab's "Open in a new split" (665) with a tab never shown, and every split but the
+    one in front after a relaunch, since the restore switches to that one's tab only. A note's view now reads its note
+    when no one has (`loadSplitNote` in `load-split-note.ts`). A read that lands first is left as it is: Back and
+    Forward read the note with the line to reveal, and this read, which knows of none, must not put it back to none;
+    `openNote` places its tab and its text together, so no split shows its tab before its text.
+    Tests: tests/ui/split-loads-note.test.ts (a split made beside with a note never opened shows it; after a relaunch
+    both splits show their notes; seen failing, both blank); 15 scenarios that split, restore or switch tabs.
+    Gates: GATES671
 
 ## Friction log
 
