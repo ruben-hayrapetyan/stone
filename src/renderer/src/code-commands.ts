@@ -1,16 +1,21 @@
 import type { CommandDef } from './commands'
-import { useStone } from './store'
+import { docTarget, useStone } from './store'
 import { formatBlockAtCaret } from './editor/format-block'
 import { startInlineEdit } from './components/InlineEdit'
 import { describeError } from './lib/errors'
 import { activeEditor } from './editor/insert'
+import { focusPaneEditor } from './lib/pane-focus'
 import { goToBracketCommand, selectToBracketCommand } from './editor/pair-keys'
 import { IconBraces, IconSettings, IconSparkle } from './ui/icons'
 
 /** Open one of the settings files as text, as VS Code's "Open User Settings (JSON)". */
 async function openSettingsFile(which: 'app' | 'vault'): Promise<void> {
   try {
-    useStone.getState().openDocument(await window.stone.settings.file(which))
+    const file = await window.stone.settings.file(which)
+    useStone.getState().openDocument(file)
+    // The keys go to the file, as to a note opened from Go to file; a frame later, after the palette gives them back
+    // to where they were (decision 636).
+    requestAnimationFrame(() => focusPaneEditor(useStone.getState().activePane, docTarget(file)))
   } catch (error) {
     useStone.getState().toast(describeError(error), 'error')
   }

@@ -539,6 +539,7 @@
 | A pair whose first key opens a dialog runs, as ⌘K's do (633) | Done 2026-12-15 |
 | The app menu greys what does not apply to what is in front (634) | Done 2026-12-15 |
 | F6 reaches the view in front in every view, and the side panel's content (635) | Done 2026-12-15 |
+| A settings file or a PDF opened by a command gets the keys (636) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9327,6 +9328,17 @@
     33faab5, at the status bar and the panel's head).
     Gates: GATES635
 
+636. **A settings file or a PDF opened by a command gets the keys** (2026-12-15, the fourth audit's settings-keys 13,
+    medium). "Open the settings file" and "Open this vault's settings file", from the palette, the Tools menu or a key,
+    opened the file in a tab and left the keys on the page, so typing did nothing until the file was clicked; a PDF
+    opened from Go to file was left the same way, its arrows and Page Down scrolling nothing. Decision 161 gave code and
+    text files from Go to file the keys, as a note gets them (decision 47). Both commands now hand the keys to the file
+    once it is drawn, a frame after the palette gives them back to where they were, and a PDF's page now takes the keys
+    as an editor does (`data-takes-keys`, found by `focusPaneEditor`), so Go to file hands them to a PDF too.
+    Tests: tests/ui/opened-with-keys.test.ts (the app's settings file chosen in the palette, the vault's settings file,
+    and a PDF from Go to file each have the keys; all three seen failing on 33faab5, the keys on the page).
+    Gates: GATES636
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9712,7 +9724,7 @@ Medium:
   two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
   decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10), a
   vault theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys
-  (13).
+  (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and

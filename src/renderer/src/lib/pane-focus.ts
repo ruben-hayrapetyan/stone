@@ -46,8 +46,9 @@ export function withPaneEditor(paneIndex: number, relPath: string, act: (view: E
 }
 
 function whenEditorShows(paneIndex: number, relPath: string, act: (content: HTMLElement) => void): void {
-  // A note's editor, or a code or text file's.
-  const selector = `[data-pane-index="${paneIndex}"] [data-doc-key="${CSS.escape(relPath)}"] .cm-content`
+  // A note's editor, a code or text file's, or what scrolls a PDF (decision 636).
+  const tab = `[data-pane-index="${paneIndex}"] [data-doc-key="${CSS.escape(relPath)}"]`
+  const selector = `${tab} .cm-content, ${tab}[data-takes-keys]`
   let frames = 0
   const attempt = (): void => {
     const content = document.querySelector<HTMLElement>(selector)

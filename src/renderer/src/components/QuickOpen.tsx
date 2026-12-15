@@ -204,7 +204,8 @@ export function QuickOpen() {
         icon: 'doc' as const,
         score: hit.score,
         recency: q ? doc.mtime : -Infinity,
-        open: (mode: Mode) => send(mode, (pane, newTab) => openDocument(doc.path, { pane, newTab }))
+        open: (mode: Mode) =>
+          send(mode, (pane, newTab) => openDocument(doc.path, { pane, newTab }), undefined, docTarget(doc.path))
       }
     })
 

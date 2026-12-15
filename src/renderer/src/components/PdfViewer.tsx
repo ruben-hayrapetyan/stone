@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryDoc } from '@shared/types'
-import { useStone } from '../store'
+import { docTarget, useStone } from '../store'
 import { IconChevronLeft, IconChevronRight } from '../ui/icons'
 import { openPdf, enqueueRender, type PDFDocumentProxy } from '../lib/pdfjs'
 import { createTabPlaces } from '../lib/tab-places'
@@ -305,7 +305,14 @@ export function PdfViewer({ doc, url, placeKey }: Props) {
           ))}
         </div>
 
-        <div className="pdfview__scroll" ref={scrollRef}>
+        {/* Takes the keys when Go to file opens the PDF, so the arrows and Page Down scroll it (decision 636). */}
+        <div
+          className="pdfview__scroll"
+          ref={scrollRef}
+          tabIndex={0}
+          data-doc-key={docTarget(doc.path)}
+          data-takes-keys
+        >
           {loading && <p className="pdfview__status">Opening…</p>}
           <div
             className="pdfview__page"
