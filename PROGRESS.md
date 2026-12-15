@@ -563,6 +563,7 @@
 | A save is reported once, and the Problems list checks only what it changed (657) | Done 2026-12-15 |
 | The overview ruler finds a long note's headings off the page (658) | Done 2026-12-15 |
 | After a save a window reads the note saved, not the whole vault (659) | Done 2026-12-15 |
+| A window opened on a vault shows at once, and reads the vault behind "Reading the vault…" (660) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9861,6 +9862,19 @@
     orders, and the window's merge by example and, for any run of changes, against reading the whole vault; 100% from
     the examples); the scenarios on tasks, the Start page, database views, outside changes, renames and vault switches.
     Gates: GATES659
+
+660. **A window opened on a vault shows at once, and reads the vault behind "Reading the vault…"** (2026-12-15, the
+    first part of the fourth audit's long-sessions 9, medium). A window opened on a vault, as a new window is or
+    stone-ctl's launch, loaded its page only once the whole vault had been read, parsed and indexed, so nothing was
+    shown for 4.5 s in 5,000 notes. The page now loads at once and shows its "Reading the vault…" screen, and
+    `vault:currentPath` waits for the window's vault to be opened (`vaultOpening` in `main/ipc.ts`, `openInWindow` in
+    `main/index.ts`) before the page reads it. A vault opened from Welcome, or switched to, keeps what decision 614 gave
+    it: the window it opens from stays on screen, inert, under "Opening …". stone-ctl's `status` now says whether the
+    window is `shown`. The read itself is as slow as it was, and is decision 661.
+    Tests: tests/ui/vault-read-behind.test.ts (a 12,000-note vault: when the window shows, it says it is reading the
+    vault and main has not listed the notes yet, and they are all listed once it is ready; seen failing on f421afe,
+    where all 12,003 were already listed when the window showed); the full UI suite on the Mac.
+    Gates: GATES660
 
 ## Friction log
 

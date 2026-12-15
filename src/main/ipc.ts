@@ -187,6 +187,13 @@ export function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> 
   })
 }
 
+/** A window's vault while it is first opened, which the page waits for before it reads the vault (decision 660). */
+const openings = new WeakMap<Vault, Promise<void>>()
+
+export function vaultOpening(winVault: Vault, opening: Promise<void>): void {
+  openings.set(winVault, opening)
+}
+
 /** Remember a vault just opened, and tell its windows when its own settings or comments file changes. */
 export async function vaultOpened(vaultPath: string): Promise<void> {
   await rememberOpenedVault(vaultPath)
@@ -495,7 +502,10 @@ export function registerIpc(): void {
    * several now. Asked once at boot, and again after `vault:open` reloads
    * the window, so the renderer never has to guess from global settings.
    */
-  handle('vault:currentPath', () => ({ vaultPath: vault.vaultPath, problem: openProblemOf(requireVault()) }))
+  handle('vault:currentPath', async () => {
+    await openings.get(requireVault())
+    return { vaultPath: vault.vaultPath, problem: openProblemOf(requireVault()) }
+  })
 
   // The tabs and splits this window's vault had open, to bring back when it opens again.
   handle('layout:get', () => (vault.vaultPath ? readLayout(layoutsFile(), vault.vaultPath) : null))

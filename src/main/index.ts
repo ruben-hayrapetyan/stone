@@ -4,7 +4,17 @@ import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell, syste
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
-import { createWindowVault, handle, languageServers, registerIpc, stopDebugging, setNewWindowHandler, terminals, vaultOpened } from './ipc'
+import {
+  createWindowVault,
+  handle,
+  languageServers,
+  registerIpc,
+  stopDebugging,
+  setNewWindowHandler,
+  terminals,
+  vaultOpened,
+  vaultOpening
+} from './ipc'
 import { rememberOpenProblem, vaultProblem } from './vault/check'
 import { activeWindow, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
@@ -31,6 +41,7 @@ import { watchAppSettings } from './settings-watch'
 import { checkForUpdates, registerUpdater, updateState } from './updater'
 import { flushRendererSaves } from './window-flush'
 import { recoverFromCrashes } from './crash-recovery'
+import type { Vault } from './vault/store'
 
 const isDev = !app.isPackaged
 
@@ -150,6 +161,24 @@ const openWindowSlots = new Set<number>()
  * so the only way to answer two windows' asset requests differently is to
  * answer them on two different sessions in the first place.
  */
+/**
+ * Open a vault in a new window. Only a remembered vault that can be read is reopened: `Vault.open` creates whatever
+ * directory it's given, which is right when the user just chose one, but a folder that vanished (moved, deleted, an
+ * unmounted drive) should not come back as a blank folder standing in for it. The window opens to Welcome, which
+ * says why (decision 119).
+ */
+async function openInWindow(winVault: Vault, vaultPath: string, enabledPlugins: string[]): Promise<void> {
+  const problem = await vaultProblem(vaultPath)
+  if (problem) return rememberOpenProblem(winVault, { vaultPath, message: problem })
+  try {
+    await winVault.open(vaultPath)
+    await vaultOpened(vaultPath)
+    if (enabledPlugins.length > 0) void reloadPlugins(vaultPath, enabledPlugins).catch(() => undefined)
+  } catch (err) {
+    rememberOpenProblem(winVault, { vaultPath, message: (err as Error).message })
+  }
+}
+
 async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   const settings = await loadSettings()
   const state = await readWindowState()
@@ -208,24 +237,9 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
     openWindowSlots.delete(slot)
   })
 
-  // Only reopen a remembered vault that can be read. `Vault.open` creates
-  // whatever directory it's given, which is right when the user just chose
-  // one — but not here: a folder that vanished (moved, deleted, an unmounted
-  // drive) should not come back as a blank folder standing in for it. The
-  // window opens to Welcome, which says why (decision 119).
-  const problem = vaultPath ? await vaultProblem(vaultPath) : null
-  if (vaultPath && problem) rememberOpenProblem(winVault, { vaultPath, message: problem })
-  else if (vaultPath) {
-    try {
-      await winVault.open(vaultPath)
-      await vaultOpened(vaultPath)
-      if (settings.enabledPlugins.length > 0) {
-        void reloadPlugins(vaultPath, settings.enabledPlugins).catch(() => undefined)
-      }
-    } catch (err) {
-      rememberOpenProblem(winVault, { vaultPath, message: (err as Error).message })
-    }
-  }
+  // The page loads while the vault is read, and says so: the window had shown nothing until every note was read, 4.5 s
+  // in 5,000 notes. The page asks for the vault once it is open (decision 660).
+  if (vaultPath) vaultOpening(winVault, openInWindow(winVault, vaultPath, settings.enabledPlugins))
 
   if (state.maximized) win.maximize()
 

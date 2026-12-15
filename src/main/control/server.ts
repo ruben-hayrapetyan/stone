@@ -98,6 +98,7 @@ const verbs: Record<string, (args: Args) => Promise<unknown>> = {
       userData: app.getPath('userData'),
       headless: process.env.STONE_CONTROL_HEADLESS === '1',
       windows: controlled.length,
+      shown: win ? win.isVisible() : false,
       window: win ? win.getBounds() : null,
       displays: screen.getAllDisplays().map((display) => display.bounds)
     }
