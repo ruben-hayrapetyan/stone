@@ -65,6 +65,9 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
   const patchNoteMeta = useStone((s) => s.patchNoteMeta)
   const goBack = useStone((s) => s.goBack)
   const goForward = useStone((s) => s.goForward)
+  // Greyed out with nowhere to go, as VS Code's are: both looked pressable in a new tab (decision 670).
+  const canBack = useStone((s) => s.canGo(paneIndex, -1))
+  const canForward = useStone((s) => s.canGo(paneIndex, 1))
   const setQuickOpen = useStone((s) => s.setQuickOpen)
 
   const [title, setTitle] = useState('')
@@ -451,6 +454,7 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
             className="btn btn--ghost btn--sm btn--icon"
             aria-label="Back"
             data-tip="Back"
+            disabled={!canBack}
             onClick={goBack}
           >
             <IconArrowLeft size={14} />
@@ -460,6 +464,7 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
             className="btn btn--ghost btn--sm btn--icon"
             aria-label="Forward"
             data-tip="Forward"
+            disabled={!canForward}
             onClick={goForward}
           >
             <IconArrowRight size={14} />

@@ -58,7 +58,7 @@ import type { LinkOpen } from './lib/link-open'
 import { linkPlacement } from './link-placement'
 import { conflictMessage } from './lib/conflict-notice'
 import { stackToasts, staysUntilDismissed } from './lib/toast-stack'
-import { startHistory, step, visit, type Place } from './lib/nav-history'
+import { placeThere, startHistory, step, visit, type Place } from './lib/nav-history'
 import { reloadIntoVault, switchingVaults } from './lib/vault-switch'
 import { cleanNoteName, namesInFolder, noteNameProblem } from './lib/note-name'
 import { closeInPane, closedTabs as closedTabsOf, cycleIndex, rememberClosed, reopenInto, takeReopenable, type ClosedTab } from './lib/tab-moves'
@@ -376,8 +376,8 @@ interface StoneState {
   setQuickOpen: (pane: number | null) => void
   goBack: () => void
   goForward: () => void
-  canGoBack: () => boolean
-  canGoForward: () => boolean
+  /** Whether a split's Back (-1) or Forward (1) has a place to go to (decision 670). */
+  canGo: (paneIndex: number, by: -1 | 1) => boolean
 
   setDoc: (relPath: string, content: string) => void
   saveDoc: (relPath: string) => Promise<void>
@@ -1409,16 +1409,11 @@ export const useStone = create<StoneState>((set, get) => ({
     set({ quickOpen: pane })
   },
 
-  canGoBack() {
+  canGo(paneIndex, by) {
     const state = get()
-    const tab = state.panes[state.activePane]?.tabs[state.panes[state.activePane]?.active]
-    return Boolean(tab && tab.index > 0)
-  },
-
-  canGoForward() {
-    const state = get()
-    const tab = state.panes[state.activePane]?.tabs[state.panes[state.activePane]?.active]
-    return Boolean(tab && tab.index < tab.history.length - 1)
+    const pane = state.panes[paneIndex]
+    const tab = pane?.tabs[pane.active]
+    return Boolean(tab && step(tab, by, null, placeThere(state.notes)))
   },
 
   goBack() {
@@ -2113,10 +2108,8 @@ function stepHistory(by: -1 | 1, set: (partial: Partial<StoneState>) => void, ge
   const state = get()
   const pane = state.panes[state.activePane]
   const tab = pane?.tabs[pane.active]
-  // A note moved to the trash is passed over, as ⌘⇧T passes over its closed tab; a file other than a note is kept.
-  const known = new Set(state.notes.map((note) => note.relPath))
-  const there = (relPath: string): boolean => known.has(relPath) || !/\.md$/i.test(relPath)
-  const moved = tab && step(tab, by, caretLineIn(state, tab.relPath), there)
+  // A note moved to the trash is passed over, as ⌘⇧T passes over its closed tab.
+  const moved = tab && step(tab, by, caretLineIn(state, tab.relPath), placeThere(state.notes))
   if (!tab || !moved) return
   const { relPath: target, line } = moved.history[moved.index]
   set({

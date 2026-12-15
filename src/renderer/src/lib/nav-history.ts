@@ -59,3 +59,20 @@ export function step(
   if (index < 0 || index >= h.history.length) return null
   return { history: noteCaret(h, caretLine), index }
 }
+
+const knownNotes = new WeakMap<readonly { relPath: string }[], (relPath: string) => boolean>()
+
+/**
+ * Whether a place is still there to step to: a note still in the vault, or a file other than a note, which the vault's
+ * list does not hold. A note moved to the trash is passed over (decision 621). The answer for a list is kept, since
+ * Back and Forward of every split ask on each change to the store (decision 670).
+ */
+export function placeThere(notes: readonly { relPath: string }[]): (relPath: string) => boolean {
+  let there = knownNotes.get(notes)
+  if (!there) {
+    const known = new Set(notes.map((note) => note.relPath))
+    there = (relPath) => known.has(relPath) || !/\.md$/i.test(relPath)
+    knownNotes.set(notes, there)
+  }
+  return there
+}

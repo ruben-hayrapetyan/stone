@@ -1,6 +1,8 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { HISTORY_LIMIT, startHistory, step, visit, type NavHistory, type Place } from '../../src/renderer/src/lib/nav-history'
+import {
+  HISTORY_LIMIT, placeThere, startHistory, step, visit, type NavHistory, type Place
+} from '../../src/renderer/src/lib/nav-history'
 
 const at = (relPath: string, line: number | null = null): Place => ({ relPath, line })
 /** Every place is still in the vault. */
@@ -70,6 +72,28 @@ describe('step', () => {
   it('has nowhere to go when every place that way is gone', () => {
     const h: NavHistory = { history: [at('Gone.md'), at('Also gone.md'), at('C.md')], index: 2 }
     expect(step(h, -1, null, (relPath) => relPath === 'C.md')).toBeNull()
+  })
+})
+
+// Back and Forward are greyed out with nowhere to go, which is a step past the gone notes (decision 670).
+describe('placeThere', () => {
+  const notes = [{ relPath: 'A.md' }, { relPath: 'Docs/B.md' }]
+
+  it('keeps a note still in the vault and passes over one that is not', () => {
+    const there = placeThere(notes)
+    expect(there('Docs/B.md')).toBe(true)
+    expect(there('Gone.md')).toBe(false)
+    expect(there('gone.MD')).toBe(false)
+  })
+
+  it('keeps a file other than a note, which the vault’s list does not hold', () => {
+    expect(placeThere(notes)('tool.py')).toBe(true)
+    expect(placeThere(notes)('doc:/papers/spec.pdf')).toBe(true)
+  })
+
+  it('reads a list once, however often the buttons ask', () => {
+    expect(placeThere(notes)).toBe(placeThere(notes))
+    expect(placeThere([...notes])).not.toBe(placeThere(notes))
   })
 })
 

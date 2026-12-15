@@ -573,6 +573,7 @@
 | A window is titled with its note and vault, and a new one opens beside the last (667) | Done 2026-12-15 |
 | A PDF's Split opens the note last in front beside it, to write about it (668) | Done 2026-12-15 |
 | Go to file finds the vault's pictures and PDFs, and opens them with the system's app (669) | Done 2026-12-15 |
+| Back and Forward are greyed out with nowhere to go (670) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10046,6 +10047,18 @@
     first); tests/ui/goto-file-pictures.test.ts (`spec` finds Docs/spec.pdf and Enter opens it with the system's app; of
     two pic.png, the vault root's opens the root's; seen failing, nothing found); the 25 quick open scenarios.
     Gates: GATES669
+
+670. **Back and Forward are greyed out with nowhere to go** (2026-12-15, the fourth audit's tabs-windows 17, low). In a
+    new tab both buttons were drawn at full strength and a click did nothing; VS Code greys them out. Each split's
+    buttons now ask the store whether its tab has a place that way (`canGo(paneIndex, by)`, which replaced `canGoBack`
+    and `canGoForward`, used nowhere and asking only the split in front), past notes gone to the trash as a step passes
+    them (decision 621), and are disabled when it has none. Whether a place is still there is `placeThere` in
+    `lib/nav-history.ts`, kept for each list of notes, since every split asks on each change to the store.
+    Tests: tests/unit/nav-history.test.ts (a note in the vault kept and one gone passed over, a file other than a note
+    kept, a list read once; failing first; 100%); tests/ui/back-forward-greyed.test.ts (both greyed in a new tab; Back
+    once a note is behind and Forward once gone back; Back greyed when every note behind is in the trash; seen failing,
+    both always pressable); 20 history scenarios.
+    Gates: GATES670
 
 ## Friction log
 
