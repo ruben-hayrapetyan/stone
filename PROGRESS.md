@@ -7444,7 +7444,13 @@
     a name the note doesn't have is added as before (decision 177).
     Tests: `tests/ui/properties-panel.test.ts`, `priority` named again on a note with `priority: 10`, failing first on
     the Mac (the field empty).
-    Gates: GATES530
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 531. **A click doesn't write a board, and a key pressed in a dialog stays there** (2026-12-14, the third audit's
     canvas-views 6 and 10). A click on a card was a move that went nowhere, and it was saved: Obsidian's board,
@@ -7455,7 +7461,13 @@
     the trash does.
     Tests: `tests/unit/canvas-groups.test.ts`, failing first; `tests/ui/canvas-clicks-keys.test.ts`, a click on a card
     of an Obsidian board and Backspace in Settings, both failing first on the Mac against the old canvas.
-    Gates: GATES531
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 532. **A note added from a view takes its tag and folder, and `is` reads a checkbox and a relation as shown**
     (2026-12-14, the third audit's canvas-views 14 and 16). A note added from a view wrote each `is` filter's value into
@@ -7470,7 +7482,13 @@
     or a relation matches the text its cell shows, failing first; `tests/ui/view-new-rows.test.ts`, a note added from a
     view of `tag is #project` and `folder is Projects`, and views of `done is Yes` and `owner is Anna`, failing first on
     the Mac.
-    Gates: GATES532
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 533. **A day with a time is edited in a field for both** (2026-12-14, the third audit's canvas-views 15). `due:
     2026-12-20T14:00` showed as "2026-12-20 14:00" in the table, but its cell and the Properties panel opened a day
@@ -7481,7 +7499,13 @@
     Tests: `tests/unit/date-field.test.ts`, with a random suite that the field holds any day and time as written,
     failing first; `tests/ui/date-time-fields.test.ts`, the cell and the panel of `due: 2026-12-20T14:00`, failing first
     on the Mac.
-    Gates: GATES533
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 534. **A board has a column for each value its property takes** (2026-12-14, the third audit's canvas-views 12). A board
     drew a column only for the values its listed notes had, so a board of the notes not Done, grouped by status, had
@@ -7492,7 +7516,13 @@
     Tests: `tests/unit/view-group-values.test.ts`, with a random suite that every note is listed and every value has a
     column, failing first; `tests/ui/board-option-columns.test.ts`, the Done column and a card dragged into it, failing
     first on the Mac.
-    Gates: GATES534
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 535. **A folder of boards, pictures or PDFs says what it holds when trashed and in the trash** (2026-12-14, the third
     audit's canvas-views 11). Only notes were counted: `Boards/` holding `Main.canvas` was "0 notes inside." in the
@@ -7506,7 +7536,13 @@
     Tests: `tests/unit/folder-contents.test.ts`, with a random suite, and `tests/unit/trash.test.ts`, failing first;
     `tests/ui/folder-contents.test.ts`, the dialog, the trash row and the preview of a folder holding a board and a PDF,
     failing first on the Mac.
-    Gates: GATES535
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 536. **An open board deleted on disk is named as deleted** (2026-12-14, the third audit's canvas-views 9). With
     `Home/Plan.canvas` open, deleting it outside Stone dropped it from the list of boards (decision 459), so the list
@@ -7516,7 +7552,13 @@
     deleted one is still refused, saying why (decision 455).
     Tests: `tests/ui/canvas-board-list.test.ts`, the open board deleted on disk and another chosen, failing first on the
     Mac (the list read "Synced").
-    Gates: GATES536
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 537. **The vault search takes every operator, a dash before one, and either Unicode form** (2026-12-14, the third
     audit's files-search 4, 5 and 6). Only the first `path:`, `file:` and `tag:` of a query were operators, so `tag:proj
@@ -7532,7 +7574,13 @@
     Tests: `tests/unit/search-operators.test.ts`, with a random suite that typed text finds itself written in either
     form, failing first; `tests/ui/search-operators.test.ts`, two tags, `-path:` and `-tag:`, and a name and a word in
     the other form in the vault search and the tree's filter, failing first on the Mac.
-    Gates: GATES537
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 538. **A picture linked from its note's folder follows a folder renamed and a note moved** (2026-12-14, the third
     audit's files-search 3). Decision 484 reads a markdown picture's path from its note's folder first and from the root
@@ -7546,7 +7594,13 @@
     Tests: `tests/unit/link-rewrite-files.test.ts`, with a random suite that a picture moved is found again from its
     note's folder, failing first; `tests/ui/relative-pictures.test.ts`, a note moved and a folder renamed, failing first
     on the Mac.
-    Gates: GATES538
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 539. **A line typed for a block and a traceback start lines of their own** (2026-12-14, the third audit's files-search
     11). A notebook session's reader holds a chunk's last newline until the next shows whether the end marker follows it
@@ -7559,7 +7613,13 @@
     Tests: `tests/unit/session-scanner.test.ts`, with a random suite that settling at any moment keeps what the block
     printed, failing first; `tests/ui/shell-input.test.ts`, `cat` with two lines typed and a Python loop stopped, both
     failing first on the Mac.
-    Gates: GATES539
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 540. **Lines added or removed outside Stone are taken in as whole lines, so each block keeps its output** (2026-12-14,
     the third audit's files-search 10). An open note follows a change made on disk (decision 131) by the smallest change
@@ -7573,7 +7633,13 @@
     Tests: `tests/unit/store-sync.test.ts`, with a random suite that whole lines added anywhere are taken in at a line's
     start, failing first; `tests/ui/outputs-outside-change.test.ts`, two Python blocks run and a block added above them
     on disk, failing first on the Mac.
-    Gates: GATES540
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 541. **Run all runs a notebook's languages top to bottom and stops at a failure** (2026-12-14, the third audit's
     files-search 7). Run all started every block at once and left the order and the stop at a failure to each language's
@@ -7587,7 +7653,13 @@
     Tests: `tests/unit/run-order.test.ts`, with a random suite that every block is kept once, in order, each run of one
     session, failing first; `tests/ui/run-input.test.ts`, a Python and bash note whose blocks write to a file in turn,
     failing first on the Mac.
-    Gates: GATES541
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 542. **Stopping a shell block in a notebook keeps its session** (2026-12-14, the third audit's files-search 8, its first
     half). Stop sends an interrupt to the session's process group (decision 153); the shell driver did not answer it, so
@@ -7604,7 +7676,13 @@
     Tests: `tests/unit/shell-stop.test.ts`, bash and zsh: a stopped `sleep`, loop and `read` keep the session's
     variables, and a `declare` outlives its block, failing first; `tests/ui/shell-input.test.ts`, the audit's three
     blocks, failing first on the Mac.
-    Gates: GATES542
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 543. **A table is as wide as its header, and a longer row's last cells stay as written** (2026-12-14, the third audit's
     editor 5). A table's width was its widest row's, so a row with a pipe in code, `| Pears | 12 | `a | b` code |`, made
@@ -7617,7 +7695,13 @@
     Tests: `tests/unit/table-long-rows.test.ts`, with a random suite that any rows written and read again keep the
     header's width and every cell, failing first; `tests/ui/table-long-rows.test.ts`, the audit's table edited, failing
     first on the Mac.
-    Gates: GATES543
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 544. **A table in a callout or a quote is drawn as a table** (2026-12-14, the third audit's editor 6). A table row was
     taken to start with its pipe, so a table written in a callout or a quote, `> | Col | Val |`, was three lines of
@@ -7631,7 +7715,13 @@
     Tests: `tests/unit/table-in-quote.test.ts`, with a random suite that a table under any marks is read and written
     back with them, failing first; `tests/ui/table-in-callout.test.ts`, a table in a callout and one in a quote drawn
     and edited, failing first on the Mac.
-    Gates: GATES544
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 545. **A link in a table cell is followed on a click and shows its card on a hover** (2026-12-14, the third audit's
     editor 7). A table widget keeps the editor's events to itself, so its cells can be typed in (the widget's
@@ -7643,7 +7733,13 @@
     Tests: `tests/ui/table-links.test.ts`, a wikilink in a cell hovered and clicked and a markdown link clicked, failing
     first on the Mac; `tests/ui/bracket-paths.test.ts` and `tests/ui/angle-pictures.test.ts` read a cell link's address
     where it now is.
-    Gates: GATES545
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 546. **⌘Z in a table cell takes back the table's own edits** (2026-12-14, the third audit's editor 8). A cell is its own
     text field, so ⌘Z in one undid only what was typed in it: after Q, Enter and Z, the first ⌘Z took the Z and the rest
@@ -7654,7 +7750,13 @@
     when the change takes the table away.
     Tests: `tests/unit/table-undo.test.ts`, undo and redo from a cell, a table moved by an undo above it, and one taken
     away; `tests/ui/table-undo.test.ts`, the audit's keys, failing first on the Mac.
-    Gates: GATES546
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 547. **Obsidian's callout types and aliases each have a tint and a glyph** (2026-12-14, the third audit's editor 9). The
     editor painted twelve callout types; fifteen of Obsidian's, `abstract`, `summary`, `tldr`, `todo`, `hint`,
@@ -7668,7 +7770,13 @@
     Tests: `tests/unit/callout-types.test.ts`, every type and alias in the export's tone, failing first;
     `tests/ui/callout-types.test.ts`, every alias drawn in its type's tint and glyph and no type as an unknown one,
     failing first on the Mac.
-    Gates: GATES547
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 548. **A callout with no title is titled by its type** (2026-12-14, the third audit's editor 10). Live preview hides a
     callout's `[!note]` marker and bolds what follows it as the title; with nothing after it, the panel opened on an
@@ -7679,7 +7787,13 @@
     Tests: `tests/ui/callout-titles.test.ts`, four untitled callouts read by their titles, failing first on the Mac (run
     against the change's three source files at HEAD); `tests/unit/callout-types.test.ts`, the title in the editor and
     the export.
-    Gates: GATES548
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 549. **Obsidian Tasks' dates, priorities and repeats are marked in the editor** (2026-12-14, the third audit's editor
     11). Stone reads a task in its own syntax or Obsidian Tasks' (decision 305), and its task list and views read both,
@@ -7689,7 +7803,13 @@
     `shared/task-syntax.ts`), an overdue `📅` date red by the views' rule (decision 429), and `⏬` as low (decision 309).
     Tests: `tests/unit/tasks-plugin-marks.test.ts`, the fields found in a line and not in a word, failing first;
     `tests/ui/task-cancelled-dates.test.ts`, the audit's overdue task marked, failing first on the Mac.
-    Gates: GATES549
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 550. **A first heading underlined with `=` is the title's, as one written with `#` is** (2026-12-14, the third audit's
     editor 12). A first heading that repeats the note's name is hidden under the title (decision 32) and renamed with it
@@ -7702,7 +7822,13 @@
     Tests: `tests/unit/title-line.test.ts` and `tests/unit/title-heading.test.ts`, failing first;
     `tests/ui/title-heading.test.ts`, the heading hidden, renamed and its gap measured against a `#` heading's, failing
     first on the Mac.
-    Gates: GATES550
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 551. **Footnote references and inline footnotes share one numbering in the editor** (2026-12-14, the third audit's
     editor 13). The editor numbered inline footnotes among themselves and drew a reference as its label, so `A claim[^1]
@@ -7716,7 +7842,13 @@
     Tests: `tests/unit/line-facts.test.ts`, one numbering, a repeated reference, a definition first, code left out, and
     the random suite against a whole-note numbering, failing first; `tests/ui/inline-footnotes.test.ts`, the audit's
     note numbered 1, 2, 3, 1 and a click going to the definition, failing first on the Mac.
-    Gates: GATES551
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 552. **`[[Note#` lists the note's headings, and `[[Note#^` its blocks** (2026-12-14, the third audit's editor 14). The
     `[[` list offered note names only, and after the `#` the tag list took over: `[[Target#` offered the vault's tags,
@@ -7728,7 +7860,13 @@
     Tests: `tests/unit/link-complete.test.ts`, the part being typed, the options and an open link, failing first;
     `tests/ui/link-sections.test.ts`, the audit's `[[Target#` listing headings and writing the one picked, and `#^` a
     block, failing first on the Mac.
-    Gates: GATES552
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 553. **Pasting formatted text writes it as markdown** (2026-12-14, the third audit's editor 15). A paste of formatted
     text came in as its plain words: `<p>Hello <b>bold</b> <a href=…>link</a></p><ul>…</ul>` arrived as `Hello bold
@@ -7741,7 +7879,13 @@
     Tests: `tests/unit/paste-html.test.ts`, which HTML is converted and the converter on a browser's fragment and a
     table, failing first; `tests/ui/paste-html.test.ts`, the audit's paste written as markdown, a code editor's copy and
     a paste into code kept plain, failing first on the Mac.
-    Gates: GATES553
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 554. **A note exported as HTML shows its maths set, as MathML** (2026-12-14, the third audit's editor 16). The HTML
     export wrote each equation as `<span class="md-math" data-tex="…">x^2 + y^2 = z^2</span>` and sent no KaTeX with the
@@ -7753,7 +7897,13 @@
     Tests: `tests/unit/math-mathml.test.ts`, inline and displayed maths, escaped source, the note's macros and maths
     that cannot be read, failing first; `tests/ui/export-math.test.ts`, the audit's note exported with its two equations
     as MathML and no TeX shown, failing first on the Mac.
-    Gates: GATES554
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 555. **The contents block lists the Outline's headings, by the words the page shows** (2026-12-14, the third audit's
     editor 17). A ```toc block read the headings itself, skipping fences only: it listed headings parked in a `%%` aside
@@ -7764,7 +7914,13 @@
     `shownHeadings`, at the levels the block asks for.
     Tests: `tests/unit/contents-block.test.ts`, the headings left out, their names and the levels, failing first;
     `tests/ui/contents-block.test.ts`, the audit's `Toc3.md` listed as the Outline lists it, failing first on the Mac.
-    Gates: GATES555
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 556. **A right-click on a task's box leaves it, and a cancelled task clicked goes back to to do** (2026-12-14, the third
     audit's editor 18). The editor's box ticked on any button: a right-click wrote `- [x]` and opened no menu, and on a
@@ -7774,7 +7930,13 @@
     `shared/task-syntax.ts`: done and cancelled go back to to do, the rest is done, and ⌥ still steps through the cycle.
     Tests: `tests/unit/task-click.test.ts`, failing first; `tests/ui/task-box-clicks.test.ts`, a right-click leaving the
     note and a cancelled task sent back to to do, each failing first on the Mac.
-    Gates: GATES556
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 557. **An import reads a link's address as Stone does: brackets, angle brackets and a title** (2026-12-14, the third
     audit's import-clip 6 and 8). The import's links to its pages and files ended an address at its first `)` and could
@@ -7787,7 +7949,13 @@
     Tests: `tests/unit/import-assets.test.ts` and `tests/unit/import-paths.test.ts`, each form of address, failing
     first; `tests/ui/import-link-addresses.test.ts`, a Notion import whose link to "Budget (2024)" opens the imported
     page and whose picture names its file, and a folder's three pictures naming theirs, failing first on the Mac.
-    Gates: GATES557
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 558. **An import points markdown links between its notes at where they went** (2026-12-14, the third audit's import-clip
     7). Only `[[links]]` (decisions 346 and 498) and Notion's page links were pointed at where their notes went;
@@ -7802,7 +7970,13 @@
     Tests: `tests/unit/import-paths.test.ts`, the ways a link is read and what is left, failing first;
     `tests/ui/import-markdown-links.test.ts`, the audit's daily note, second import, `Q&A: setup` and folder of pages,
     each failing first on the Mac.
-    Gates: GATES558
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 559. **A Notion property named with a `?`, brackets or an accent is read as one** (2026-12-14, the third audit's
     import-clip 9). The block of `Name: value` lines Notion writes under a database page's title was read only while
@@ -7814,7 +7988,13 @@
     Tests: `tests/unit/notion-properties.test.ts`, the names read and the lines that start the body, failing first;
     `tests/ui/notion-database-properties.test.ts`, a database page whose `Done?`, `Estimate (h)` and `Créé le` come in
     as frontmatter with `Assignee` after them, failing first on the Mac.
-    Gates: GATES559
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 560. **A Notion date with a 24-hour time comes in as a date** (2026-12-14, the third audit's import-clip 10). Notion
     writes a date whose property is set to 24-hour time as `December 1, 2026 14:00`, and decision 502 read a time only
@@ -7825,7 +8005,13 @@
     Tests: `tests/unit/notion-dates.test.ts`, 24-hour times alone, year first and in a range, failing first;
     `tests/ui/notion-dates.test.ts`, the audit's `Due: December 1, 2026 14:00` coming in as `2026-12-01T14:00`, failing
     first on the Mac.
-    Gates: GATES560
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 561. **A Notion relation comes in as links to where its pages went** (2026-12-14, the third audit's import-clip 11). In
     Notion's HTML export a relation is a cell of links to the related pages, and each cell was read as its words, so
@@ -7838,7 +8024,13 @@
     Tests: `tests/unit/notion-html-properties.test.ts`, a relation of two pages and the links left as words, failing
     first; `tests/ui/notion-relations.test.ts`, a database page's relation coming in as a link that Stone lists as a
     relation, failing first on the Mac.
-    Gates: GATES561
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 562. **Two Notion pages of one name keep their subpages apart** (2026-12-14, the third audit's import-clip 12). A Notion
     page's subpages are in a folder named like the page, and the import named that folder from its own name, apart from
@@ -7851,7 +8043,13 @@
     Tests: `tests/unit/import-paths.test.ts`, the folders of two pages of one name, a page with a leading dot and a
     folder with no page, failing first; `tests/ui/notion-same-names.test.ts`, the audit's two pages with their agendas
     apart and linked, failing first on the Mac.
-    Gates: GATES562
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 563. **A paragraph indented with no-break spaces stays a paragraph** (2026-12-14, the third audit's import-clip 13).
     Evernote and Word write a Tab as no-break spaces, and many pages indent a paragraph with them. The converter read
@@ -7863,7 +8061,13 @@
     Tests: `tests/unit/html-markdown.test.ts`, a paragraph, a line after another, a quote and code, each read by the
     editor's parser as no code, failing first; `tests/ui/clip-formatting.test.ts`, a clipped paragraph indented so,
     failing first on the Mac.
-    Gates: GATES563
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 564. **Bold beside punctuation comes in as bold** (2026-12-14, the third audit's import-clip 14). Markdown opens `**`
     before punctuation only after a space or punctuation, so `Read the guide<b>(important)</b>first.` came in as `Read
@@ -7884,7 +8088,13 @@
     `tests/unit/excerpt-markup.test.ts` and `tests/unit/without-formatting.test.ts`, the tags read, failing first;
     `tests/ui/clip-bold-punctuation.test.ts`, a clipped page whose bold the editor shows without asterisks or tags,
     failing first on the Mac with the converter and again with the editor alone undone.
-    Gates: GATES564
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 565. **A table inside a list item, a quote or a callout stays in it** (2026-12-14, the third audit's import-clip 15). A
     table is marked as one line before lists and quotes are written (`markTables`) and becomes rows only at the end
@@ -7901,7 +8111,13 @@
     quote, an alert, a Notion callout and a quoted list, each read by the editor's parser inside its container, failing
     first, the margin kept, and a random suite of lists and quotes nested; `tests/ui/clip-nested-tables.test.ts`, the
     audit's two clipped pages, each table drawn, failing first on the Mac.
-    Gates: GATES565
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 566. **A data: picture is a file when wrapped, given a charset, or described with brackets** (2026-12-14, the third
     audit's import-clip 16). Decision 499 writes a `data:` picture over a kilobyte to the attachments folder, but only
@@ -7915,7 +8131,13 @@
     Tests: `tests/unit/data-pictures.test.ts`, the three ways, failing first; `tests/ui/data-pictures.test.ts`, a clip
     holding the audit's three pictures, each written as a file of its bytes and no line of the note long, failing first
     on the Mac.
-    Gates: GATES566
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 567. **An Evernote attachment without a name takes its kind's extension** (2026-12-14, the third audit's import-clip
     17). Evernote often keeps a voice memo (`audio/x-m4a`) or a Word document without a `<file-name>`, and only six
@@ -7929,7 +8151,13 @@
     Tests: `tests/unit/enex-media.test.ts`, the kinds Evernote keeps unnamed, a plain kind and one named otherwise,
     failing first; `tests/ui/evernote-media.test.ts`, a voice memo and a Word document without names, each in a file
     with its extension, the memo's link opening it, failing first on the Mac.
-    Gates: GATES567
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 568. **An import follows a symbolic link to a folder or a note** (2026-12-14, the third audit's import-clip 18). The
     import's walk took an entry for a folder or a file, and a symbolic link's entry is neither, so a vault with a linked
@@ -7943,7 +8171,13 @@
     first, a link back up and a second link to one folder read once, and a broken link passed over;
     `tests/ui/import-symlinks.test.ts`, the audit's vault imported whole and its links leading to the linked notes,
     failing first on the Mac.
-    Gates: GATES568
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 569. **A markdown folder's plain text file comes in as a file** (2026-12-14, the third audit's import-clip 19). A folder
     import read every `.txt` as a note, so an Obsidian vault's `todo.txt`, an attachment there, came in as the note
@@ -7956,7 +8190,13 @@
     Tests: `tests/unit/import-paths.test.ts`, a `.txt` a file from a markdown folder or a Notion export and a note from
     Apple Notes, failing first; `tests/ui/import-text-files.test.ts`, the audit's vault, its text file copied whole and
     linked, failing first on the Mac; `tests/ui/import-folders.test.ts` updated.
-    Gates: GATES569
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 570. **An import says how many notes it could not read, and counts the problems it doesn't name** (2026-12-14, the third
     audit's import-clip 20). At its end an import showed a success toast with the notes it brought in, then a toast for
@@ -7968,7 +8208,13 @@
     Tests: `tests/unit/import-summary.test.ts`, with a random suite, failing first (no module);
     `tests/ui/import-problems.test.ts`, the audit's unreadable folder imported from Settings, one message with the
     count, failing first on the Mac.
-    Gates: GATES570
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 571. **An import runs once at a time and shows that it is running** (2026-12-14, the third audit's import-clip 21).
     Settings › Evernote on a 162 MB export left the import buttons enabled and showed nothing while it ran, and a second
@@ -7980,7 +8226,13 @@
     Tests: `tests/ui/import-once.test.ts`, a 300-note Evernote export imported from Settings with two clicks, the task
     shown, the button disabled and each note written once, failing first on the Mac, where the second import ran
     alongside and 35 pictures could not be written.
-    Gates: GATES571
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 572. **Settings' Export the vault does what the command does** (2026-12-14, found reading the settings beside
     import-clip 21). Settings' "Export the vault" button called the exporter itself, so it missed what the command
@@ -7989,7 +8241,13 @@
     now runs the command, as the start page runs its commands (`SettingsModal.tsx`).
     Tests: `tests/ui/settings-export.test.ts`, typing in a note and exporting from Settings with an unreadable picture,
     the copy holding the typing and the message naming the picture, failing first on the Mac.
-    Gates: GATES572
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 573. **An arrow on a board is chosen by a click and deleted with Delete** (2026-12-14, the user's answer to the third
     audit's canvas-views 7). The arrows' SVG took no pointer, so a click on an arrow chose nothing, Delete did nothing,
@@ -8004,7 +8262,13 @@
     suite choosing arrows too, failing first; `tests/ui/canvas-arrow-choose.test.ts`, an arrow chosen by a click on its
     line, deleted with Delete, brought back by Undo and coloured, failing first on the Mac; `canvas-arrow-ends` and
     `canvas-group-arrows` read the drawn line by its class.
-    Gates: GATES573
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 574. **A shell block's input line takes the keys while it runs, and gives them back** (2026-12-14, the user's answer to
     the third audit's files-search 9). A bash or zsh block in a notebook shows its input line for its whole run, since a
@@ -8017,7 +8281,13 @@
     Tests: `tests/unit/shell-input.test.ts`, the phase a shell block in a notebook names, failing first, and
     `shell-stop.test.ts` waiting for it; `tests/ui/shell-input-focus.test.ts`, an answer typed without a click going to
     the block, the code unchanged, and the keys back in the note after, failing first on the Mac.
-    Gates: GATES574
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 575. **A view keeps its unsaved changes until they are saved or discarded** (2026-12-14, the user's answer to the third
     audit's canvas-views 13). Changing a database view, making it a board, grouping it or filtering it, made a draft
@@ -8030,7 +8300,13 @@
     Tests: `tests/unit/view-drafts.test.ts`, with a random suite, failing first (no module);
     `tests/ui/view-drafts.test.ts`, a view made a board kept across another view and across leaving the views, its tab
     marked, Discard, and a new view kept among the tabs, failing first on the Mac.
-    Gates: GATES575
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 576. **A board goes into the trash and comes back as itself** (2026-12-14, the first part of the user's answer to the
     third audit's canvas-views 8: boards are files in the tree, trashed there). The trash took notes and folders. A
@@ -8047,7 +8323,13 @@
     without a record, a file named like a record, a link and stray files left out, a file without an extension, and the
     count on emptying, failing first (no `trashFile`); `trash.test.ts` and `trash-origins.test.ts` unchanged and
     passing. The tree's Delete on a board, which uses it, comes in a later decision with its scenario.
-    Gates: GATES576
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 577. **Boards are listed in the file tree, and open from it** (2026-12-14, the second part of the user's answer to the
     third audit's canvas-views 8). The tree listed only notes and folders, so `Boards/` holding `Main.canvas` read as
@@ -8062,7 +8344,13 @@
     `tests/ui/tree-boards.test.ts`, boards in their folders among the notes, a click opening one, and boards made and
     deleted on disk coming and going, failing first on the Mac; the tree and canvas scenarios, 49 files, pass on the
     Mac.
-    Gates: GATES577
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 578. **A board is moved to the trash from the file tree** (2026-12-14, the third part of the user's answer to the third
     audit's canvas-views 8). Nothing in Stone deleted a board, and the preload's `canvas.remove`, which nothing called,
@@ -8075,7 +8363,13 @@
     Tests: `tests/ui/tree-board-trash.test.ts`, a board trashed from its menu under its own name and brought back by
     Undo, and one trashed with Delete, the keys moving to the row in its place, failing first on the Mac; the tree and
     canvas scenarios, 50 files, pass on the Mac.
-    Gates: GATES578
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 579. **A board is renamed and moved from the file tree** (2026-12-14, the fourth part of the user's answer to the third
     audit's canvas-views 8). Nothing in Stone renamed or moved a board. A board's row now takes F2 and the menu's
@@ -8092,7 +8386,13 @@
     `tests/ui/tree-board-rename.test.ts`, a board renamed in its row and refused a taken name, its links by name and by
     path and the card on another board following, F2, Move to… and a drag onto a folder, failing first on the Mac;
     `link-rewrite.ts` stays at 100% from its examples; the tree and canvas scenarios, 51 files, pass on the Mac.
-    Gates: GATES579
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 580. **A line typed into a running block shows before the block's answer** (2026-12-14, found by the gate for decisions
     530 to 572). The note added the line typed to a block's output when main answered the call that carried it, and the
@@ -8106,7 +8406,13 @@
     for a block on its own, a shell session and a Python session, failing first; the race itself showed on debian only,
     in `tests/ui/shell-input.test.ts`, which passes on the Mac before and after. The unit tests that gather a program's
     own output leave the lines typed out of it.
-    Gates: GATES580
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 581. **A new board is named where it is made** (2026-12-14, the last part of the user's answer to the third audit's
     canvas-views 8). "+ Canvas" made `Canvas.canvas`, then `Canvas 2.canvas`, without asking, and listed both as
@@ -8122,7 +8428,13 @@
     `tests/ui/board-naming.test.ts`, a board named in the tree from a folder's menu and refused a name a board there
     has, one named in the canvas view and listed by it, and Escape making nothing, failing first on the Mac; the tree
     and canvas scenarios, 52 files, pass on the Mac.
-    Gates: GATES581
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 582. **The canvas view comes back to the board it left** (2026-12-14, the third audit's canvas-views 19, low). On
     `Work/Plan.canvas`, going to the notes and back showed `Boards/Main.canvas`, the newest board, as the view forgot
@@ -8132,7 +8444,13 @@
     still comes first.
     Tests: `tests/ui/canvas-remembered.test.ts`, the board left shown again, and shown under its new name after a rename
     in the tree, failing first on the Mac; the canvas scenarios, 32 files, pass on the Mac.
-    Gates: GATES582
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 583. **Two boards of one name are told apart in the canvas view's list** (2026-12-14, the third audit's canvas-views 18,
     low). `Work/Plan.canvas` and `Home/Plan.canvas` were both "Plan" in the list, with nothing to say which was which.
@@ -8142,7 +8460,13 @@
     rather than under the name.
     Tests: `tests/unit/board-links.test.ts`, failing first, with `board-links.ts` at 100% from its examples;
     `tests/ui/canvas-board-names.test.ts`, failing first on the Mac; the board list scenarios pass on the Mac.
-    Gates: GATES583
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 584. **A checkbox written True shows ticked in the Properties panel** (2026-12-14, the third audit's canvas-views 25,
     low). `done: True` is true to the index, which reads frontmatter as YAML, and views showed Yes, but the panel
@@ -8152,7 +8476,13 @@
     Tests: `tests/unit/frontmatter.test.ts`, examples and a random suite that checks the panel against gray-matter for
     any casing of `true`, `false`, `yes` and `on`, failing first, with `frontmatter.ts` at 100% from its examples;
     `tests/ui/properties-checkbox-case.test.ts`, failing first on the Mac; the Properties scenarios pass on the Mac.
-    Gates: GATES584
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 585. **A card for a missing PDF or board says it is gone** (2026-12-14, the third audit's canvas-views 22, low).
     `Docs/spec.pdf` and `Gone.canvas`, neither in the vault, showed their names as cards for files there do; only a
@@ -8164,7 +8494,13 @@
     Tests: `tests/unit/canvas-missing-files.test.ts`, against a temporary vault, failing first;
     `tests/ui/canvas-missing-cards.test.ts`, a missing PDF and board, and a PDF deleted and written again while its
     board is open, failing first on the Mac; the canvas scenarios, 34 files, pass on the Mac.
-    Gates: GATES585
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 586. **A card for part of a note shows its words without their markup** (2026-12-14, the third audit's canvas-views 21,
     low). "Alpha › Part two" read "The second part of **Alpha**. - [ ] Draft the brief - [x] Kick off": its task boxes,
@@ -8173,7 +8509,13 @@
     part of Alpha. Draft the brief Kick off", up to the same length.
     Tests: `tests/ui/canvas-section-cards.test.ts`, a part holding bold words and tasks, failing first on the Mac; its
     other scenarios pass.
-    Gates: GATES586
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 587. **A long text card scrolls under the wheel** (2026-12-14, the third audit's canvas-views 23, low). A card of
     fifteen lines a hundred pixels high showed four, its text cut off with nothing to say so, and the wheel over it
@@ -8184,7 +8526,13 @@
     Tests: `tests/unit/canvas-card.test.ts`, failing first, with `canvas-card.ts` at 100% from its examples;
     `tests/ui/canvas-long-text.test.ts`, a real wheel over a long card scrolling it with the board still, failing first
     on the Mac, and the board panning once the text is at its end; the canvas scenarios, 35 files, pass on the Mac.
-    Gates: GATES587
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 588. **A board's columns read and run as the table's values do** (2026-12-14, the third audit's canvas-views 20, low).
     Grouped by `priority` a board's columns ran 1, 10, 2, 3; by `done` they read "false" and "true" where the table says
@@ -8197,7 +8545,13 @@
     Tests: `tests/unit/view-board-columns.test.ts`, failing first, with `view-query.ts` at 100% from its examples;
     `tests/ui/board-column-names.test.ts`, the order, Yes and No, a relation's name, "Vault root" and no dragging by
     folder, failing first on the Mac; the view scenarios, 18 files, pass on the Mac.
-    Gates: GATES588
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 589. **A regular expression that does not compile says so under the search field** (2026-12-14, the third audit's
     files-search 15, low). With regex on, `talo(` showed "0 matches in 0 notes", "Nothing found" and the operator tips,
@@ -8208,7 +8562,13 @@
     normal while typing.
     Tests: `tests/unit/search-pattern.test.ts`, failing first, with `search-pattern.ts` at 100% from its examples;
     `tests/ui/search-regex-problem.test.ts`, failing first on the Mac; the search scenarios, 12 files, pass on the Mac.
-    Gates: GATES589
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 590. **Move to… names the folder and the note in its way as they are spelt** (2026-12-14, the third audit's files-search
     13, low). On a disk that ignores case, moving a note to `archive` puts it in `Archive` (decision 435), and the
@@ -8219,7 +8579,13 @@
     and says so.
     Tests: `tests/unit/vault-case-renames.test.ts`, the refusal, and `tests/ui/move-to-case.test.ts`, the message, each
     failing first and each run where the disk ignores case; the move scenarios, 25 files, pass on the Mac.
-    Gates: GATES590
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 591. **Search rows keep a line's spaces** (2026-12-14, the third audit's files-search 14, low). A search for two spaces,
     which decision 496 made possible, listed `Two  spaces here` with one space and a thin mark, as the row's text did
@@ -8229,7 +8595,13 @@
     (`lineMatches` in `src/shared/search-lines.ts`). A match in the words still drops the indentation.
     Tests: `tests/unit/search-lines.test.ts`, failing first, with `search-lines.ts` at 100% from its examples;
     `tests/ui/search-row-spaces.test.ts`, failing first on the Mac; the search scenarios, 13 files, pass on the Mac.
-    Gates: GATES591
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 592. **A Python block stopped at input() shows its own traceback, on a line of its own** (2026-12-14, the third audit's
     files-search 16, low). A notebook block stopped while `input("Name? ")` waited showed `Name? Traceback …`, then
@@ -8240,7 +8612,13 @@
     `src/main/code-session.ts`, which knows from what it has shown whether a line is open).
     Tests: `tests/unit/python-stop-input.test.ts`, failing first, with real interpreters; the session tests, 16 files,
     and the scenarios that run Python or type into blocks, 5 files, pass on the Mac.
-    Gates: GATES592
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 593. **A JavaScript block's require is given after its last line** (2026-12-14, the third audit's files-search 17, low).
     Decision 515 put `import { createRequire … }; const require = …;` before a block's first line, so an error on line 1
@@ -8254,7 +8632,13 @@
     Tests: `tests/unit/js-require.test.ts`, failing first, with real runs for the column, the `#!` block and the
     namespace import, and `js-require.ts` at 100% from its examples; the code-language tests, 7 files, and the scenarios
     that run JavaScript, 7 files, pass on the Mac.
-    Gates: GATES593
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 594. **Shift+F10 opens the right-click menu of what has focus** (2026-12-14, the third audit's files-search 18, low). No
     key opened a right-click menu, so the branch item's (decision 517) and a tree row's were mouse-only; VS Code opens
@@ -8267,7 +8651,13 @@
     Tests: `tests/unit/keyboard-menu.test.ts`, failing first, with `keyboard-menu.ts` at 100% and added to
     `FULLY_COVERED`; `tests/ui/menu-key.test.ts`, failing first on the Mac; the scenarios that open menus, focus the
     tree or press F10, 47 files, pass on the Mac.
-    Gates: GATES594
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 595. **The word count leaves out a block id and a titled callout's type, and counts a tag once** (2026-12-14, the third
     audit's editor 20, low). `Alpha beta. ^block-one`, `> [!warning]`, `> Gamma.`, `#tag/sub` counted 7 words: the block
@@ -8278,7 +8668,13 @@
     one still counts: the note reads 5 words, as it shows.
     Tests: `tests/unit/word-count.test.ts`, failing first, with `word-count.ts` at 100% from its examples; the word
     count tests, 3 files, pass.
-    Gates: GATES595
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 596. **A markdown link to a note shows the note's card on hover** (2026-12-14, the third audit's editor 21, low). `[the
     target](Target.md)` and `[sec](Target.md#second-section)` showed nothing on hover, while `[[Target]]` showed its
@@ -8288,7 +8684,13 @@
     the web, shows none.
     Tests: `tests/ui/markdown-link-cards.test.ts`, failing first on the Mac; the scenarios that hover, follow or draw
     links, 28 files, pass on the Mac.
-    Gates: GATES596
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 597. **A wikilink to a heading or a block reads Target › Second section in the editor** (2026-12-14, the third audit's
     editor 23, low). The editor showed `[[Target#Second section]]` as `Target#Second section` and `[[Target#^blk1]]` as
@@ -8300,7 +8702,13 @@
     Tests: `tests/unit/link-part-breaks.test.ts`, failing first, with `sections.ts` at 100% from its examples;
     `tests/ui/wikilink-parts.test.ts`, failing first on the Mac; the scenarios with heading and block wikilinks, 18
     files, pass on the Mac.
-    Gates: GATES597
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 598. **A table cell draws inline maths and breaks its line at <br>** (2026-12-14, the third audit's editor 24, low). A
     cell drew code, bold and links, but showed `$x^2$ math` and `one<br>two` as typed; Obsidian draws both, and `<br>`
@@ -8308,7 +8716,13 @@
     export share (decision 240), so `$5 and $10` stays as written, and breaks its line at `<br>`, `<br/>` or `<br />`
     (`renderCell` in `src/renderer/src/editor/widgets.ts`). A cell with the caret in it still shows what is typed.
     Tests: `tests/ui/table-cell-math.test.ts`, failing first on the Mac; the table scenarios, 18 files, pass on the Mac.
-    Gates: GATES598
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 599. **A data: picture in a code block stays in the code** (2026-12-14, the third audit's import-clip 22, low). A note
     teaching inline pictures, its example in a fenced `markdown` block, came in with the example rewritten to
@@ -8318,7 +8732,13 @@
     `src/shared/data-pictures.ts`, reading code by the fence rule of decision 260).
     Tests: `tests/unit/data-pictures.test.ts`, failing first, with `data-pictures.ts` at 100% from its examples; the
     import and clip tests, 28 files, pass.
-    Gates: GATES599
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 600. **A page saved with its files comes in as one note with its pictures** (2026-12-14, the third audit's import-clip
     23, low). A browser's "Save page, complete" writes `Article.html` and `Article_files/`, and a folder import brought
@@ -8330,7 +8750,13 @@
     Tests: `tests/unit/import-paths.test.ts`, failing first, with `import-paths.ts` at 100% from its examples;
     `tests/ui/import-saved-page.test.ts`, failing first on the Mac; the import scenarios, 44 files, and the import unit
     tests pass on the Mac.
-    Gates: GATES600
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 601. **A name keeps its words apart where a / or : stood between them** (2026-12-14, the third audit's import-clip 25,
     low). Clips titled `AC/DC – Wikipedia` and `Either/or: a guide` were written as `ACDC – Wikipedia.md` and `Eitheror
@@ -8342,7 +8768,13 @@
     Tests: `tests/unit/file-names.test.ts`, failing first, its first example rewritten for the rule, with
     `file-names.ts` at 100% from its examples; `tests/ui/clip-title-names.test.ts`, failing first on the Mac; the tests
     of every caller, 44 files, and the clip, import and attachment scenarios, 59 files, pass on the Mac.
-    Gates: GATES601
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 602. **A Wikipedia clip has no [edit] under its headings** (2026-12-14, the third audit's import-clip 26, low). A clip
     of a Wikipedia page had `[[edit](https://en.wikipedia.org/w/index.php?title=Stone&action=edit&section=1)]` as a
@@ -8352,7 +8784,13 @@
     not show, beside a heading or inside it as Wikipedia wrote it before (`withoutUnseen` in `src/main/html-unseen.ts`).
     Tests: `tests/unit/html-unseen.test.ts`, failing first, with `html-unseen.ts` at 100% from its examples; the HTML
     conversion tests, 34 files, pass.
-    Gates: GATES602
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 603. **A Notion HTML page comes in without its icons, its toggle headings as headings** (2026-12-14, the third audit's
     import-clip 27, low). From Notion's HTML export, Home's icon 🏠 came in as a paragraph above `# Home`, links to pages
@@ -8364,7 +8802,13 @@
     Tests: `tests/unit/notion-html-page.test.ts`, failing first, with `notion-page.ts` at 100% from its examples;
     `tests/ui/notion-html-icons.test.ts`, failing first on the Mac; the HTML conversion tests and the Notion import
     scenarios, 15 files, pass on the Mac.
-    Gates: GATES603
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 604. **Ticking a task writes the day it was done, and unticking takes it off** (2026-12-14, the third audit's editor 19,
     low, built as the user chose on 2026-12-14). Stone read Obsidian Tasks' `✅ 2026-12-13` but never wrote it: ticking
@@ -8378,7 +8822,13 @@
     decision 494's tests in `tests/unit/tick-repeats.test.ts` given the day; `tests/ui/task-done-dates.test.ts`, failing
     first on the Mac, and decision 487's scenario given the day; the scenarios that tick tasks, 27 files, pass on the
     Mac.
-    Gates: GATES604
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 605. **A table cell takes ⌘B and ⌘I, and its rows and columns are in the palette and its right-click menu** (2026-12-14,
     the third audit's editor 22, low, built as the user chose on 2026-12-14). ⌘B and ⌘I did nothing in a table cell, and
@@ -8393,7 +8843,13 @@
     keeps its spelling suggestions (`acceptContextCommands` in `src/main/spelling.ts`).
     Tests: `tests/unit/cell-format.test.ts`, failing first; `tests/ui/table-cell-commands.test.ts`, failing first on the
     Mac; the scenarios with tables, menus or the palette, 43 files, pass on the Mac.
-    Gates: GATES605
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 607. **A scenario's clipper listens on a port the system says is free** (2026-12-14, found by the gate for decisions 530
     to 593). Decision 359's scenario failed once in three runs on the Linux box: its clipper never reported running, and
@@ -8404,7 +8860,13 @@
     system for a port free as the app starts (`freePort` in `tests/ui/ctl.ts`).
     Tests: the 16 clip and import scenarios pass on the Mac; the failure came once in three runs, so it is not shown
     failing first.
-    Gates: GATES607
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 608. **The input-method test knows the new board's name field** (2026-12-14, found by the unit suite on the Linux box).
     Decision 288's test keeps a list of the files where Enter or Escape acts on text being typed, each of which must
@@ -8412,7 +8874,13 @@
     Decision 581's name field for a new board guards its keys, but was not added to the list, and the unit suite had not
     been run in full since; the test failed. It is listed now.
     Tests: `tests/unit/ime-guards.test.ts` failed on the Linux box and passes.
-    Gates: GATES608
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 609. **Import and the note's Markdown and HTML exports are commands, in the palette and the File menu** (2026-12-14, the
     third audit's import-clip 24 and editor 25, low, built as the user chose on 2026-12-14). Importing was only in
@@ -8425,7 +8893,13 @@
     and the note saved before it is exported.
     Tests: `tests/ui/import-export-commands.test.ts`, failing first on the Mac; the scenarios that use the menus,
     importing or exporting, 76 files, pass on the Mac.
-    Gates: GATES609
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 611. **A note opened starts at its top; only a tab still open, or Back and Forward, comes back where it was**
     (2026-12-14, the user's report: a note clicked in the sidebar showed where the note before it had been scrolled to).
@@ -8441,7 +8915,13 @@
     Tests: tests/ui/note-opens-at-top.test.ts (a note shown before and left scrolled down opens from the sidebar at its
     top with its caret near the top, seen failing on HEAD at 4000; one whose tab was closed opens at its top; a tab
     still open comes back where it was).
-    Gates: GATES611
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 610. **A board's toolbar adds pictures, PDFs, boards and web pages, not only notes** (2026-12-14, the third audit's
     canvas-views 24, low, built as the user chose on 2026-12-14). "Note card" offered the vault's notes alone and said
@@ -8458,7 +8938,13 @@
     (the picker offers the picture, PDF, other board and note and not the board itself; each is added as a card; a bare
     address becomes an https card; a word is refused with the reason and nothing added; all seen failing on HEAD, which
     had neither button). canvas.test.ts and canvas-place.test.ts click "File card".
-    Gates: GATES610
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 606. **The Links panel lists the notes a note links to** (2026-12-14, the third audit's files-search 12, low, built as
     the user chose on 2026-12-14). The panel's command said "Show links to and from this note", and it listed only the
@@ -8470,7 +8956,13 @@
     Tests: `tests/unit/outgoing-links.test.ts`, failing first, with a random suite, and the module at 100% from its
     examples and on the `FULLY_COVERED` list; `tests/ui/links-outgoing.test.ts`, failing first on the Mac; the scenarios
     with side panels, 17 files, pass on the Mac.
-    Gates: GATES606
+    Gates: its check passed on debian, at 100% coverage; gated together with 530 to 611 on 234325f, which holds them
+    all. Two full debian UI runs were clean (1,212 passed, 14 skipped). The connection to debian dropped during the
+    third run twice, once after 228 files with none failing; a third try ended with 1 failure in 1,226: search-anchors'
+    first command, opening the search view, got no answer in 90 s while another project's jobs held debian at a load of
+    10 on 8 cores, and vitest's own worker timed out on its main process in the same run. That scenario passed six times
+    of six on debian after. The full Mac suite passed (1,225 passed, 1 skipped). 530 to 607 also had three clean debian
+    UI runs on f9043b3 (1,198 passed), whose unit check failed on ime-guards, fixed by 608.
 
 ## Friction log
 
