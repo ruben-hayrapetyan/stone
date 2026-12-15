@@ -562,6 +562,7 @@
 | A key in a 60,000-line note reaches the screen in 25 ms, not 215 (656) | Done 2026-12-15 |
 | A save is reported once, and the Problems list checks only what it changed (657) | Done 2026-12-15 |
 | The overview ruler finds a long note's headings off the page (658) | Done 2026-12-15 |
+| After a save a window reads the note saved, not the whole vault (659) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9840,6 +9841,27 @@
     after typing a heading); tests/unit/note-text.test.ts (words and headings read; 100%).
     Gates: GATES658
 
+659. **After a save a window reads the note saved, not the whole vault** (2026-12-15, the rest of the fourth audit's
+    long-sessions 7, medium). After decision 657 each save still sent every window to read the whole vault: 5.1 MB of
+    notes and 2.6 MB of tasks, 120 ms of the main process back to back, so a quick open or a search asked then waited
+    110 ms. Each window's vault now logs which notes change (`main/vault/change-log.ts`), and a window asks for what
+    changed since the mark its last read gave it (`vault:changesSince`): the notes changed and their tasks, and the
+    notes gone, or everything for a window that has not read this vault or one read afresh since, as a vault switched to
+    is. The window puts them in place of what it held (`withChanges` in `lib/vault-changes.ts`). Both sides list notes
+    newest first and tasks by note path and line (`shared/vault-order.ts`); a tie between notes, and the order of tasks,
+    had gone by when main first read each note, which a window cannot know. So tasks due the same day now list by note
+    path in a database view, where they had listed in the order the notes were read at launch. Measured in the audit's
+    5,000 notes: five saves from 0.98 s of main to 0.84 (4.35 before decision 657; typing itself is most of what is
+    left, as main routes the keys, and its JavaScript is 55 ms a save), the page's from 2.0 s to 1.1 (3.0 before), and
+    the slowest of main's answers after a save from 110 ms to 38. What a save still costs main is the backlinks, tag
+    counts and stats worked out again over every note, 40 ms together.
+    Tests: tests/unit/vault-changes-since.test.ts (a real vault: everything for no mark, the note saved and its tasks
+    after a save, a note deleted named, everything after another vault is opened; seen failing, no such method);
+    tests/unit/change-log.test.ts, tests/unit/vault-order.test.ts and tests/unit/vault-changes.test.ts (the log, the
+    orders, and the window's merge by example and, for any run of changes, against reading the whole vault; 100% from
+    the examples); the scenarios on tasks, the Start page, database views, outside changes, renames and vault switches.
+    Gates: GATES659
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10234,10 +10256,10 @@ Medium:
   blocks and figures in callouts and quotes (10), Java errors' line numbers (11, fixed in decision 649), a `boxes`
   figure's arrows (12, fixed in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
-  search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7), opening a note reading
-  every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10,
-  fixed in decision 654) and in a 60,000-line note (11, fixed in decisions 655 and 656), the local graph (12, fixed in
-  decision 653).
+  search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7, fixed in decisions 657 and
+  659), opening a note reading every note (8, fixed in decision 652), launch and switch reading every note (9), a
+  keystroke in a long paragraph (10, fixed in decision 654) and in a 60,000-line note (11, fixed in decisions 655 and
+  656), the local graph (12, fixed in decision 653).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).

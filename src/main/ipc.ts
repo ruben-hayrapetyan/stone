@@ -512,6 +512,7 @@ export function registerIpc(): void {
   })
 
   handle('vault:stats', () => vault.stats())
+  handle('vault:changesSince', (mark: number | null) => vault.changesSince(mark))
   handle('vault:graph', () => vault.graph())
   handle('vault:localGraph', (relPath: string, depth?: number) =>
     vault.localGraph(relPath, depth ?? 1)

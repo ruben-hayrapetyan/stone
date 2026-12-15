@@ -1,13 +1,16 @@
 import type { NoteMeta, PropertyDef, RelationEdge } from '@shared/types'
 import { coalesce } from './lib/coalesce'
+import { withChanges } from './lib/vault-changes'
 import { reloadOpenNote } from './outside-change'
 import { isDocTarget, useStone } from './store'
 
+/** The version of the vault this window last read, asked from next time so only what changed since comes back. */
+let mark: number | null = null
+
 /** The vault read into the window: its notes, tasks, tags and the rest, and the backlinks of the note in front. */
 async function readVaultIn(): Promise<void> {
-  const [notes, tasks, stats, tags, activity, folders, properties, relations, templates] = await Promise.all([
-    window.stone.notes.list(),
-    window.stone.tasks.all(),
+  const [changes, stats, tags, activity, folders, properties, relations, templates] = await Promise.all([
+    window.stone.vault.changesSince(mark),
     window.stone.vault.stats(),
     window.stone.vault.tags(),
     window.stone.vault.activity(),
@@ -16,6 +19,8 @@ async function readVaultIn(): Promise<void> {
     window.stone.vault.relations().catch(() => [] as RelationEdge[]),
     window.stone.templates.list().catch(() => [] as NoteMeta[])
   ])
+  mark = changes.version
+  const { notes, tasks } = withChanges(useStone.getState(), changes)
   useStone.setState({ notes, tasks, stats, tags, activity, folders, properties, relations, templates })
 
   const active = useStone.getState().activeRelPath

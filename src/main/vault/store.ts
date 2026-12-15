@@ -23,9 +23,11 @@ import type {
   Task,
   TrashEntry,
   TrashPreview,
+  VaultChanges,
   VaultEvent,
   VaultStats
 } from '@shared/types'
+import { byPlace, byRecent } from '@shared/vault-order'
 import type { FolderContents } from '@shared/folder-contents'
 import { embedKind, type AssetPlace } from '@shared/attachments'
 import { markdownPath } from '@shared/markdown-link'
@@ -35,6 +37,7 @@ import { buildLinkIndex, nameKey, resolveName } from '@shared/link-index'
 import { countTags, isWithinTag, renameTagIn } from '@shared/note-tags'
 import type { NoteProblems } from '@shared/problems'
 import { ProblemsCache } from './problems-cache'
+import { ChangeLog } from './change-log'
 import { rewriteLinks } from '@shared/link-rewrite'
 import { movedCard, retargetCards } from '@shared/canvas-retarget'
 import { listCanvases, readCanvas, writeCanvas } from '../canvas'
@@ -169,6 +172,7 @@ export class Vault extends EventEmitter {
     this.pending.clear()
     await this.watcher?.close()
     this.watcher = null
+    this.changes.everythingChanged()
     this.notes.clear()
     this.tasks.clear()
     this.words.clear()
@@ -230,6 +234,7 @@ export class Vault extends EventEmitter {
       return
     }
 
+    this.changes.everythingChanged()
     this.notes.clear()
     this.tasks.clear()
     this.words.clear()
@@ -258,6 +263,7 @@ export class Vault extends EventEmitter {
    */
   private absorb(parsed: ParsedNote, raw: string): void {
     const text = withLf(raw)
+    this.changes.noteChanged(parsed.meta.relPath)
     this.notes.set(parsed.meta.relPath, parsed.meta)
     this.tasks.set(parsed.meta.relPath, parsed.tasks)
     this.words.set(parsed.meta.relPath, countWords(text))
@@ -271,6 +277,7 @@ export class Vault extends EventEmitter {
   }
 
   private forget(relPath: string): void {
+    this.changes.noteChanged(relPath)
     this.notes.delete(relPath)
     this.tasks.delete(relPath)
     this.words.delete(relPath)
@@ -317,6 +324,7 @@ export class Vault extends EventEmitter {
   }
 
   private readonly problemsFound = new ProblemsCache()
+  private readonly changes = new ChangeLog()
 
   /**
    * Split a raw link into its note part and its in-note anchor.
@@ -580,7 +588,20 @@ export class Vault extends EventEmitter {
   // ------------------------------------------------------------------ reads
 
   listNotes(): NoteMeta[] {
-    return [...this.notes.values()].sort((a, b) => b.mtime - a.mtime)
+    return [...this.notes.values()].sort(byRecent)
+  }
+
+  /** What changed since a window's mark: the notes and tasks it is to read, or all of them (decision 659). */
+  changesSince(mark: number | null): VaultChanges {
+    const { version, paths } = this.changes.since(mark)
+    if (paths === null) {
+      const tasks = [...this.tasks.values()].flat().sort(byPlace)
+      return { version, whole: true, notes: this.listNotes(), tasks, gone: [] }
+    }
+    const listed = paths.flatMap((relPath) => this.notes.get(relPath) ?? [])
+    const tasks = listed.flatMap((note) => this.tasks.get(note.relPath) ?? [])
+    const gone = paths.filter((relPath) => !this.notes.has(relPath))
+    return { version, whole: false, notes: listed.sort(byRecent), tasks: tasks.sort(byPlace), gone }
   }
 
   getMeta(relPath: string): NoteMeta | null {

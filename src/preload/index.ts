@@ -55,6 +55,7 @@ import type {
   TrashPreview,
   ThemeInfo,
   VaultEvent,
+  VaultChanges,
   VaultStats,
   ReplaceChange,
   ReplaceCount
@@ -110,6 +111,8 @@ const api = {
     /** What this window has open — there can be more than one now. */
     currentPath: () => call<{ vaultPath: string | null; problem: { vaultPath: string; message: string } | null }>('vault:currentPath'),
     reindex: () => call<VaultStats>('vault:reindex'),
+    /** The notes and tasks changed since a mark this window was given, or all of them for none (decision 659). */
+    changesSince: (mark: number | null) => call<VaultChanges>('vault:changesSince', mark),
     stats: () => call<VaultStats>('vault:stats'),
     graph: () => call<GraphData>('vault:graph'),
     localGraph: (relPath: string, depth?: number) =>

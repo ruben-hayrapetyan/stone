@@ -83,6 +83,19 @@ export interface NoteMeta {
   words: number
 }
 
+/** What changed in the vault since a window last read it, and the mark to ask with next time (decision 659). */
+export interface VaultChanges {
+  version: number
+  /** Everything is sent: the window had not read this vault, or it has been read afresh since. */
+  whole: boolean
+  /** The notes changed, or every note when whole, newest first. */
+  notes: NoteMeta[]
+  /** Those notes' tasks, by note path and line. */
+  tasks: Task[]
+  /** The notes gone since. */
+  gone: string[]
+}
+
 export interface Note extends NoteMeta {
   content: string
   /** Not saved as UTF-8, so read-only until converted: a write lost its letters for good (decision 481). */
