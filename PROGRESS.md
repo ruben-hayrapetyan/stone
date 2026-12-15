@@ -526,6 +526,7 @@
 | Every way of bringing a tab or a split to front puts the keys in its editor (620) | Done 2026-12-15 |
 | Back and Forward pass over a note moved to the trash (621) | Done 2026-12-15 |
 | A folder in the breadcrumb shows the folder and writes nothing (622) | Done 2026-12-15 |
+| A split given the keys stays where it was read (623) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9140,6 +9141,21 @@
     brings out a hidden tree; the tips; all but the folder note's seen failing on 2e94dcb).
     Gates: GATES622
 
+623. **A split given the keys stays where it was read** (2026-12-15, the fourth audit's tabs-windows 9, medium). With
+    one note in two splits, ⌘⌥1 back to the left split put it at the note's top, and since decision 620 a click on its
+    tab did too. The editor was rebuilt for neither: Stone gave the keys to the split's text as the browser does, and
+    the page's one selection was in the other split's copy of the note, so the browser put the caret at the text's top
+    and scrolled there, and the editor then drew its own caret back where it was, out of sight. With the note in one
+    split the selection was in it already, and a click puts the caret where it lands. Now `focusPaneEditor`
+    (`lib/pane-focus.ts`) uses the editor's own focus, which leaves the page where it is. The audit's source, one
+    remembered state per note rather than per split (decision 169), was not what moved it: a split's editor stays while
+    its tab is in front, and each split's state is remembered as it closes. Found while measuring it: a tab shown again
+    comes back 40 to 85 px off its place, with one split or two, as its scroll is put back in pixels before the lines
+    above it are measured; added to the lows.
+    Tests: tests/ui/one-note-two-splits.test.ts (the left split read 3,000 px down, the keys in the right: ⌘⌥1 and a
+    click on the left split's tab leave it there; both seen failing on da1bf3a, at the top).
+    Gates: GATES623
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9516,8 +9532,8 @@ Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3, fixed
   in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere
   after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6, fixed in
-  decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9),
-  boards in tabs and splits (10), a rename in another window (11).
+  decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9,
+  fixed in decision 623), boards in tabs and splits (10), a rename in another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
@@ -9532,7 +9548,8 @@ Medium:
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
 
-Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file.
+Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
+and a tab shown again coming back 40 to 85 px off its place (found in decision 623).
 
 ## Open questions
 
