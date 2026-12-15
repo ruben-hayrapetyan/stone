@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readFrontmatterKey, setFrontmatterKey, yamlScalar } from '@shared/frontmatter'
-import { ancestorFolders, folderDefinedBy, folderName } from '@shared/folder-note'
+import { ancestorFolders, folderDefinedBy, folderName, folderNotePath } from '@shared/folder-note'
 import { previewOf } from '@shared/link-preview'
 import { targetFrom } from '@shared/sections'
 import { noteStem } from '@shared/file-names'
@@ -39,6 +39,7 @@ import { useResolvedDark } from '../lib/theme'
 import { showTag } from '../tag-actions'
 import { moveNoteTo } from '../move-note'
 import { composing } from '../lib/composing'
+import { revealInTree } from '../tree-reveal'
 
 function basename(relPath: string): string {
   return noteStem(relPath.split('/').pop()!)
@@ -59,7 +60,6 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const openTarget = useStone((s) => s.openTarget)
   const renameNote = useStone((s) => s.renameNote)
   const deleteNote = useStone((s) => s.deleteNote)
-  const openFolderNote = useStone((s) => s.openFolderNote)
   const duplicateNote = useStone((s) => s.duplicateNote)
   const toggleFavorite = useStone((s) => s.toggleFavorite)
   const patchNoteMeta = useStone((s) => s.patchNoteMeta)
@@ -182,6 +182,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   const folder = relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : 'Vault root'
   /** Enclosing folders, outermost first. A folder note skips the folder it defines. */
   const crumbs = ancestorFolders(relPath)
+  const hasNote = (crumb: string): boolean => notes.some((n) => n.relPath === folderNotePath(crumb))
   const defines = folderDefinedBy(relPath)
   const measure = { '--measure': `${settings?.editorWidth ?? 720}px` } as React.CSSProperties
   const editedOn = note ? toISODate(new Date(note.mtime)) : toISODate(new Date())
@@ -488,10 +489,10 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
            */}
           <span className="note__trail">
             {crumbs.slice(0, -1).map((crumb, index) => (
-              <FolderCrumb key={crumb} crumb={crumb} order={crumbs.length - 1 - index} onOpen={openFolderNote} />
+              <FolderCrumb key={crumb} crumb={crumb} order={crumbs.length - 1 - index} hasNote={hasNote(crumb)} />
             ))}
             <span className="note__near">
-              {crumbs.length > 0 && <FolderCrumb crumb={crumbs[crumbs.length - 1]} onOpen={openFolderNote} />}
+              {crumbs.length > 0 && <FolderCrumb crumb={crumbs[crumbs.length - 1]} hasNote={hasNote(crumbs.at(-1)!)} />}
               <button
                 type="button"
                 className="note__crumb-file"
@@ -609,17 +610,24 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
   )
 }
 
-/** A folder in the breadcrumb, a link to that folder's defining note. */
-function FolderCrumb({ crumb, order, onOpen }: { crumb: string; order?: number; onOpen: (folder: string) => unknown }) {
+/**
+ * A folder in the breadcrumb: a link to the folder's own note when it has one, else to the folder in the file tree.
+ * It made the note when there was none, unasked (decision 622); a folder note is made from the folder's menu.
+ */
+function FolderCrumb({ crumb, order, hasNote }: { crumb: string; order?: number; hasNote: boolean }) {
+  const open = (): void => {
+    if (hasNote) void useStone.getState().openFolderNote(crumb)
+    else revealInTree({ kind: 'reveal-folder', relPath: crumb })
+  }
   return (
     <span className="note__crumb" style={order === undefined ? undefined : { order }}>
       <button
         type="button"
         className="note__crumb-link truncate"
-        data-tip={`Open the folder note for ${crumb}`}
+        data-tip={hasNote ? `Open the folder note for ${crumb}` : `Show ${crumb} in the file tree`}
         onClick={(event) => {
           event.stopPropagation()
-          void onOpen(crumb)
+          open()
         }}
       >
         {folderName(crumb)}

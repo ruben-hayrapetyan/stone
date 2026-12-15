@@ -1,11 +1,15 @@
 /**
  * Palette commands asking the file tree to act: rename a note in its row,
- * reveal a note, or close every folder. The tree's state lives in the
+ * reveal a note or a folder, or close every folder. The tree's state lives in the
  * sidebar, which may not be on screen, so a request says whether a tree took
  * it; when none did, the caller does without (renaming asks in a dialog).
  */
 
-export type TreeRequest = { kind: 'rename'; relPath: string } | { kind: 'reveal'; relPath: string } | { kind: 'collapse-all' }
+export type TreeRequest =
+  | { kind: 'rename'; relPath: string }
+  | { kind: 'reveal'; relPath: string }
+  | { kind: 'reveal-folder'; relPath: string }
+  | { kind: 'collapse-all' }
 
 type Kind = TreeRequest['kind']
 type Listener<K extends Kind> = (request: Extract<TreeRequest, { kind: K }>) => void

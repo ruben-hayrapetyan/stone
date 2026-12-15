@@ -59,6 +59,12 @@ export function useTreeFollow({
         handlers.current.showTree()
         handlers.current.reveal(parentFolder(relPath))
         setRevealing({ relPath })
+      }),
+      // A folder is shown open, its notes beneath it, as a breadcrumb's folder asks.
+      onTreeRequest('reveal-folder', ({ relPath }) => {
+        handlers.current.showTree()
+        handlers.current.reveal(relPath)
+        setRevealing({ relPath })
       })
     ]
     return () => stops.forEach((stop) => stop())

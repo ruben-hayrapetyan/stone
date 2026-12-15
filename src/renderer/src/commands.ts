@@ -29,6 +29,7 @@ import { IS_MAC, normaliseChord } from './lib/keys'
 import { bindingsOf, type Bindings } from './lib/key-sequence'
 import { focusPaneEditor } from './lib/pane-focus'
 import { keysToFront } from './region-focus'
+import { revealInTree } from './tree-reveal'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber, tabForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
@@ -440,11 +441,7 @@ export const COMMANDS: CommandDef[] = [
     defaultKeys: [],
     run: () => {
       const relPath = noteInFront()
-      if (!relPath) return
-      if (requestTree({ kind: 'reveal', relPath })) return
-      // The tree is drawn only in the notes view; ask again once it is.
-      s().setView('notes')
-      requestAnimationFrame(() => requestTree({ kind: 'reveal', relPath }))
+      if (relPath) revealInTree({ kind: 'reveal', relPath })
     }
   },
   {

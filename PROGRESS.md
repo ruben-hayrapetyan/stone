@@ -525,6 +525,7 @@
 | A note's save waits for a move only while one is under way (619) | Done 2026-12-15 |
 | Every way of bringing a tab or a split to front puts the keys in its editor (620) | Done 2026-12-15 |
 | Back and Forward pass over a note moved to the trash (621) | Done 2026-12-15 |
+| A folder in the breadcrumb shows the folder and writes nothing (622) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9126,6 +9127,19 @@
     goes to First and shows it, Forward to Home; seen failing on 99fbde0, landing on Short).
     Gates: GATES621
 
+622. **A folder in the breadcrumb shows the folder and writes nothing** (2026-12-15, the fourth audit's tabs-windows 6,
+    medium). A folder in a note's breadcrumb made the folder's note, `Many/Many.md` holding `# Many`, unasked and
+    unsaid, and opened it, though decision 18 made a folder note something asked for from the folder's menu, which still
+    makes one. Now a crumb whose folder has a note of its own opens it, and one without shows the folder open in the
+    file tree with the keys on its row, as Obsidian's breadcrumb does; its tip says which. Reveal this note in the file
+    tree did nothing while the tree was hidden; it and the crumb now share `revealInTree` (`tree-reveal.ts`), which
+    brings the tree out first, as VS Code's Reveal in Explorer opens the explorer. The tree takes a `reveal-folder`
+    request, which opens the folder itself as well as those above it.
+    Tests: tests/ui/breadcrumb-folders.test.ts (a crumb without a folder note shows the folder open in a hidden tree
+    with the keys on its row and writes no file; one with a folder note opens it; Reveal this note in the file tree
+    brings out a hidden tree; the tips; all but the folder note's seen failing on 2e94dcb).
+    Gates: GATES622
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9501,9 +9515,9 @@ High:
 Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3, fixed
   in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere
-  after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6), a PDF
-  tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9), boards in tabs and
-  splits (10), a rename in another window (11).
+  after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6, fixed in
+  decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9),
+  boards in tabs and splits (10), a rename in another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
