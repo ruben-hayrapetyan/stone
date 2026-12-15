@@ -10386,7 +10386,8 @@ and a tab shown again coming back 40 to 85 px off its place (found in decision 6
   note's listing, tasks and links in a file under its settings folder, read it at launch, and read again only the notes
   whose time or size changed; the search index would be built behind the open window. The cost is a cache that must
   never disagree with the files, and a file the size of the index (some MB for 5,000 notes). Recommended: yes, as its
-  own decision, after the fourth audit's other mediums.
+  own decision, after the fourth audit's other mediums. Answered 2026-12-15: yes, cache it; built as its own decision
+  after the fourth audit's lows.
 
 - **Where else does "Stop showing Git for this vault" go?** (2026-12-13, decision 513) The answer to the question
   before put it in the palette and "the Source Control panel's menu", and Stone has no Source Control panel: Git
