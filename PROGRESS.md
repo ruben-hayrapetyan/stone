@@ -9483,7 +9483,11 @@
     tests/ui/editor-keys-listed.test.ts (Bold ⌘B, Find ⌘F and Add the next match ⌘D listed and found by "cmd d"; ⌘F
     given to Open the trash names the clash and opens the trash in a note; Find moved to ⌘⇧F leaves ⌘F; Find and Replace
     in the Edit menu; all five seen failing on 7826fce).
-    Gates: GATES638
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 639. **Grey text meets WCAG AA in Limestone, Basalt and Tango** (2026-12-15, the fourth audit's settings-keys 12,
     medium; the user's answer of 2026-12-15 under Open questions). Limestone's three greys were 65%, 50% and 36% of the
@@ -9498,7 +9502,11 @@
     nine grounds, the window's and the sunken one's included; the faintest at 3:1; three steps, each fainter than the
     last; the first two seen failing on 2e625d8 in all three themes, 18, 9, 2, 9, 12 and 9 pairs short);
     tests/ui/themes.test.ts still passes.
-    Gates: GATES639
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 640. **Back returns from a board, and Go to file says a board opens in the boards view** (2026-12-15, the fourth audit's
     tabs-windows 10, medium; the user's answer of 2026-12-15 under Open questions). A link to a board, or Go to file,
@@ -9516,7 +9524,11 @@
     examples); tests/ui/board-back.test.ts (⌃- and ⌘[ from a board a link was followed into return to that note, not the
     one before it in the tab; Back from the boards opened from the views view returns there; ⇧↵ and ⌘↵ on a board in Go
     to file say where it opens and leave one pane; all five seen failing on 9183ca9).
-    Gates: GATES640
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 641. **A note keeps every block's output; the cap counts notes, not blocks** (2026-12-15, the fourth audit's
     figures-outputs 2, medium). Outputs were capped at 60 blocks across all notes, the block changed longest ago dropped
@@ -9532,7 +9544,11 @@
     runs, whole idle notes dropped oldest first, never the latest, until the cap; 100% from the examples);
     tests/ui/outputs-kept.test.ts (after a note of 65 blocks runs, an earlier note's two outputs and the first block's
     count and output are drawn again on reopening; both seen failing on 006cf8c).
-    Gates: GATES641
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 642. **A failing block's figure is drawn under it, not under the next block** (2026-12-15, the fourth audit's
     figures-outputs 4, medium). A notebook block draws the figures it leaves open when it ends (decision 97), but only
@@ -9542,7 +9558,11 @@
     Tests: tests/unit/python-display.test.ts (a block that opens a figure and raises gets the figure, the next block
     none; with a stand-in pyplot, so it runs where python3 has no matplotlib; seen failing on 7480b6f, the figure under
     the next block).
-    Gates: GATES642
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 643. **A note opened afresh in a second split shows each output under its own block** (2026-12-15, the fourth audit's
     figures-outputs 3, medium). A block's output is filed under the id its editor gives the block's opening line
@@ -9557,7 +9577,11 @@
     block, as the first does; a block run in the new split shows under it in both; the note opened afresh in the other
     split shows the outputs in place, seen failing on 6f0655a with them one block off; the first two pass on 6f0655a
     too, through decision 626).
-    Gates: GATES643
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 644. **A Python block run on its own has display() and draws the figures it leaves open** (2026-12-15, the fourth
     audit's figures-outputs 7, medium). In a note with `notebook: false`, or any block run on its own, `display(x)` was
@@ -9571,7 +9595,11 @@
     Tests: tests/unit/python-display.test.ts (a block run on its own has display() without an import and draws an open
     figure; it runs as __main__ with its exit code; a failing one names its own line 11 and not runpy or the runner, and
     still draws its figure; seen failing on 8d8b9f0); the other one-shot run tests, unchanged, pass.
-    Gates: GATES644
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 645. **Ruby, Perl, Lua, C and C++ show output as they print it, and keep it when they crash** (2026-12-15, the fourth
     audit's figures-outputs 8, medium). Standard output to a pipe is held in a buffer by most languages, so a Ruby
@@ -9589,7 +9617,11 @@
     tests/unit/run-line-by-line.test.ts (real interpreters, each where installed: Ruby's and Perl's first line arrives
     over a second before the end; Ruby's line before its error; C's line kept through a crash; a C compiler error names
     the block's line 2; C++ compiles and prints; the first four seen failing on 6a32e66).
-    Gates: GATES645
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 646. **A code block in a list item runs without the item's indent** (2026-12-15, the fourth audit's figures-outputs 9,
     medium). A block written in under a list item has a Run bar, but its lines were run whole, indent and all, so Python
@@ -9601,7 +9633,11 @@
     nothing at the margin; tabs counted to the next stop; for any indent of spaces, up to the opening line's taken; 100%
     from the examples); tests/ui/list-item-block.test.ts (the block under a list item prints its two lines; seen failing
     on b78e6a8 with the IndentationError).
-    Gates: GATES646
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 647. **A broken Mermaid diagram leaves nothing outside its own box** (2026-12-15, the fourth audit's figures-outputs 13,
     medium). Mermaid lays a diagram out in a scratch element it adds to the page's body; when the source would not
@@ -9612,7 +9648,11 @@
     Tests: tests/ui/mermaid-leftovers.test.ts (a diagram that will not parse says so in its box; nothing of Mermaid's is
     left on the page's body; opening the manual at a section leaves the page unscrolled and the top bar at the top; the
     last two seen failing on 02ffd83, `dstone-mermaid-1` left and the bar at -50).
-    Gates: GATES647
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 648. **A variable's arrow passes under the object between, to its own** (2026-12-15, the fourth audit's figures-outputs
     12, medium). In a `boxes` figure, a variable pointing at the second object in a row was drawn straight across to it,
@@ -9626,7 +9666,11 @@
     and a random suite that the chosen shape never crosses the box; 100% from the examples);
     tests/ui/boxes-wires.test.ts (no wire runs through the inside of a box it does not leave or reach, seen failing on
     88c8649 with `b`'s wire through the first Node).
-    Gates: GATES648
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 649. **A Java notebook error names the block and its line** (2026-12-15, the fourth audit's figures-outputs 11, medium).
     jshell splits each block into snippets, numbers them across the whole session, and names a frame by snippet: a block
@@ -9644,7 +9688,11 @@
     taken out of the output and held when split, only in a session that writes one); tests/unit/variables.test.ts (the
     anchors' values left out); tests/unit/java-session-lines.test.ts (real jshell: a block's own line, a method's line
     in an earlier block, nothing of the anchor printed or listed; the first two seen failing on 3788ffe).
-    Gates: GATES649
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 650. **A tab left open keeps its undo history, caret and scroll** (2026-12-15, the fourth audit's long-sessions 5,
     medium). Only the tab on screen has an editor; the others' states were held in a list of the 24 notes shown last,
@@ -9655,7 +9703,11 @@
     Tests: tests/unit/remembered-docs.test.ts (examples and a for-any suite, 100% from the examples);
     tests/ui/many-tabs-kept.test.ts (a tab left while 25 others were opened comes back with its scroll, its caret and
     the typing ⌘Z takes out; seen failing on c5283ea, at the top, on line 1, the typing kept).
-    Gates: GATES650
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 651. **The vault search says when it lists only the first notes** (2026-12-15, the fourth audit's long-sessions 6,
     medium). The search asked for 200 notes and counted those as all: "47756 matches in 200 notes" where 4,866 notes
@@ -9666,7 +9718,11 @@
     Tests: tests/unit/search-summary.test.ts (the sentence when more match, none when all are listed; 100% from the
     examples); tests/ui/search-stops-short.test.ts (230 notes holding a word say so, 30 say nothing more; the first seen
     failing on c5283ea).
-    Gates: GATES651
+    Gates: its check passed on debian, at 100% coverage (447 files, 3,954 tests); gated together with 638 to 651 on
+    644028b, which holds them all. The full UI suite on the Mac was clean (1,308 passed, 1 skipped). Each of the three
+    full debian UI runs failed one scenario and passed the rest (1,294 passed, 14 skipped): decision 638's
+    editor-keys-listed expected the Mac's key labels, ⌘B, where Linux shows Ctrl+B. The scenario now expects each
+    platform's labels (c6ce1aa) and passes on both; it is gated again with 652 onward.
 
 652. **The Links panel shows the note in front's links as it opens** (2026-12-15, the fourth audit's long-sessions 8,
     medium). Opening a note waited for both of the Links panel's lists before showing either, and the unlinked mentions
