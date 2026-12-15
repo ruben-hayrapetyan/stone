@@ -4,6 +4,7 @@ import type { SyntaxNode, Tree } from '@lezer/common'
 import {
   autoClosedPair,
   bracketJump,
+  couldBePair,
   enclosingPair,
   pairContext,
   pairRules,
@@ -138,8 +139,9 @@ const autoClosed = StateField.define<ClosedPair[]>({
     let next = pairs.map((pair) => ({ ...pair, from: tr.changes.mapPos(pair.from, -1), to: tr.changes.mapPos(pair.to, 1) }))
     if (tr.isUserEvent('input.type')) {
       tr.changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
-        if (fromA !== toA) return
-        const pair = autoClosedPair(inserted.toString(), rulesAt(tr.state, fromB))
+        const typed = inserted.toString()
+        if (fromA !== toA || !couldBePair(typed)) return
+        const pair = autoClosedPair(typed, rulesAt(tr.state, fromB))
         if (pair) next.push({ from: fromB, to: fromB + pair.open.length, ...pair })
       })
     }

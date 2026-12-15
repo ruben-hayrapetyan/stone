@@ -111,6 +111,16 @@ export function surroundWith(key: string, rules: PairRules): string | null {
 }
 
 /** The pair that inserted text is, when it is an opener typed and closed in one go. */
+/**
+ * Whether typed text could be an opener with its closer in some context: what has to be true before the context is
+ * worked out. Working it out parses up to the caret, which every letter typed did for nothing (decision 654).
+ */
+export function couldBePair(inserted: string): boolean {
+  if (inserted.length === 0 || inserted.length % 2 !== 0) return false
+  const open = inserted.slice(0, inserted.length / 2)
+  return (CLOSERS[open] ?? open) === inserted.slice(inserted.length / 2)
+}
+
 export function autoClosedPair(inserted: string, rules: PairRules): { open: string; close: string } | null {
   for (const open of rules.brackets) {
     const close = CLOSERS[open] ?? open

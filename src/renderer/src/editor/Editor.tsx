@@ -114,6 +114,7 @@ import { IS_MAC } from '../lib/keys'
 import { revealRange, type LineMatch } from '../lib/reveal-range'
 import { earlierPath, onNotesMoved } from '../lib/doc-moves'
 import { conflictMarkers } from './conflict-markers'
+import { longParagraphs } from './long-paragraphs'
 import { docsToForget } from '../lib/remembered-docs'
 
 /**
@@ -767,7 +768,7 @@ export function Editor({
         // keystroke disambiguates it — a horizontal rule, a list item, a table
         // separator — so the paragraph above flickers up to heading size and
         // back on every one of those. ATX headings (`#`) are unaffected.
-        extensions: [conflictMarkers, { remove: ['SetextHeading'] }]
+        extensions: [conflictMarkers, longParagraphs, { remove: ['SetextHeading'] }]
       }),
       syntaxHighlighting(codeHighlight),
       codeBlockGuides,

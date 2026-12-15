@@ -557,6 +557,7 @@
 | The vault search says when it lists only the first notes (651) | Done 2026-12-15 |
 | The Links panel shows the note in front's links as it opens (652) | Done 2026-12-15 |
 | The local graph starts one link out, with a depth to widen it (653) | Done 2026-12-15 |
+| A keystroke in a long paragraph costs what it costs elsewhere (654) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9687,6 +9688,23 @@
     notes and the count of the rest; seen failing on 1bf74b9 with 102 drawn and no depth to choose).
     Gates: GATES653
 
+654. **A keystroke in a long paragraph costs what it costs elsewhere** (2026-12-15, the fourth audit's long-sessions 10,
+    medium). Lines with no blank line between them are one paragraph, and a pasted log or transcript is a paragraph of
+    thousands of lines. Timing each piece of the editor's state for one keystroke in 5,000 such lines found two costs:
+    the markdown parser reads a changed paragraph again whole, 37 ms here and 0.4 to 0.7 s at 60,000 lines; and the
+    brackets that close themselves asked which language the caret was in for every character typed, which parses up to
+    the caret, 36 ms more. The brackets now ask only when what was typed is an opener with its closer (`couldBePair` in
+    `shared/pairs.ts`), and the editor's parser starts a new paragraph at the next line once one passes 8,000 characters
+    (`longParagraphs` in `editor/long-paragraphs.ts`). Every line is still drawn as the line it is; only an emphasis or
+    a link begun on one line and closed on the next, across such a cut, reads as text there, and exports parse the note
+    on their own. Measured on the audit's notes: the state for a key in Plain-5k from 73 ms to 3, Para-5k unchanged at
+    2, Plain-60k 10 ms with 20 for the view.
+    Tests: tests/unit/pairs.test.ts (`couldBePair`, with a for-any suite that it holds for every pair a context closes);
+    tests/unit/long-paragraphs.test.ts (a 5,000-line paragraph read in parts cut between lines, a short one whole,
+    emphasis still read); both 100% from the examples; tests/ui/long-paragraph-keys.test.ts (a key in 5,000 lines costs
+    within four times a key in the same lines in paragraphs of five; seen failing on f18a5ae, 68.6 ms).
+    Gates: GATES654
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10082,8 +10100,8 @@ Medium:
   figure's arrows (12, fixed in decision 648), a broken Mermaid diagram's leftovers (13, fixed in decision 647).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5, fixed in decision 650), the vault
   search's 200-note stop (6, fixed in decision 651), an autosave's cost in a large vault (7), opening a note reading
-  every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10)
-  and in a 60,000-line note (11), the local graph (12, fixed in decision 653).
+  every note (8, fixed in decision 652), launch and switch reading every note (9), a keystroke in a long paragraph (10,
+  fixed in decision 654) and in a 60,000-line note (11), the local graph (12, fixed in decision 653).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
 and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).

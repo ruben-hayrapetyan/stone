@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   autoClosedPair,
   bracketJump,
+  couldBePair,
   enclosingPair,
   pairContext,
   pairContextForFile,
@@ -109,6 +110,34 @@ describe('autoClosedPair', () => {
     expect(autoClosedPair('ab', pairRules('python'))).toBeNull()
     expect(autoClosedPair('""', pairRules('prose'))).toBeNull()
     expect(autoClosedPair('``', pairRules('python'))).toBeNull()
+  })
+})
+
+describe('couldBePair', () => {
+  it('is any opener typed with its closer, whatever the context closes (decision 654)', () => {
+    expect(couldBePair('()')).toBe(true)
+    expect(couldBePair('<>')).toBe(true)
+    expect(couldBePair('""')).toBe(true)
+    expect(couldBePair('""""""')).toBe(true)
+  })
+
+  it('is not a letter typed, or text that is no opener and closer, which ask nothing of the parser', () => {
+    expect(couldBePair('a')).toBe(false)
+    expect(couldBePair('ab')).toBe(false)
+    expect(couldBePair('(]')).toBe(false)
+    expect(couldBePair('"""')).toBe(false)
+    expect(couldBePair('')).toBe(false)
+  })
+})
+
+describe('couldBePair, for any text and any context', () => {
+  it('holds for everything a context takes for a pair', () => {
+    const contexts = ['prose', 'text', 'python', 'script', 'rust'] as const
+    fc.assert(
+      fc.property(fc.string({ maxLength: 6 }), fc.constantFrom(...contexts), (text, context) => {
+        if (autoClosedPair(text, pairRules(context))) expect(couldBePair(text)).toBe(true)
+      })
+    )
   })
 })
 
