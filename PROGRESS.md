@@ -547,6 +547,7 @@
 | A note keeps every block's output; the cap counts notes, not blocks (641) | Done 2026-12-15 |
 | A failing block's figure is drawn under it, not under the next block (642) | Done 2026-12-15 |
 | A note opened afresh in a second split shows each output under its own block (643) | Done 2026-12-15 |
+| A Python block run on its own has display() and draws the figures it leaves open (644) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9544,6 +9545,20 @@
     too, through decision 626).
     Gates: GATES643
 
+644. **A Python block run on its own has display() and draws the figures it leaves open** (2026-12-15, the fourth
+    audit's figures-outputs 7, medium). In a note with `notebook: false`, or any block run on its own, `display(x)` was
+    a NameError and `plt.plot(...)` without `plt.show()` ended Done with no picture, where a notebook block has both
+    (decisions 97 and 642), and the manual said nothing of either. Such a block now runs through a small runner written
+    beside it (`stone_run` in `main/python-display.ts`): `display` is a builtin, the block runs as `__main__` from its
+    own file with `runpy`, figures left open are drawn when it ends, failed or not, and an error's traceback starts at
+    the block's own lines, so it reads as Python running the file would. The exit code is the block's, `sys.exit(3)`
+    included. A custom Python command that names `{file}` runs the runner the same way; one that names only `{dir}` or
+    `{name}` runs the block as before. The manual's Running code blocks topic now has a Pictures and tables section.
+    Tests: tests/unit/python-display.test.ts (a block run on its own has display() without an import and draws an open
+    figure; it runs as __main__ with its exit code; a failing one names its own line 11 and not runpy or the runner, and
+    still draws its figure; seen failing on 8d8b9f0); the other one-shot run tests, unchanged, pass.
+    Gates: GATES644
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9933,9 +9948,9 @@ Medium:
   (12, fixed in decision 639), files opened by a command without the keys (13, fixed in decision 636).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2, fixed in decision 641), a second split's outputs
   under the wrong block (3, fixed in decision 643), a failed block's figure drawn under the next (4, fixed in decision
-  642), figures in exported HTML (5), run output in exports (6), `display()` outside a notebook (7), output held until a
-  program ends (8), a block in a list item (9), blocks and figures in callouts and quotes (10), Java errors' line
-  numbers (11), a `boxes` figure's arrows (12), a broken Mermaid diagram's leftovers (13).
+  642), figures in exported HTML (5), run output in exports (6), `display()` outside a notebook (7, fixed in decision
+  644), output held until a program ends (8), a block in a list item (9), blocks and figures in callouts and quotes
+  (10), Java errors' line numbers (11), a `boxes` figure's arrows (12), a broken Mermaid diagram's leftovers (13).
 - Long sessions: an open tab's undo history after 24 other notes (long-sessions 5), the vault search's 200-note stop
   (6), an autosave's cost in a large vault (7), opening a note reading every note (8), launch and switch reading every
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).

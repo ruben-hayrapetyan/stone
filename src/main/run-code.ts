@@ -7,7 +7,7 @@ import path from 'node:path'
 import { commandFor, languageFor } from '@shared/code-langs'
 import type { CodeRunResult } from '@shared/types'
 import { displayParser, type DisplayItem, type Piece } from '@shared/display-protocol'
-import { displayEnv } from './python-display'
+import { displayEnv, pythonRunnerFor } from './python-display'
 import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
 
 /**
@@ -182,7 +182,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
     dir = await mkdtemp(path.join(os.tmpdir(), 'stone-run-'))
     const file = path.join(dir, `${name}.${language.ext}`)
     await writeFile(file, text, 'utf8')
-    const line = fill(command, file, dir, name)
+    const runs = language.id === 'python' ? await pythonRunnerFor(file) : file
+    const line = fill(command, runs, dir, name)
     program = process.platform === 'win32' ? (process.env.COMSPEC ?? 'cmd.exe') : (process.env.SHELL ?? '/bin/sh')
     args = process.platform === 'win32' ? ['/d', '/s', '/c', line] : ['-lc', line]
   }

@@ -117,6 +117,47 @@ class _BackendStone(_Backend):
         Gcf.destroy_all()
 `
 
+/**
+ * What a Python block run on its own runs through, so that it gets what a notebook block has (decision 644):
+ * `display()` without an import, and the figures it leaves open drawn under it when it ends, failed or not. The block
+ * runs as `__main__` from its own file, and an error names its lines only, as Python running the file would.
+ */
+const STONE_RUN = `import builtins
+import runpy
+import sys
+import traceback
+
+try:
+    from stone_display import display, show_open_figures
+except Exception:
+    display, show_open_figures = print, (lambda: None)
+
+builtins.display = display
+
+
+def _draw_open_figures():
+    try:
+        show_open_figures()
+    except Exception as error:
+        traceback.print_exception(type(error), error, error.__traceback__)
+
+
+def run(block):
+    try:
+        runpy.run_path(block, run_name="__main__")
+    except SystemExit:
+        _draw_open_figures()
+        raise
+    except BaseException as error:
+        frames = error.__traceback__
+        while frames is not None and frames.tb_frame.f_code.co_filename != block:
+            frames = frames.tb_next
+        traceback.print_exception(type(error), error, frames)
+        _draw_open_figures()
+        sys.exit(1)
+    _draw_open_figures()
+`
+
 let written: Promise<string> | null = null
 
 /** The folder holding the helpers, written on first use. */
@@ -125,9 +166,17 @@ export function pythonHelpersDir(): Promise<string> {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'stone-python-'))
     await writeFile(path.join(dir, 'stone_display.py'), STONE_DISPLAY, 'utf8')
     await writeFile(path.join(dir, 'stone_matplotlib.py'), STONE_MATPLOTLIB, 'utf8')
+    await writeFile(path.join(dir, 'stone_run.py'), STONE_RUN, 'utf8')
     return dir
   })()
   return written
+}
+
+/** The file to run for the Python block written to `file`: one beside it that runs it through `stone_run`. */
+export async function pythonRunnerFor(file: string): Promise<string> {
+  const runner = path.join(path.dirname(file), 'stone_main.py')
+  await writeFile(runner, `import stone_run\nstone_run.run(${JSON.stringify(file)})\n`, 'utf8')
+  return runner
 }
 
 /** What a block's environment needs for the helpers: them on the path, and matplotlib drawing through them unless told otherwise. */

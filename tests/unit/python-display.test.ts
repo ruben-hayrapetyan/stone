@@ -15,6 +15,19 @@ afterAll(() => endAllSessions())
 
 const decode = (item: DisplayItem): string => Buffer.from(item.data, 'base64').toString('utf8')
 
+/** A stand-in for pyplot with one figure open, so figures are tested where python3 has no matplotlib. Nine lines. */
+const FAKE_PYPLOT = [
+  'import sys, types',
+  'class Figure:',
+  '    def savefig(self, buffer, **options): buffer.write(b"PNG of the failing block")',
+  'open_figures = {1: Figure()}',
+  'pyplot = types.ModuleType("matplotlib.pyplot")',
+  'pyplot.get_fignums = lambda: sorted(open_figures)',
+  'pyplot.figure = lambda number: open_figures[number]',
+  'pyplot.close = lambda which: open_figures.clear()',
+  'sys.modules["matplotlib.pyplot"] = pyplot'
+].join('\n')
+
 /** What the output shows, with each picture or table as `mime: decoded`. */
 function shown(pieces: Piece[]): string[] {
   return pieces.flatMap((p) => ('text' in p ? (p.text ? [p.text] : []) : 'display' in p ? [`${p.display.mime}: ${decode(p.display)}`] : [`dropped: ${p.dropped}`]))
@@ -86,6 +99,39 @@ describe('a block that shows pictures', () => {
     expect(items).toEqual(['text/html: <table><tr><td>1</td></tr></table>'])
   }, 30_000)
 
+  /** A block run on its own, with what it printed, what it showed and how it ended. */
+  async function runAlone(code: string): Promise<{ code: number | null; out: string; err: string; items: string[] }> {
+    const shown = { out: '', err: '', items: [] as string[] }
+    const result = await runCode({
+      id: `alone-${code.length}`,
+      lang: 'python',
+      code,
+      cwd: null,
+      timeoutMs: 20_000,
+      overrides: {},
+      host: null,
+      onChunk: (stream, text) => (stream === 'out' ? (shown.out += text) : (shown.err += text)),
+      onDisplay: (item) => shown.items.push(`${item.mime}: ${decode(item)}`)
+    })
+    return { code: result.code, ...shown }
+  }
+
+  it('has display() without an import, and draws a figure left open, as in a notebook (decision 644)', async () => {
+    const classes = CLASSES.replace('from stone_display import display\n', '')
+    const run = await runAlone(`${classes}\n${FAKE_PYPLOT}\ndisplay(Html())`)
+    expect(run.items).toEqual(['text/html: <table><tr><td>1</td></tr></table>', 'image/png: PNG of the failing block'])
+    expect(run.code).toBe(0)
+  }, 30_000)
+
+  it('runs the block as __main__ with its exit code, and names its lines when it fails (decision 644)', async () => {
+    expect(await runAlone('import sys\nprint(__name__)\nsys.exit(3)')).toMatchObject({ code: 3, out: '__main__\n' })
+    const failed = await runAlone(`${FAKE_PYPLOT}\nx = 1\nraise ValueError("boom")`)
+    expect(failed.code).toBe(1)
+    expect(failed.err).toMatch(/main\.py", line 11, in <module>\n\s+raise ValueError\("boom"\)\nValueError: boom/)
+    expect(failed.err).not.toMatch(/runpy|stone_run/)
+    expect(failed.items).toEqual(['image/png: PNG of the failing block'])
+  }, 30_000)
+
   it('shows a notebook block’s last value as a table, and has display() without an import', async () => {
     const items: string[] = []
     let text = ''
@@ -109,18 +155,6 @@ describe('a block that shows pictures', () => {
   }, 30_000)
 
   it('draws a figure a failing block left open under that block, not under the next (decision 642)', async () => {
-    // A stand-in for pyplot, so the order is tested where python3 has no matplotlib.
-    const fakePyplot = [
-      'import sys, types',
-      'class Figure:',
-      '    def savefig(self, buffer, **options): buffer.write(b"PNG of the failing block")',
-      'open_figures = {1: Figure()}',
-      'pyplot = types.ModuleType("matplotlib.pyplot")',
-      'pyplot.get_fignums = lambda: sorted(open_figures)',
-      'pyplot.figure = lambda number: open_figures[number]',
-      'pyplot.close = lambda which: open_figures.clear()',
-      'sys.modules["matplotlib.pyplot"] = pyplot'
-    ].join('\n')
     const shownUnder: Record<string, string[]> = { failing: [], next: [] }
     const run = (code: string, block: 'failing' | 'next') =>
       runInSession({
@@ -135,7 +169,7 @@ describe('a block that shows pictures', () => {
         onPhase: () => {},
         onDisplay: (item) => shownUnder[block].push(`${item.mime}: ${decode(item)}`)
       })
-    await run(`${fakePyplot}\nraise ValueError("after the figure")`, 'failing')
+    await run(`${FAKE_PYPLOT}\nraise ValueError("after the figure")`, 'failing')
     await run('print("next block")', 'next')
     expect(shownUnder).toEqual({ failing: ['image/png: PNG of the failing block'], next: [] })
   }, 30_000)

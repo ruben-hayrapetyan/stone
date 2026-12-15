@@ -637,6 +637,19 @@ export const DOC_TOPICS: DocTopic[] = [
         ]
       },
       {
+        title: 'Pictures and tables',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'In Python, `display(x)` shows `x` under the block as Jupyter would: a pandas table as a table, an SVG or a picture as itself. A matplotlib figure is drawn under the block on `plt.show()`, or when the block ends with it still open, whether it ran in a notebook or on its own. In a notebook, a block whose last line is a value shows that value the same way.'
+          },
+          {
+            kind: 'example',
+            code: fence('python', 'import matplotlib.pyplot as plt\nplt.plot([1, 4, 9])')
+          }
+        ]
+      },
+      {
         title: 'Suggestions',
         blocks: [
           {
