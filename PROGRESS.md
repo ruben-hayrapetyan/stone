@@ -536,6 +536,7 @@
 | Tab in a picker leaves the keys in its field (630) | Done 2026-12-15 |
 | Settings › Line width sets how wide the page's text runs (631) | Done 2026-12-15 |
 | Closing the theme picker or Recent vaults gives the keys back (632) | Done 2026-12-15 |
+| A pair whose first key opens a dialog runs, as ⌘K's do (633) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9280,6 +9281,18 @@
     the note, and what is typed next reaches the file; both seen failing on d720898, the keys on the page).
     Gates: GATES632
 
+633. **A pair whose first key opens a dialog runs, as ⌘K's do** (2026-12-15, the fourth audit's settings-keys 7,
+    medium). Settings › Keyboard took ⌘P ⌘J for Open the trash without a warning, but pressing it opened Go to file and
+    dropped the ⌘J: a dialog holds the keys, and the dialog was the one ⌘P had just opened. ⌘N ⌘J left New note open the
+    same way. ⌘K's pairs worked only because the palette is not one of the dialogs that hold the keys. When no dialog
+    was open at a pair's first key, what is open at its second is the first key's doing, so the pair now takes over from
+    it as it does from the palette: it closes it, New note without making a note, and runs (`closeWhatFirstKeyOpened` in
+    `key-dispatch.tsx`). A pair begun with a dialog already open still waits for it, as decision 629's menu does.
+    Tests: tests/ui/pair-after-dialog-key.test.ts (⌘P ⌘J opens the trash and leaves no dialog; ⌘N ⌘J opens the boards
+    and makes no note; ⌘P alone still opens Go to file; the first two seen failing on 1169c0c, the view still the
+    notes).
+    Gates: GATES633
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9662,9 +9675,9 @@ Medium:
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a
-  two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
-  editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone and Tango contrast
-  (12), files opened by a command without the keys (13).
+  two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8), F6 outside
+  the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault (11), Limestone
+  and Tango contrast (12), files opened by a command without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
