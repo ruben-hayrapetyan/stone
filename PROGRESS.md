@@ -577,6 +577,7 @@
 | A split shows its note however it came to be open (671) | Done 2026-12-15 |
 | A narrow split keeps its notice, its head and its page inside it (672) | Done 2026-12-15 |
 | The "+" for a new tab stays in sight with more tabs than fit (673) | Done 2026-12-15 |
+| Tango's focus ring is at 3:1 or more on every ground (674) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10103,6 +10104,17 @@
     strip, not over the active tab, and the button under its middle; seen failing, 24 px and 585 px past the edge); 21
     tab strip scenarios.
     Gates: GATES673
+
+674. **Tango's focus ring is at 3:1 or more on every ground** (2026-12-15, the fourth audit's settings-keys 14, low).
+    Tango set no focus ring, so it took its accent, `#3465a4`: 2.13:1 on the editor's ground, 1.58:1 on a raised one,
+    under the 3:1 WCAG asks of what is not text. Limestone's and Basalt's pass, and the high-contrast themes are held to
+    3:1 by decision 106. Tango's ring is now its Sky Blue 1, `#729fcf`, its link colour, at 3.37:1 or more on every
+    ground. The token test now holds every theme's ring to 3:1 on every ground, reading a theme's tokens laid over the
+    light block's before following `var()`, so a ring left to `var(--accent)` is read with the theme's own accent, as it
+    is on screen.
+    Tests: tests/unit/theme-tokens.test.ts (the focus ring at 3:1 or more on every ground of Limestone, Basalt and
+    Tango; failing first on Tango's nine grounds, 1.58 to 2.67); the token check.
+    Gates: GATES674
 
 ## Friction log
 

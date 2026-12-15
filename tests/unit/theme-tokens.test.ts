@@ -12,13 +12,18 @@ import { contrastRatio, over, parseColor } from '@shared/contrast'
 
 const css = fs.readFileSync(path.join(__dirname, '../../src/renderer/src/styles/tokens.css'), 'utf8')
 
-/** The custom properties a theme block sets, with `var()` references followed within the block. */
-function themeTokens(selector: string): Map<string, string> {
-  const start = css.indexOf(`${selector} {`)
-  expect(start, `${selector} is in tokens.css`).toBeGreaterThan(-1)
-  const body = css.slice(start, css.indexOf('\n}', start))
+/**
+ * The custom properties theme blocks set, each laid over the last, with `var()` references followed once they are
+ * all laid: a theme that leaves `--focus-ring` to the light block's `var(--accent)` gets its own accent, as on screen.
+ */
+function themeTokens(...selectors: string[]): Map<string, string> {
   const tokens = new Map<string, string>()
-  for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) tokens.set(name, value.trim())
+  for (const selector of selectors) {
+    const start = css.indexOf(`${selector} {`)
+    expect(start, `${selector} is in tokens.css`).toBeGreaterThan(-1)
+    const body = css.slice(start, css.indexOf('\n}', start))
+    for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) tokens.set(name, value.trim())
+  }
   const resolve = (value: string, depth = 0): string => {
     const ref = /^var\((--[\w-]+)\)$/.exec(value)
     return ref && depth < 5 && tokens.has(ref[1]) ? resolve(tokens.get(ref[1])!, depth + 1) : value
@@ -83,8 +88,9 @@ const themes: [string, string][] = [
 ]
 
 for (const [theme, selector] of themes) {
-  describe(`the ${theme} theme's grey text`, () => {
-    const tokens = new Map([...themeTokens(":root,\n:root[data-theme='light']"), ...themeTokens(selector)])
+  describe(`the ${theme} theme's quiet colours`, () => {
+    const light = ":root,\n:root[data-theme='light']"
+    const tokens = theme === 'light' ? themeTokens(selector) : themeTokens(light, selector)
     const below = (tiers: string[], least: number): string[] =>
       ALL_GROUNDS.flatMap((bg) =>
         tiers
@@ -99,6 +105,11 @@ for (const [theme, selector] of themes) {
 
     it('puts the faintest text, for hints and placeholders, at 3:1 or more', () => {
       expect(below(['--text-ghost'], 3)).toEqual([])
+    })
+
+    // Tango's ring was its accent, 2.13:1 on the editor's ground (decision 674, WCAG's 3:1 for what is not text).
+    it('draws the focus ring at 3:1 or more on every ground', () => {
+      expect(below(['--focus-ring'], 3)).toEqual([])
     })
 
     it('keeps three steps, each fainter than the last', () => {

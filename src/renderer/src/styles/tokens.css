@@ -318,6 +318,8 @@
   --text-ghost: rgb(211 215 207 / 55%);
 
   --accent: #3465a4;
+  /* Tango's Sky Blue 1, 3.4:1 or more on every ground; the accent was 2.1:1 on the editor's (decision 674). */
+  --focus-ring: #729fcf;
   --accent-hover: #4a7bbd;
   --accent-soft: rgb(114 159 207 / 20%);
   --accent-ink: #ffffff;
