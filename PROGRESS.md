@@ -10311,6 +10311,11 @@ and a tab shown again coming back 40 to 85 px off its place (found in decision 6
   their own; opening one is recorded so Back returns to where you were, and Go to file's split and tab keys on a board
   say it opens in the boards view instead of doing nothing.
 
+- **Should exports carry run output?** (2026-12-15, the fourth audit's figures-outputs 6) A block's output, its text,
+  tables and pictures, is in no export: the PDF, the HTML and print show the code alone, where Jupyter's and VS Code's
+  exports carry each cell's output under it. Answered 2026-12-15: include it; PDF, HTML and print carry each block's
+  output from this window under the block, and a block not run this session exports as code alone.
+
 Looked at 2026-12-05 (decisions 109–110): the math insertion failure was a real bug, now fixed; the formatting
 test and the terminal's full line were test races, now fixed. These no longer fail in loops, alone or three
 copies at once: replacing one match at a time (21 runs), the column selection drag (24 runs of its group and
