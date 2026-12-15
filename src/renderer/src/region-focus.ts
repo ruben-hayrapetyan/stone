@@ -69,6 +69,22 @@ export function focusRegion(region: Region): void {
   attempt()
 }
 
+/**
+ * The keys into the editor of the tab or split a command or a click brought to front, as in VS Code, unless they are
+ * in another region, the tree, the terminal, the panel or the status bar, where they stay. Next and Previous tab, ⌘W,
+ * ⌘⇧T, a click on a tab, a tab dragged to another split and Split the editor left them on the page or the tab's label,
+ * or in the old split, and what was typed next went nowhere or into the note behind (decision 620).
+ */
+export function keysToFront(): void {
+  const region = regionOf(document.activeElement)
+  if (region !== null && region !== 'note') return
+  // Once the panes have drawn: a split put before the one with the keys moves it along, and the old one matched.
+  requestAnimationFrame(() => {
+    const { activePane, activeRelPath } = useStone.getState()
+    if (activeRelPath && !isDocTarget(activeRelPath)) focusPaneEditor(activePane, activeRelPath)
+  })
+}
+
 export function focusNextRegion(backwards: boolean): void {
   const onScreen = REGIONS.filter((region) => shown(AREA[region]))
   const next = nextRegion(regionOf(document.activeElement), onScreen, backwards)

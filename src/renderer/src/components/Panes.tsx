@@ -8,6 +8,7 @@ import { setTabPinned } from '../tab-pinning'
 import { ColumnDivider, RowDivider } from './PaneDividers'
 import { treeLabel } from '../lib/tree-label'
 import { COMMANDS, keysFor } from '../commands'
+import { keysToFront } from '../region-focus'
 import { NoteView } from './NoteView'
 import { StartPage } from './StartPage'
 import { DocumentPane } from './DocumentPane'
@@ -112,6 +113,7 @@ function DropZones({ paneIndex }: { paneIndex: number }) {
     } else {
       tabToNewPane(from, where === 'left' ? paneIndex : paneIndex + 1)
     }
+    keysToFront()
   }
 
   return (
@@ -278,6 +280,7 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
           setSlot(null)
           setPaneDrag(null)
           moveTab({ pane: drag.pane, tabId: drag.tabId }, { pane: paneIndex, index })
+          keysToFront()
         }}
       >
         {pane.tabs.map((tab, index) => (
@@ -334,7 +337,10 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                 type="button"
                 className="tab__label truncate"
                 tabIndex={index === pane.active ? 0 : -1}
-                onClick={() => focusTab(paneIndex, index)}
+                onClick={() => {
+                  focusTab(paneIndex, index)
+                  keysToFront()
+                }}
                 onKeyDown={(event) => {
                   // Arrow keys walk the strip, which is what `role="tablist"`
                   // promises and what the old `aria-selected`-on-a-div did not
@@ -364,7 +370,10 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
                   type="button"
                   className="tab__close"
                   aria-label={`Close ${tabLabel(tab.relPath)}`}
-                  onClick={() => closeTab(paneIndex, tab.id)}
+                  onClick={() => {
+                    closeTab(paneIndex, tab.id)
+                    keysToFront()
+                  }}
                 >
                   <IconX size={11} />
                 </button>
@@ -413,7 +422,10 @@ function TabStrip({ paneIndex }: { paneIndex: number }) {
           aria-label="Split the editor"
           title="Split the editor (⌥-click to split down)"
           // As VS Code's button: Alt splits down instead of to the right.
-          onClick={(event) => splitPane(event.altKey || !gridCanSplit(panes, 'right') ? 'down' : 'right')}
+          onClick={(event) => {
+            splitPane(event.altKey || !gridCanSplit(panes, 'right') ? 'down' : 'right')
+            keysToFront()
+          }}
         >
           <IconSplit size={14} />
         </button>

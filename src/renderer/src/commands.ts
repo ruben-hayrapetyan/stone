@@ -28,6 +28,7 @@ import { boundKeys, chordOnPlatform } from '@shared/chords'
 import { IS_MAC, normaliseChord } from './lib/keys'
 import { bindingsOf, type Bindings } from './lib/key-sequence'
 import { focusPaneEditor } from './lib/pane-focus'
+import { keysToFront } from './region-focus'
 import { startTabSwitch } from './components/TabSwitcher'
 import { indexForNumber, tabForNumber } from './lib/tab-moves'
 import { requestTree } from './lib/tree-requests'
@@ -415,7 +416,10 @@ export const COMMANDS: CommandDef[] = [
     icon: IconX,
     // As in every tabbed editor: ⌘W closes the tab, and the window only once no tab is left.
     defaultKeys: ['Mod+W'],
-    run: () => s().closeActiveTab()
+    run: () => {
+      s().closeActiveTab()
+      keysToFront()
+    }
   },
   {
     id: 'reopen-closed-tab',
@@ -423,7 +427,10 @@ export const COMMANDS: CommandDef[] = [
     group: 'Note',
     icon: IconRestore,
     defaultKeys: ['Mod+Shift+T'],
-    run: () => s().reopenClosedTab()
+    run: () => {
+      s().reopenClosedTab()
+      keysToFront()
+    }
   },
   {
     id: 'reveal-in-tree',
@@ -489,7 +496,10 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconChevronRight,
     defaultKeys: ['Mod+Alt+ArrowRight'],
-    run: () => s().cycleTab(1)
+    run: () => {
+      s().cycleTab(1)
+      keysToFront()
+    }
   },
   {
     id: 'previous-tab',
@@ -497,7 +507,10 @@ export const COMMANDS: CommandDef[] = [
     group: 'Navigation',
     icon: IconChevronLeft,
     defaultKeys: ['Mod+Alt+ArrowLeft'],
-    run: () => s().cycleTab(-1)
+    run: () => {
+      s().cycleTab(-1)
+      keysToFront()
+    }
   },
   {
     id: 'recent-tab',
@@ -671,7 +684,10 @@ export const COMMANDS: CommandDef[] = [
     group: 'Editor',
     icon: IconSplit,
     defaultKeys: ['Mod+Shift+E'],
-    run: () => s().splitPane()
+    run: () => {
+      s().splitPane()
+      keysToFront()
+    }
   },
   {
     id: 'toggle-panel',

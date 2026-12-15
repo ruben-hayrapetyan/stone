@@ -523,6 +523,7 @@
 | A block that prints fast is drawn every so often, not once a line (617) | Done 2026-12-15 |
 | A board's cards are reached and used from the keyboard (618) | Done 2026-12-15 |
 | A note's save waits for a move only while one is under way (619) | Done 2026-12-15 |
+| Every way of bringing a tab or a split to front puts the keys in its editor (620) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9099,6 +9100,20 @@
     the full suite, and passing after; tests/ui/typing-while-busy.test.ts still passes.
     Gates: GATES619
 
+620. **Every way of bringing a tab or a split to front puts the keys in its editor** (2026-12-15, the fourth audit's
+    tabs-windows 4 and 5, medium). A click on a tab left the keys on its label, a tab dragged to another split left them
+    on the page, and Split the editor, from the palette or the split button, made the new split active with the keys
+    still in the old one or on the button, so what was typed next went nowhere or into the note behind. Next and
+    Previous tab, ⌘W and ⌘⇧T did the same in the audit; decision 615's editor keeping the keys across notes already put
+    them right. Now each of these, and a tab's close button, ends with `keysToFront` (`region-focus.ts`), which puts the
+    keys in the editor in front once the panes have drawn, as VS Code does, unless they are in another region, the tree,
+    the terminal, the panel or the status bar, where they stay. Put in at once, they went to the split that a split put
+    before it then moved along.
+    Tests: tests/ui/keys-follow-tabs.test.ts (Next and Previous tab with typing landing, ⌘W and ⌘⇧T, a click on a tab,
+    Split the editor from the palette and from the button, a tab dragged to another split; the click, the splits and the
+    drag seen failing on 99fbde0, the rest passing there since decision 615).
+    Gates: GATES620
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9473,9 +9488,10 @@ High:
 
 Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3), Split
-  the editor leaving the keys in the old split (4), the keys nowhere after a tab is moved, closed or clicked (5), the
-  breadcrumb writing a folder note (6), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits
-  jumping to its top (9), boards in tabs and splits (10), a rename in another window (11).
+  the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere after a tab is moved, closed
+  or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6), a PDF tab's page and zoom (7), a new
+  split's place (8), one note in two splits jumping to its top (9), boards in tabs and splits (10), a rename in another
+  window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
