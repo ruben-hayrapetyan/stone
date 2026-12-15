@@ -726,7 +726,8 @@ export function SidePanels() {
             </button>
           </div>
 
-          <div className="inspector__scroll">
+          {/* Focusable from code alone, so F6 lands in a panel with nothing to press (decision 635). */}
+          <div className="inspector__scroll" tabIndex={-1}>
             {panel === 'outline' && <OutlinePanel note={note} />}
             {panel === 'backlinks' && <LinksPanel />}
             {panel === 'properties' && <PropertiesPanel />}

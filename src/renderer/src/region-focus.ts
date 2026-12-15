@@ -10,7 +10,9 @@ import { isDocTarget, useStone } from './store'
 
 const AREA: Record<Region, string> = {
   tree: '.sidebar',
-  note: '.panes',
+  // The view in front: the notes view's panes, or the one card the boards, views, library and trash are drawn in
+  // (decision 635).
+  note: '.panes, .pane__card',
   terminal: '.terminal-panel:not([hidden])',
   panel: '.inspector:not(.inspector--collapsed) .inspector__body',
   status: '.status-bar'
@@ -31,7 +33,16 @@ function regionOf(element: Element | null): Region | null {
 function landingIn(region: Region): HTMLElement | null {
   const area = document.querySelector<HTMLElement>(AREA[region])
   if (!area) return null
-  if (region === 'note') return area.querySelector<HTMLElement>(`.panes__pane[data-active="true"] .panes__body :is(${FOCUSABLE})`)
+  if (region === 'note' && area.matches('.panes')) {
+    return area.querySelector<HTMLElement>(`.panes__pane[data-active="true"] .panes__body :is(${FOCUSABLE})`)
+  }
+  // The view's first control, or the view itself when it has none, as the trash has when empty.
+  if (region === 'note') return area.querySelector<HTMLElement>(FOCUSABLE) ?? area
+  // Past the panel's head, whose Close button took the next Enter (decision 635).
+  if (region === 'panel') {
+    const content = area.querySelector<HTMLElement>('.inspector__scroll')
+    return content?.querySelector<HTMLElement>(FOCUSABLE) ?? content
+  }
   if (region === 'tree') {
     // The open note's row, as VS Code's explorer does, else the row the tree keeps in the tab order.
     return (
@@ -55,8 +66,8 @@ const WAIT_FRAMES = 30
 
 export function focusRegion(region: Region): void {
   bringOut(region)
-  const { activePane, activeRelPath } = useStone.getState()
-  if (region === 'note' && activeRelPath && !isDocTarget(activeRelPath)) {
+  const { activePane, activeRelPath, view } = useStone.getState()
+  if (region === 'note' && view === 'notes' && activeRelPath && !isDocTarget(activeRelPath)) {
     focusPaneEditor(activePane, activeRelPath)
     return
   }

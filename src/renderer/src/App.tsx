@@ -189,7 +189,8 @@ export function App() {
             <main className="pane">
               {/* Each editor pane is its own card; any other view is one card (decision 107). */}
               {view === 'search' || view === 'trash' || view === 'views' || view === 'canvas' || view === 'library' ? (
-                <div className="pane__card">
+                // Focusable from code alone, so F6 has somewhere to land in a view with no control (decision 635).
+                <div className="pane__card" tabIndex={-1}>
                   {view === 'search' ? (
                     <SearchView />
                   ) : view === 'trash' ? (

@@ -538,6 +538,7 @@
 | Closing the theme picker or Recent vaults gives the keys back (632) | Done 2026-12-15 |
 | A pair whose first key opens a dialog runs, as ⌘K's do (633) | Done 2026-12-15 |
 | The app menu greys what does not apply to what is in front (634) | Done 2026-12-15 |
+| F6 reaches the view in front in every view, and the side panel's content (635) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9311,6 +9312,21 @@
     outline; seen failing on 39e89d3, every item offered).
     Gates: GATES634
 
+635. **F6 reaches the view in front in every view, and the side panel's content** (2026-12-15, the fourth audit's
+    settings-keys 9, medium). Decision 125's F6 moves between the file tree, the note, the terminal, the side panel and
+    the status bar, and only the notes view's panes counted as the note: in the boards, views, library and trash, F6 and
+    Shift+F6 went to the status bar and stayed there, and the keyboard had to Tab through the title bar to reach the
+    view. In the notes view the side panel's stop was its Close button, so the next Enter closed the panel instead of
+    going into it. The main region is now the view in front, the panes or the one card the other views are drawn in, and
+    F6 lands on its first control, or on the card itself when it has none, as the trash has when empty. The panel's stop
+    is the first control in its content, past its head, or the content itself (`region-focus.ts`). Both can now take the
+    keys from code alone. Focus the note focuses the view in front the same way, rather than the editor hidden behind a
+    board.
+    Tests: tests/ui/f6-every-view.test.ts (F6 and Shift+F6 between the view and the status bar in the boards, views,
+    library and trash; from the note F6 lands in the outline's content, not on Close panel; all five seen failing on
+    33faab5, at the status bar and the panel's head).
+    Gates: GATES635
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9694,8 +9710,9 @@ Medium:
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
   slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6, fixed in decision 632), a
   two-key shortcut whose first key opens a dialog (7, fixed in decision 633), menu items never greyed (8, fixed in
-  decision 634), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in
-  every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
+  decision 634), F6 outside the notes view (9, fixed in decision 635), the editor's keys in the shortcuts list (10), a
+  vault theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys
+  (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
