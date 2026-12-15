@@ -565,6 +565,7 @@
 | After a save a window reads the note saved, not the whole vault (659) | Done 2026-12-15 |
 | A window opened on a vault shows at once, and reads the vault behind "Reading the vault…" (660) | Done 2026-12-15 |
 | Reading a vault reads its notes several at once, and counts each note's words once (661) | Done 2026-12-15 |
+| A note exported as HTML carries its figures drawn (662) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9907,6 +9908,21 @@
     order however the work finishes, never more under way than asked, an empty list, a failure, and for any list what
     one at a time gives; 100% from the examples); the scenarios that read, reindex or count the vault.
     Gates: GATES661
+
+662. **A note exported as HTML carries its figures drawn** (2026-12-15, the fourth audit's figures-outputs 5, medium).
+    The HTML export wrote each chart, tree, Mermaid diagram and drawing as its source in a `<pre>`, where the PDF draws
+    them: the page is made in main, which has no page to lay a figure out in. Main now has the print window draw them
+    (`drawFigures` in `main/print.ts`, sharing the window's life with the PDF's `renderToPdf`; `draw` in
+    `print/index.ts`), as the PDF does, and writes the drawn page. A drawn figure's source is not kept beside it. The
+    page is read with none of Stone's styles, so a page with program figures carries their style sheet, with the light
+    theme's values it reads written out (`customPropertiesRead` and `rootBlock` in `shared/css-vars.ts`). A diagram that
+    will not draw keeps its source, as in the PDF, and should the print window fail the page goes out with every figure
+    as source, as before. A note with no figures opens no window. Seen in Chrome: the chart, tree, diagram and drawing
+    drawn as in the PDF.
+    Tests: tests/ui/export-html-figures.test.ts (a chart, a Mermaid diagram and a drawing each drawn as SVG with no
+    source left, the figure styles and the theme's values carried, and none for a note with no figures; seen failing on
+    c19411b, nothing drawn); tests/unit/css-vars.test.ts (100%); the export and print scenarios.
+    Gates: GATES662
 
 ## Friction log
 

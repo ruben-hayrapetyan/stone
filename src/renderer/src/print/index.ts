@@ -18,7 +18,8 @@ import katex from 'katex'
 import { markdownToHtml, escapeHtml, type Heading } from '@shared/markdown-html'
 import { vaultFileUrl } from '@shared/attachments'
 import { markerFor } from '@shared/print-markers'
-import type { PrintPayload } from '@shared/types'
+import type { DrawnPage, PrintPayload } from '@shared/types'
+import { customPropertiesRead, rootBlock } from '@shared/css-vars'
 import { highlight } from './highlight'
 import { sanitizeSvg } from '../lib/svg'
 import { collectLatexMacros } from '@shared/latex-macros'
@@ -31,6 +32,7 @@ import '@fontsource-variable/newsreader/wght-italic.css'
 import 'katex/dist/katex.min.css'
 import '../styles/tokens.css'
 import '../styles/viz.css'
+import vizStyles from '../styles/viz.css?inline'
 import '../styles/print.css'
 import { drawMermaid } from '../lib/mermaid-draw'
 
@@ -40,6 +42,8 @@ declare global {
       onRender: (fn: (payload: PrintPayload) => void) => void
       ready: (outline: Heading[]) => void
       failed: (message: string) => void
+      onDraw: (fn: (html: string) => void) => void
+      drawn: (page: DrawnPage) => void
     }
   }
 }
@@ -307,4 +311,31 @@ window.stonePrint.onRender((payload) => {
   render(payload).catch((err: Error) => {
     window.stonePrint.failed(err.message)
   })
+})
+
+/**
+ * An exported HTML page's figures drawn, which main cannot do, having no page to lay them out in: they had gone out
+ * as their source (decision 662). The page is read with none of Stone's styles, so the program figures' style sheet
+ * goes with it, and the theme values the figures read are written out.
+ */
+async function draw(html: string): Promise<DrawnPage> {
+  const page = document.getElementById('page')
+  if (!page) throw new Error('The print page has no root.')
+  page.innerHTML = html
+  await renderDiagrams(page)
+  renderDrawings(page)
+  renderProgramFigures(page)
+  // A drawn figure's source would only be a hidden second copy of it.
+  for (const figure of page.querySelectorAll('[class*="--drawn"][data-src]')) figure.removeAttribute('data-src')
+  await document.fonts.ready
+  const drawn = page.innerHTML
+  const styles = page.querySelector('.md-viz--drawn') ? vizStyles : ''
+  const root = getComputedStyle(document.documentElement)
+  const valueOf = (name: string): [string, string] => [name, root.getPropertyValue(name)]
+  const values = customPropertiesRead(styles + drawn).map(valueOf)
+  return { html: drawn, css: [rootBlock(values), styles].filter(Boolean).join('\n') }
+}
+
+window.stonePrint.onDraw((html) => {
+  draw(html).then(window.stonePrint.drawn, (err: Error) => window.stonePrint.failed(err.message))
 })

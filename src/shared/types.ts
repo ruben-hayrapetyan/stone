@@ -83,6 +83,12 @@ export interface NoteMeta {
   words: number
 }
 
+/** An exported page with its figures drawn, and the styles they are drawn with (decision 662). */
+export interface DrawnPage {
+  html: string
+  css: string
+}
+
 /** What changed in the vault since a window last read it, and the mark to ask with next time (decision 659). */
 export interface VaultChanges {
   version: number

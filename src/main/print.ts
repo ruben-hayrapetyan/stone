@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import type { Heading } from '@shared/markdown-html'
-import type { PrintPayload } from '@shared/types'
+import type { DrawnPage, PrintPayload } from '@shared/types'
 
 /**
  * The print window.
@@ -47,10 +47,31 @@ export interface RenderedPage {
  * `print` receives the window's `webContents` so the caller decides the page
  * geometry — this module knows about rendering, not about paper.
  */
-export async function renderToPdf(
+export function renderToPdf(
   payload: PrintPayload,
   print: (contents: Electron.WebContents) => Promise<Buffer>
 ): Promise<RenderedPage> {
+  const printed = async (contents: Electron.WebContents, headings: Heading[]): Promise<RenderedPage> => ({
+    pdf: await print(contents),
+    headings
+  })
+  return inPrintWindow(['print:render', payload], 'print:ready', printed)
+}
+
+/** An exported page's figures drawn, which main has no page to do in (decision 662). */
+export function drawFigures(html: string): Promise<DrawnPage> {
+  return inPrintWindow<DrawnPage, DrawnPage>(['print:draw', html], 'print:drawn', (_contents, drawn) => drawn)
+}
+
+/**
+ * A hidden print window sent `message` once its page has loaded, whose answer on `answered` is handed to `then`
+ * before the window is closed.
+ */
+async function inPrintWindow<T, R>(
+  [channel, message]: [string, unknown],
+  answered: string,
+  then: (contents: Electron.WebContents, answer: T) => Promise<R> | R
+): Promise<R> {
   if (!deps) throw new Error('The print window is not configured.')
 
   const win = new BrowserWindow({
@@ -71,21 +92,21 @@ export async function renderToPdf(
   const id = win.webContents.id
 
   try {
-    const settled = new Promise<Heading[]>((resolve, reject) => {
+    const settled = new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         cleanup()
         reject(new Error('The note took too long to lay out for printing.'))
       }, RENDER_TIMEOUT_MS)
 
-      const onReady = (event: Electron.IpcMainEvent, outline: Heading[]): void => {
+      const onAnswer = (event: Electron.IpcMainEvent, answer: T): void => {
         if (event.sender.id !== id) return
         cleanup()
-        resolve(outline)
+        resolve(answer)
       }
-      const onFailed = (event: Electron.IpcMainEvent, message: string): void => {
+      const onFailed = (event: Electron.IpcMainEvent, failure: string): void => {
         if (event.sender.id !== id) return
         cleanup()
-        reject(new Error(message))
+        reject(new Error(failure))
       }
       const onGone = (): void => {
         cleanup()
@@ -94,21 +115,19 @@ export async function renderToPdf(
 
       function cleanup(): void {
         clearTimeout(timer)
-        ipcMain.off('print:ready', onReady)
+        ipcMain.off(answered, onAnswer)
         ipcMain.off('print:failed', onFailed)
         win.webContents.off('render-process-gone', onGone)
       }
 
-      ipcMain.on('print:ready', onReady)
+      ipcMain.on(answered, onAnswer)
       ipcMain.on('print:failed', onFailed)
       win.webContents.on('render-process-gone', onGone)
     })
 
     await deps.loadPage(win)
-    win.webContents.send('print:render', payload)
-    const headings = await settled
-
-    return { pdf: await print(win.webContents), headings }
+    win.webContents.send(channel, message)
+    return await then(win.webContents, await settled)
   } finally {
     if (!win.isDestroyed()) win.destroy()
   }

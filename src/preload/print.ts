@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { PrintPayload } from '@shared/types'
+import type { DrawnPage, PrintPayload } from '@shared/types'
 
 /**
  * The print window's bridge.
@@ -24,6 +24,15 @@ ipcRenderer.on('print:render', (_e, payload: PrintPayload) => {
   else pending = payload
 })
 
+// An exported page whose figures are to be drawn, caught here for the same reason (decision 662).
+let pendingDraw: string | null = null
+let drawListener: ((html: string) => void) | null = null
+
+ipcRenderer.on('print:draw', (_e, html: string) => {
+  if (drawListener) drawListener(html)
+  else pendingDraw = html
+})
+
 contextBridge.exposeInMainWorld('stonePrint', {
   onRender: (fn: (payload: PrintPayload) => void) => {
     listener = fn
@@ -39,5 +48,17 @@ contextBridge.exposeInMainWorld('stonePrint', {
   },
   failed: (message: string) => {
     ipcRenderer.send('print:failed', message)
+  },
+  onDraw: (fn: (html: string) => void) => {
+    drawListener = fn
+    if (pendingDraw !== null) {
+      const html = pendingDraw
+      pendingDraw = null
+      fn(html)
+    }
+  },
+  /** The page's figures drawn, with the styles they are drawn with. */
+  drawn: (page: DrawnPage) => {
+    ipcRenderer.send('print:drawn', page)
   }
 })

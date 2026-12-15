@@ -5,12 +5,12 @@ import { markdownToHtml, escapeHtml, stripFrontmatter } from '@shared/markdown-h
 import { MARKER_RE } from '@shared/print-markers'
 import { withoutTitleHeading } from '@shared/note-excerpt'
 import { mathAsMathml } from '@shared/math-mathml'
-import type { Note, PdfExportOptions, PrintPayload } from '@shared/types'
+import type { DrawnPage, Note, PdfExportOptions, PrintPayload } from '@shared/types'
 import type { AssetPlace } from '@shared/attachments'
 import { toISODate } from '@shared/nl-date'
 import { pageTexts } from './lib/pdf-pages'
 import { filesFolderOf, hrefBeside, namesBeside } from './page-files'
-import { renderToPdf } from './print'
+import { drawFigures, renderToPdf } from './print'
 import { loadSettings } from './settings'
 import { copyVault } from './vault/copy'
 import { isInsideVault } from './vault/fs'
@@ -73,6 +73,7 @@ const HTML_CSS = `
   a { color: #337ea9; }
   figure { margin: 1.2em 0; text-align: center; }
   figure figcaption { font-size: .78rem; color: rgb(55 53 47 / 55%); margin-top: .4em; }
+  .md-mermaid svg, .md-svg svg { max-width: 100%; height: auto; }
   .md-pdf img { border: 1px solid rgb(55 53 47 / 14%); }
   .md-media { max-width: 100%; }
   .wikilink { color: #337ea9; border-bottom: 1px solid rgb(51 126 169 / 30%); }
@@ -174,20 +175,36 @@ export async function noteToHtmlDocument(
     ...options,
     resolveUrl: (place) => resolved.get(key(place)) ?? place.path
   })
+  const body = await withFiguresDrawn(mathAsMathml(html, markdown))
   const page = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(note.title)}</title>
-<style>${HTML_CSS}</style>
+<style>${HTML_CSS}${body.css}</style>
 </head>
 <body>
 <h1>${note.icon ? `${escapeHtml(note.icon)} ` : ''}${escapeHtml(note.title)}</h1>
 <p class="meta">${escapeHtml(note.relPath)} · edited ${escapeHtml(edited)}</p>
-${mathAsMathml(html, markdown)}
+${body.html}
 </body>
 </html>`
   return { html: page, files }
+}
+
+const FIGURE = /<figure class="md-(?:mermaid|svg|viz)"/
+
+/**
+ * A page's figures drawn, which only a page can do: they had gone out as their source (decision 662). Should drawing
+ * fail, the source still reads.
+ */
+async function withFiguresDrawn(html: string): Promise<DrawnPage> {
+  if (!FIGURE.test(html)) return { html, css: '' }
+  try {
+    return await drawFigures(html)
+  } catch {
+    return { html, css: '' }
+  }
 }
 
 async function askWhereToSave(
