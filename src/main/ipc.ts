@@ -47,7 +47,7 @@ import {
   vaultSettingsFile,
   watchStoneFiles
 } from './vault-settings'
-import { listTextFiles, readTextFile, writeTextFile } from './text-files'
+import { listVaultFiles, readTextFile, writeTextFile } from './text-files'
 import { formatCode } from './format-code'
 import { applyElsewhere } from './lsp-files'
 import { Terminals } from './terminal'
@@ -1578,7 +1578,7 @@ export function registerIpc(): void {
   /** The settings files Stone offers to open, which are the only files outside the vault it will. */
   const settingsFiles = (): string[] => [settingsFile(), ...(vault.vaultPath ? [vaultSettingsFile(vault.vaultPath)] : [])]
 
-  handle('files:list', async () => (vault.vaultPath ? await listTextFiles(vault.vaultPath) : []))
+  handle('files:list', async () => (vault.vaultPath ? await listVaultFiles(vault.vaultPath) : []))
   handle('files:read', (file: string) => readTextFile(file, vault.vaultPath, settingsFiles()))
   handle('files:write', (file: string, text: string, base?: string) =>
     writeTextFile(file, text, vault.vaultPath, settingsFiles(), base)

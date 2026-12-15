@@ -572,6 +572,7 @@
 | Tabs closed together come back as they stood (666) | Done 2026-12-15 |
 | A window is titled with its note and vault, and a new one opens beside the last (667) | Done 2026-12-15 |
 | A PDF's Split opens the note last in front beside it, to write about it (668) | Done 2026-12-15 |
+| Go to file finds the vault's pictures and PDFs, and opens them with the system's app (669) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10032,6 +10033,19 @@
     and keeps the PDF; with no note before, a new note named as asked beside it; both seen failing on a3976c0, two
     copies of the PDF and no name asked); the document scenario.
     Gates: GATES668
+
+669. **Go to file finds the vault's pictures and PDFs, and opens them with the system's app** (2026-12-15, the fourth
+    audit's tabs-windows 16, low). Go to file listed the vault's text files only, so `spec` and `pic` found nothing,
+    though its field reads "Go to a note or document…" and VS Code's quick open and Obsidian's switcher list them; a
+    vault's PDF or picture opened only by a link or a canvas card. The vault's pictures, films, sounds and PDFs, the
+    kinds Stone shows, are now listed beside its text files (`listVaultFiles`, which was `listTextFiles`), and choosing
+    one opens it with the system's app, as its link and its card open it (decision 371): the document pane shows a
+    library's documents, and showing a vault's own would be a new feature. It is named from the vault's root, so a
+    picture there is not taken for the attachments folder's of the same name.
+    Tests: tests/unit/text-files-io.test.ts (a PDF, a picture and a sound listed, a program and a Word file not; failing
+    first); tests/ui/goto-file-pictures.test.ts (`spec` finds Docs/spec.pdf and Enter opens it with the system's app; of
+    two pic.png, the vault root's opens the root's; seen failing, nothing found); the 25 quick open scenarios.
+    Gates: GATES669
 
 ## Friction log
 

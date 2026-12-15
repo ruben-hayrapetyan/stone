@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { isTextFile, skipFolder } from '@shared/text-files'
+import { isShownKind } from '@shared/attachments'
 import { keepConflictCopy, toRelPath } from './vault/fs'
 import { isIgnored } from './vault/skip-list'
 import { withLf, writtenLike } from '@shared/line-endings'
 
 /**
  * Code, data and plain-text files in the vault, for Go to file and a plain
- * editor. The renderer names a file by its absolute path, so every read and
+ * editor, and its pictures, films, sounds and PDFs, which Go to file opens with
+ * the system's app (decision 669). The renderer names a file by its absolute path, so every read and
  * write is checked here: inside the vault, or one of the settings files Stone
  * itself offers to open, and a text file at that.
  */
@@ -15,7 +17,7 @@ import { withLf, writtenLike } from '@shared/line-endings'
 /** Enough for any vault of notes; a folder with more is a project, not a vault. */
 const MAX_FILES = 5000
 
-export async function listTextFiles(vaultPath: string, limit = MAX_FILES): Promise<string[]> {
+export async function listVaultFiles(vaultPath: string, limit = MAX_FILES): Promise<string[]> {
   const found: string[] = []
   async function visit(dir: string): Promise<void> {
     const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
@@ -25,7 +27,9 @@ export async function listTextFiles(vaultPath: string, limit = MAX_FILES): Promi
       const abs = path.join(dir, entry.name)
       if (entry.isDirectory()) {
         if (!skipFolder(entry.name)) await visit(abs)
-      } else if (entry.isFile() && isTextFile(entry.name)) found.push(toRelPath(vaultPath, abs))
+      } else if (entry.isFile() && (isTextFile(entry.name) || isShownKind(entry.name))) {
+        found.push(toRelPath(vaultPath, abs))
+      }
     }
   }
   await visit(vaultPath)

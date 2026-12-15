@@ -10,6 +10,8 @@ import { takeInitialQuery } from '../quick-open-request'
 import { IconBoard, IconBraces, IconFolder, IconHash, IconNote } from '../ui/icons'
 import { showBoard } from '../open-board'
 import { useFocusTrap } from '../lib/focus-trap'
+import { isTextFile } from '@shared/text-files'
+import { openVaultFile } from '../open-file'
 import { useOnePicker } from '../lib/one-picker'
 import { focusPaneEditor, focusPaneEditorAt } from '../lib/pane-focus'
 import { usePointerRows } from './use-pointer-rows'
@@ -108,6 +110,14 @@ export function QuickOpen() {
    * that, which is how you get a note beside the one you were reading without
    * a second gesture.
    */
+  const openWithSystem = (relPath: string): void => {
+    setQuickOpen(null)
+    const { settings, toast } = useStone.getState()
+    // From the vault's root, so a picture there is not taken for the attachments folder's of the same name.
+    const fail = (message: string): void => toast(message, 'error')
+    void openVaultFile(`/${relPath}`, settings?.attachmentsFolder ?? 'Attachments', fail)
+  }
+
   const send = (mode: Mode, into: (pane: number, newTab: boolean) => void, note?: string, file?: string, fileLine?: number): void => {
     const pane = paneIndex ?? 0
     setQuickOpen(null)
@@ -220,16 +230,21 @@ export function QuickOpen() {
       const name = relPath.split('/').pop()!
       const hit = fuzzyWords(q, name) ?? fuzzyWords(q, relPath)
       if (!hit) return null
+      const text = isTextFile(relPath)
+      const absPath = `${vaultPath}/${relPath}`
       return {
         key: `file:${relPath}`,
         name,
         ranges: fuzzyWords(q, name)?.ranges ?? [],
-        where: atLine(folderOf(relPath) || 'Vault root'),
-        icon: 'file' as const,
+        where: text ? atLine(folderOf(relPath) || 'Vault root') : folderOf(relPath) || 'Vault root',
+        icon: text ? ('file' as const) : ('doc' as const),
         score: hit.score,
         recency: 0,
+        // A picture or a PDF of the vault opens with the system's app, as its link and its card open it (decision 669).
         open: (mode: Mode) =>
-          send(mode, (pane, newTab) => openDocument(`${vaultPath}/${relPath}`, { pane, newTab }), undefined, docTarget(`${vaultPath}/${relPath}`), line)
+          text
+            ? send(mode, (pane, newTab) => openDocument(absPath, { pane, newTab }), undefined, docTarget(absPath), line)
+            : openWithSystem(relPath)
       }
     })
 

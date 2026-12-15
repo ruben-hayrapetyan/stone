@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { listTextFiles, readTextFile, writeTextFile } from '../../src/main/text-files'
+import { listVaultFiles, readTextFile, writeTextFile } from '../../src/main/text-files'
 
 let vault: string
 let outside: string
@@ -22,13 +22,22 @@ async function put(rel: string, text = ''): Promise<void> {
   await fs.writeFile(path.join(vault, rel), text)
 }
 
-describe('listTextFiles', () => {
+describe('listVaultFiles', () => {
   it('lists the code and data files in the vault, sorted, and no notes', async () => {
     await put('b.py')
     await put('Data/a.csv')
     await put('Note.md')
-    await put('picture.png')
-    expect(await listTextFiles(vault)).toEqual(['b.py', 'Data/a.csv'])
+    expect(await listVaultFiles(vault)).toEqual(['b.py', 'Data/a.csv'])
+  })
+
+  // Go to file found neither, so they opened only by a link or a card (decision 669).
+  it('lists the pictures, films, sounds and PDFs Stone shows, and no program or other file', async () => {
+    await put('Docs/spec.pdf')
+    await put('Docs/pic.png')
+    await put('talk.mp3')
+    await put('setup.exe')
+    await put('notes.docx')
+    expect(await listVaultFiles(vault)).toEqual(['Docs/pic.png', 'Docs/spec.pdf', 'talk.mp3'])
   })
 
   it('skips hidden folders and installed dependencies', async () => {
@@ -36,12 +45,12 @@ describe('listTextFiles', () => {
     await put('node_modules/pkg/index.js')
     await put('.stone/settings.json')
     await put('src/main.ts')
-    expect(await listTextFiles(vault)).toEqual(['src/main.ts'])
+    expect(await listVaultFiles(vault)).toEqual(['src/main.ts'])
   })
 
   it('stops at the limit it is given', async () => {
     for (const name of ['a', 'b', 'c']) await put(`${name}.txt`)
-    expect(await listTextFiles(vault, 2)).toHaveLength(2)
+    expect(await listVaultFiles(vault, 2)).toHaveLength(2)
   })
 })
 
