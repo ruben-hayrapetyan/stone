@@ -44,9 +44,18 @@ export function visit(h: NavHistory, to: Place, caretLine: number | null, limit 
   return { history, index: history.length - 1 }
 }
 
-/** One place back (-1) or forward (1), or null when there is none. */
-export function step(h: NavHistory, by: -1 | 1, caretLine: number | null): NavHistory | null {
-  const index = h.index + by
+/**
+ * One place back (-1) or forward (1), past any whose note is gone, or null when there is none. A note moved to the
+ * trash left Back on an empty split, with no way on from it (decision 621).
+ */
+export function step(
+  h: NavHistory,
+  by: -1 | 1,
+  caretLine: number | null,
+  there: (relPath: string) => boolean
+): NavHistory | null {
+  let index = h.index + by
+  while (index >= 0 && index < h.history.length && !there(h.history[index].relPath)) index += by
   if (index < 0 || index >= h.history.length) return null
   return { history: noteCaret(h, caretLine), index }
 }

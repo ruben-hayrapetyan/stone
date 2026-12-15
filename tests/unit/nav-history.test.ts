@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { HISTORY_LIMIT, startHistory, step, visit, type NavHistory, type Place } from '../../src/renderer/src/lib/nav-history'
 
 const at = (relPath: string, line: number | null = null): Place => ({ relPath, line })
+/** Every place is still in the vault. */
+const there = (): boolean => true
 
 describe('visit', () => {
   it('pushes another note, remembering the line the caret was on in the one left', () => {
@@ -44,17 +46,30 @@ describe('step', () => {
   const two = visit(startHistory('A.md'), at('B.md'), 5)
 
   it('goes back a place, remembering where the caret was so Forward returns there', () => {
-    expect(step(two, -1, 9)).toEqual({ history: [at('A.md', 5), at('B.md', 9)], index: 0 })
+    expect(step(two, -1, 9, there)).toEqual({ history: [at('A.md', 5), at('B.md', 9)], index: 0 })
   })
 
   it('goes forward a place', () => {
-    const back = step(two, -1, null)!
-    expect(step(back, 1, 2)).toEqual({ history: [at('A.md', 2), at('B.md')], index: 1 })
+    const back = step(two, -1, null, there)!
+    expect(step(back, 1, 2, there)).toEqual({ history: [at('A.md', 2), at('B.md')], index: 1 })
   })
 
   it('has nowhere to go past either end', () => {
-    expect(step(two, 1, null)).toBeNull()
-    expect(step(startHistory('A.md'), -1, null)).toBeNull()
+    expect(step(two, 1, null, there)).toBeNull()
+    expect(step(startHistory('A.md'), -1, null, there)).toBeNull()
+  })
+  // A note moved to the trash left Back on a blank split (decision 621, the fourth audit's tabs-windows 3).
+  it('passes over a place whose note is no longer in the vault, either way', () => {
+    const three: NavHistory = { history: [at('A.md', 1), at('Gone.md', 2), at('C.md', 3)], index: 2 }
+    const kept = (relPath: string): boolean => relPath !== 'Gone.md'
+    const back = step(three, -1, null, kept)!
+    expect(back.index).toBe(0)
+    expect(step(back, 1, null, kept)!.index).toBe(2)
+  })
+
+  it('has nowhere to go when every place that way is gone', () => {
+    const h: NavHistory = { history: [at('Gone.md'), at('Also gone.md'), at('C.md')], index: 2 }
+    expect(step(h, -1, null, (relPath) => relPath === 'C.md')).toBeNull()
   })
 })
 
@@ -69,14 +84,30 @@ describe('nav history, for any visits and steps', () => {
       fc.property(fc.array(action, { maxLength: 120 }), (actions) => {
         let h = startHistory('A.md')
         for (const a of actions) {
-          h = a.kind === 'visit' ? visit(h, at(a.note, a.line), a.from) : (step(h, a.by, a.from) ?? h)
+          h = a.kind === 'visit' ? visit(h, at(a.note, a.line), a.from) : (step(h, a.by, a.from, there) ?? h)
           expect(h.index).toBeGreaterThanOrEqual(0)
           expect(h.index).toBeLessThan(h.history.length)
           expect(h.history.length).toBeLessThanOrEqual(HISTORY_LIMIT)
         }
-        const back = step(h, -1, null)
-        if (back) expect(step(back, 1, null)!.history[h.index].relPath).toBe(h.history[h.index].relPath)
+        const back = step(h, -1, null, there)
+        if (back) expect(step(back, 1, null, there)!.history[h.index].relPath).toBe(h.history[h.index].relPath)
       })
+    )
+  })
+
+  it('never lands on a place whose note is gone', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom('A.md', 'B.md', 'C.md'), { minLength: 1, maxLength: 20 }),
+        fc.nat(),
+        fc.constantFrom(-1 as const, 1 as const),
+        fc.subarray(['A.md', 'B.md', 'C.md']),
+        (notes, start, by, gone) => {
+          const h: NavHistory = { history: notes.map((note) => at(note)), index: start % notes.length }
+          const moved = step(h, by, null, (relPath) => !gone.includes(relPath))
+          if (moved) expect(gone).not.toContain(moved.history[moved.index].relPath)
+        }
+      )
     )
   })
 })

@@ -2092,7 +2092,10 @@ function stepHistory(by: -1 | 1, set: (partial: Partial<StoneState>) => void, ge
   const state = get()
   const pane = state.panes[state.activePane]
   const tab = pane?.tabs[pane.active]
-  const moved = tab && step(tab, by, caretLineIn(state, tab.relPath))
+  // A note moved to the trash is passed over, as ⌘⇧T passes over its closed tab; a file other than a note is kept.
+  const known = new Set(state.notes.map((note) => note.relPath))
+  const there = (relPath: string): boolean => known.has(relPath) || !/\.md$/i.test(relPath)
+  const moved = tab && step(tab, by, caretLineIn(state, tab.relPath), there)
   if (!tab || !moved) return
   const { relPath: target, line } = moved.history[moved.index]
   set({

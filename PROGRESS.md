@@ -524,6 +524,7 @@
 | A board's cards are reached and used from the keyboard (618) | Done 2026-12-15 |
 | A note's save waits for a move only while one is under way (619) | Done 2026-12-15 |
 | Every way of bringing a tab or a split to front puts the keys in its editor (620) | Done 2026-12-15 |
+| Back and Forward pass over a note moved to the trash (621) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9114,6 +9115,17 @@
     drag seen failing on 99fbde0, the rest passing there since decision 615).
     Gates: GATES620
 
+621. **Back and Forward pass over a note moved to the trash** (2026-12-15, the fourth audit's tabs-windows 3, medium).
+    Back onto a trashed note showed its tab's name over an empty split, with no header, no Back or Forward and the keys
+    on the tab. A step now goes on past any place whose note is no longer in the vault (`step` in `lib/nav-history.ts`
+    takes what is still there), as ⌘⇧T passes over a trashed note's closed tab, and has nowhere to go when every place
+    that way is gone. A place that is not a note, a PDF or a code file, is kept as before.
+    Tests: tests/unit/nav-history.test.ts (passing over a gone place either way, nowhere to go past gone places only,
+    and for any history a step never lands on a gone place; the three seen failing first; nav-history.ts in
+    FULLY_COVERED); tests/ui/back-past-trash.test.ts (First, Short and Home followed in one tab, Short trashed: Back
+    goes to First and shows it, Forward to Home; seen failing on 99fbde0, landing on Short).
+    Gates: GATES621
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9487,11 +9499,11 @@ High:
 7. A canvas card cannot be reached from the keyboard (settings-keys 1). Fixed in decision 618.
 
 Medium:
-- Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3), Split
-  the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere after a tab is moved, closed
-  or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6), a PDF tab's page and zoom (7), a new
-  split's place (8), one note in two splits jumping to its top (9), boards in tabs and splits (10), a rename in another
-  window (11).
+- Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3, fixed
+  in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere
+  after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6), a PDF
+  tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9), boards in tabs and
+  splits (10), a rename in another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
