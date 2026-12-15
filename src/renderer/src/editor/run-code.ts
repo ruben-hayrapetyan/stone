@@ -18,7 +18,7 @@ import { fenceIdAt } from './fence-ids'
 import { runBatches, stopsRunAll } from './run-order'
 import { FENCE_MARK, factsOf } from './line-facts'
 import type { DisplayItem } from '@shared/display-protocol'
-import { closesFence, fenceOpening, type FenceOpening } from '@shared/fences'
+import { closesFence, fenceBodyLines, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
  * Running a fenced code block from inside the note.
@@ -637,8 +637,9 @@ export function runnableFences(doc: Text): RunnableFence[] {
     open = null
     const language = languageFor(info, table)
     if (!language) continue
-    const code: string[] = []
-    for (let i = start + 1; i < n; i++) code.push(doc.line(i).text)
+    const lines: string[] = []
+    for (let i = start + 1; i < n; i++) lines.push(doc.line(i).text)
+    const code = fenceBodyLines(doc.line(start).text, lines)
     found.push({
       index: found.length,
       info,

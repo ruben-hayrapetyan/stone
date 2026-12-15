@@ -20,6 +20,30 @@ export function fenceOpening(line: string): FenceOpening | null {
   return { mark: match[1], info: match[2].trim() }
 }
 
+const TAB_STOP = 4
+
+/** The leading indent of `line`, up to `most` columns: its characters and its columns, a tab reaching the next stop. */
+function indentOf(line: string, most: number): { chars: number; columns: number } {
+  let columns = 0
+  let chars = 0
+  while (chars < line.length && (line[chars] === ' ' || line[chars] === '\t')) {
+    const next = line[chars] === '\t' ? columns + TAB_STOP - (columns % TAB_STOP) : columns + 1
+    if (next > most) break
+    columns = next
+    chars++
+  }
+  return { chars, columns }
+}
+
+/**
+ * A fence's lines without the indent of its opening line, as CommonMark reads them: a block written in under a list
+ * item holds its code from the fence's own column, so Python is not handed the item's indent (decision 646).
+ */
+export function fenceBodyLines(openingLine: string, lines: readonly string[]): string[] {
+  const width = indentOf(openingLine, Infinity).columns
+  return lines.map((line) => line.slice(indentOf(line, width).chars))
+}
+
 /** Whether a line closes the fence `opening` began. */
 export function closesFence(line: string, opening: Pick<FenceOpening, 'mark'>): boolean {
   const match = CLOSING.exec(line)
