@@ -101,6 +101,8 @@ export function CanvasFilePicker({
               key={row.relPath}
               type="button"
               className="palette__row"
+              // The keys stay in the field, where the arrows, Enter and Escape work (decision 630).
+              tabIndex={-1}
               data-file={row.relPath}
               data-active={index === cursor}
               onMouseMove={followPointer(index)}

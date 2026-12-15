@@ -26,8 +26,9 @@ const FOCUSABLE = [
 function focusable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     // `offsetParent` is null for anything `display: none`, which is how the
-    // settings panes that are not the current tab hide themselves.
-    (el) => el.offsetParent !== null || el === document.activeElement
+    // settings panes that are not the current tab hide themselves. What Tab
+    // skips, as a picker's rows are, is skipped here too (decision 630).
+    (el) => (el.offsetParent !== null || el === document.activeElement) && el.tabIndex !== -1
   )
 }
 

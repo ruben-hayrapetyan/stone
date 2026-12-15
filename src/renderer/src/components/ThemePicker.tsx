@@ -98,6 +98,8 @@ export function ThemePicker() {
               role="option"
               aria-selected={choice === current}
               className="palette__row"
+              // The keys stay in the field, where the arrows, Enter and Escape work (decision 630).
+              tabIndex={-1}
               data-active={choice === current}
               onMouseMove={followPointer(index)}
               onClick={() => keep(choice)}

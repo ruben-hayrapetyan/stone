@@ -312,6 +312,8 @@ export function QuickOpen() {
               key={row.key}
               type="button"
               className="palette__row"
+              // The keys stay in the field, where the arrows, Enter and Escape work (decision 630).
+              tabIndex={-1}
               data-active={index === cursor}
               onMouseMove={followPointer(index)}
               onClick={(e) => row.open(e.metaKey || e.ctrlKey ? 'tab' : e.shiftKey ? 'split' : 'here')}

@@ -533,6 +533,7 @@
 | A note renamed in one window is followed in the other windows on its vault (627) | Done 2026-12-15 |
 | A settings file edited by hand shows in the window as soon as it is saved (628) | Done 2026-12-15 |
 | With a dialog open, the app menu's commands wait as its shortcuts do (629) | Done 2026-12-15 |
+| Tab in a picker leaves the keys in its field (630) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9246,6 +9247,16 @@
     behind Settings).
     Gates: GATES629
 
+630. **Tab in a picker leaves the keys in its field** (2026-12-15, the fourth audit's settings-keys 4, medium). In the
+    palette, Go to file and the theme picker, Tab put the keys on the first row, a button, where Escape left the picker
+    open, the arrows did nothing and Enter ran that row, as the keys were handled on the field alone. A picker's rows
+    are no longer Tab stops, as VS Code's quick pick's are not, and the dialogs' focus trap now skips what Tab skips
+    (`lib/focus-trap.ts`), so Tab stays in the field, where the arrows, Enter and Escape work. The board's file picker
+    has the same rows and gets the same; a row is still chosen with the pointer.
+    Tests: tests/ui/picker-tab.test.ts (Tab in the palette, Go to file and the theme picker leaves the keys in the
+    field, ArrowDown moves the highlight and Escape closes; all three seen failing on c9f1a32, the keys on a row).
+    Gates: GATES630
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9626,10 +9637,10 @@ Medium:
   fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
   splits (10), a rename in another window (11, fixed in decision 627).
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
-  menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4), the Line width slider (5), focus after
-  the theme picker and Recent vaults (6), a two-key shortcut whose first key opens a dialog (7), menu items never greyed
-  (8), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault theme applied in every vault
-  (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
+  menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
+  slider (5), focus after the theme picker and Recent vaults (6), a two-key shortcut whose first key opens a dialog (7),
+  menu items never greyed (8), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault
+  theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and
