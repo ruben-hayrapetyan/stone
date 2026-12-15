@@ -575,6 +575,7 @@
 | Go to file finds the vault's pictures and PDFs, and opens them with the system's app (669) | Done 2026-12-15 |
 | Back and Forward are greyed out with nowhere to go (670) | Done 2026-12-15 |
 | A split shows its note however it came to be open (671) | Done 2026-12-15 |
+| A narrow split keeps its notice, its head and its page inside it (672) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10072,6 +10073,23 @@
     Tests: tests/ui/split-loads-note.test.ts (a split made beside with a note never opened shows it; after a relaunch
     both splits show their notes; seen failing, both blank); 15 scenarios that split, restore or switch tabs.
     Gates: GATES671
+
+672. **A narrow split keeps its notice, its head and its page inside it** (2026-12-15, the fourth audit's tabs-windows
+    18, low). In the fourth of four splits with the side panel open, the "Deleted on disk" notice wrapped a word a line
+    and "Save again" and "Close" were drawn over its words, Close running past its edge, with a sideways scrollbar under
+    the split. Four things did it. The notice's words shrank while its buttons kept their width; the row now wraps, the
+    buttons going under the words when they do not fit beside them. The head's "Deleted on disk" and "Vault root" each
+    wrapped onto two lines and overlapped; both now keep to one row, shortened with an ellipsis, the state's buttons
+    keep their size, and in the narrowest head the deleted label goes, since the notice under it says so, and below 160
+    pixels the folder button goes too, leaving Back, Forward, the state and the menu (⌘P opens the picker). The head was
+    measured once, when the view was first drawn, so a split whose note was read after that, a restored one or one made
+    beside (671), never measured it and kept the wide head; it is now measured once the head is drawn. The page's "Add
+    icon" and "Add cover", hidden until hovered, ran past the split and scrolled it sideways; they now take a second
+    row.
+    Tests: tests/ui/narrow-notice.test.ts (in the fourth of four splits with the panel open: no notice button over its
+    words or past its edge; the head narrow, on one row, its folder and state apart, every button inside it; no split
+    scrolling sideways; each seen failing before its fix); 13 scenarios of the head, crumbs and notices.
+    Gates: GATES672
 
 ## Friction log
 

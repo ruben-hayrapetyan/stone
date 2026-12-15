@@ -328,6 +328,8 @@
 
 .page__addrow {
   display: flex;
+  /* In a narrow split the buttons take a second row, where they ran past it and scrolled it sideways (672). */
+  flex-wrap: wrap;
   gap: 2px;
   min-height: 26px;
   opacity: 0;

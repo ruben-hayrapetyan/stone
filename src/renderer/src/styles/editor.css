@@ -39,6 +39,11 @@
 
 .note__crumbs b {
   font-weight: 400;
+  /* One row, shortened rather than wrapped, so the state beside it is never drawn over it (decision 672). */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .note__crumbs > svg {
@@ -116,7 +121,15 @@
 
 @container note-head (max-width: 320px) {
   .note__saved,
-  .note__crumb {
+  .note__crumb,
+  .note__gone {
+    display: none;
+  }
+}
+
+/* Too narrow for the folder button beside Back, Forward and the note's state and menu; ⌘P opens the picker (672). */
+@container note-head (max-width: 160px) {
+  .note__crumbs {
     display: none;
   }
 }
@@ -170,6 +183,7 @@
 
 .note__status {
   margin-left: auto;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -194,12 +208,22 @@
 
 .note__unsaved {
   color: var(--red);
+  /* Shortened in a narrow split, so the buttons after it stay in sight (decision 672). */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note__status > :not(.note__unsaved) {
+  flex: none;
 }
 
 /* A note whose file went away outside Stone: said once, above the text, with what can be done about it. */
 .note__deleted,
 .note__notice {
   display: flex;
+  /* The buttons go under the words in a narrow split, where they were drawn over them (decision 672). */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   margin: 0 var(--sp-3) var(--sp-2);
@@ -212,7 +236,7 @@
 
 .note__deleted > span,
 .note__notice > span {
-  flex: 1;
+  flex: 1 1 16em;
   min-width: 0;
 }
 

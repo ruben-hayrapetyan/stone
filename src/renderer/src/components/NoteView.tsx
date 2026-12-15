@@ -112,7 +112,8 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
    * Below this a root note's "Vault root" goes and the file's name may shrink;
    * the trail drops its outer folders as it narrows, and its last in the
    * narrowest header (editor.css). The picker is the way back to anywhere the
-   * trail would have led.
+   * trail would have led. Measured once the head is drawn: a split whose note was read after it was drawn never
+   * measured it, and kept the wide head in the narrowest split (decision 672).
    */
   useEffect(() => {
     const el = headRef.current
@@ -120,7 +121,7 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
     const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 560))
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [loaded])
 
   if (!doc) return null
 
@@ -519,7 +520,8 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
 
         <div className="note__status">
           {doc.deletedOnDisk ? (
-            <span className="note__unsaved">Deleted on disk</span>
+            // The notice under the head says it too, so the narrowest head leaves it out (decision 672).
+            <span className="note__unsaved note__gone">Deleted on disk</span>
           ) : doc.saveError ? (
             <>
               <span className="note__unsaved" data-tip={doc.saveError}>
