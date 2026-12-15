@@ -17,7 +17,7 @@ import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
 import { runBatches, stopsRunAll } from './run-order'
 import { FENCE_MARK, factsOf } from './line-facts'
-import type { DisplayItem } from '@shared/display-protocol'
+import type { OutputChunk } from '@shared/output-html'
 import { closesFence, fenceBodyLines, fenceOpening, type FenceOpening } from '@shared/fences'
 
 /**
@@ -45,12 +45,8 @@ export const notePathFacet = Facet.define<string, string>({
   combine: (values) => values[0] ?? ''
 })
 
-export interface RunChunk {
-  /** `in` is what the user typed to the program, shown where they typed it; `display` a picture or table. */
-  stream: 'out' | 'err' | 'in' | 'display'
-  text: string
-  display?: DisplayItem
-}
+/** A piece of a block's output, as exports carry it too (decision 663). */
+export type RunChunk = OutputChunk
 
 export interface RunState {
   /**

@@ -20,6 +20,7 @@ type LspSync = { notePath: string; langId: string; part: number | null; text: st
 type LspRequest = LspSync & { line: number; character: number }
 type LspProblems = { notePath: string; langId: string; part: number | null; items: LspDiagnostic[] }
 import { contextBridge, ipcRenderer } from 'electron'
+import type { BlockOutput } from '@shared/output-html'
 import type {
   CanvasData,
   CanvasFile,
@@ -239,8 +240,9 @@ const api = {
 
   exporter: {
     markdown: (relPath: string) => call<string | null>('export:markdown', relPath),
-    html: (relPath: string) => call<string | null>('export:html', relPath),
-    pdf: (relPath: string) => call<string | null>('export:pdf', relPath),
+    /** `outputs` is what the note's blocks showed, carried under them (decision 663). */
+    html: (relPath: string, outputs: BlockOutput[] = []) => call<string | null>('export:html', relPath, outputs),
+    pdf: (relPath: string, outputs: BlockOutput[] = []) => call<string | null>('export:pdf', relPath, outputs),
     vault: () =>
       call<{ folder: string; count: number; files: number; failed: string[] } | null>('export:vault'),
     reveal: (filePath: string) => call<boolean>('export:reveal', filePath)

@@ -566,6 +566,7 @@
 | A window opened on a vault shows at once, and reads the vault behind "Reading the vault…" (660) | Done 2026-12-15 |
 | Reading a vault reads its notes several at once, and counts each note's words once (661) | Done 2026-12-15 |
 | A note exported as HTML carries its figures drawn (662) | Done 2026-12-15 |
+| A note exported as HTML or PDF carries its blocks' output (663) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9923,6 +9924,27 @@
     source left, the figure styles and the theme's values carried, and none for a note with no figures; seen failing on
     c19411b, nothing drawn); tests/unit/css-vars.test.ts (100%); the export and print scenarios.
     Gates: GATES662
+
+663. **A note exported as HTML or PDF carries its blocks' output** (2026-12-15, the fourth audit's figures-outputs 6,
+    medium; the open question answered the same day: include it). The HTML and PDF exports showed each block's code
+    alone, where Jupyter's and VS Code's exports carry each cell's output under it. A block's output lives in the page,
+    filed under the id its editor keeps for the block, so the export commands now send the output shown under each block
+    of the note's open editor (`outputsShown` in `editor/export-outputs.ts`) with the call, and `markdownToHtml` puts
+    each under its block (`outputsMatched` and `outputHtml` in `shared/output-html.ts`). Blocks are matched by language
+    and code, the first unclaimed output going to the first block that holds the same, so a block the export reads that
+    ran nothing takes nothing; only the note's own blocks take output, not one in a quote or an embed. The text is one
+    run with errors in red; a picture is an image, and HTML a block sent goes in a frame that runs no script, as in the
+    editor (decision 97), made as tall as what it holds by the print window before the page is written or printed. Stone
+    has no print command apart from the PDF, so the PDF covers the audit's print. A note open in no editor, or a block
+    not run this session, exports as code alone, as the answer says. `escapeHtml` moved to `shared/escape-html.ts` so
+    the two modules share it. Seen in Chrome and in the PDF: text, a seven-row table in full, a picture and a red error
+    line under their blocks.
+    Tests: tests/ui/export-outputs.test.ts (a note's two Python blocks run, then exported: the HTML has each output
+    under its block and the error marked, and the PDF's text has both; seen failing on 79d2cfd, no output in either);
+    tests/unit/output-html.test.ts (text, errors, pictures and frames, matching by language and code, placing under a
+    block and not under a figure; for any output, its text reads back as printed and each output goes to one block at
+    most; 100%, and markdown-html stays at 100%); the export and print scenarios.
+    Gates: GATES663
 
 ## Friction log
 

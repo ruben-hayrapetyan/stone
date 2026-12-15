@@ -3,6 +3,7 @@
  * Everything crossing the IPC boundary must be structured-clone safe:
  * dates travel as ISO strings, never as Date instances.
  */
+import type { BlockOutput } from './output-html'
 
 export type TaskStatus = 'todo' | 'doing' | 'done' | 'cancelled'
 export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent'
@@ -597,6 +598,8 @@ export interface PrintPayload {
   markdown: string
   /** `![[note]]` targets resolved to their markdown, keyed as written. */
   embeds: Record<string, string>
+  /** The output the note's blocks showed in its editor, to print under them (decision 663). */
+  outputs: BlockOutput[]
   /** Where a bare `![[shot.png]]` lives, so the print window can find it. */
   attachmentsFolder: string
   /** Frontmatter `subtitle` or `description`, for the cover. */

@@ -6,6 +6,7 @@ import { MARKER_RE } from '@shared/print-markers'
 import { withoutTitleHeading } from '@shared/note-excerpt'
 import { mathAsMathml } from '@shared/math-mathml'
 import type { DrawnPage, Note, PdfExportOptions, PrintPayload } from '@shared/types'
+import type { BlockOutput } from '@shared/output-html'
 import type { AssetPlace } from '@shared/attachments'
 import { toISODate } from '@shared/nl-date'
 import { pageTexts } from './lib/pdf-pages'
@@ -60,6 +61,12 @@ const HTML_CSS = `
   pre { background: #f7f7f5; border: 1px solid rgb(55 53 47 / 9%); border-radius: 6px;
         padding: 14px 16px; overflow-x: auto; }
   pre code { background: none; padding: 0; }
+  .md-output { margin: -.4em 0 1em; padding: 2px 0 2px 14px; border-left: 2px solid rgb(55 53 47 / 12%); }
+  .md-output__text { background: none; border: 0; padding: 4px 0; margin: 0; white-space: pre-wrap;
+                     font: .85em/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .md-output__err { color: #b3261e; }
+  .md-output__picture { display: block; max-width: 100%; margin: 6px 0; }
+  .md-output__html { display: block; width: 100%; border: 0; margin: 6px 0; }
   blockquote { margin: 0 0 .8em; padding-left: 14px; border-left: 3px solid rgb(55 53 47 / 16%);
                color: rgb(55 53 47 / 72%); }
   .callout { background: #f7f7f5; border-left: 3px solid rgb(55 53 47 / 24%);
@@ -129,7 +136,8 @@ async function inlineAsset(vaultPath: string, relPath: string): Promise<Asset> {
 export async function noteToHtmlDocument(
   note: Note,
   vaultPath: string | null,
-  filesFolder: string
+  filesFolder: string,
+  outputs: BlockOutput[] = []
 ): Promise<{ html: string; files: Map<string, string> }> {
   const edited = new Date(note.mtime).toLocaleDateString(undefined, {
     year: 'numeric',
@@ -150,7 +158,7 @@ export async function noteToHtmlDocument(
   // A file named alone is looked for anywhere in the vault, so the same path asked for both ways may be two files.
   const key = (place: AssetPlace): string => JSON.stringify(place)
   const wanted = new Map<string, AssetPlace>()
-  const options = { attachmentsFolder, embeds, notePath: note.relPath }
+  const options = { attachmentsFolder, embeds, notePath: note.relPath, outputs }
   markdownToHtml(markdown, {
     ...options,
     resolveUrl: (place) => {
@@ -192,7 +200,8 @@ ${body.html}
   return { html: page, files }
 }
 
-const FIGURE = /<figure class="md-(?:mermaid|svg|viz)"/
+/** A figure to draw, or a frame of HTML a block sent, which is made as tall as what it holds. */
+const FIGURE = /<figure class="md-(?:mermaid|svg|viz)"|<iframe class="md-output__html"/
 
 /**
  * A page's figures drawn, which only a page can do: they had gone out as their source (decision 662). Should drawing
@@ -232,13 +241,17 @@ export async function exportMarkdown(note: Note): Promise<string | null> {
   return target
 }
 
-export async function exportHtml(note: Note, vaultPath: string | null): Promise<string | null> {
+export async function exportHtml(
+  note: Note,
+  vaultPath: string | null,
+  outputs: BlockOutput[] = []
+): Promise<string | null> {
   const target = await askWhereToSave(`${note.title}.html`, [
     { name: 'HTML', extensions: ['html'] }
   ])
   if (!target) return null
   const folder = filesFolderOf(target)
-  const page = await noteToHtmlDocument(note, vaultPath, path.basename(folder))
+  const page = await noteToHtmlDocument(note, vaultPath, path.basename(folder), outputs)
   await fs.writeFile(target, page.html, 'utf8')
   if (page.files.size > 0) await fs.mkdir(folder, { recursive: true })
   for (const [from, name] of page.files) await fs.copyFile(from, path.join(folder, name))
@@ -305,17 +318,21 @@ async function pagesForMarkers(
  * If the markers cannot be read back, the first pass is what gets saved. It is
  * a complete document either way; only the page numbers are missing.
  */
-export async function exportPdf(note: Note, options: PdfExportOptions): Promise<string | null> {
+export async function exportPdf(
+  note: Note,
+  options: PdfExportOptions,
+  outputs: BlockOutput[] = []
+): Promise<string | null> {
   const target = await askWhereToSave(`${note.title}.pdf`, [{ name: 'PDF', extensions: ['pdf'] }])
   if (!target) return null
 
-  const pdf = await renderPdf(note, options)
+  const pdf = await renderPdf(note, options, outputs)
   await fs.writeFile(target, pdf)
   return target
 }
 
-async function renderPdf(note: Note, options: PdfExportOptions): Promise<Buffer> {
-  const payload = await buildPayload(note, options)
+async function renderPdf(note: Note, options: PdfExportOptions, outputs: BlockOutput[]): Promise<Buffer> {
+  const payload = { ...(await buildPayload(note, options)), outputs }
   const print = printer(note.title, options)
 
   const first = await renderToPdf(payload, print)
@@ -389,6 +406,7 @@ async function buildPayload(note: Note, options: PdfExportOptions): Promise<Prin
     // The page prints the title above the note, or on its cover (decision 208).
     markdown: withoutTitleHeading(note.content, note.title),
     embeds: await resolveEmbeds(note),
+    outputs: [],
     attachmentsFolder: (await loadSettings()).attachmentsFolder,
     subtitle: typeof subtitle === 'string' && subtitle.trim() ? subtitle.trim() : null,
     author: options.author || (typeof frontmatter.author === 'string' ? frontmatter.author : ''),

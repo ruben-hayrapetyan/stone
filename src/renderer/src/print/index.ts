@@ -255,6 +255,26 @@ function renderProgramFigures(root: HTMLElement): void {
   }
 }
 
+/**
+ * Each frame of HTML a block sent made as tall as what it holds, once it has loaded: a frame is 150 px whatever it
+ * holds, so a printed table was cut off or left a gap (decision 663). Listened for as soon as the frames are made.
+ */
+function sizeFrames(root: HTMLElement): Promise<void> {
+  const frames = Array.from(root.querySelectorAll<HTMLIFrameElement>('iframe.md-output__html'))
+  const sized = (frame: HTMLIFrameElement): Promise<void> =>
+    new Promise((resolve) => {
+      frame.addEventListener(
+        'load',
+        () => {
+          frame.style.height = `${frame.contentDocument?.documentElement.scrollHeight ?? 0}px`
+          resolve()
+        },
+        { once: true }
+      )
+    })
+  return Promise.all(frames.map(sized)).then(() => undefined)
+}
+
 async function render(payload: PrintPayload): Promise<void> {
   const page = document.getElementById('page')
   if (!page) throw new Error('The print page has no root.')
@@ -263,7 +283,8 @@ async function render(payload: PrintPayload): Promise<void> {
     resolveUrl: (place) => vaultFileUrl(place.path, place.byName, place.orElse),
     notePath: payload.relPath,
     attachmentsFolder: payload.attachmentsFolder,
-    embeds: payload.embeds
+    embeds: payload.embeds,
+    outputs: payload.outputs
   })
 
   const { options } = payload
@@ -275,6 +296,7 @@ async function render(payload: PrintPayload): Promise<void> {
       options.coverPage ? '' : `<h1 class="doc__title">${escapeHtml(payload.title)}</h1>`
     }${html}</article>`
   ].join('')
+  const framesSized = sizeFrames(page)
 
   renderMath(page, collectLatexMacros(payload.markdown))
   await highlight(page)
@@ -282,6 +304,7 @@ async function render(payload: PrintPayload): Promise<void> {
   renderDrawings(page)
   renderProgramFigures(page)
   await renderPdfEmbeds(page)
+  await framesSized
 
   // Markers the measuring pass looks for in the finished PDF.
   //
@@ -322,11 +345,13 @@ async function draw(html: string): Promise<DrawnPage> {
   const page = document.getElementById('page')
   if (!page) throw new Error('The print page has no root.')
   page.innerHTML = html
+  const framesSized = sizeFrames(page)
   await renderDiagrams(page)
   renderDrawings(page)
   renderProgramFigures(page)
   // A drawn figure's source would only be a hidden second copy of it.
   for (const figure of page.querySelectorAll('[class*="--drawn"][data-src]')) figure.removeAttribute('data-src')
+  await framesSized
   await document.fonts.ready
   const drawn = page.innerHTML
   const styles = page.querySelector('.md-viz--drawn') ? vizStyles : ''

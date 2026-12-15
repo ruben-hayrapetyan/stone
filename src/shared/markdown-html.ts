@@ -40,6 +40,8 @@ import { setextAsAtx } from './setext'
 import { ownEntry } from './own-entry'
 import { inlineMathPattern } from './inline-math'
 import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { escapeHtml } from './escape-html'
+import { outputsMatched, type BlockOutput } from './output-html'
 
 export interface Heading {
   level: number
@@ -72,6 +74,8 @@ export interface MarkdownOptions {
    * by the caller, since only main can see the vault.
    */
   embeds?: Record<string, string>
+  /** The output the note's blocks showed, each put under its block (decision 663). */
+  outputs?: readonly BlockOutput[]
   /** Guards against an embed cycle. Internal. */
   depth?: number
   /**
@@ -105,13 +109,7 @@ export interface MarkdownResult {
 
 const MAX_EMBED_DEPTH = 3
 
-export function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
+export { escapeHtml }
 
 /**
  * The text an escaped stretch stood for. A link's address, a wikilink's label and a picture's path are read out of
@@ -495,6 +493,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
   // down from there, so a footnote inside a callout numbers with the rest.
   const footnotes: FootnoteSink = options.footnotes ?? { order: [], text: new Map(), inline: 0 }
   options = { ...options, footnotes }
+  // The note's own blocks only: a block in a quote or an embed was not run where the note's were.
+  const outputs = outputsMatched(depth === 0 ? (options.outputs ?? []) : [])
   // A setext heading is printed as a `#` one (decision 490).
   const lines = setextAsAtx(withoutHtmlComments(stripFrontmatter(markdown).split(/\r?\n/)))
   const out: string[] = []
@@ -623,7 +623,8 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
             // the one place the two disagreed.
             : fenceLang === 'math' || fenceLang === 'latex'
               ? `<div class="md-math md-math--block" data-tex="${escapeHtml(body)}">${escapeHtml(body)}</div>`
-              : `<pre class="md-code"${fenceLang ? ` data-lang="${escapeHtml(fenceLang)}"` : ''}><code>${escapeHtml(body)}</code></pre>`
+              : `<pre class="md-code"${fenceLang ? ` data-lang="${escapeHtml(fenceLang)}"` : ''}><code>${escapeHtml(body)}</code></pre>` +
+                outputs.take(fenceLang, body)
         )
         fence = null
         fenceBody = []

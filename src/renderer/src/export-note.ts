@@ -1,5 +1,6 @@
 import { describeError } from './lib/errors'
 import { useStone } from './store'
+import { outputsShown } from './editor/export-outputs'
 
 /**
  * Exporting a note to PDF, from wherever it was asked for.
@@ -30,7 +31,7 @@ export async function exportNoteToPdf(relPath: string | null): Promise<void> {
 
   try {
     await store.saveDoc(relPath)
-    const saved = await window.stone.exporter.pdf(relPath)
+    const saved = await window.stone.exporter.pdf(relPath, outputsShown(relPath))
     // No path means the save dialog was dismissed, which is not an error.
     if (!saved) return
     useStone.getState().toast(`Exported to ${saved}.`, 'success')
@@ -54,7 +55,10 @@ export async function exportNoteAs(relPath: string | null, kind: 'markdown' | 'h
   }
   try {
     await saveDoc(relPath)
-    const saved = await window.stone.exporter[kind](relPath)
+    const saved =
+      kind === 'html'
+        ? await window.stone.exporter.html(relPath, outputsShown(relPath))
+        : await window.stone.exporter.markdown(relPath)
     if (!saved) return
     toast(`Exported to ${saved}.`, 'success')
     void window.stone.exporter.reveal(saved)

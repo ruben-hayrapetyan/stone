@@ -23,6 +23,7 @@ import type {
   MovedElsewhere,
   VaultEvent
 } from '@shared/types'
+import type { BlockOutput } from '@shared/output-html'
 import {
   buildTaskLine,
   linesWithStatus,
@@ -821,13 +822,13 @@ export function registerIpc(): void {
     return exportMarkdown(note)
   })
 
-  handle('export:html', async (relPath: string) => {
+  handle('export:html', async (relPath: string, outputs: BlockOutput[] = []) => {
     const note = await vault.getNote(relPath)
     if (!note) throw new Error('That note is no longer in the vault.')
-    return exportHtml(note, vault.vaultPath)
+    return exportHtml(note, vault.vaultPath, outputs)
   })
 
-  handle('export:pdf', async (relPath: string) => {
+  handle('export:pdf', async (relPath: string, outputs: BlockOutput[] = []) => {
     const note = await vault.getNote(relPath)
     if (!note) throw new Error('That note is no longer in the vault.')
     const settings = await settingsFor(vault.vaultPath)
@@ -838,7 +839,7 @@ export function registerIpc(): void {
       toc: settings.pdfToc,
       headerFooter: settings.pdfHeaderFooter,
       author: settings.pdfAuthor
-    })
+    }, outputs)
   })
 
   handle('export:vault', () => {
