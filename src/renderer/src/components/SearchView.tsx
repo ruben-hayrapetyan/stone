@@ -133,6 +133,7 @@ export function SearchView() {
   const query = useStone((s) => s.searchQuery)
   const options = useStone((s) => s.searchOptions)
   const hits = useStone((s) => s.searchHits)
+  const more = useStone((s) => s.searchMore)
   const searching = useStone((s) => s.searching)
   const runSearch = useStone((s) => s.runSearch)
   const setSearchOptions = useStone((s) => s.setSearchOptions)
@@ -307,7 +308,13 @@ export function SearchView() {
       )}
 
       <div className="searchview__meta">
-        {problem ? null : searching ? 'Searching…' : draft ? searchSummary(hits) : 'Results appear as you type.'}
+        {problem
+          ? null
+          : searching
+            ? 'Searching…'
+            : draft
+              ? searchSummary(hits, more)
+              : 'Results appear as you type.'}
       </div>
 
       <div className="searchview__list">

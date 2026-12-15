@@ -27,6 +27,21 @@ describe('searchSummary (decision 176)', () => {
   })
 })
 
+describe('searchSummary of a search that stopped short (decision 651)', () => {
+  it('says only the first notes are listed, and how to see the rest, when more notes match', () => {
+    expect(searchSummary([holding(40), holding(7)], true)).toBe(
+      '47 matches in 2 notes. Only the first 200 notes are listed; type more to narrow them down.'
+    )
+    expect(searchSummary([scoped(), scoped()], true)).toBe(
+      '2 notes. Only the first 200 notes are listed; type more to narrow them down.'
+    )
+  })
+
+  it('says nothing more when every note that matches is listed', () => {
+    expect(searchSummary([holding(2)], false)).toBe('2 matches in 1 note')
+  })
+})
+
 describe('wordsFirst (decision 176)', () => {
   it('puts the notes that hold the words before those with only similar words, each kept in its order', () => {
     const hits = [similar('s1'), holding(1, 'a'), similar('s2'), holding(4, 'b')]

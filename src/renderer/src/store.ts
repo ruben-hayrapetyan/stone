@@ -71,6 +71,7 @@ export type View =
   | 'canvas'
   | 'library'
 import type { SidePanel } from './lib/side-panels'
+import { SEARCH_LISTED } from './lib/search-summary'
 export type { SidePanel }
 
 export interface Toast {
@@ -290,6 +291,8 @@ interface StoneState {
   searchQuery: string
   searchOptions: SearchOptions
   searchHits: SearchHit[]
+  /** Whether more notes match than the search lists (decision 651). */
+  searchMore: boolean
   searching: boolean
 
   activeViewId: string | null
@@ -762,6 +765,7 @@ export const useStone = create<StoneState>((set, get) => ({
   searchQuery: '',
   searchOptions: { regex: false, caseSensitive: false, wholeWord: false },
   searchHits: [],
+  searchMore: false,
   searching: false,
 
   activeViewId: null,
@@ -1725,17 +1729,20 @@ export const useStone = create<StoneState>((set, get) => ({
     set({ searchQuery: query, searchOptions: merged, searching: true })
     // A query of spaces searches for them, as in VS Code (decision 496).
     if (!query) {
-      set({ searchHits: [], searching: false })
+      set({ searchHits: [], searchMore: false, searching: false })
       return
     }
     try {
-      const hits = await window.stone.search.query(query, { ...merged, limit: 200 })
+      // One more than is listed, to know whether there are more (decision 651).
+      const hits = await window.stone.search.query(query, { ...merged, limit: SEARCH_LISTED + 1 })
       // A slower query that resolves after a newer one must not overwrite it.
-      if (get().searchQuery === query) set({ searchHits: hits })
+      if (get().searchQuery === query) {
+        set({ searchHits: hits.slice(0, SEARCH_LISTED), searchMore: hits.length > SEARCH_LISTED })
+      }
     } catch (err) {
       // A search stopped or refused lists nothing: the rows before it stayed under it, and Replace all with them,
       // which then ran the pattern that had been stopped (third audit, files-search 2).
-      if (get().searchQuery === query) set({ searchHits: [] })
+      if (get().searchQuery === query) set({ searchHits: [], searchMore: false })
       get().toast(describeError(err), 'error')
     } finally {
       set({ searching: false })

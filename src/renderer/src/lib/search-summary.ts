@@ -11,7 +11,10 @@ type Counted = Pick<SearchHit, 'count' | 'matchedTerms'>
 
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
-export function searchSummary(hits: Counted[]): string {
+/** How many notes the vault search lists. It says so when more match, not counting these as all (decision 651). */
+export const SEARCH_LISTED = 200
+
+export function searchSummary(hits: Counted[], more = false): string {
   const holding = hits.filter((hit) => hit.count > 0)
   const similar = hits.filter((hit) => hit.count === 0 && hit.matchedTerms.length > 0).length
   const scoped = hits.length - holding.length - similar
@@ -22,7 +25,8 @@ export function searchSummary(hits: Counted[]): string {
   }
   if (similar > 0) parts.push(`${counted(similar, 'note', 'notes')} with similar words`)
   if (scoped > 0) parts.push(counted(scoped, 'note', 'notes'))
-  return parts.join(', and ')
+  const summary = parts.join(', and ')
+  return more ? `${summary}. Only the first ${SEARCH_LISTED} notes are listed; type more to narrow them down.` : summary
 }
 
 /** The notes that hold the words first, then the rest, each in the order found. */
