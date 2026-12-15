@@ -569,6 +569,7 @@
 | A note exported as HTML or PDF carries its blocks' output (663) | Done 2026-12-15 |
 | A code block or a figure in a callout or a quote is drawn as one (664) | Done 2026-12-15 |
 | A tab's "Open in a new split" opens its note beside its own split, and keeps the tab (665) | Done 2026-12-15 |
+| Tabs closed together come back as they stood (666) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9986,6 +9987,16 @@
     Tests: tests/ui/tab-split-beside.test.ts (three splits; the first split's tab opened in a new split: four splits, A,
     A, B, C, the new one active; seen failing on 639717c, B, C, A).
     Gates: GATES665
+
+666. **Tabs closed together come back as they stood** (2026-12-15, the fourth audit's tabs-windows 13, low). After
+    "Close to the right" on the second of five tabs, three ⌘⇧T gave 01, 02, 03, 05, 04: the closed tabs were remembered
+    left to right, so the rightmost came back first, to a place past the end of a strip still too short for it. They are
+    now remembered right to left (`closedTabs` in `lib/tab-moves.ts`), so they come back left to right, each to its
+    place, which rebuilds the strip whichever tabs were closed together. VS Code restores them as they stood.
+    Tests: tests/unit/tab-moves.test.ts (several listed right to left; five tabs, three closed together and reopened,
+    back in order; for any tabs closed together, reopened until the pane is as it started; failing first; 100%);
+    tests/ui/reopen-closed-together.test.ts (the audit's steps; seen failing on dbf2aad).
+    Gates: GATES666
 
 ## Friction log
 

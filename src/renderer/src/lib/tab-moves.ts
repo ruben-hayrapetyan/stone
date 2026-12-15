@@ -20,11 +20,17 @@ export interface ClosedTab {
 
 export const CLOSED_TAB_LIMIT = 20
 
-/** What to remember of the tabs about to close, in the order they sit. */
+/**
+ * What to remember of the tabs about to close, right to left: the last remembered comes back first, so tabs closed
+ * together come back left to right, each to its place. Left to right, the rightmost came back first into a strip too
+ * short for its place, and the order was lost (decision 666).
+ */
 export function closedTabs(pane: Pane, tabIds: string[]): ClosedTab[] {
-  return pane.tabs.flatMap((tab, index) =>
-    tabIds.includes(tab.id) ? [{ relPath: tab.relPath, paneId: pane.id, index, history: tab.history, historyIndex: tab.index }] : []
-  )
+  return pane.tabs
+    .flatMap((tab, index) =>
+      tabIds.includes(tab.id) ? [{ relPath: tab.relPath, paneId: pane.id, index, history: tab.history, historyIndex: tab.index }] : []
+    )
+    .reverse()
 }
 
 /** Add closed tabs as the newest; a note closed again replaces its older entry. */

@@ -19,8 +19,22 @@ describe('closedTabs', () => {
     expect(closedTabs(p, ['t-b.md'])).toEqual([{ relPath: 'b.md', paneId: 'p1', index: 1, history: [{ relPath: 'x.md', line: 3 }, { relPath: 'b.md', line: null }], historyIndex: 1 }])
   })
 
-  it('lists several in the order they sit, and ignores ids that are not there', () => {
-    expect(closedTabs(pane('p1', ['a.md', 'b.md', 'c.md']), ['t-c.md', 'gone', 't-a.md']).map((c) => c.relPath)).toEqual(['a.md', 'c.md'])
+  it('lists several right to left, so they come back left to right, and ignores ids that are not there', () => {
+    const listed = closedTabs(pane('p1', ['a.md', 'b.md', 'c.md']), ['t-c.md', 'gone', 't-a.md'])
+    expect(listed.map((c) => c.relPath)).toEqual(['c.md', 'a.md'])
+  })
+
+  it('brings tabs closed together back as they stood (decision 666)', () => {
+    const notes = ['01.md', '02.md', '03.md', '04.md', '05.md']
+    const strip = pane('p1', notes)
+    let stack = rememberClosed([], closedTabs(strip, ['t-03.md', 't-04.md', 't-05.md']))
+    let panes = [{ ...strip, tabs: strip.tabs.slice(0, 2) }]
+    for (let n = 0; n < 3; n++) {
+      const { entry, rest } = takeReopenable(stack, () => true)
+      stack = rest
+      panes = reopenInto(panes, 0, entry!, () => `new-${n}`).panes
+    }
+    expect(panes[0].tabs.map((t) => t.relPath)).toEqual(notes)
   })
 })
 
@@ -242,6 +256,27 @@ describe('tab moves, for any tabs and any closing and reopening', () => {
           }
           expect(panes[0].tabs.map((t) => t.relPath)).toEqual(paths)
           expect(stack.length).toBeLessThanOrEqual(CLOSED_TAB_LIMIT)
+        }
+      )
+    )
+  })
+
+  it('reopens tabs closed together, however many and wherever they sat, until the pane is as it started', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.constantFrom('a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'f.md'), { minLength: 1 }),
+        fc.array(fc.boolean(), { minLength: 6, maxLength: 6 }),
+        (paths, closing) => {
+          const start = pane('p1', paths)
+          const ids = start.tabs.filter((_, at) => closing[at]).map((t) => t.id)
+          let stack = rememberClosed([], closedTabs(start, ids))
+          let panes = [{ ...start, tabs: start.tabs.filter((t) => !ids.includes(t.id)) }]
+          while (stack.length > 0) {
+            const { entry, rest } = takeReopenable(stack, () => true)
+            stack = rest
+            panes = reopenInto(panes, 0, entry!, newId).panes
+          }
+          expect(panes[0].tabs.map((t) => t.relPath)).toEqual(paths)
         }
       )
     )
