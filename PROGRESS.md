@@ -527,6 +527,7 @@
 | Back and Forward pass over a note moved to the trash (621) | Done 2026-12-15 |
 | A folder in the breadcrumb shows the folder and writes nothing (622) | Done 2026-12-15 |
 | A split given the keys stays where it was read (623) | Done 2026-12-15 |
+| Two windows on one vault leave the layout of the one closed last (624) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9156,6 +9157,20 @@
     click on the left split's tab leave it there; both seen failing on da1bf3a, at the top).
     Gates: GATES623
 
+624. **Two windows on one vault leave the layout of the one closed last** (2026-12-15, the fourth audit's tabs-windows
+    2, medium). A window wrote its tabs and splits only as they changed, under the vault's path alone (decision 49), so
+    a second window that opened the same vault and a note wrote its one tab over the first window's two splits while the
+    first stayed open; after the second closed and Stone quit, the vault came back with the second window's tab. Main
+    now keeps each window's latest layout and writes it again as the window closes (`createLayoutKeeper` in
+    `main/layouts.ts`), so the window closed last has the last word, as the one left open at a quit is. A window that
+    has since moved to another vault writes nothing for the old one. VS Code also brings an open window to front rather
+    than open a folder twice; Stone has let two windows share a vault since decision 50, and keeps that.
+    Tests: tests/unit/layouts.test.ts (written as they change; the window closed last wins; nothing written for a vault
+    the window left, or by a window that saved none or already closed; layouts.ts in FULLY_COVERED);
+    tests/ui/window-layouts.test.ts (two splits and four tabs in the first window, Home in a second on the same vault,
+    the second closed, quit and launch: the first's come back; seen failing on ee04f85, Home alone).
+    Gates: GATES624
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9529,11 +9544,11 @@ High:
 7. A canvas card cannot be reached from the keyboard (settings-keys 1). Fixed in decision 618.
 
 Medium:
-- Tabs and windows: a second window's layout replacing the first's (tabs-windows 2), Back onto a trashed note (3, fixed
-  in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision 620), the keys nowhere
-  after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a folder note (6, fixed in
-  decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits jumping to its top (9,
-  fixed in decision 623), boards in tabs and splits (10), a rename in another window (11).
+- Tabs and windows: a second window's layout replacing the first's (tabs-windows 2, fixed in decision 624), Back onto a
+  trashed note (3, fixed in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision
+  620), the keys nowhere after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a
+  folder note (6, fixed in decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits
+  jumping to its top (9, fixed in decision 623), boards in tabs and splits (10), a rename in another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the

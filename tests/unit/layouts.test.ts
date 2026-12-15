@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readLayout, writeLayout } from '../../src/main/layouts'
+import { createLayoutKeeper, readLayout, writeLayout } from '../../src/main/layouts'
 
 let root: string
 let file: string
@@ -61,6 +61,45 @@ describe('the saved layouts of vaults', () => {
     const nested = path.join(root, 'fresh', 'layouts.json')
     writeLayout(nested, '/notes/work', layout)
     expect(readLayout(nested, '/notes/work')).toEqual(layout)
+  })
+})
+
+describe('the layouts of windows on one vault (decision 624)', () => {
+  const twoTabs = { ...layout, panes: [{ size: 1, active: 0, tabs: [{ relPath: 'A.md' }, { relPath: 'B.md' }] }] }
+  const home = { ...layout, panes: [{ size: 1, active: 0, tabs: [{ relPath: 'Home.md' }] }] }
+
+  it('are saved as they change, as before', () => {
+    const keeper = createLayoutKeeper(() => file)
+    keeper.write(1, '/notes/work', twoTabs)
+    expect(readLayout(file, '/notes/work')).toEqual(twoTabs)
+  })
+
+  it('leave the vault with the layout of the window closed last, not of the one that changed last', () => {
+    const keeper = createLayoutKeeper(() => file)
+    keeper.write(1, '/notes/work', twoTabs)
+    keeper.write(2, '/notes/work', home)
+    keeper.closed(2, '/notes/work')
+    keeper.closed(1, '/notes/work')
+    expect(readLayout(file, '/notes/work')).toEqual(twoTabs)
+  })
+
+  it('write nothing for a vault the closing window has since left', () => {
+    const keeper = createLayoutKeeper(() => file)
+    keeper.write(1, '/notes/work', twoTabs)
+    keeper.write(2, '/notes/work', home)
+    keeper.closed(1, '/notes/home')
+    expect(readLayout(file, '/notes/work')).toEqual(home)
+  })
+
+  it('write nothing for a window that saved none, or one already closed', () => {
+    const keeper = createLayoutKeeper(() => file)
+    keeper.closed(3, '/notes/work')
+    expect(readLayout(file, '/notes/work')).toBeNull()
+    keeper.write(1, '/notes/work', twoTabs)
+    keeper.closed(1, '/notes/work')
+    keeper.write(2, '/notes/work', home)
+    keeper.closed(1, '/notes/work')
+    expect(readLayout(file, '/notes/work')).toEqual(home)
   })
 })
 

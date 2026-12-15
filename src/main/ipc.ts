@@ -118,7 +118,7 @@ import { htmlToMarkdown } from './html-markdown'
 import { activeVault, activeWindow, allVaults, registerWindow, vaultForWindow } from './windows'
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
-import { readLayout, writeLayout } from './layouts'
+import { createLayoutKeeper, readLayout } from './layouts'
 import { openProblemOf, rememberOpenProblem, vaultProblem } from './vault/check'
 import { copyName } from '@shared/copy-name'
 import { withoutByteOrderMark } from '@shared/line-endings'
@@ -220,8 +220,13 @@ function safeAllTasks(): Task[] {
 }
 
 /** Create this window's vault, wire its events to it alone, and track it. */
+const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')
+const layouts = createLayoutKeeper(layoutsFile)
+
 export function createWindowVault(win: BrowserWindow): Vault {
   const winVault = new Vault()
+  const windowId = win.id
+  win.on('closed', () => layouts.closed(windowId, winVault.vaultPath))
   winVault.snapshotsEnabled = peekSettings().snapshotsEnabled
   winVault.on('vault-event', (event) => {
     if (!win.isDestroyed()) win.webContents.send('vault:event', event)
@@ -462,10 +467,10 @@ export function registerIpc(): void {
   handle('vault:currentPath', () => ({ vaultPath: vault.vaultPath, problem: openProblemOf(requireVault()) }))
 
   // The tabs and splits this window's vault had open, to bring back when it opens again.
-  const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')
   handle('layout:get', () => (vault.vaultPath ? readLayout(layoutsFile(), vault.vaultPath) : null))
   handle('layout:set', (layout: unknown) => {
-    if (vault.vaultPath) writeLayout(layoutsFile(), vault.vaultPath, layout)
+    const win = context.getStore()?.win
+    if (vault.vaultPath && win) layouts.write(win.id, vault.vaultPath, layout)
   })
 
   handle('vault:reindex', async () => {

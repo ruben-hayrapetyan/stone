@@ -30,3 +30,24 @@ export function writeLayout(file: string, vaultPath: string, layout: unknown): v
   fs.writeFileSync(staged, JSON.stringify(all))
   fs.renameSync(staged, file)
 }
+
+/**
+ * Each window's latest layout, written again as the window closes. Windows on one vault share its record, and the one
+ * closed last has the last word: a window wrote its layout only as it changed, so a second window on the vault wrote
+ * over the first's while the first stayed open, and its tabs were what came back (decision 624).
+ */
+export function createLayoutKeeper(file: () => string) {
+  const latest = new Map<number, { vaultPath: string; layout: unknown }>()
+  return {
+    write(windowId: number, vaultPath: string, layout: unknown): void {
+      latest.set(windowId, { vaultPath, layout })
+      writeLayout(file(), vaultPath, layout)
+    },
+    /** A window closing on `vaultPath`; one that has left the vault it last saved for since writes nothing. */
+    closed(windowId: number, vaultPath: string | null): void {
+      const last = latest.get(windowId)
+      latest.delete(windowId)
+      if (last && last.vaultPath === vaultPath) writeLayout(file(), last.vaultPath, last.layout)
+    }
+  }
+}
