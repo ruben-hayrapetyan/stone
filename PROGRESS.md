@@ -534,6 +534,7 @@
 | A settings file edited by hand shows in the window as soon as it is saved (628) | Done 2026-12-15 |
 | With a dialog open, the app menu's commands wait as its shortcuts do (629) | Done 2026-12-15 |
 | Tab in a picker leaves the keys in its field (630) | Done 2026-12-15 |
+| Settings › Line width sets how wide the page's text runs (631) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9257,6 +9258,17 @@
     field, ArrowDown moves the highlight and Escape closes; all three seen failing on c9f1a32, the keys on a row).
     Gates: GATES630
 
+631. **Settings › Line width sets how wide the page's text runs** (2026-12-15, the fourth audit's settings-keys 5,
+    medium). The slider wrote `editorWidth` and said "708px of measure.", but no stylesheet read it: the note set a
+    `--measure` nothing used, and the page's measure was 44.25 times the text size, Notion's 708 px at 16 px, so the
+    page was as wide at 560 as at 1000. The setting now sets that ratio as its width at 16 px text (`applyEditorWidth`,
+    read by `--page-measure` in tokens.css), so the measure still grows with the text size and keeps as many words to a
+    line, as it was made to; the default, 708, is the old ratio. The row now says the width at the text size in use. It
+    is drawn at launch, from Settings and from a settings file edited by hand (decision 628).
+    Tests: tests/ui/line-width.test.ts (560 to 1000 at 16 px text widens the page by 440 px; 800 at 16 px to 20 px text
+    widens it by 200 px; seen failing on 4414d08, by 0 and by 177).
+    Gates: GATES631
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9638,9 +9650,10 @@ Medium:
   splits (10), a rename in another window (11, fixed in decision 627).
 - Settings and keys: a settings file edited by hand (settings-keys 2, fixed in decision 628), shortcuts reaching the
   menu bar from a dialog (3, fixed in decision 629), Tab onto a picker's row (4, fixed in decision 630), the Line width
-  slider (5), focus after the theme picker and Recent vaults (6), a two-key shortcut whose first key opens a dialog (7),
-  menu items never greyed (8), F6 outside the notes view (9), the editor's keys in the shortcuts list (10), a vault
-  theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command without the keys (13).
+  slider (5, fixed in decision 631), focus after the theme picker and Recent vaults (6), a two-key shortcut whose first
+  key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the editor's keys in the shortcuts
+  list (10), a vault theme applied in every vault (11), Limestone and Tango contrast (12), files opened by a command
+  without the keys (13).
 - Figures and outputs: outputs past the sixtieth (figures-outputs 2), a second split's outputs under the wrong block
   (3), a failed block's figure drawn under the next (4), figures in exported HTML (5), run output in exports (6),
   `display()` outside a notebook (7), output held until a program ends (8), a block in a list item (9), blocks and

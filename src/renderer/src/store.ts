@@ -524,6 +524,11 @@ export function applyEditorSize(px: number): void {
   document.documentElement.style.setProperty('--editor-size', `${px}px`)
 }
 
+/** Settings › Line width, the page's measure at 16px text, which grows with the text size as before (decision 631). */
+export function applyEditorWidth(px: number): void {
+  document.documentElement.style.setProperty('--measure-ems', String(px / 16))
+}
+
 export function applyThemeAttribute(theme: Settings['theme']): void {
   document.documentElement.dataset.theme = paintedTheme(theme, window.matchMedia('(prefers-color-scheme: dark)').matches)
 }
@@ -775,6 +780,7 @@ export const useStone = create<StoneState>((set, get) => ({
     const settings = await window.stone.settings.get()
     applyThemeAttribute(settings.theme)
     applyEditorSize(settings.editorFontSize)
+    applyEditorWidth(settings.editorWidth)
     document.documentElement.dataset.vim = settings.vimMode ? 'on' : 'off'
     set({ settings })
     // A hand-edited settings.json that did not read cleanly is said once, here, rather than silently replaced.
@@ -1939,6 +1945,7 @@ export const useStone = create<StoneState>((set, get) => ({
     }
     if (patch.theme) applyThemeAttribute(settings.theme)
     if (patch.editorFontSize !== undefined) applyEditorSize(settings.editorFontSize)
+    if (patch.editorWidth !== undefined) applyEditorWidth(settings.editorWidth)
     if (patch.vimMode !== undefined) {
       document.documentElement.dataset.vim = settings.vimMode ? 'on' : 'off'
     }

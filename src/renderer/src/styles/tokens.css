@@ -82,10 +82,12 @@
    * Notion's measure is 708px at a 16px body, which is 44.25 characters of
    * em-width — a ratio, not a constant. Deriving it keeps the line length right
    * when the reader turns the text size up, instead of packing more words onto
-   * a line that was already as long as it should be.
+   * a line that was already as long as it should be. Settings › Line width sets
+   * the ratio, as its width at 16px (decision 631).
    */
   --editor-size: 16px;
-  --page-measure: calc(44.25 * var(--editor-size));
+  --measure-ems: 44.25;
+  --page-measure: calc(var(--measure-ems) * var(--editor-size));
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.4, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);

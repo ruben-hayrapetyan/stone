@@ -1,5 +1,5 @@
 import type { Settings } from '@shared/types'
-import { applyEditorSize, applyThemeAttribute, useStone } from './store'
+import { applyEditorSize, applyEditorWidth, applyThemeAttribute, useStone } from './store'
 import { readVaultKeys } from './components/VaultSet'
 
 /**
@@ -32,6 +32,7 @@ export function followVaultSettings(): () => void {
 function showSettings(before: Settings | null, settings: Settings): void {
   if (before?.theme !== settings.theme) applyThemeAttribute(settings.theme)
   if (before?.editorFontSize !== settings.editorFontSize) applyEditorSize(settings.editorFontSize)
+  if (before?.editorWidth !== settings.editorWidth) applyEditorWidth(settings.editorWidth)
   if (before?.vimMode !== settings.vimMode) document.documentElement.dataset.vim = settings.vimMode ? 'on' : 'off'
   const themeChanged = before?.activeTheme !== settings.activeTheme || before?.themeFolder !== settings.themeFolder
   const snippetsChanged = JSON.stringify(before?.cssSnippets) !== JSON.stringify(settings.cssSnippets)

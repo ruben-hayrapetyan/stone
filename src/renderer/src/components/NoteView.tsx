@@ -184,7 +184,6 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
   const crumbs = ancestorFolders(relPath)
   const hasNote = (crumb: string): boolean => notes.some((n) => n.relPath === folderNotePath(crumb))
   const defines = folderDefinedBy(relPath)
-  const measure = { '--measure': `${settings?.editorWidth ?? 720}px` } as React.CSSProperties
   const editedOn = note ? toISODate(new Date(note.mtime)) : toISODate(new Date())
   const favorited = settings?.favorites.includes(relPath) ?? false
 
@@ -278,7 +277,7 @@ export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneI
         />
       )}
 
-      <div className="note__wrap" style={measure}>
+      <div className="note__wrap">
         <div className={`page__dressing ${cover ? 'page__dressing--overlap' : ''}`}>
           {icon && (
             <button

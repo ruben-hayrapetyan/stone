@@ -252,7 +252,9 @@ export function SettingsModal() {
             <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
               <div className="row__label">
                 <b>Line width</b>
-                <span>{settings.editorWidth}px of measure.</span>
+                <span>
+                  {Math.round((settings.editorWidth * settings.editorFontSize) / 16)}px of measure at this text size.
+                </span>
               </div>
               <input
                 type="range"
