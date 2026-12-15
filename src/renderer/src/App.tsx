@@ -50,6 +50,7 @@ export function App() {
   const settings = useStone((s) => s.settings)
   const vaultPath = useStone((s) => s.vaultPath)
   const view = useStone((s) => s.view)
+  const switchingVault = useStone((s) => s.switchingVault)
   const zen = useZen((s) => s.on)
   const sidebarOpen = useStone((s) => s.sidebarOpen)
 
@@ -161,67 +162,76 @@ export function App() {
     )
 
   const showSidebar = view === 'notes' && !zen && sidebarOpen
+  // Nothing takes input while the window switches vaults: typing then was saved into the new vault (decision 614).
+  const switching = switchingVault !== null
   const showInspector = view === 'notes' && !zen
 
   return (
-    <div className="app" data-zen={zen || undefined}>
-      <div className="app__body">
-        {!zen && <TitleBar />}
+    <>
+      {switching && (
+        <p className="app__switching" role="status">
+          Opening {switchingVault.slice(switchingVault.lastIndexOf('/') + 1)}…
+        </p>
+      )}
+      <div className="app" data-zen={zen || undefined} inert={switching}>
+        <div className="app__body">
+          {!zen && <TitleBar />}
 
-        <div className="app__panes">
-          {showSidebar && (
-            <>
-              <Sidebar />
-              <ColumnResizer side="right" {...sidebarResize} />
-            </>
-          )}
-
-          <main className="pane">
-            {/* Each editor pane is its own card; any other view is one card (decision 107). */}
-            {view === 'search' || view === 'trash' || view === 'views' || view === 'canvas' || view === 'library' ? (
-              <div className="pane__card">
-                {view === 'search' ? (
-                  <SearchView />
-                ) : view === 'trash' ? (
-                  <TrashView />
-                ) : view === 'views' ? (
-                  <DatabaseView />
-                ) : view === 'canvas' ? (
-                  <CanvasView />
-                ) : (
-                  <LibraryView />
-                )}
-              </div>
-            ) : (
-              <Panes />
+          <div className="app__panes">
+            {showSidebar && (
+              <>
+                <Sidebar />
+                <ColumnResizer side="right" {...sidebarResize} />
+              </>
             )}
-            <TerminalPanel />
-          </main>
 
-          {showInspector && (
-            <>
-              <ColumnResizer side="left" {...inspectorResize} />
-              <SidePanels />
-            </>
-          )}
+            <main className="pane">
+              {/* Each editor pane is its own card; any other view is one card (decision 107). */}
+              {view === 'search' || view === 'trash' || view === 'views' || view === 'canvas' || view === 'library' ? (
+                <div className="pane__card">
+                  {view === 'search' ? (
+                    <SearchView />
+                  ) : view === 'trash' ? (
+                    <TrashView />
+                  ) : view === 'views' ? (
+                    <DatabaseView />
+                  ) : view === 'canvas' ? (
+                    <CanvasView />
+                  ) : (
+                    <LibraryView />
+                  )}
+                </div>
+              ) : (
+                <Panes />
+              )}
+              <TerminalPanel />
+            </main>
+
+            {showInspector && (
+              <>
+                <ColumnResizer side="left" {...inspectorResize} />
+                <SidePanels />
+              </>
+            )}
+          </div>
+          {!zen && <StatusBar />}
         </div>
-        {!zen && <StatusBar />}
+
+        <CommandPalette />
+        <ThemePicker />
+        <NotificationList />
+        <QuickOpen />
+        <RecentVaults />
+        <InlineEdit />
+        <DebugBar />
+        <SettingsModal />
+        <TabSwitcher />
+        <PromptDialog />
+        <ClaudeDialog />
+
+        <Toasts />
+        <ChordNote />
       </div>
-
-      <CommandPalette />
-      <ThemePicker />
-      <NotificationList />
-      <QuickOpen />
-      <RecentVaults />
-      <InlineEdit />
-      <DebugBar />
-      <SettingsModal />
-      <TabSwitcher />
-      <PromptDialog />
-      <ClaudeDialog />
-
-      <Toasts />
-      <ChordNote />
-    </div>
+    </>
   )
 }

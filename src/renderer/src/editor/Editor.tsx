@@ -493,6 +493,9 @@ export function Editor({
   docKeyRef.current = docKey
   const freshOpenRef = useRef({ freshOpen, onOpenedFresh })
   freshOpenRef.current = { freshOpen, onOpenedFresh }
+  // Whether the view taken down for a new docKey had the keys. A note renamed or moved while typed in is rebuilt
+  // under its new path, and the keys were dropped with the old view, so what was typed next was lost (decision 615).
+  const keysToNext = useRef(false)
 
   // Kept in refs so completion sources see fresh data without rebuilding the view.
   const notesRef = useRef(notes)
@@ -975,6 +978,8 @@ export function Editor({
     if (top) requestAnimationFrame(() => scroller.scrollTo({ top }))
     else scroller.scrollTop = 0
     if (fresh) opened?.()
+    if (keysToNext.current) instance.focus()
+    keysToNext.current = false
     // Claude's insertions go to the last editor focused; a note that has just
     // opened has not been clicked yet, so claim it now and let focus correct it.
     setActiveEditor(instance)
@@ -987,6 +992,7 @@ export function Editor({
       // Keep the state so the next visit resumes rather than restarts. Bounded,
       // because a long session opens more notes than anyone needs remembered.
       rememberDoc(docKey, instance.state, scroller.scrollTop)
+      keysToNext.current = instance.hasFocus
       clearActiveEditor(instance)
       unregisterEditor(docKey, instance)
       instance.destroy()

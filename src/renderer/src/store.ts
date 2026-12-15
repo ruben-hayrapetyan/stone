@@ -44,7 +44,7 @@ import { afterRead } from './lib/open-doc'
 import { reloadOpenNote } from './outside-change'
 import { restoreVersion } from './restore-version'
 import { saveFailed, saveSucceeded } from './save-retry'
-import { movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
+import { movesSettled, movingOnDisk, noteBackOnDisk, noteRemovedOnDisk } from './deleted-notes'
 import { recentNotesMoved } from './recents'
 import { canvasSaves } from './canvas-saves'
 import { fileChangedOnDisk } from './file-changes'
@@ -225,6 +225,11 @@ interface StoneState {
   settings: Settings | null
   /** What *this window* has open. Every window has its own vault now. */
   vaultPath: string | null
+  /**
+   * The folder this window is switching to, from the moment it was asked until the page reloads into it. Typing in
+   * those seconds was saved into the new vault under the old note's path (decision 614).
+   */
+  switchingVault: string | null
   stats: VaultStats | null
 
   view: View
@@ -462,6 +467,9 @@ let toastSeq = 0
 const saves = createSaveQueue((relPath) => writeDoc(relPath), 900)
 
 async function writeDoc(relPath: string): Promise<void> {
+  // Not while a move or rename Stone makes is under way, which would write the old path back beside the moved note:
+  // the note's buffer follows the move, and its save is made again under the new path (decision 615).
+  await movesSettled()
   // Read at write time, so a save queued behind another writes the newest text.
   const doc = useStone.getState().docs[relPath]
   if (!doc || doc.deletedOnDisk || doc.notUtf8) return
@@ -708,6 +716,7 @@ export const useStone = create<StoneState>((set, get) => ({
   ready: false,
   settings: null,
   vaultPath: null,
+  switchingVault: null,
   stats: null,
 
   view: 'notes',
@@ -1963,10 +1972,12 @@ export const useStone = create<StoneState>((set, get) => ({
 
   async openVault(vaultPath) {
     await switchingVaults(async () => {
+      set({ switchingVault: vaultPath })
       try {
         await window.stone.vault.open(vaultPath)
         reloadIntoVault()
       } catch (err) {
+        set({ switchingVault: null })
         get().toast(describeError(err), 'error')
       }
     })

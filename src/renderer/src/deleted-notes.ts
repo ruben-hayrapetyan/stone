@@ -1,4 +1,5 @@
 import { isDocTarget, useStone } from './store'
+import { createMoveGate } from './lib/move-gate'
 
 /**
  * A note deleted outside Stone, by another app or a sync, while it is open.
@@ -17,7 +18,7 @@ import { isDocTarget, useStone } from './store'
  * path, and never while one is under way.
  */
 const SETTLE_MS = 400
-let movesUnderWay = 0
+const moves = createMoveGate()
 
 function setDeleted(relPath: string, deletedOnDisk: boolean): void {
   useStone.setState((state) =>
@@ -26,17 +27,17 @@ function setDeleted(relPath: string, deletedOnDisk: boolean): void {
 }
 
 /** Run a move Stone makes itself, so the paths it removes are not taken for deletions. */
-export async function movingOnDisk<T>(act: () => Promise<T>): Promise<T> {
-  movesUnderWay++
-  try {
-    return await act()
-  } finally {
-    movesUnderWay--
-  }
+export function movingOnDisk<T>(act: () => Promise<T>): Promise<T> {
+  return moves.during(act)
+}
+
+/** Resolves once no move Stone makes is under way, for a note's save to write where the note went (decision 615). */
+export function movesSettled(): Promise<void> {
+  return moves.settled()
 }
 
 async function checkRemoved(relPath: string): Promise<void> {
-  if (movesUnderWay > 0) {
+  if (moves.underWay()) {
     setTimeout(() => void checkRemoved(relPath), SETTLE_MS)
     return
   }
