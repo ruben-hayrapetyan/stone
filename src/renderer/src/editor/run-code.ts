@@ -15,6 +15,7 @@ import { displayElement } from './run-output'
 import { createHeldOutput } from './held-output'
 import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
+import { framed, quoteFrame } from './quote-frame'
 import { runBatches, stopsRunAll } from './run-order'
 import { FENCE_MARK, factsOf } from './line-facts'
 import type { OutputChunk } from '@shared/output-html'
@@ -573,6 +574,8 @@ export interface RunnableFence {
   code: string
   startLine: number
   endLine: number
+  /** How deep in quotes the block is: one in a callout is drawn in its tint (decision 664). */
+  depth: number
 }
 
 function overrides(): Record<string, string> {
@@ -629,7 +632,7 @@ export function runnableFences(doc: Text): RunnableFence[] {
     // Only its own mark closes a block, so a `~~~` block may hold a ``` line (decision 239).
     if (!closesFence(text, open)) continue
 
-    const info = open.info
+    const { info, depth } = open
     open = null
     const language = languageFor(info, table)
     if (!language) continue
@@ -642,7 +645,8 @@ export function runnableFences(doc: Text): RunnableFence[] {
       language,
       code: code.join('\n'),
       startLine: start,
-      endLine: n
+      endLine: n,
+      depth
     })
   }
 
@@ -1021,11 +1025,11 @@ class RunWidget extends WidgetType {
 export function runWidgetRanges(state: EditorState): Range<Decoration>[] {
   const notePath = state.facet(notePathFacet)
   const notebook = notebookDoc(state.doc)
-  return runnableFences(state.doc).map((fence) =>
-    Decoration.widget({
-      widget: new RunWidget(fenceKey(notePath, fence, state), fence, notePath, notebook),
-      block: true,
-      side: 1
-    }).range(state.doc.line(fence.endLine).to)
-  )
+  return runnableFences(state.doc).map((fence) => {
+    const run = new RunWidget(fenceKey(notePath, fence, state), fence, notePath, notebook)
+    // Under a block in a callout or a quote, the bar is in its tint or beside its bar (decision 664).
+    const frame = quoteFrame(state.doc, fence.startLine, fence.endLine, fence.depth)
+    const under = state.doc.line(fence.endLine).to
+    return Decoration.widget({ widget: framed(run, frame), block: true, side: 1 }).range(under)
+  })
 }

@@ -49,6 +49,16 @@
   border-radius: 0 0 var(--r-sm) var(--r-sm);
 }
 
+/* A run bar under a block that ends its callout carries the callout's end, so the line above it does not
+   (decision 664). */
+.cm-line.tok-line-callout-last:has(+ .cm-block--callout) {
+  padding-bottom: 0;
+}
+
+.cm-line.tok-line-callout-last:has(+ .cm-block--callout)::after {
+  border-radius: 0;
+}
+
 .cm-embed {
   display: block;
   border-radius: var(--r-md);
@@ -753,6 +763,16 @@
   font-family: var(--font-ui);
   font-size: var(--t-xs);
   padding: var(--sp-1) 0 var(--sp-2);
+}
+
+/* Under a block in a callout or a quote, the bar lines up with the block's plate (decision 664). */
+.cm-run.cm-block--callout {
+  padding-left: var(--sp-5);
+  padding-right: var(--sp-4);
+}
+
+.cm-run.cm-block--quote {
+  padding-left: 14px;
 }
 
 .cm-run__bar {

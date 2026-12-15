@@ -33,8 +33,9 @@ export function codeBlocks(lines: string[]): CodeBlock[] {
   const blocks: CodeBlock[] = []
   let i = 0
   while (i < lines.length) {
+    // A block in a quote is not one here: the language tools map its code's columns to the note's (decision 664).
     const open = fenceOpening(lines[i])
-    if (!open) {
+    if (!open || open.depth > 0) {
       i++
       continue
     }

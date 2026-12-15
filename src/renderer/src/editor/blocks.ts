@@ -54,8 +54,9 @@ export function blockAt(view: EditorView, lineNumber: number): BlockRange {
   const doc = view.state.doc
   const text = doc.line(lineNumber).text
 
+  // A block in a quote moves with its quote (decision 664).
   const fence = fenceOpening(text)
-  if (fence) {
+  if (fence && fence.depth === 0) {
     for (let n = lineNumber + 1; n <= doc.lines; n++) {
       if (closesFence(doc.line(n).text, fence)) return { first: lineNumber, last: n }
     }

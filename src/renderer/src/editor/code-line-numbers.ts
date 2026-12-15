@@ -8,7 +8,8 @@ import { syntaxTree } from '@codemirror/language'
  * traceback's line had to be counted by hand. The number is an attribute that
  * CSS draws, not text, so copying the code does not copy it.
  */
-const FENCE = /^\s*(`{3,}|~{3,})/
+/** A closing fence, at the margin or in a quote (decision 664). */
+const FENCE = /^[ \t]*(?:>[ \t]*)*(`{3,}|~{3,})/
 
 function numbers(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()

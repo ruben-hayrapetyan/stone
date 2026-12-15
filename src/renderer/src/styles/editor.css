@@ -776,6 +776,61 @@
 }
 
 /*
+ * A code block in a callout or a quote (decision 664): the plate sits inside the callout's padding or beside the
+ * quote's bar, and the code inside the plate. The plate is painted over the callout's tint, which is at the same depth.
+ */
+.cm-line.tok-line-code.tok-line-callout {
+  padding-left: calc(var(--sp-5) + var(--sp-4) + var(--wrap-indent, 0ch));
+  padding-right: calc(var(--sp-4) + var(--sp-4));
+}
+
+/*
+ * The plate paints the callout's tint around itself: the `::after` that tints a callout's other lines draws a code
+ * line's number here. Both stay below the selection layer, as the plate does.
+ */
+.cm-line.tok-line-code.tok-line-callout::before {
+  z-index: -9;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--bg-surface), var(--bg-surface)) var(--sp-5) 0 /
+      calc(100% - var(--sp-5) - var(--sp-4)) 100% no-repeat,
+    var(--callout-bg, var(--bg-surface));
+}
+
+.cm-line.tok-line-code.tok-line-callout::after {
+  background: none;
+}
+
+.cm-line.tok-line-code-last.tok-line-callout-last:not(:has(+ .cm-block--callout))::before {
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+}
+
+.cm-line.tok-line-code.tok-line-callout[data-code-line] {
+  padding-left: calc(var(--sp-5) + var(--sp-4) + 2.4em + var(--wrap-indent, 0ch));
+}
+
+.cm-line.tok-line-code.tok-line-callout[data-code-line]::after {
+  left: var(--sp-5);
+  z-index: auto;
+}
+
+.cm-line.tok-line-code.tok-line-quote {
+  padding-left: calc(14px + var(--sp-4) + var(--wrap-indent, 0ch));
+}
+
+.cm-line.tok-line-code.tok-line-quote::before {
+  left: 14px;
+}
+
+.cm-line.tok-line-code.tok-line-quote[data-code-line] {
+  padding-left: calc(14px + var(--sp-4) + 2.4em + var(--wrap-indent, 0ch));
+}
+
+.cm-line.tok-line-code.tok-line-quote[data-code-line]::after {
+  left: 14px;
+}
+
+/*
  * The header bar, standing in for the ```` ```lang ```` line.
  *
  * It occupies that line rather than sitting above the block, so the plate and

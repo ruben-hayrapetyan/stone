@@ -10,7 +10,8 @@ import { TAB_WIDTH, bracketDepths, indentLevels, indentWidth, leadingColumns } f
  * wrapped rows start.
  */
 
-const FENCE = /^\s*(`{3,}|~{3,})\s*$/
+/** A closing fence, at the margin or in a quote (decision 664). */
+const FENCE = /^[ \t]*(?:>[ \t]*)*(`{3,}|~{3,})\s*$/
 
 interface Span {
   /** First and last line numbers of the code, 1-based as CodeMirror counts. */

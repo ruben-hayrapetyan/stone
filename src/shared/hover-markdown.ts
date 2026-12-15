@@ -5,7 +5,7 @@
  * nothing; a link shows as its words.
  */
 
-import { closesFence, fenceOpening } from './fences'
+import { closesFence, fenceBodyLines, fenceOpening } from './fences'
 import { headingText } from './sections'
 
 export interface HoverPart {
@@ -52,7 +52,8 @@ export function hoverBlocks(markdown: string): HoverBlock[] {
       endParagraph()
       const body: string[] = []
       for (n++; n < lines.length && !closesFence(lines[n], fence); n++) body.push(lines[n])
-      blocks.push({ kind: 'code', lang: fence.info.split(/\s/)[0], text: body.join('\n') })
+      const text = fenceBodyLines(line, body).join('\n')
+      blocks.push({ kind: 'code', lang: fence.info.split(/\s/)[0], text })
       continue
     }
     if (!line.trim()) endParagraph()

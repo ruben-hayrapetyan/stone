@@ -22,10 +22,10 @@ const NESTED = ['````md', '```js', '#inner [[Missing]]', '```', '````', '#outer'
 
 describe('a fence’s opening and closing lines', () => {
   it('opens on three or more backticks or tildes, with what follows as its info', () => {
-    expect(fenceOpening('```js title')).toEqual({ mark: '```', info: 'js title' })
-    expect(fenceOpening('  ~~~~ ')).toEqual({ mark: '~~~~', info: '' })
+    expect(fenceOpening('```js title')).toEqual({ mark: '```', info: 'js title', depth: 0 })
+    expect(fenceOpening('  ~~~~ ')).toEqual({ mark: '~~~~', info: '', depth: 0 })
     expect([fenceOpening('``x'), fenceOpening('text ```'), fenceOpening('```a```')]).toEqual([null, null, null])
-    expect(fenceOpening('~~~ a`b')).toEqual({ mark: '~~~', info: 'a`b' })
+    expect(fenceOpening('~~~ a`b')).toEqual({ mark: '~~~', info: 'a`b', depth: 0 })
   })
 
   it('closes on the same character, at least as many, and nothing after', () => {

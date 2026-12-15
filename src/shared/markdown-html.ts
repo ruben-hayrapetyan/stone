@@ -674,7 +674,9 @@ export function markdownToHtml(markdown: string, options: MarkdownOptions = {}):
 
     // `!` is allowed in front of the name: it turns the editor's suggestions
     // off for the block and means nothing at all out here — see `fenceInfo`.
-    const opening = fenceOpening(line)
+    // A fence in a quote is the quote's: its lines are gathered and printed inside it (decision 664).
+    const found = fenceOpening(line)
+    const opening = found?.depth === 0 ? found : null
     if (opening) {
       flushParagraph()
       flushTable()

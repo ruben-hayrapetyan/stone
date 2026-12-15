@@ -6,7 +6,7 @@ import { headingIndex, headingText, linkTarget, splitTarget, type Target } from 
 import { decodePath, LINK_INSIDE, linkDestination, markdownLinkGoal } from './markdown-link'
 import { setextAsAtx } from './setext'
 import type { LspDiagnostic } from './lsp-docs'
-import { closesFence, fenceOpening, type FenceOpening } from './fences'
+import { closesFence, fenceBodyLines, fenceOpening, type FenceOpening } from './fences'
 
 /**
  * What is wrong in a note, as VS Code's Problems panel lists it for code: a
@@ -293,18 +293,20 @@ function dateProblems(visible: string, line: number, add: Add): void {
  */
 function queryProblems(lines: string[], fenceLine: number, body: number[], lookup: ProblemLookup, add: Add): void {
   const placed = new Set<string>()
-  for (const i of body) {
-    const text = lines[i]
+  // A query in a callout is read without its quote marks (decision 664).
+  const texts = fenceBodyLines(lines[fenceLine], body.map((i) => lines[i]))
+  for (const [at, i] of body.entries()) {
+    const text = texts[at]
     const alone = parseQuery(text)
     for (const warning of alone.warnings) {
       placed.add(warning)
-      add(i, 0, text.length, 'warning', 'query', warning)
+      add(i, 0, lines[i].length, 'warning', 'query', warning)
     }
     if (alone.viewRef && !lookup.view(alone.viewRef)) {
-      add(i, 0, text.length, 'error', 'query', `There is no saved view named "${alone.viewRef}".`)
+      add(i, 0, lines[i].length, 'error', 'query', `There is no saved view named "${alone.viewRef}".`)
     }
   }
-  const whole = parseQuery(body.map((i) => lines[i]).join('\n'))
+  const whole = parseQuery(texts.join('\n'))
   for (const warning of whole.warnings) {
     if (!placed.has(warning)) add(fenceLine, 0, lines[fenceLine].length, 'warning', 'query', warning)
   }

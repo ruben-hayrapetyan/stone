@@ -117,7 +117,9 @@ function scanBlocks(doc: Text): CodeBlock[] {
     const text = doc.line(n).text
 
     if (!mark) {
-      const fence = fenceOpening(text)
+      // A block in a quote is left to the editor's other readers: suggestions read code at the margin (decision 664).
+      const opening = fenceOpening(text)
+      const fence = opening?.depth === 0 ? opening : null
       if (!fence && !MATH_FENCE_RE.test(text)) continue
 
       const info = fence ? fence.info.split(/\s/)[0] : '$$'
@@ -135,7 +137,7 @@ function scanBlocks(doc: Text): CodeBlock[] {
       continue
     }
 
-    if (mark === '$$' ? MATH_FENCE_RE.test(text) : closesFence(text, { mark })) {
+    if (mark === '$$' ? MATH_FENCE_RE.test(text) : closesFence(text, { mark, depth: 0 })) {
       close(n)
       continue
     }

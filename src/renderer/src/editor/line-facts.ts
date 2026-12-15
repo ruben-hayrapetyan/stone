@@ -71,8 +71,8 @@ function footnoteMarks(text: string): { at: number; id: string | null; label: bo
 }
 /** `$$E = mc^2$$` alone on its line, once trimmed. */
 export const MATH_ALONE_RE = /^\$\$(?!\s*$)([\s\S]+?)\$\$$/
-/** A line the handles, line classes and run bars count as opening or closing code. */
-export const FENCE_MARK_RE = /^\s*(```|~~~)/
+/** A line the handles, line classes and run bars count as opening or closing code, in a quote too (decision 664). */
+export const FENCE_MARK_RE = /^[ \t]*(?:>[ \t]*)*(```|~~~)/
 /** A line Git writes around a conflict: `<<<<<<< HEAD`, `||||||| base`, `=======`, `>>>>>>> origin/main`. */
 export const CONFLICT_MARKER_RE = /^(?:[<>|]{7}(?: .*)?|={7})$/
 

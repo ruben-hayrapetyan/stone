@@ -8,12 +8,14 @@ export interface Fence {
   end: number
 }
 
-/** A fenced region, with the mark that opened it: only that mark closes it. */
+/** A fenced region, with the mark that opened it and how deep in quotes: only that mark, as deep, closes it. */
 interface Region extends Fence {
   mark: string
+  depth: number
 }
 
-export const FENCE_RE = /^\s*(```|~~~)\s*(\S*)/
+/** A fence line, at the margin or in a quote (decision 664). */
+export const FENCE_RE = /^[ \t]*(?:>[ \t]*)*(```|~~~)\s*(\S*)/
 /**
  * `$$` alone on a line, which opens and closes display maths the way ``` does,
  * so that maths hides its own markup and skips the inline passes like code.
@@ -90,15 +92,15 @@ export class FenceIndex {
  * which line that was; past the end it says `doc.lines + 1`.
  */
 function scan(doc: Text, from: number, regions: Region[], stop: (n: number) => boolean): number {
-  let open: { mark: string; lang: string; start: number } | null = null
+  let open: Omit<Region, 'end'> | null = null
   for (let n = from; n <= doc.lines; n++) {
     if (open === null && stop(n)) return n
     const text = doc.line(n).text
     const math = MATH_FENCE_RE.test(text)
     if (open === null) {
       const fence = fenceOpening(text)
-      if (fence) open = { mark: fence.mark, lang: fence.info.split(/\s/)[0], start: n }
-      else if (math) open = { mark: '$$', lang: 'math', start: n }
+      if (fence) open = { mark: fence.mark, depth: fence.depth, lang: fence.info.split(/\s/)[0], start: n }
+      else if (math) open = { mark: '$$', depth: 0, lang: 'math', start: n }
       continue
     }
     // Its own mark, at least as long, with nothing after, as the markdown parser reads it (decision 239).

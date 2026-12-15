@@ -67,7 +67,6 @@ import {
   SvgWidget,
   CalloutTitleWidget,
   TableWidget,
-  type TableFrame,
   TocWidget,
   embedWidget,
   focusCell
@@ -82,6 +81,8 @@ import { holdRevealWhileClicking } from './click-hold'
 import { stepOntoFence } from '../lib/fence-landing'
 import { FENCE_RE, MATH_FENCE_RE, fenceField, fencesOf } from './fence-index'
 import { fenceIdField } from './fence-ids'
+import { framed, quoteFrame } from './quote-frame'
+import { fenceBodyLines } from '@shared/fences'
 import {
   CALLOUT_OPEN_RE,
   CONFLICT,
@@ -593,27 +594,21 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
     if (!isDiagram && !isDrawing && !isMath && !isQuery && !isToc && !figure) continue
     if (sectionLive(fence.start, fence.end)) continue
 
-    const source: string[] = []
-    for (let i = fence.start + 1; i < fence.end; i++) source.push(doc.line(i).text)
-    const body = source.join('\n')
-    claim(
-      fence.start,
-      fence.end,
-      Decoration.replace({
-        widget: figure
-          ? new VizWidget(figure, body, figure === 'algo' && awaitingClaude(body))
-          : isDiagram
-            ? new MermaidWidget(body)
-            : isDrawing
-              ? new SvgWidget(body)
-              : isQuery
-                ? new QueryWidget(body)
-                : isToc
-                  ? new TocWidget(contentsEntries(doc.toString(), body), contentsLevels(body))
-                  : formula(body, true),
-        block: true
-      })
-    )
+    const body = fenceLines(doc, fence.start, fence.end)
+    const widget = figure
+      ? new VizWidget(figure, body, figure === 'algo' && awaitingClaude(body))
+      : isDiagram
+        ? new MermaidWidget(body)
+        : isDrawing
+          ? new SvgWidget(body)
+          : isQuery
+            ? new QueryWidget(body)
+            : isToc
+              ? new TocWidget(contentsEntries(doc.toString(), body), contentsLevels(body))
+              : formula(body, true)
+    // A figure in a callout or a quote is drawn in its tint or beside its bar (decision 664).
+    const frame = quoteFrame(doc, fence.start, fence.end, fence.depth)
+    claim(fence.start, fence.end, Decoration.replace({ widget: framed(widget, frame), block: true }))
   }
 
   // GFM tables, in prose, a quote or a callout (third audit, editor 6): the rows of one are as deep in quotes.
@@ -648,7 +643,7 @@ function computeBlockRegions(state: EditorState, handlers: LivePreviewHandlers):
           if (i === n + 1) continue
           rows.push(splitRow(row(i).row))
         }
-        const widget = new TableWidget(rows, align, n, tableFrame(doc, n, end, depth))
+        const widget = new TableWidget(rows, align, n, quoteFrame(doc, n, end, depth))
         claim(n, end, Decoration.replace({ widget, block: true }), true)
       }
       n = end + 1
@@ -722,11 +717,11 @@ function buildBlockLayer(state: EditorState, handlers: LivePreviewHandlers): Blo
   return { claimed, regions, set: Decoration.set(ranges, true) }
 }
 
-/** The quote or callout a table stands in, which its widget draws around it (third audit, editor 6). */
-function tableFrame(doc: Text, fromLine: number, toLine: number, depth: number): TableFrame | null {
-  if (depth === 0) return null
-  const callout = calloutRuns(doc).find((run) => run.depth === depth && run.start < fromLine && run.end >= toLine)
-  return { callout: callout?.kind ?? null, last: callout?.end === toLine }
+/** The code between a fence's lines, without the quote marks of one in a callout or a quote (decision 664). */
+function fenceLines(doc: Text, start: number, end: number): string {
+  const lines: string[] = []
+  for (let n = start + 1; n < end; n++) lines.push(doc.line(n).text)
+  return fenceBodyLines(doc.line(start).text, lines).join('\n')
 }
 
 /** The first and last lines that ranges of the note cover, or none. */
@@ -802,14 +797,8 @@ function buildDecorations(
         !claimed.has(line.number) &&
         isPlainCode(fence.lang)
       ) {
-        const code: string[] = []
-        for (let i = fence.start + 1; i < fence.end; i++) code.push(doc.line(i).text)
-        pushReplace(
-          state,
-          base,
-          line.to,
-          Decoration.replace({ widget: new CodeHeaderWidget(fence.lang, code.join('\n')) })
-        )
+        const code = fenceLines(doc, fence.start, fence.end)
+        pushReplace(state, base, line.to, Decoration.replace({ widget: new CodeHeaderWidget(fence.lang, code) }))
       }
 
       // Lines the block layer has replaced wholesale are not ours to decorate;
@@ -1303,6 +1292,10 @@ function buildDecorations(
             pushMark(state, node.from, node.to, Decoration.mark({ class: 'tok-mark' }))
           } else if (name === 'HeaderMark') {
             pushReplace(state, node.from, line.from + hiddenMarkEnd(line.text, node.from - line.from, node.to - line.from))
+          } else if (name === 'QuoteMark' && fencesOf(doc).has(line.number)) {
+            // In a code block in a quote the mark's own space goes with it, or the code sits a column in
+            // (decision 664).
+            pushReplace(state, node.from, node.to + (/[ \t]/.test(doc.sliceString(node.to, node.to + 1)) ? 1 : 0))
           } else {
             pushReplace(state, node.from, node.to)
           }
@@ -1383,6 +1376,8 @@ function buildLineDecorations(view: EditorView): DecorationSet {
         add(n, 'tok-line-code-last')
         if (!live.has(n)) add(n, 'tok-line-code-shut')
       }
+      // A block in a quote keeps the quote's bar beside its fence lines too (decision 664).
+      if (facts.is(n, QUOTE)) add(n, 'tok-line-quote')
       continue
     }
     if (fence) add(n, 'tok-line-code')

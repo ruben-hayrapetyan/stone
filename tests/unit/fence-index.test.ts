@@ -12,6 +12,7 @@ function lineByLine(doc: Text): Map<number, { lang: string; start: number; end: 
   const MATH_FENCE_RE = /^\s*\$\$\s*$/
   const info = new Map<number, { lang: string; start: number; end: number }>()
   let mark = ''
+  let depth = 0
   let start = 0
   let lang = ''
   for (let n = 1; n <= doc.lines; n++) {
@@ -21,16 +22,18 @@ function lineByLine(doc: Text): Map<number, { lang: string; start: number; end: 
       const fence = fenceOpening(text)
       if (fence) {
         mark = fence.mark
+        depth = fence.depth
         lang = fence.info.split(/\s/)[0]
         start = n
       } else if (math) {
         mark = '$$'
+        depth = 0
         lang = 'math'
         start = n
       }
       continue
     }
-    if (mark === '$$' ? math : closesFence(text, { mark })) {
+    if (mark === '$$' ? math : closesFence(text, { mark, depth })) {
       for (let i = start; i <= n; i++) info.set(i, { lang, start, end: n })
       mark = ''
       continue
@@ -189,7 +192,10 @@ describe('fenceField and fencesOf', () => {
 })
 
 describe('updateFences, for any note and any edit', () => {
-  const line = fc.constantFrom('```', '```js', '~~~', '$$', '  ```', 'prose', 'let a = 1', '', '- item', '$$ not maths')
+  const line = fc.constantFrom(
+    '```', '```js', '~~~', '$$', '  ```', 'prose', 'let a = 1', '', '- item', '$$ not maths',
+    '> ```', '> ```py', '>> ```', '> x'
+  )
   const note = fc.array(line, { maxLength: 30 }).map((lines) => lines.join('\n'))
   const insert = fc.array(line, { maxLength: 4 }).map((lines) => lines.join('\n'))
 

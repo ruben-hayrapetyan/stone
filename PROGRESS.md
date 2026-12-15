@@ -567,6 +567,7 @@
 | Reading a vault reads its notes several at once, and counts each note's words once (661) | Done 2026-12-15 |
 | A note exported as HTML carries its figures drawn (662) | Done 2026-12-15 |
 | A note exported as HTML or PDF carries its blocks' output (663) | Done 2026-12-15 |
+| A code block or a figure in a callout or a quote is drawn as one (664) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9945,6 +9946,35 @@
     block and not under a figure; for any output, its text reads back as printed and each output goes to one block at
     most; 100%, and markdown-html stays at 100%); the export and print scenarios.
     Gates: GATES663
+
+664. **A code block or a figure in a callout or a quote is drawn as one** (2026-12-15, the fourth audit's
+    figures-outputs 10, medium). A fence was taken to start at the margin, so a Python block in a `[!note]` read as two
+    lines of prose with no Run, and a chart in a callout as three lines of text, where Obsidian, and Stone's own export,
+    draw them. A fence is now read past its quote marks, as decision 544 read a table: `fenceOpening` records how deep
+    in quotes it is, `closesFence` closes it only at that depth, and `fenceBodyLines` takes the marks off, each with the
+    one space that belongs to it, so the code keeps its own indent (`shared/fences.ts`). Every reader that pairs fences
+    gets it: the vault's tags and links, problems, link rewriting, words, the outline, the figure list, hovers and the
+    editor's fence index read the block's lines as code, and a query in a callout is checked without its marks. In the
+    editor the block has its plate, header, line numbers, Run bar and output, and a figure is drawn; the figures and the
+    Run bar are drawn in the callout's tint or beside the quote's bar (`FramedWidget` and `quoteFrame` in
+    `editor/quote-frame.ts`, where 544's table frame moved). In a callout the plate paints the tint around itself, as
+    the `::after` that tints a callout's lines draws a code line's number there, and a quote mark's own space is hidden
+    in code, or the code sat a column in. Left as they were: the language tools (a language server's suggestions and
+    fixes, Format, breakpoints and the debugger, and code suggestions) read only blocks at the margin, since they map
+    the code's columns to the note's; the export already printed a quote's blocks inside it; and a fence that its quote
+    ends before it closes runs on, as an unclosed fence at the margin does, where CommonMark ends it with the quote. A
+    quote that opens with a block moves whole by its handle, not the block alone. The import's own fence reader, which
+    escapes pipes in tables, still reads fences at the margin only. Seen in the app: a block run in a callout and in a
+    quote, its output under it in the frame, a chart drawn in its callout, and a callout ending with a block rounded off
+    under its output.
+    Tests: tests/unit/fence-in-quote.test.ts (a fence's marks read, closed only at its depth and taken off its code; the
+    readers of a note with a block in a callout, the export unchanged, the language tools left out; a quote opening with
+    a block moved whole; the fence index, line facts, figure list and outline; for any depth and code, opened, closed
+    and read back; failing first), with tests/unit/fence-index.test.ts's random notes now holding quoted fences;
+    tests/ui/fence-in-callout.test.ts (run bars in the callout's tint and beside the quote's bar, the code on its plate
+    without marks, the block run without them, and the chart drawn in its callout; failing on e8b00fa, none of them
+    drawn); the code block, callout, quote, run, figure, fold and hover scenarios.
+    Gates: GATES664
 
 ## Friction log
 
