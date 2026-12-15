@@ -14,7 +14,16 @@ import { treeLabel } from '../lib/tree-label'
  * the app. Anything else in a watched folder is still listed, searchable and
  * linkable; it just has nothing here that can draw it.
  */
-export function DocumentPane({ absPath, paneIndex }: { absPath: string; paneIndex: number }) {
+/** `placeKey` names the tab and file, so the PDF in it comes back at its page and zoom (decision 625). */
+export function DocumentPane({
+  absPath,
+  paneIndex,
+  placeKey
+}: {
+  absPath: string
+  paneIndex: number
+  placeKey: string
+}) {
   const documents = useStone((s) => s.documents)
   const notes = useStone((s) => s.notes)
   const openNote = useStone((s) => s.openNote)
@@ -175,7 +184,7 @@ export function DocumentPane({ absPath, paneIndex }: { absPath: string; paneInde
           <pre>{text.slice(0, 60000)}</pre>
         </div>
       ) : url ? (
-        <PdfViewer doc={doc} url={url} />
+        <PdfViewer key={placeKey} doc={doc} url={url} placeKey={placeKey} />
       ) : (
         <div className="empty">
           <div className="empty__inner">

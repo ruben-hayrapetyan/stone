@@ -528,6 +528,7 @@
 | A folder in the breadcrumb shows the folder and writes nothing (622) | Done 2026-12-15 |
 | A split given the keys stays where it was read (623) | Done 2026-12-15 |
 | Two windows on one vault leave the layout of the one closed last (624) | Done 2026-12-15 |
+| A PDF tab keeps its page and zoom while it stays open (625) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9171,6 +9172,19 @@
     the second closed, quit and launch: the first's come back; seen failing on ee04f85, Home alone).
     Gates: GATES624
 
+625. **A PDF tab keeps its page and zoom while it stays open** (2026-12-15, the fourth audit's tabs-windows 7, medium).
+    A paper read to page 3 at 150 % started over at page 1 and 100 % after a look at a note's tab, as the viewer kept
+    its page and zoom only while it was drawn. They are now kept by tab and file while Stone runs (`lib/pdf-places.ts`),
+    and a tab shown again, or a PDF Back returns to in it, comes back there, as a note's tab does (decision 611). A PDF
+    opened afresh in a new tab starts at its first page, as a note starts at its top. The file is part of the key
+    because a preview tab shows one file after another under one id. The 64 places left longest ago go first; the scroll
+    within a page is not kept.
+    Tests: tests/unit/pdf-places.test.ts (nowhere for a new tab, the last place kept, apart by tab and file, the oldest
+    let go past 64, and for any tabs and files the last place kept; pdf-places.ts in FULLY_COVERED);
+    tests/ui/pdf-tab-place.test.ts (a three-page PDF read to page 3 at 150 % comes back there after a note's tab, and
+    opened afresh starts at page 1 and 100 %; the first seen failing on a453f6e).
+    Gates: GATES625
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9547,8 +9561,9 @@ Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2, fixed in decision 624), Back onto a
   trashed note (3, fixed in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision
   620), the keys nowhere after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a
-  folder note (6, fixed in decision 622), a PDF tab's page and zoom (7), a new split's place (8), one note in two splits
-  jumping to its top (9, fixed in decision 623), boards in tabs and splits (10), a rename in another window (11).
+  folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8),
+  one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and splits (10), a rename in
+  another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the

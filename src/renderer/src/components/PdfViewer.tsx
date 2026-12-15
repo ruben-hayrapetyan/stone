@@ -3,6 +3,7 @@ import type { LibraryDoc } from '@shared/types'
 import { useStone } from '../store'
 import { IconChevronLeft, IconChevronRight } from '../ui/icons'
 import { openPdf, enqueueRender, type PDFDocumentProxy } from '../lib/pdfjs'
+import { keepPdfPlace, pdfPlace } from '../lib/pdf-places'
 
 /**
  * A document, rendered.
@@ -18,6 +19,8 @@ import { openPdf, enqueueRender, type PDFDocumentProxy } from '../lib/pdfjs'
 interface Props {
   doc: LibraryDoc
   url: string
+  /** The tab and file shown, under which the page and zoom are kept while the tab is away (decision 625). */
+  placeKey: string
 }
 
 /**
@@ -102,13 +105,13 @@ interface Rendered {
   height: number
 }
 
-export function PdfViewer({ doc, url }: Props) {
+export function PdfViewer({ doc, url, placeKey }: Props) {
   const toast = useStone((s) => s.toast)
 
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [pageCount, setPageCount] = useState(0)
   const [page, setPage] = useState(1)
-  const [zoom, setZoom] = useState(1)
+  const [zoom, setZoom] = useState(() => pdfPlace(placeKey)?.zoom ?? 1)
   const [rendered, setRendered] = useState<Rendered | null>(null)
   const [loading, setLoading] = useState(true)
   /** Set when pages could not be rendered here; drives the fallback viewer. */
@@ -130,7 +133,7 @@ export function PdfViewer({ doc, url }: Props) {
         if (!alive) return
         setPdf(next)
         setPageCount(next.numPages)
-        setPage(1)
+        setPage(Math.min(pdfPlace(placeKey)?.page ?? 1, next.numPages))
       } catch (err) {
         // The document must still be readable when this fails, so it falls back
         // to Chromium's own PDF viewer — no rail, but a working document rather
@@ -147,7 +150,12 @@ export function PdfViewer({ doc, url }: Props) {
     return () => {
       alive = false
     }
-  }, [url, toast])
+  }, [url, toast, placeKey])
+
+  // Kept once the pages are read, so the first page shown while loading is not taken for where the reader was.
+  useEffect(() => {
+    if (pdf) keepPdfPlace(placeKey, { page, zoom })
+  }, [placeKey, pdf, page, zoom])
 
   // ----------------------------------------------------------- render
 

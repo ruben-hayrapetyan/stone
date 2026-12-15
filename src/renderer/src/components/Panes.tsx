@@ -17,6 +17,7 @@ import { Tip } from '../ui/Tip'
 import { IconCopy, IconFolder, IconGrip, IconPin, IconPlus, IconSplit, IconX } from '../ui/icons'
 import { useTabStrip } from './use-tab-strip'
 import { tabAccessibleName, tabFolders } from '../lib/tab-names'
+import { pdfPlaceKey } from '../lib/pdf-places'
 
 /**
  * Tabs and split panes.
@@ -476,7 +477,11 @@ export function Panes() {
               isTextFile(docPathOf(tab.relPath)) ? (
                 <TextFilePane key={tab.relPath} absPath={docPathOf(tab.relPath)} />
               ) : (
-                <DocumentPane absPath={docPathOf(tab.relPath)} paneIndex={index} />
+                <DocumentPane
+                  absPath={docPathOf(tab.relPath)}
+                  paneIndex={index}
+                  placeKey={pdfPlaceKey(tab.id, tab.relPath)}
+                />
               )
             ) : (
               <NoteView relPath={tab.relPath} paneIndex={index} />
