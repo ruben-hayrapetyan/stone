@@ -9897,7 +9897,9 @@
     Tests: tests/ui/vault-read-behind.test.ts (a 12,000-note vault: when the window shows, it says it is reading the
     vault and main has not listed the notes yet, and they are all listed once it is ready; seen failing on f421afe,
     where all 12,003 were already listed when the window showed); the full UI suite on the Mac.
-    Gates: GATES660
+    Gates: gated together on 79d2cfd, which holds 660 to 662: its check passed on debian (4,037 passed, 29 skipped), at
+    100% coverage; three full debian UI runs were clean (1,309 passed, 14 skipped, each); the full Mac suite passed
+    (1,322 passed, 1 skipped).
 
 661. **Reading a vault reads its notes several at once, and counts each note's words once** (2026-12-15, the second part
     of the fourth audit's long-sessions 9, medium). Reading the audit's 5,000 notes took 2.6 s of main: 1.1 s waiting on
@@ -9912,7 +9914,9 @@
     counts with the same total; seen failing, one at a time and 80 counts); tests/unit/few-at-a-time.test.ts (answers in
     order however the work finishes, never more under way than asked, an empty list, a failure, and for any list what
     one at a time gives; 100% from the examples); the scenarios that read, reindex or count the vault.
-    Gates: GATES661
+    Gates: gated together on 79d2cfd, which holds 660 to 662: its check passed on debian (4,037 passed, 29 skipped), at
+    100% coverage; three full debian UI runs were clean (1,309 passed, 14 skipped, each); the full Mac suite passed
+    (1,322 passed, 1 skipped).
 
 662. **A note exported as HTML carries its figures drawn** (2026-12-15, the fourth audit's figures-outputs 5, medium).
     The HTML export wrote each chart, tree, Mermaid diagram and drawing as its source in a `<pre>`, where the PDF draws
@@ -9927,7 +9931,9 @@
     Tests: tests/ui/export-html-figures.test.ts (a chart, a Mermaid diagram and a drawing each drawn as SVG with no
     source left, the figure styles and the theme's values carried, and none for a note with no figures; seen failing on
     c19411b, nothing drawn); tests/unit/css-vars.test.ts (100%); the export and print scenarios.
-    Gates: GATES662
+    Gates: gated together on 79d2cfd, which holds 660 to 662: its check passed on debian (4,037 passed, 29 skipped), at
+    100% coverage; three full debian UI runs were clean (1,309 passed, 14 skipped, each); the full Mac suite passed
+    (1,322 passed, 1 skipped).
 
 663. **A note exported as HTML or PDF carries its blocks' output** (2026-12-15, the fourth audit's figures-outputs 6,
     medium; the open question answered the same day: include it). The HTML and PDF exports showed each block's code
