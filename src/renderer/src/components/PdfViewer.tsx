@@ -3,7 +3,7 @@ import type { LibraryDoc } from '@shared/types'
 import { useStone } from '../store'
 import { IconChevronLeft, IconChevronRight } from '../ui/icons'
 import { openPdf, enqueueRender, type PDFDocumentProxy } from '../lib/pdfjs'
-import { keepPdfPlace, pdfPlace } from '../lib/pdf-places'
+import { createTabPlaces } from '../lib/tab-places'
 
 /**
  * A document, rendered.
@@ -99,6 +99,8 @@ function PageThumb({
 
 const THUMB_WIDTH = 40
 
+const pdfPlaces = createTabPlaces<{ page: number; zoom: number }>()
+
 /** The size a page was drawn at, so the page box can be laid out around it. */
 interface Rendered {
   width: number
@@ -111,7 +113,7 @@ export function PdfViewer({ doc, url, placeKey }: Props) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [pageCount, setPageCount] = useState(0)
   const [page, setPage] = useState(1)
-  const [zoom, setZoom] = useState(() => pdfPlace(placeKey)?.zoom ?? 1)
+  const [zoom, setZoom] = useState(() => pdfPlaces.get(placeKey)?.zoom ?? 1)
   const [rendered, setRendered] = useState<Rendered | null>(null)
   const [loading, setLoading] = useState(true)
   /** Set when pages could not be rendered here; drives the fallback viewer. */
@@ -133,7 +135,7 @@ export function PdfViewer({ doc, url, placeKey }: Props) {
         if (!alive) return
         setPdf(next)
         setPageCount(next.numPages)
-        setPage(Math.min(pdfPlace(placeKey)?.page ?? 1, next.numPages))
+        setPage(Math.min(pdfPlaces.get(placeKey)?.page ?? 1, next.numPages))
       } catch (err) {
         // The document must still be readable when this fails, so it falls back
         // to Chromium's own PDF viewer — no rail, but a working document rather
@@ -154,7 +156,7 @@ export function PdfViewer({ doc, url, placeKey }: Props) {
 
   // Kept once the pages are read, so the first page shown while loading is not taken for where the reader was.
   useEffect(() => {
-    if (pdf) keepPdfPlace(placeKey, { page, zoom })
+    if (pdf) pdfPlaces.keep(placeKey, { page, zoom })
   }, [placeKey, pdf, page, zoom])
 
   // ----------------------------------------------------------- render

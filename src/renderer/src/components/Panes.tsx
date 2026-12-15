@@ -17,7 +17,7 @@ import { Tip } from '../ui/Tip'
 import { IconCopy, IconFolder, IconGrip, IconPin, IconPlus, IconSplit, IconX } from '../ui/icons'
 import { useTabStrip } from './use-tab-strip'
 import { tabAccessibleName, tabFolders } from '../lib/tab-names'
-import { pdfPlaceKey } from '../lib/pdf-places'
+import { tabPlaceKey } from '../lib/tab-places'
 
 /**
  * Tabs and split panes.
@@ -480,11 +480,11 @@ export function Panes() {
                 <DocumentPane
                   absPath={docPathOf(tab.relPath)}
                   paneIndex={index}
-                  placeKey={pdfPlaceKey(tab.id, tab.relPath)}
+                  placeKey={tabPlaceKey(tab.id, tab.relPath)}
                 />
               )
             ) : (
-              <NoteView relPath={tab.relPath} paneIndex={index} />
+              <NoteView relPath={tab.relPath} paneIndex={index} tabId={tab.id} />
             )
           ) : (
             <StartPage />

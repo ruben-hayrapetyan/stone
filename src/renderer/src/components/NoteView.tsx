@@ -48,7 +48,7 @@ function basename(relPath: string): string {
 const DATE_NAME_RE = /^\d{4}-\d{2}-\d{2}$/
 const WEEK_NAME_RE = /^\d{4}-W\d{2}$/
 
-export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: number }) {
+export function NoteView({ relPath, paneIndex, tabId }: { relPath: string; paneIndex: number; tabId: string }) {
   const doc = useStone((s) => s.docs[relPath])
   const notes = useStone((s) => s.notes)
   const tags = useStone((s) => s.tags)
@@ -416,6 +416,7 @@ export function NoteView({ relPath, paneIndex }: { relPath: string; paneIndex: n
 
         <Editor
           docKey={relPath}
+          tabId={tabId}
           value={doc.content}
           onChange={(next) => setDoc(relPath, next)}
           notes={notes}

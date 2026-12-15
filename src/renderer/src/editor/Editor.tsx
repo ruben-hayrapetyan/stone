@@ -88,6 +88,8 @@ import { fontMetrics, widgetHeights } from './measure'
 import { resumable } from './resume-state'
 import { publishCursor } from './status-feed'
 import { pageScroller } from './page-scroller'
+import { firstLineInSight, tabTopLines } from './note-places'
+import { tabPlaceKey } from '../lib/tab-places'
 import { stickyScroll } from './sticky-scroll'
 import { overviewRuler } from './overview-ruler'
 import { snippetSource } from './snippet-complete'
@@ -95,6 +97,7 @@ import {
   activeEditor,
   blockInsertion,
   clearActiveEditor,
+  editorFor,
   registerEditor,
   setActiveEditor,
   trackFocus,
@@ -347,7 +350,7 @@ function toggleFoldAtCursor(view: EditorView): boolean {
  */
 const MAX_REMEMBERED = 24
 const docStates = new Map<string, EditorState>()
-const scrollTops = new Map<string, number>()
+const topLines = new Map<string, number>()
 
 /**
  * A web address, in the browser. A link to a library document is a local path, which `openExternal`
@@ -374,15 +377,15 @@ function openOutside(url: string): void {
   window.stone.shell.openExternal(url).catch((err: Error) => useStone.getState().toast(err.message, 'error'))
 }
 
-function rememberDoc(key: string, state: EditorState, scrollTop: number): void {
+function rememberDoc(key: string, state: EditorState, topLine: number): void {
   docStates.delete(key)
   docStates.set(key, state)
-  scrollTops.set(key, scrollTop)
+  topLines.set(key, topLine)
   while (docStates.size > MAX_REMEMBERED) {
     const oldest = docStates.keys().next().value as string | undefined
     if (oldest === undefined) break
     docStates.delete(oldest)
-    scrollTops.delete(oldest)
+    topLines.delete(oldest)
   }
 }
 
@@ -393,16 +396,16 @@ onNotesMoved((_move, moved) => {
     if (to === key) continue
     docStates.delete(key)
     docStates.set(to, state)
-    const top = scrollTops.get(key)
-    scrollTops.delete(key)
-    if (top !== undefined) scrollTops.set(to, top)
+    const line = topLines.get(key)
+    topLines.delete(key)
+    if (line !== undefined) topLines.set(to, line)
   }
 })
 
 /** Drop a note's remembered state — it was renamed, deleted, or changed on disk. */
 export function forgetDoc(key: string): void {
   docStates.delete(key)
-  scrollTops.delete(key)
+  topLines.delete(key)
 }
 
 export interface EditorProps {
@@ -410,6 +413,8 @@ export interface EditorProps {
   onChange: (next: string) => void
   /** Changes identity when a different note loads, forcing a full doc reset. */
   docKey: string
+  /** The tab showing the note, whose place in it is kept apart from other tabs' (decision 626). */
+  tabId: string
   notes: NoteMeta[]
   tags: { tag: string; count: number }[]
   onOpenWikilink: (target: string, how?: LinkOpen) => void
@@ -443,6 +448,7 @@ export function Editor({
   value,
   onChange,
   docKey,
+  tabId,
   notes,
   tags: vaultTags,
   onOpenWikilink,
@@ -950,11 +956,18 @@ export function Editor({
     // changes anyway, and a run needs it both for its working directory and to
     // keep one note's output off another note's blocks.
     const config = [extensions, notePathFacet.of(docKey)]
-    // An open note this window just moved left its state under its old path as its editor closed (decision 169).
-    const kept = resumable(docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? ''), value, config)
     // Opened afresh, a note keeps its history but starts at its top, its caret on its opening line; only a tab shown
     // again comes back where it was (decision 611).
     const { freshOpen: fresh, onOpenedFresh: opened } = freshOpenRef.current
+    const placeKey = tabPlaceKey(tabId, docKey)
+    const ownLine = tabTopLines.get(placeKey)
+    // A tab showing the note for the first time while another split shows it, as a new split of it does, starts at
+    // that split's caret and the line at its top, as VS Code's Split Editor does: the note's remembered state is
+    // where an editor for it last closed, which that split may have long left (decision 626).
+    const beside = ownLine === null && !fresh ? editorFor(docKey) : null
+    // An open note this window just moved left its state under its old path as its editor closed (decision 169).
+    const remembered = beside?.state ?? docStates.get(docKey) ?? docStates.get(earlierPath(docKey) ?? '')
+    const kept = resumable(remembered, value, config)
     const resumed = kept && fresh ? kept.update({ selection: { anchor: openingCaret(value, docKey) } }).state : kept
 
     const instance = new EditorView({
@@ -974,8 +987,12 @@ export function Editor({
     // next, so a note that is not resumed starts at the top rather than where the
     // last one was left.
     const scroller = pageScroller(instance)
-    const top = resumed && !fresh ? scrollTops.get(docKey) : undefined
-    if (top) requestAnimationFrame(() => scroller.scrollTo({ top }))
+    const besideLine = beside && resumed ? firstLineInSight(beside) : null
+    const line = resumed && !fresh ? (besideLine ?? ownLine ?? topLines.get(docKey)) : undefined
+    // Brought back by the line that was at the top, which the editor scrolls to and draws. A scroll by pixels, made
+    // before the lines above were measured, came back lines off, and a far one left none drawn (decision 626).
+    const backTo = EditorView.scrollIntoView(line ?? 0, { y: 'start', yMargin: 0 })
+    if (line) requestAnimationFrame(() => instance.dispatch({ effects: backTo }))
     else scroller.scrollTop = 0
     if (fresh) opened?.()
     if (keysToNext.current) instance.focus()
@@ -991,16 +1008,18 @@ export function Editor({
     return () => {
       // Keep the state so the next visit resumes rather than restarts. Bounded,
       // because a long session opens more notes than anyone needs remembered.
-      rememberDoc(docKey, instance.state, scroller.scrollTop)
+      const topLine = firstLineInSight(instance)
+      rememberDoc(docKey, instance.state, topLine)
+      tabTopLines.keep(placeKey, topLine)
       keysToNext.current = instance.hasFocus
       clearActiveEditor(instance)
       unregisterEditor(docKey, instance)
       instance.destroy()
       view.current = null
     }
-    // A new docKey means a different note: rebuild rather than diff.
+    // A new docKey means a different note, and a new tab a different place in it: rebuild rather than diff.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docKey, extensions])
+  }, [docKey, extensions, tabId])
 
   // Reflect changes that came from outside the editor (disk, or another view).
   useEffect(() => {

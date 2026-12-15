@@ -529,6 +529,7 @@
 | A split given the keys stays where it was read (623) | Done 2026-12-15 |
 | Two windows on one vault leave the layout of the one closed last (624) | Done 2026-12-15 |
 | A PDF tab keeps its page and zoom while it stays open (625) | Done 2026-12-15 |
+| A new split opens where its split is, and a tab comes back to the line it was left at (626) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -9185,6 +9186,24 @@
     opened afresh starts at page 1 and 100 %; the first seen failing on a453f6e).
     Gates: GATES625
 
+626. **A new split opens where the split it came from is, and a tab comes back to the line it was left at** (2026-12-15,
+    the fourth audit's tabs-windows 8, medium, and the low found in decision 623). A new split of a note opened at the
+    note's remembered place, where an editor for it last closed, which the split still open had long left; when that
+    place was far down the new split showed no line until scrolled. A tab shown again came back a line or two off, its
+    scroll put back in pixels before the lines above it were measured. The place a note is left at is now the line at
+    the top of its page, kept for each tab and note (`editor/note-places.ts`, over `lib/tab-places.ts`, which the PDF
+    places of decision 625 now share), and the editor scrolls back to that line, which draws it. A tab showing a note
+    for the first time while another split shows it, as a new split does, starts at that split's caret and top line, as
+    VS Code's Split Editor does; a tab with a place of its own in the note keeps it, so a tab shown again in one split
+    never takes the other's. A note opened afresh still starts at its top (decision 611). Found on the way: decision
+    611's scenario, a tab shown again coming back within 40 px, had failed since the keys went to the editor on a tab
+    click (decisions 620 and 623), whose groups did not include it; it came back two paragraphs off, and passes again.
+    Tests: tests/ui/split-place.test.ts (a note read 3,000 px down after being left 9,000 px down: its new split opens
+    at the same paragraph with its lines drawn; a tab shown again has the same paragraph at its top; both seen failing
+    on d3bd930, with no line drawn and two paragraphs off); tests/unit/tab-places.test.ts (tab-places.ts in
+    FULLY_COVERED); tests/ui/note-opens-at-top.test.ts passing again.
+    Gates: GATES626
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -9561,9 +9580,9 @@ Medium:
 - Tabs and windows: a second window's layout replacing the first's (tabs-windows 2, fixed in decision 624), Back onto a
   trashed note (3, fixed in decision 621), Split the editor leaving the keys in the old split (4, fixed in decision
   620), the keys nowhere after a tab is moved, closed or clicked (5, fixed in decision 620), the breadcrumb writing a
-  folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8),
-  one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and splits (10), a rename in
-  another window (11).
+  folder note (6, fixed in decision 622), a PDF tab's page and zoom (7, fixed in decision 625), a new split's place (8,
+  fixed in decision 626), one note in two splits jumping to its top (9, fixed in decision 623), boards in tabs and
+  splits (10), a rename in another window (11).
 - Settings and keys: a settings file edited by hand (settings-keys 2), shortcuts reaching the menu bar from a dialog
   (3), Tab onto a picker's row (4), the Line width slider (5), focus after the theme picker and Recent vaults (6), a
   two-key shortcut whose first key opens a dialog (7), menu items never greyed (8), F6 outside the notes view (9), the
@@ -9579,7 +9598,7 @@ Medium:
   note (9), a keystroke in a long paragraph (10) and in a 60,000-line note (11), the local graph (12).
 
 Low: tabs-windows 12 to 19, settings-keys 14 to 22, figures-outputs 14 to 23, long-sessions 13 to 15, each in its file;
-and a tab shown again coming back 40 to 85 px off its place (found in decision 623).
+and a tab shown again coming back 40 to 85 px off its place (found in decision 623, fixed in decision 626).
 
 ## Open questions
 

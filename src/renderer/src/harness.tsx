@@ -67,6 +67,7 @@ function Harness() {
         value={value}
         onChange={setValue}
         docKey="harness"
+        tabId="harness"
         notes={[]}
         tags={[]}
         onOpenWikilink={() => {}}
