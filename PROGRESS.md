@@ -593,6 +593,7 @@
 | A Python traceback shows the block's lines, and a block run on its own names no scratch folder (687) | Done 2026-12-15 |
 | A picture a block drew can be copied and saved, and a table it showed copied (688) | Done 2026-12-15 |
 | A command clears the output of every code block in the note (689) | Done 2026-12-15 |
+| Diagram writes its figure though the pane moved on, and its errors read as sentences (690) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10313,6 +10314,26 @@
     block sleeps: the first is empty and the second keeps `two`, and cleared again once it is done both are empty; with
     nothing to clear a toast says so; seen failing); 6 command and menu unit files; 18 menu and run scenarios.
     Gates: GATES689
+
+690. **Diagram writes its figure though the pane moved on, and its errors read as sentences** (2026-12-15, the fourth
+    audit's figures-outputs 21, low). Press Diagram and open another note in the same pane while the JVM works, and the
+    figure was dropped: back on the note the bar said "Drawn, but the note had closed. Press Diagram again.", though the
+    note was open in its tab all along; opening another note had replaced the pane's editor. The figure now goes into
+    the editor the button was pressed in, or the one showing the note now, or the note's text when no editor shows it;
+    only a note no longer open at all is told to press again. Placing it moved out of `run-code.ts` into
+    `editor/diagram-place.ts`, which works on any copy of the note's text. The errors: a block that would not compile
+    below one that threw read "… location: class Java block 1 above it threw …"; javac's empty `location: class`, which
+    jshell's wrapper leaves, is dropped and the two are sentences. A throw named jshell's wrapper, `"REPL.$JShell$8.s"
+    is null`, and no place; the wrapper is taken off the names, and the line of the block the exception came from is
+    quoted, as jshell numbers its snippets and not the block's lines.
+    Tests: tests/ui/diagram-tab-switch.test.ts (Diagram pressed and another note opened in the pane at once: the figure
+    is written to the note on disk and the bar does not say it had closed; real Java; seen failing);
+    tests/unit/java-diagram-errors.test.ts (the block above's throw a sentence after `variable y.`; the throw `at \`int
+    n = s.length();\`` and `"s" is null`, no `REPL` or `$JShell`; real Java, skipped where there is none, as on debian;
+    both failing first); tests/unit/diagram-place.test.ts (under the block; over its own last figure; never over the
+    user's or one never closed; found by its code when moved; nothing when its code changed; 100%); 6 Java and run
+    scenarios, 38 code unit files.
+    Gates: GATES690
 
 ## Friction log
 

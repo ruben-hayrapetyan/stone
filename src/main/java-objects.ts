@@ -123,7 +123,8 @@ public class StoneObjects {
       dump.append("__StoneDump.emit(System.getProperty(\\"stone.diagram.out\\"));\\n");
       run(shell, dump.toString(), "the drawing");
     } catch (Failure failure) {
-      System.err.println(failure.getMessage() + (earlier == null ? "" : " " + earlier));
+      // Two sentences, or javac's last words ran into the block above's, as "location: class Java block 1 above it".
+      System.err.println(earlier == null ? failure.getMessage() : ended(failure.getMessage()) + " " + earlier);
       System.exit(1);
     } catch (Throwable other) {
       System.err.println(other.toString());
@@ -189,9 +190,7 @@ public class StoneObjects {
         if (event.causeSnippet() != null || earlier != null) continue;
 
         if (event.status() == Snippet.Status.REJECTED) {
-          String said = shell.diagnostics(event.snippet())
-              .map(diagnostic -> diagnostic.getMessage(null))
-              .collect(Collectors.joining(" "));
+          String said = said(shell, event.snippet());
           earlier = "Java block " + which + " above it was not accepted either: " + first(unit)
               + (said.isEmpty() ? "" : " — " + said);
         } else if (event.exception() != null) {
@@ -233,14 +232,12 @@ public class StoneObjects {
             ? ((EvalException) thrown).getExceptionClassName()
             : thrown.getClass().getName();
         String message = thrown.getMessage();
-        throw new Failure(
-            "Running " + what + " threw " + threw + (message == null ? "" : ": " + message));
+        throw new Failure("Running " + what + " threw " + threw + thrownAt(thrown, event.snippet(), unit)
+            + (message == null ? "" : ": " + ownNames(message)));
       }
 
       if (event.status() == Snippet.Status.REJECTED) {
-        String said = shell.diagnostics(event.snippet())
-            .map(diagnostic -> diagnostic.getMessage(null))
-            .collect(Collectors.joining(" "));
+        String said = said(shell, event.snippet());
         throw new Failure(
             "Java would not accept " + first(unit) + (said.isEmpty() ? "" : " — " + said) + hint(what));
       }
@@ -260,6 +257,40 @@ public class StoneObjects {
     if (!what.equals("the body of main")) return "";
     return ". Stone runs the statements in main at the top level so their locals survive to be"
         + " drawn, and a method of the class has to be called by name there, as Main.helper().";
+  }
+
+  /** javac's words about a snippet, without the empty "location: class" jshell's wrapper leaves at their end. */
+  static String said(JShell shell, Snippet snippet) {
+    return shell.diagnostics(snippet)
+        .map(diagnostic -> diagnostic.getMessage(null).replaceAll("\\\\s*location: class\\\\s*$", ""))
+        .collect(Collectors.joining(" "));
+  }
+
+  /**
+   * The line of the snippet an exception came from, quoted: jshell numbers its snippets, not the block's lines, so
+   * the line itself says where (decision 690).
+   */
+  static String thrownAt(Throwable thrown, Snippet snippet, String unit) {
+    String file = "#" + snippet.id();
+    // jshell numbers a snippet's lines from its first written one, as the newline the last snippet left is not its.
+    String[] lines = unit.strip().split("\\n");
+    for (StackTraceElement frame : thrown.getStackTrace()) {
+      int n = frame.getLineNumber() - 1;
+      if (file.equals(frame.getFileName()) && n >= 0 && n < lines.length && !lines[n].isBlank()) {
+        return " at \`" + lines[n].trim() + "\`";
+      }
+    }
+    return "";
+  }
+
+  /** A message with jshell's wrapper taken off the names in it: "REPL.$JShell$8.s" is about s. */
+  static String ownNames(String message) {
+    return message.replaceAll("REPL\\\\.\\\\$JShell\\\\$\\\\d+[A-Za-z]*\\\\.", "");
+  }
+
+  /** The text as a sentence, so another can follow it. */
+  static String ended(String text) {
+    return text.matches("(?s).*[.!?]$") ? text : text + ".";
   }
 
   static String first(String source) {
