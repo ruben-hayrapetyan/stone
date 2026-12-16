@@ -1,4 +1,5 @@
 import type { DisplayItem } from '@shared/display-protocol'
+import { useStone } from '../store'
 
 /**
  * A picture or table a block sent, drawn in its output. Pictures are plain
@@ -46,8 +47,28 @@ export function displayElement(item: DisplayItem): HTMLElement {
   frame.addEventListener('load', () => {
     const height = frame.contentDocument?.documentElement.scrollHeight ?? 0
     frame.style.height = `${Math.min(Math.max(height, 24), MAX_FRAME_HEIGHT)}px`
+    frame.contentDocument?.addEventListener('click', openLinksOutside)
   })
   return frame
+}
+
+/**
+ * A link in what a block showed opens in the system browser, as Jupyter opens one in a browser tab. Followed in the
+ * frame, it went where the page's rules refuse, and the table turned into an empty error page that only a run
+ * brought back (decision 692). A link to a place on the same page is scrolled to: the frame's page has no address of
+ * its own, so `#t` is read against Stone's and would leave it as well.
+ */
+function openLinksOutside(event: MouseEvent): void {
+  // The frame's own elements, which are not this page's `Element`, so asked by what they can do.
+  const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+  if (!link) return
+  event.preventDefault()
+  const href = link.getAttribute('href') ?? ''
+  if (href.startsWith('#')) {
+    link.ownerDocument.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView()
+    return
+  }
+  window.stone.shell.openExternal(link.href).catch((err: Error) => useStone.getState().toast(err.message, 'error'))
 }
 
 /**

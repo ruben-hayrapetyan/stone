@@ -595,6 +595,7 @@
 | A command clears the output of every code block in the note (689) | Done 2026-12-15 |
 | Diagram writes its figure though the pane moved on, and its errors read as sentences (690) | Done 2026-12-15 |
 | A block's output stays with it through an undo and a move past it (691) | Done 2026-12-15 |
+| A link in a block's output opens in the system browser (692) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10352,6 +10353,18 @@
     and ⌘Z brings back `two`; block one moved past block two with ⌥↓ six times leaves `two` with block two; each seen
     failing alone); 18 fence unit files, 23 run, undo and move scenarios.
     Gates: GATES691
+
+692. **A link in a block's output opens in the system browser** (2026-12-15, the fourth audit's figures-outputs 23,
+    low). HTML a block showed is drawn in a sandboxed frame, and a link in it was followed in the frame, which the
+    page's rules refuse: the table turned into an empty error page until the block ran again, and nothing opened.
+    Jupyter opens such a link in a browser tab. Now a click on a link in the output opens it in the system browser
+    through the same door as a link in a note, so an address Stone does not open is refused with a toast. A link to a
+    place on the same page (`#t`) is scrolled to in the output: the frame's page has no address of its own, so the
+    browser read `#t` against Stone's and left the page for that too.
+    Tests: tests/ui/output-links.test.ts (a block's HTML table with a link: clicking it opens https://example.com/data
+    outside and the table stays; clicking a `#t` link opens nothing and the table stays; each seen failing); the 4 HTML
+    output scenarios.
+    Gates: GATES692
 
 ## Friction log
 
