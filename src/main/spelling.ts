@@ -1,4 +1,5 @@
 import { BrowserWindow, ipcMain, Menu, type MenuItemConstructorOptions, type WebContents } from 'electron'
+import { pictureItems } from './picture-menu'
 
 interface ContextCommand {
   id: string
@@ -36,8 +37,11 @@ export function acceptContextCommands(): void {
  */
 export function registerSpellingMenu(contents: WebContents): void {
   contents.on('context-menu', (_event, params) => {
-    const items: MenuItemConstructorOptions[] = []
     const { editFlags, isEditable, misspelledWord, selectionText } = params
+    const win = BrowserWindow.fromWebContents(contents)
+    // A picture a block drew comes first, as a browser puts what was clicked on before the editing items.
+    const items: MenuItemConstructorOptions[] = params.mediaType === 'image' ? pictureItems(params.srcURL, win) : []
+    if (items.length > 0) items.push({ type: 'separator' })
 
     if (misspelledWord) {
       for (const suggestion of params.dictionarySuggestions.slice(0, 6)) {
@@ -78,7 +82,6 @@ export function registerSpellingMenu(contents: WebContents): void {
     // Right-clicking the page background is not a request for an empty menu.
     if (items.length === 0) return
 
-    const win = BrowserWindow.fromWebContents(contents)
     Menu.buildFromTemplate(items).popup(win ? { window: win } : undefined)
   })
 }

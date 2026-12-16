@@ -49,3 +49,23 @@ export function displayElement(item: DisplayItem): HTMLElement {
   })
   return frame
 }
+
+/**
+ * What Copy takes from a block's output: its text, and each table or page it showed as the text the page draws, a
+ * table's cells apart by tabs and its rows by lines, as a spreadsheet pastes them. Copy was offered for text alone, so
+ * a block that only showed a DataFrame had none (decision 688). `drawn` is the output's elements, one for each chunk.
+ */
+export function copiedOutput(chunks: { text: string; display?: DisplayItem }[], drawn: HTMLCollection): string {
+  return chunks
+    .map((chunk, i) => {
+      if (chunk.display?.mime !== 'text/html') return chunk.text
+      const frame = drawn[i]
+      return frame instanceof HTMLIFrameElement ? (frame.contentDocument?.body.innerText.trimEnd() ?? '') : ''
+    })
+    .join('')
+}
+
+/** Whether Copy has anything to take. */
+export function hasCopyable(chunks: { text: string; display?: DisplayItem }[]): boolean {
+  return chunks.some((chunk) => chunk.text || chunk.display?.mime === 'text/html')
+}

@@ -4,7 +4,7 @@
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { picturesAsFiles, SMALLEST_FILE } from '../../src/shared/data-pictures'
+import { pictureInAddress, picturesAsFiles, SMALLEST_FILE } from '../../src/shared/data-pictures'
 
 const base64Of = (bytes: number): string => Buffer.alloc(bytes, 7).toString('base64')
 const BIG = base64Of(SMALLEST_FILE)
@@ -116,5 +116,35 @@ describe('a data: picture written in other ways (third audit, import 16)', () =>
       '![Figure \\[1\\] sales](/Attachments/Figure%20%5B1%5D%20sales.png)'
     )
     expect(calls).toEqual([[SMALLEST_FILE, 'Figure [1] sales.png']])
+  })
+})
+
+describe('a picture a block drew, read from its address to be saved (decision 688)', () => {
+  it('gives its bytes as base64 and the extension for its kind', () => {
+    expect(pictureInAddress('data:image/png;base64,iVBORw0KGgo=')).toEqual({ base64: 'iVBORw0KGgo=', extension: 'png' })
+    expect(pictureInAddress('data:image/jpeg;base64,/9j/4AAQ')).toEqual({ base64: '/9j/4AAQ', extension: 'jpg' })
+    expect(pictureInAddress('data:image/svg+xml;base64,PHN2Zz4=')).toEqual({ base64: 'PHN2Zz4=', extension: 'svg' })
+  })
+
+  it('reads past a parameter before the base64', () => {
+    expect(pictureInAddress('data:image/svg+xml;charset=utf-8;base64,PHN2Zz4=')?.extension).toBe('svg')
+  })
+
+  it('reads nothing from an address that holds no picture as base64', () => {
+    expect(pictureInAddress('stone-file:///vault/a.png')).toBeNull()
+    expect(pictureInAddress('data:text/html;base64,PGI+')).toBeNull()
+    expect(pictureInAddress('data:image/svg+xml,<svg/>')).toBeNull()
+    expect(pictureInAddress('data:image/x_y;base64,AAAA')).toBeNull()
+  })
+})
+
+describe('a picture a block drew, for any bytes (decision 688)', () => {
+  it('gives back the base64 it was drawn from', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ minLength: 1, maxLength: 64 }), (bytes) => {
+        const base64 = Buffer.from(bytes).toString('base64')
+        expect(pictureInAddress(`data:image/png;base64,${base64}`)).toEqual({ base64, extension: 'png' })
+      })
+    )
   })
 })

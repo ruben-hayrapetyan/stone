@@ -6,9 +6,10 @@
  * the control server mid-command. So each is logged instead and answered from
  * the terminal: `stone-ctl dialogs --answer …` queues what the next dialog
  * returns. Opening a link or revealing a file is logged, not done, for the same
- * reason.
+ * reason, and so is a picture copied from main: a test must not change what the
+ * user copied.
  */
-import { dialog, Menu, shell, type MenuItem } from 'electron'
+import { clipboard, dialog, Menu, shell, type MenuItem } from 'electron'
 
 export interface DialogRecord {
   kind: string
@@ -121,6 +122,13 @@ function stubShell(): void {
   })
 }
 
+function stubClipboard(): void {
+  replace(clipboard, 'writeImage', (image: Electron.NativeImage) => {
+    const { width, height } = image.getSize()
+    externalLog.push({ kind: 'clipboard.writeImage', target: `${width}×${height}` })
+  })
+}
+
 function itemsOf(menu: Menu): PopupItem[] {
   return menu.items
     .filter((item) => item.type !== 'separator')
@@ -155,5 +163,6 @@ export function clickPopupItem(label: string, contents: Electron.WebContents): v
 export function installStubs(): void {
   stubDialogs()
   stubShell()
+  stubClipboard()
   stubPopups()
 }

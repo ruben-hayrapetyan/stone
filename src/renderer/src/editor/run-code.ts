@@ -11,7 +11,7 @@ import { runsToDrop } from '../lib/kept-runs'
 import { onNotesMoved } from '../lib/doc-moves'
 import { revealDue, type OutputSeen } from '../lib/output-reveal'
 import { inputRow } from './run-input'
-import { displayElement } from './run-output'
+import { copiedOutput, displayElement, hasCopyable } from './run-output'
 import { createHeldOutput } from './held-output'
 import { revealOutput } from './page-scroller'
 import { fenceIdAt } from './fence-ids'
@@ -922,8 +922,8 @@ class RunWidget extends WidgetType {
       }
 
       // The text is put together when it is copied: joined on every draw, it cost a fast program's output squared.
-      if (state.chunks.some((chunk) => chunk.text)) {
-        const copied = (): string => overwriteReturns(runState(this.key).chunks.map((chunk) => chunk.text).join(''))
+      if (hasCopyable(state.chunks)) {
+        const copied = (): string => overwriteReturns(copiedOutput(runState(this.key).chunks, output.children))
         bar.appendChild(button('Copy', 'cm-run__act', () => void navigator.clipboard.writeText(copied())))
       }
       if (state.status === 'done') {

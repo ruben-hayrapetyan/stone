@@ -591,6 +591,7 @@
 | A line on the error stream and the next line printed stay lines of their own (685) | Done 2026-12-15 |
 | A Node block's error names it by its chip's number, and points inside the block (686) | Done 2026-12-15 |
 | A Python traceback shows the block's lines, and a block run on its own names no scratch folder (687) | Done 2026-12-15 |
+| A picture a block drew can be copied and saved, and a table it showed copied (688) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10284,6 +10285,22 @@
     frame and `return x / 0` under block 1's; a block run on its own names `main.py` and no `stone-run-`; real Python,
     both failing first); 17 code-running scenarios, 21 code unit files.
     Gates: GATES687
+
+688. **A picture a block drew can be copied and saved, and a table it showed copied** (2026-12-15, the fourth audit's
+    figures-outputs 19, low). A right-click on a matplotlib picture opened no menu, or the editor's editing items alone,
+    and Copy was offered only for text, so a block that only drew or only showed a DataFrame had none; VS Code and
+    Jupyter copy or save either. The right-click menu now leads with "Copy Picture" and "Save Picture As…" on a picture
+    whose address holds it (`main/picture-menu.ts`, the address read by `pictureInAddress` in
+    `shared/data-pictures.ts`); a kind the system cannot copy as a picture, as SVG, is offered for saving only. Copy is
+    offered for a table or page a block showed too, and takes it as the text it draws, cells apart by tabs and rows by
+    lines, as a spreadsheet pastes them. stone-ctl now logs a picture main copies, as it logs a link opened, so no test
+    changes what the user copied.
+    Tests: tests/unit/data-pictures.test.ts (an address's base64 and extension for PNG, JPEG and SVG, past a parameter;
+    nothing from a file address, HTML, unencoded SVG or a kind no file is named by; for any bytes the base64 given back;
+    failing first; 100%); tests/ui/output-pictures.test.ts (a right-click offers both; Copy Picture copies a 1×1
+    picture; Save Picture As… writes the PNG's bytes where the dialog says; a block that only showed a table offers
+    Copy, which copies `a\tb\n1\t2`; seen failing); 9 output, menu and clipboard scenarios.
+    Gates: GATES688
 
 ## Friction log
 

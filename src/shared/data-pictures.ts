@@ -47,6 +47,19 @@ export async function picturesAsFiles(markdown: string, write: PictureWriter): P
   return lines.map((line, n) => (prose[n] ? linked(line) : line)).join('\n')
 }
 
+// A whole address: a picture's kind, any parameters, and its base64.
+const PICTURE_ADDRESS = /^data:image\/([a-z0-9.+-]+)(?:;[a-z0-9-]+=[^;,]*)*;base64,([A-Za-z0-9+/=]+)$/i
+
+/**
+ * The picture a `data:` address holds, as base64 and the extension a file of it takes, or null for an address that
+ * holds no picture as base64: what a block drew is saved from its address (decision 688).
+ */
+export function pictureInAddress(address: string): { base64: string; extension: string } | null {
+  const found = PICTURE_ADDRESS.exec(address)
+  const extension = found && extensionOf(found[1])
+  return found && extension ? { base64: found[2], extension } : null
+}
+
 /** The file extension for a picture's kind, or null for a kind no file is named by. */
 function extensionOf(type: string): string | null {
   const kind = type.toLowerCase()
