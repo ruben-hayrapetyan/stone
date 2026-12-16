@@ -339,7 +339,8 @@ const clipperHooks: ClipperHooks = {
 
   async saveTask(text) {
     const settings = await settingsFor(vault.vaultPath)
-    const parsed = parseQuickAdd(text)
+    // "This week" and "next week" fall by the week's first day in Settings, which nothing read (decision 676).
+    const parsed = parseQuickAdd(text, new Date(), { weekStartsOn: settings.weekStartsOn })
     const line = buildTaskLine(parsed)
     const result = await vault.appendTask(settings.inboxFolder, line)
     if ('error' in result) throw new Error(result.error)

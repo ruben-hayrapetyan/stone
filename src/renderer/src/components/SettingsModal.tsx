@@ -287,7 +287,7 @@ export function SettingsModal() {
             <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
               <div className="row__label">
                 <b>Week starts on Monday</b>
-                <span>Affects the month grid and week view.</span>
+                <span>Where “this week” and “next week” fall in a task sent from the browser.</span>
               </div>
               <Toggle
                 label="Week starts on Monday"

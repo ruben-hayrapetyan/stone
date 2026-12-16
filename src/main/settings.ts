@@ -7,7 +7,6 @@ import { oneAtATime } from '@shared/one-at-a-time'
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
-  accentHue: 210,
   inboxFolder: 'Notes',
   attachmentsFolder: 'Attachments',
   templateFolder: 'Templates',

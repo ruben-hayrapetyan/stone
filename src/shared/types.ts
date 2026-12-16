@@ -418,7 +418,6 @@ export interface Snippet {
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system' | 'tango' | 'contrast-dark' | 'contrast-light'
-  accentHue: number
   /** Folder for new notes created from the command palette. */
   inboxFolder: string
   attachmentsFolder: string

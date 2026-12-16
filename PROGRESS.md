@@ -579,6 +579,7 @@
 | The "+" for a new tab stays in sight with more tabs than fit (673) | Done 2026-12-15 |
 | Tango's focus ring is at 3:1 or more on every ground (674) | Done 2026-12-15 |
 | A key given to another command is shown against that command only (675) | Done 2026-12-15 |
+| "Week starts on Monday" moves a task's "next week", and `accentHue` is gone (676) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10132,6 +10133,19 @@
     file, the tip names no key, and the start page's hints leave Go to a file out; seen failing on all three); 9
     scenarios of keys, tips and bindings.
     Gates: GATES675
+
+676. **"Week starts on Monday" moves a task's "next week", and `accentHue` is gone** (2026-12-15, the fourth audit's
+    settings-keys 16, low). The switch said it "Affects the month grid and week view", which went with the calendar
+    (da20c66), and nothing read `weekStartsOn`: a task sent from the browser always took Monday for "this week" and
+    "next week", though the date parser takes the week's first day. The task now reads the setting, and the switch says
+    what it moves: "Where “this week” and “next week” fall in a task sent from the browser". `accentHue` was in
+    settings.json and never read, and Settings offers no accent colour; an accent picker would be a new feature, so the
+    key is removed. A settings file that still holds it keeps it untouched and without a warning, as it keeps any key
+    Stone does not know. The conventional choice, recorded here rather than asked.
+    Tests: tests/ui/week-start.test.ts (with the week starting on Sunday, a task sent as "Plan next week" is due the
+    coming Sunday, and the coming Monday once it starts on Monday; seen failing, Monday both times); the typecheck for
+    `accentHue`, which nothing read; the settings unit tests and 28 settings scenarios.
+    Gates: GATES676
 
 ## Friction log
 
