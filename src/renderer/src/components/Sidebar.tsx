@@ -206,9 +206,12 @@ function FolderRows({
                * The twisty and the name both expand and collapse, as in any file
                * tree. Opening the folder's note is in its menu: a click that wrote
                * Folder/Folder.md filled vaults with files nobody meant to make.
+               * They are for the pointer: the row is the one Tab stop, the arrows
+               * open and close it, and each was a Tab stop of its own (decision 682).
                */}
               <button
                 type="button"
+                tabIndex={-1}
                 className={`treerow__twist treerow__twist--btn ${isCollapsed ? '' : 'treerow__twist--open'}`}
                 aria-expanded={!isCollapsed}
                 aria-label={isCollapsed ? `Expand ${child.name}` : `Collapse ${child.name}`}
@@ -218,6 +221,7 @@ function FolderRows({
               </button>
               <button
                 type="button"
+                tabIndex={-1}
                 className="treerow__open"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggle(child.path)}
@@ -233,6 +237,7 @@ function FolderRows({
               </button>
               <button
                 type="button"
+                tabIndex={-1}
                 className="treerow__add"
                 aria-label={`New note in ${child.name}`}
                 data-tip={`New note in ${child.name}`}

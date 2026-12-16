@@ -585,6 +585,7 @@
 | A shortcut is listed once against a command (679) | Done 2026-12-15 |
 | Every control in Settings has a name (680) | Done 2026-12-15 |
 | View › Zoom In is kept at relaunch (681) | Done 2026-12-15 |
+| The tree is one Tab stop (682) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10199,6 +10200,16 @@
     Tests: tests/ui/zoom-kept.test.ts (two Zoom Ins kept through a quit and a relaunch, and Actual Size kept the same
     way; seen failing, 120% before and 100% after); 10 scenarios that relaunch or open windows.
     Gates: GATES681
+
+682. **The tree is one Tab stop** (2026-12-15, the fourth audit's settings-keys 22, low; first found as app 22 and fixed
+    for note rows then). Each folder row is a tree item with the tree's roving Tab stop, but its chevron, its name and
+    its "New note in" button were plain buttons, each a Tab stop of its own, so Shift+Tab from the tree to the search
+    field above it walked 13 stops past six closed folders, where VS Code's explorer is one stop moved by the arrows.
+    The three are now for the pointer alone: the row is the stop, the arrows open and close it, and "New note here" is
+    in its menu (Shift+F10).
+    Tests: tests/ui/tree-one-stop.test.ts (from the last of six folders one Shift+Tab reaches the search field, and from
+    there one Tab enters the tree and the next leaves it; seen failing, both still in the tree); 44 tree scenarios.
+    Gates: GATES682
 
 ## Friction log
 
