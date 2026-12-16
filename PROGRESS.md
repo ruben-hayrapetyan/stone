@@ -597,6 +597,7 @@
 | A block's output stays with it through an undo and a move past it (691) | Done 2026-12-15 |
 | A link in a block's output opens in the system browser (692) | Done 2026-12-15 |
 | The start page keeps time while it is open (693) | Done 2026-12-15 |
+| A note closed is let go of (694) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10383,6 +10384,23 @@
     ago" where it said "just now"; a day on, a task due today says "Yesterday" and is marked overdue; each seen
     failing); 13 start page and task scenarios.
     Gates: GATES693
+
+694. **A note closed is let go of** (2026-12-15, the fourth audit's long-sessions 14, low). Every note opened kept its
+    text in the window's store until the window closed, and each was read again on every change made to it outside:
+    after opening and closing three large notes the store held 9.7 million characters no tab showed, and the renderer
+    stood 300 MB higher. The editor states beside them were already capped for closed notes (decision 650); these were
+    not. Now the store holds the text of the notes a tab in any pane shows, and of a note closed before its last typing
+    was saved until that save lands (`lib/closed-docs.ts`, kept by a store subscription in `closed-docs.ts`). A closed
+    note opened again is read from the disk, as one opened for the first time is, and its editor state, while still
+    kept, brings back its undo and place as before. A mention linked from the backlinks panel in a note no tab shows,
+    and a diagram or animation written into one, now go to the file or say the note had closed, as they did for a note
+    never opened.
+    Tests: tests/unit/closed-docs.test.ts (a note no tab shows is let go of and those any pane shows are kept; a closed
+    note not yet saved is kept until it is; the same record comes back when nothing goes; for any notes and tabs,
+    exactly those shown or unsaved are kept; failing first; 100%, and on FULLY_COVERED); tests/ui/closed-docs.test.ts
+    (three notes opened and two closed leave one held, and none once all are closed; a note typed in and closed at once
+    is saved with the typing, then let go of; each seen failing);
+    Gates: GATES694
 
 ## Friction log
 
