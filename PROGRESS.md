@@ -10182,7 +10182,15 @@
     is on screen.
     Tests: tests/unit/theme-tokens.test.ts (the focus ring at 3:1 or more on every ground of Limestone, Basalt and
     Tango; failing first on Tango's nine grounds, 1.58 to 2.67); the token check.
-    Gates: GATES674
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 675. **A key given to another command is shown against that command only** (2026-12-15, the fourth audit's settings-keys
     15, low). With ⌘P bound to "Open the trash", ⌘P opened the trash and the native menu dropped it from Go to a file
@@ -10198,7 +10206,15 @@
     while it runs Go to a file; once bound to the trash, the palette shows it against Open the trash and not Go to a
     file, the tip names no key, and the start page's hints leave Go to a file out; seen failing on all three); 9
     scenarios of keys, tips and bindings.
-    Gates: GATES675
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 676. **"Week starts on Monday" moves a task's "next week", and `accentHue` is gone** (2026-12-15, the fourth audit's
     settings-keys 16, low). The switch said it "Affects the month grid and week view", which went with the calendar
@@ -10211,7 +10227,15 @@
     Tests: tests/ui/week-start.test.ts (with the week starting on Sunday, a task sent as "Plan next week" is due the
     coming Sunday, and the coming Monday once it starts on Monday; seen failing, Monday both times); the typecheck for
     `accentHue`, which nothing read; the settings unit tests and 28 settings scenarios.
-    Gates: GATES676
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 677. **Escape closes the one-line dialog wherever its focus is** (2026-12-15, the fourth audit's settings-keys 17, low).
     The dialog that names a new note, a folder or a tag and renames them closed on Escape only in its field: ⌘N, Tab to
@@ -10221,7 +10245,15 @@
     Tests: tests/ui/prompt-escape.test.ts (Escape with a button focused closes New note, and from the field as before;
     Move to…'s folder list closes on the first Escape and the dialog on the second; seen failing, the dialog stayed); 20
     scenarios that use the dialog.
-    Gates: GATES677
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 678. **Dismissing a toast from the keyboard hands the keyboard on** (2026-12-15, the fourth audit's settings-keys 18,
     low). Tab from the status bar reaches the toasts' buttons; Enter on a toast's Dismiss removed it and focus fell to
@@ -10230,7 +10262,15 @@
     before it came to the toasts. A click with the pointer moves nothing.
     Tests: tests/ui/toast-dismiss-focus.test.ts (two toasts, the editor in front: Enter on the first's Dismiss puts the
     keyboard on the second's, and Enter there puts it back in the editor; seen failing, the body); 5 toast scenarios.
-    Gates: GATES678
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 679. **A shortcut is listed once against a command** (2026-12-15, the fourth audit's settings-keys 19, low). "Add a
     shortcut for Go to a file", ⌘P, Enter gave two "⌘P" chips and `"go-to-file": ["Mod+P", "Mod+P"]`; the chips remove
@@ -10242,7 +10282,15 @@
     held twice listed once; for any keys added, none twice and every one held; failing first; 100%);
     tests/ui/shortcut-twice.test.ts (⌘P added again to Go to a file saves one ⌘P and one chip; a file holding ⌘P twice
     and F2 shows two chips, and the ⌘P chip leaves F2; seen failing); 4 shortcut scenarios.
-    Gates: GATES679
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 680. **Every control in Settings has a name** (2026-12-15, the fourth audit's settings-keys 20, low). The "Vault theme"
     list was a combobox with no name. A sweep of the whole Settings page found three more the audit had not: the Claude
@@ -10251,7 +10299,15 @@
     name fails it.
     Tests: tests/ui/settings-names.test.ts (no combobox, field, checkbox, switch, slider, list, radio or button in
     Settings' accessibility tree without a name; seen failing on the four).
-    Gates: GATES680
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 681. **View › Zoom In is kept at relaunch** (2026-12-15, the fourth audit's settings-keys 21, low). Two Zoom Ins took
     the window to 120%, and it opened at 100% again; only the editor's text size was kept. VS Code keeps its window zoom
@@ -10259,7 +10315,15 @@
     once its page has loaded. A new window opens at the zoom the last was saved with.
     Tests: tests/ui/zoom-kept.test.ts (two Zoom Ins kept through a quit and a relaunch, and Actual Size kept the same
     way; seen failing, 120% before and 100% after); 10 scenarios that relaunch or open windows.
-    Gates: GATES681
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 682. **The tree is one Tab stop** (2026-12-15, the fourth audit's settings-keys 22, low; first found as app 22 and fixed
     for note rows then). Each folder row is a tree item with the tree's roving Tab stop, but its chevron, its name and
@@ -10269,7 +10333,15 @@
     in its menu (Shift+F10).
     Tests: tests/ui/tree-one-stop.test.ts (from the last of six folders one Shift+Tab reaches the search field, and from
     there one Tab enters the tree and the next leaves it; seen failing, both still in the tree); 44 tree scenarios.
-    Gates: GATES682
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 683. **A Mermaid diagram follows the theme** (2026-12-15, the fourth audit's figures-outputs 14, low). Mermaid holds one
     theme for every diagram, and it was set once, with the theme of the moment the first diagram appeared: after a
@@ -10281,7 +10353,15 @@
     Tests: tests/ui/mermaid-theme.test.ts (a diagram drawn dark in Basalt is drawn light after a switch to Limestone,
     and dark again after a switch back; seen failing, its box 32 of 255 on the light page); 14 diagram and embed
     scenarios; 5 widget and live preview unit files.
-    Gates: GATES683
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 684. **A Mermaid diagram that will not draw says why, shows its source and offers the manual** (2026-12-15, the fourth
     audit's figures-outputs 15, low). The box showed the first line of Mermaid's message, "Parse error on line 3:",
@@ -10294,7 +10374,15 @@
     Tests: tests/ui/mermaid-broken.test.ts (the message names the line, marks the place with a caret under an excerpt
     and says what was expected; the source shown with its fence; the button opens Writing at Diagrams and drawings; seen
     failing, the box held "Parse error on line 4:" alone); 15 Mermaid, figure and embed scenarios; 5 widget unit files.
-    Gates: GATES684
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 685. **A line on the error stream and the next line printed stay lines of their own** (2026-12-15, the fourth audit's
     figures-outputs 16, low). Node's `console.error("to stderr")` then `console.log("to stdout")` showed `to stderrto
@@ -10308,7 +10396,15 @@
     stream starts its own; a newline stays after the text it ends; for any lines written to either in any order, every
     line shown whole and in order; failing first; 100%); tests/ui/stream-lines.test.ts (real Node and Bash, seen failing
     as the audit says); 18 code-running scenarios, 18 session unit files.
-    Gates: GATES685
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 686. **A Node block's error names it by its chip's number, and points inside the block** (2026-12-15, the fourth audit's
     figures-outputs 17, low; the second audit's run 18, fixed for Python in decision 169). Node's driver counted blocks
@@ -10321,7 +10417,15 @@
     caret, never `<block 3>`; a block that will not compile is named by its number; one that ends too soon points past
     its last line; real Node; the first two failing first with `<block 3>`, the third with line 3); 18 session unit
     files; 11 Node scenarios.
-    Gates: GATES686
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 687. **A Python traceback shows the block's lines, and a block run on its own names no scratch folder** (2026-12-15, the
     fourth audit's figures-outputs 18, low). In a notebook a traceback read `File "<block 2>", line 5, in <module>` with
@@ -10338,7 +10442,15 @@
     failing first; 100%); tests/unit/session-tracebacks.test.ts (a notebook traceback shows `half(y)` under block 2's
     frame and `return x / 0` under block 1's; a block run on its own names `main.py` and no `stone-run-`; real Python,
     both failing first); 17 code-running scenarios, 21 code unit files.
-    Gates: GATES687
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 688. **A picture a block drew can be copied and saved, and a table it showed copied** (2026-12-15, the fourth audit's
     figures-outputs 19, low). A right-click on a matplotlib picture opened no menu, or the editor's editing items alone,
@@ -10354,7 +10466,15 @@
     failing first; 100%); tests/ui/output-pictures.test.ts (a right-click offers both; Copy Picture copies a 1×1
     picture; Save Picture As… writes the PNG's bytes where the dialog says; a block that only showed a table offers
     Copy, which copies `a\tb\n1\t2`; seen failing); 9 output, menu and clipboard scenarios.
-    Gates: GATES688
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 689. **A command clears the output of every code block in the note** (2026-12-15, the fourth audit's figures-outputs 20,
     low). Clear was a button on each block, and the palette had nothing like Jupyter's and VS Code's Clear All Outputs,
@@ -10365,7 +10485,15 @@
     Tests: tests/ui/clear-outputs.test.ts (the command is listed under "clear"; run all, then cleared while the second
     block sleeps: the first is empty and the second keeps `two`, and cleared again once it is done both are empty; with
     nothing to clear a toast says so; seen failing); 6 command and menu unit files; 18 menu and run scenarios.
-    Gates: GATES689
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 690. **Diagram writes its figure though the pane moved on, and its errors read as sentences** (2026-12-15, the fourth
     audit's figures-outputs 21, low). Press Diagram and open another note in the same pane while the JVM works, and the
@@ -10385,7 +10513,15 @@
     both failing first); tests/unit/diagram-place.test.ts (under the block; over its own last figure; never over the
     user's or one never closed; found by its code when moved; nothing when its code changed; 100%); 6 Java and run
     scenarios, 38 code unit files.
-    Gates: GATES690
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 691. **A block's output stays with it through an undo and a move past it** (2026-12-15, the fourth audit's
     figures-outputs 22, low). A block's output is filed under the id of its opening line, and an id went with its line's
@@ -10402,7 +10538,15 @@
     moved past any others, every block keeps its id; failing first; 100%); tests/ui/outputs-kept.test.ts (Two: deleted
     and ⌘Z brings back `two`; block one moved past block two with ⌥↓ six times leaves `two` with block two; each seen
     failing alone); 18 fence unit files, 23 run, undo and move scenarios.
-    Gates: GATES691
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 692. **A link in a block's output opens in the system browser** (2026-12-15, the fourth audit's figures-outputs 23,
     low). HTML a block showed is drawn in a sandboxed frame, and a link in it was followed in the frame, which the
@@ -10414,7 +10558,15 @@
     Tests: tests/ui/output-links.test.ts (a block's HTML table with a link: clicking it opens https://example.com/data
     outside and the table stays; clicking a `#t` link opens nothing and the table stays; each seen failing); the 4 HTML
     output scenarios.
-    Gates: GATES692
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 693. **The start page keeps time while it is open** (2026-12-15, the fourth audit's long-sessions 13, low). The start
     page worked out its "1 min ago" and its "Today" when the vault changed and at no other time, and a task row read
@@ -10431,7 +10583,15 @@
     tests/ui/start-clock.test.ts (the page's clock moved to ten and a half minutes after Plans was written says "10 min
     ago" where it said "just now"; a day on, a task due today says "Yesterday" and is marked overdue; each seen
     failing); 13 start page and task scenarios.
-    Gates: GATES693
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 694. **A note closed is let go of** (2026-12-15, the fourth audit's long-sessions 14, low). Every note opened kept its
     text in the window's store until the window closed, and each was read again on every change made to it outside:
@@ -10449,7 +10609,15 @@
     (three notes opened and two closed leave one held, and none once all are closed; a note typed in and closed at once
     is saved with the typing, then let go of; each seen failing); the scenarios that open, close and reopen notes, more
     than half the UI suite, run whole at the gate.
-    Gates: GATES694
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 695. **A vault no window has open is no longer watched** (2026-12-15, the fourth audit's long-sessions 15, low). Each
     vault opened had a watcher put on its folder for its `.stone` settings and comments (decision 472), and nothing
@@ -10463,7 +10631,15 @@
     window switched to another vault hears nothing of the first one's settings and still hears its own; a new window
     opening the first vault hears its settings again, and once it closes the window left hears nothing of it; each seen
     failing, the second without the hook on a window's close); the 21 vault-settings unit tests.
-    Gates: GATES695
+    Gates: Gated first with 674 to 695 on 3425566, which was not pushed. Its check passed on debian (4,125 tests). The
+    full UI suite on the Mac failed one scenario: the third audit's table cell typed into and closed with ⌘W lost its
+    text, because decision 694 let the note go before the cell wrote what it held; decision 698 fixed it. Two scenario
+    files there timed out at launch while other scenarios ran beside the suite, and both passed twice when run again.
+    Each of three debian UI runs failed that same scenario and decision 688's three picture scenarios, whose picture a
+    pixel high had its middle under the text beside it on Linux; 1dcdb18 draws one 24 pixels square. Gated again with
+    674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage (473 files, 4,147 tests),
+    three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI suite on the Mac was clean
+    (1,389 passed, 1 skipped).
 
 696. **The vault's index is kept between launches** (2026-12-15, the fourth audit's long-sessions 9, the rest of it,
     answered "yes, cache it"). Each launch and each vault opened parsed every note and built the search index again.
@@ -10496,7 +10672,9 @@
     relaunch, and the notes changed, added and deleted while Stone was closed are read afresh in the list and in search;
     each seen failing without main's wiring); the 69 unit files that use the vault, and 31 scenarios that relaunch,
     switch vaults or search, of which one, decision 681's zoom, failed for a cause of its own, fixed in decision 697.
-    Gates: GATES696
+    Gates: Gated again with 674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage
+    (473 files, 4,147 tests), three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI
+    suite on the Mac was clean (1,389 passed, 1 skipped).
 
 697. **Stone's own zoom wins over the one Electron kept** (2026-12-15, a flake of decision 681's scenario, seen in a run
     of 31 scenarios beside a gate). After View › Actual Size and a relaunch the window opened at 120%. Electron keeps a
@@ -10508,7 +10686,9 @@
     Tests: tests/ui/zoom-kept.test.ts (the session's file as Electron wrote it while zoomed is put back after Actual
     Size and a quit, as a write lost at quit leaves it, and the window still opens at actual size; it waits for Electron
     to have written its zoom first; seen failing at 120% every time, then passing three times).
-    Gates: GATES697
+    Gates: Gated again with 674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage
+    (473 files, 4,147 tests), three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI
+    suite on the Mac was clean (1,389 passed, 1 skipped).
 
 698. **Typing held in a table cell is kept when ⌘W closes its tab, though the note is let go** (2026-12-15, a fault
     decision 694 brought, found by the full UI suite on the Mac at the gate for 674 to 695). A table cell holds what is
@@ -10520,7 +10700,9 @@
     Tests: tests/ui/held-drafts.test.ts (typing held in a table cell is in the file after ⌘W; seen failing on the Mac at
     the gate and again alone, then passing); tests/ui/closed-docs.test.ts and the other draft scenarios,
     held-drafts-quit, view-cell-drafts and view-drafts.
-    Gates: GATES698
+    Gates: Gated again with 674 to 698 on 1dcdb18, which holds them all: its check passed on debian at 100% coverage
+    (473 files, 4,147 tests), three full debian UI runs were clean (1,375 passed, 15 skipped each), and the full UI
+    suite on the Mac was clean (1,389 passed, 1 skipped).
 
 ## Friction log
 
