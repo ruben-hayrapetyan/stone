@@ -601,6 +601,7 @@
 | A vault no window has open is no longer watched (695) | Done 2026-12-15 |
 | The vault's index is kept between launches (696) | Done 2026-12-15 |
 | Stone's own zoom wins over the one Electron kept (697) | Done 2026-12-15 |
+| Typing held in a table cell is kept when ⌘W closes its tab, though the note is let go (698) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10508,6 +10509,18 @@
     Size and a quit, as a write lost at quit leaves it, and the window still opens at actual size; it waits for Electron
     to have written its zoom first; seen failing at 120% every time, then passing three times).
     Gates: GATES697
+
+698. **Typing held in a table cell is kept when ⌘W closes its tab, though the note is let go** (2026-12-15, a fault
+    decision 694 brought, found by the full UI suite on the Mac at the gate for 674 to 695). A table cell holds what is
+    typed in it until it is left, and as ⌘W closes the tab and the editor is torn down, the cell is left and writes it
+    into the note's text (third audit, editor 1). Decision 694 let go of a closed note's text in the same step as the
+    tab closed, before the editor was torn down, so the cell's typing found no text to go into and was lost. Now a
+    closed note is let go of a moment later, once the editor has gone: what it wrote as it went makes the note unsaved,
+    and it is kept until that is saved.
+    Tests: tests/ui/held-drafts.test.ts (typing held in a table cell is in the file after ⌘W; seen failing on the Mac at
+    the gate and again alone, then passing); tests/ui/closed-docs.test.ts and the other draft scenarios,
+    held-drafts-quit, view-cell-drafts and view-drafts.
+    Gates: GATES698
 
 ## Friction log
 
