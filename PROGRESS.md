@@ -10444,7 +10444,8 @@
     note not yet saved is kept until it is; the same record comes back when nothing goes; for any notes and tabs,
     exactly those shown or unsaved are kept; failing first; 100%, and on FULLY_COVERED); tests/ui/closed-docs.test.ts
     (three notes opened and two closed leave one held, and none once all are closed; a note typed in and closed at once
-    is saved with the typing, then let go of; each seen failing);
+    is saved with the typing, then let go of; each seen failing); the scenarios that open, close and reopen notes, more
+    than half the UI suite, run whole at the gate.
     Gates: GATES694
 
 695. **A vault no window has open is no longer watched** (2026-12-15, the fourth audit's long-sessions 15, low). Each
@@ -10458,7 +10459,7 @@
     watched afresh; no second look for a vault let go of before it; failing first); tests/ui/vault-unwatched.test.ts (a
     window switched to another vault hears nothing of the first one's settings and still hears its own; a new window
     opening the first vault hears its settings again, and once it closes the window left hears nothing of it; each seen
-    failing, the second without the hook on a window's close);
+    failing, the second without the hook on a window's close); the 21 vault-settings unit tests.
     Gates: GATES695
 
 ## Friction log
