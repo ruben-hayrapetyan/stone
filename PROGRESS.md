@@ -581,6 +581,7 @@
 | A key given to another command is shown against that command only (675) | Done 2026-12-15 |
 | "Week starts on Monday" moves a task's "next week", and `accentHue` is gone (676) | Done 2026-12-15 |
 | Escape closes the one-line dialog wherever its focus is (677) | Done 2026-12-15 |
+| Dismissing a toast from the keyboard hands the keyboard on (678) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10157,6 +10158,15 @@
     Move to…'s folder list closes on the first Escape and the dialog on the second; seen failing, the dialog stayed); 20
     scenarios that use the dialog.
     Gates: GATES677
+
+678. **Dismissing a toast from the keyboard hands the keyboard on** (2026-12-15, the fourth audit's settings-keys 18,
+    low). Tab from the status bar reaches the toasts' buttons; Enter on a toast's Dismiss removed it and focus fell to
+    the page's body, where the keyboard reaches nothing. A toast removed by its Dismiss or its action while that button
+    has the keyboard now hands it to the next toast's Dismiss, or the one before, and with none left back where it was
+    before it came to the toasts. A click with the pointer moves nothing.
+    Tests: tests/ui/toast-dismiss-focus.test.ts (two toasts, the editor in front: Enter on the first's Dismiss puts the
+    keyboard on the second's, and Enter there puts it back in the editor; seen failing, the body); 5 toast scenarios.
+    Gates: GATES678
 
 ## Friction log
 
