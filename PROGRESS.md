@@ -9982,7 +9982,11 @@
     tests/unit/output-html.test.ts (text, errors, pictures and frames, matching by language and code, placing under a
     block and not under a figure; for any output, its text reads back as printed and each output goes to one block at
     most; 100%, and markdown-html stays at 100%); the export and print scenarios.
-    Gates: GATES663
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 664. **A code block or a figure in a callout or a quote is drawn as one** (2026-12-15, the fourth audit's
     figures-outputs 10, medium). A fence was taken to start at the margin, so a Python block in a `[!note]` read as two
@@ -10011,7 +10015,11 @@
     tests/ui/fence-in-callout.test.ts (run bars in the callout's tint and beside the quote's bar, the code on its plate
     without marks, the block run without them, and the chart drawn in its callout; failing on e8b00fa, none of them
     drawn); the code block, callout, quote, run, figure, fold and hover scenarios.
-    Gates: GATES664
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 665. **A tab's "Open in a new split" opens its note beside its own split, and keeps the tab** (2026-12-15, the fourth
     audit's tabs-windows 12, low). The tab menu's item took the tab out of its split, closing the split when the tab was
@@ -10021,7 +10029,11 @@
     does. Dragging a tab to a split's edge still moves it, as dragging does.
     Tests: tests/ui/tab-split-beside.test.ts (three splits; the first split's tab opened in a new split: four splits, A,
     A, B, C, the new one active; seen failing on 639717c, B, C, A).
-    Gates: GATES665
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 666. **Tabs closed together come back as they stood** (2026-12-15, the fourth audit's tabs-windows 13, low). After
     "Close to the right" on the second of five tabs, three ⌘⇧T gave 01, 02, 03, 05, 04: the closed tabs were remembered
@@ -10031,7 +10043,11 @@
     Tests: tests/unit/tab-moves.test.ts (several listed right to left; five tabs, three closed together and reopened,
     back in order; for any tabs closed together, reopened until the pane is as it started; failing first; 100%);
     tests/ui/reopen-closed-together.test.ts (the audit's steps; seen failing on dbf2aad).
-    Gates: GATES666
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 667. **A window is titled with its note and vault, and a new one opens beside the last** (2026-12-15, the fourth audit's
     tabs-windows 14, low). Every window was titled "Stone", so two windows read the same in the Window menu, Mission
@@ -10046,7 +10062,11 @@
     place with none open, a step from one open and never full screen; for any window open, never exactly over it;
     failing first; 100%); tests/ui/window-title.test.ts (the title following the note, and the vault alone in the views;
     seen failing, "Stone"); the window scenarios.
-    Gates: GATES667
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 668. **A PDF's Split opens the note last in front beside it, to write about it** (2026-12-15, the fourth audit's
     tabs-windows 15, low; the user chose this the same day). The document's Split button, whose tip says "Open beside
@@ -10058,7 +10078,11 @@
     Tests: tests/ui/doc-split-note.test.ts (a lecture note, then the PDF in a new tab: Split puts the lecture beside it
     and keeps the PDF; with no note before, a new note named as asked beside it; both seen failing on a3976c0, two
     copies of the PDF and no name asked); the document scenario.
-    Gates: GATES668
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 669. **Go to file finds the vault's pictures and PDFs, and opens them with the system's app** (2026-12-15, the fourth
     audit's tabs-windows 16, low). Go to file listed the vault's text files only, so `spec` and `pic` found nothing,
@@ -10071,7 +10095,11 @@
     Tests: tests/unit/text-files-io.test.ts (a PDF, a picture and a sound listed, a program and a Word file not; failing
     first); tests/ui/goto-file-pictures.test.ts (`spec` finds Docs/spec.pdf and Enter opens it with the system's app; of
     two pic.png, the vault root's opens the root's; seen failing, nothing found); the 25 quick open scenarios.
-    Gates: GATES669
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 670. **Back and Forward are greyed out with nowhere to go** (2026-12-15, the fourth audit's tabs-windows 17, low). In a
     new tab both buttons were drawn at full strength and a click did nothing; VS Code greys them out. Each split's
@@ -10083,7 +10111,11 @@
     kept, a list read once; failing first; 100%); tests/ui/back-forward-greyed.test.ts (both greyed in a new tab; Back
     once a note is behind and Forward once gone back; Back greyed when every note behind is in the trash; seen failing,
     both always pressable); 20 history scenarios.
-    Gates: GATES670
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 671. **A split shows its note however it came to be open** (2026-12-15, found while checking the fourth audit's
     tabs-windows 18). Only the note a tab was switched to or opened was read into the doc map, so a split whose note no
@@ -10095,7 +10127,11 @@
     `openNote` places its tab and its text together, so no split shows its tab before its text.
     Tests: tests/ui/split-loads-note.test.ts (a split made beside with a note never opened shows it; after a relaunch
     both splits show their notes; seen failing, both blank); 15 scenarios that split, restore or switch tabs.
-    Gates: GATES671
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 672. **A narrow split keeps its notice, its head and its page inside it** (2026-12-15, the fourth audit's tabs-windows
     18, low). In the fourth of four splits with the side panel open, the "Deleted on disk" notice wrapped a word a line
@@ -10112,7 +10148,11 @@
     Tests: tests/ui/narrow-notice.test.ts (in the fourth of four splits with the panel open: no notice button over its
     words or past its edge; the head narrow, on one row, its folder and state apart, every button inside it; no split
     scrolling sideways; each seen failing before its fix); 13 scenarios of the head, crumbs and notices.
-    Gates: GATES672
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 673. **The "+" for a new tab stays in sight with more tabs than fit** (2026-12-15, the fourth audit's tabs-windows 19,
     low; first noted by the first audit as nav 9, which decision 48 left). The "+" scrolled with the tabs, so with the
@@ -10124,7 +10164,11 @@
     Tests: tests/ui/tab-plus-in-sight.test.ts (20 tabs: with the last in front and with the first, the "+" inside the
     strip, not over the active tab, and the button under its middle; seen failing, 24 px and 585 px past the edge); 21
     tab strip scenarios.
-    Gates: GATES673
+    Gates: its check passed on debian, at 100% coverage (466 files, 4,075 tests); gated together with 663 to 673 on
+    24cc96c, which holds them all. Three full debian UI runs were clean (1,333 passed, 14 skipped each). The full UI
+    suite on the Mac failed one scenario and passed the rest (1,345 passed, 1 skipped): decision 663's export-outputs
+    found the `13` that `sys.stderr.write` returns printed between `trouble here` and the error stream's line break, the
+    race decision 685 fixed later. With 685 it passed three times running, and it is gated again with 674 onward.
 
 674. **Tango's focus ring is at 3:1 or more on every ground** (2026-12-15, the fourth audit's settings-keys 14, low).
     Tango set no focus ring, so it took its accent, `#3465a4`: 2.13:1 on the editor's ground, 1.58:1 on a raised one,
