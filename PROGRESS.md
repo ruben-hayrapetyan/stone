@@ -588,6 +588,7 @@
 | The tree is one Tab stop (682) | Done 2026-12-15 |
 | A Mermaid diagram follows the theme (683) | Done 2026-12-15 |
 | A Mermaid diagram that will not draw says why, shows its source and offers the manual (684) | Done 2026-12-15 |
+| A line on the error stream and the next line printed stay lines of their own (685) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10237,6 +10238,20 @@
     and says what was expected; the source shown with its fence; the button opens Writing at Diagrams and drawings; seen
     failing, the box held "Parse error on line 4:" alone); 15 Mermaid, figure and embed scenarios; 5 widget unit files.
     Gates: GATES684
+
+685. **A line on the error stream and the next line printed stay lines of their own** (2026-12-15, the fourth audit's
+    figures-outputs 16, low). Node's `console.error("to stderr")` then `console.log("to stdout")` showed `to stderrto
+    stdout` and a blank line, and Bash `bash errbash out`. Each stream's reader holds its last newline until it knows a
+    marker does not follow (decision 163); decision 539 passed ordinary output's on before the error stream is shown,
+    but nothing passed the error stream's on before ordinary output. Main now settles each before the other shows
+    something. That alone gave `to stderr`, a blank line and `to stdout` with no newline after: the two settle each
+    other, and the reader marked its newline as held before passing on the text in front of it, so the round trip sent
+    that newline out ahead of its text. The reader now holds it only after.
+    Tests: tests/unit/session-scanner.test.ts (two streams settling each other: a line printed after one on the error
+    stream starts its own; a newline stays after the text it ends; for any lines written to either in any order, every
+    line shown whole and in order; failing first; 100%); tests/ui/stream-lines.test.ts (real Node and Bash, seen failing
+    as the audit says); 18 code-running scenarios, 18 session unit files.
+    Gates: GATES685
 
 ## Friction log
 

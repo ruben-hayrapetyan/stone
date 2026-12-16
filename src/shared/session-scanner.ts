@@ -19,7 +19,8 @@ import { anchorOf, couldBeAnchor } from './jshell-places'
  *
  * `settle` passes the held newline on at once, for when something else is about to be shown, a line typed for the
  * block or what it wrote to its error stream: the block is still running then, so the newline is its own, and held,
- * it landed after them, as `line 3alpha` and `tick 5Traceback` (third audit, files-search 11).
+ * it landed after them, as `line 3alpha` and `tick 5Traceback` (third audit, files-search 11). The error stream's
+ * reader is settled the same way before ordinary output is shown, or `to stderr` ran into `to stdout` (decision 685).
  */
 export type Scanner = ((text: string) => void) & { settle: () => void }
 
@@ -83,11 +84,12 @@ export function scanner(
       out += buf
       buf = ''
     }
-    if (out.endsWith('\n')) {
-      owed = true
-      out = out.slice(0, -1)
-    }
+    // Held only once what comes before it is passed on: passing it on can settle the other stream, which settles this
+    // one, and a newline held already went out ahead of the text it ends (decision 685).
+    const owes = out.endsWith('\n')
+    if (owes) out = out.slice(0, -1)
     if (out) emit(out)
+    owed = owes
   }
 
   const settle = (): void => {

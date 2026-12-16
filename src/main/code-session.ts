@@ -82,7 +82,7 @@ interface Cell {
   listening: boolean
   settle: (result: CodeRunResult) => void
   /** The stream readers that pick this block's output out of the session's. */
-  scan: { out: Scanner; err: (text: string) => void }
+  scan: { out: Scanner; err: Scanner }
   /** Set when the marker for that stream has come back. */
   sawOut: boolean
   sawErr: boolean
@@ -494,7 +494,8 @@ function touch(session: Session): void {
 
 /** A block's readers before it starts, which nothing reaches. */
 function notScanned(): Cell['scan'] {
-  return { out: Object.assign(() => {}, { settle: () => {} }), err: () => {} }
+  const nothing = (): Scanner => Object.assign(() => {}, { settle: () => {} })
+  return { out: nothing(), err: nothing() }
 }
 
 function startTimer(session: Session, cell: Cell): void {
@@ -608,7 +609,12 @@ function pump(session: Session): void {
   }
 
   cell.scan = {
-    out: scanner(session.nonce, (text) => deliverPieces(cell.pictures.push(text), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay), complete('out'), () => {
+    // Each stream's held newline is passed on before the other shows something: the block is still running, so it is
+    // the block's own (third audit, files-search 11; decision 685).
+    out: scanner(session.nonce, (text) => {
+      cell.scan.err.settle()
+      deliverPieces(cell.pictures.push(text), (stream, piece) => deliver(session, cell, stream, piece), cell.onDisplay)
+    }, complete('out'), () => {
       cell.waiting = true
       // Waiting for a person is not the block running away; the limit starts again with the answer.
       if (cell.timer) clearTimeout(cell.timer)
@@ -621,7 +627,6 @@ function pump(session: Session): void {
     }, session.kernel.placesSnippets ? (id) => {
       if (!cell.quiet) placeBlock(session.places, id + 1, String(count), cell.code)
     } : undefined),
-    // What the block writes to its error stream comes after what it printed before (third audit, files-search 11).
     err: scanner(
       session.nonce,
       (text) => {

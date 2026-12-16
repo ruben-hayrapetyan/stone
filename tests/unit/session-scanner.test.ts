@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { scanner } from '../../src/shared/session-scanner'
+import { scanner, type Scanner } from '../../src/shared/session-scanner'
 
 const NONCE = 'STONE-7f3a'
 
@@ -148,6 +148,52 @@ describe('a scanner settled, for any output and any moment it is settled (third 
         })
         const printed = lines.map((text) => `${text}\n`).join('')
         expect([printed, printed.slice(0, -1)]).toContain(pieces.join(''))
+      })
+    )
+  })
+})
+
+/**
+ * A block's two streams read side by side, each passing on the other's held newline before it shows something, as
+ * main reads them (decision 685): the pieces in the order they would be shown, with the stream each came from.
+ */
+function readPair(writes: ['out' | 'err', string][]): ['out' | 'err', string][] {
+  const shown: ['out' | 'err', string][] = []
+  const out: Scanner = scanner(NONCE, (text) => {
+    err.settle()
+    shown.push(['out', text])
+  }, () => {})
+  const err: Scanner = scanner(NONCE, (text) => {
+    out.settle()
+    shown.push(['err', text])
+  }, () => {})
+  for (const [stream, text] of writes) (stream === 'out' ? out : err)(text)
+  return shown
+}
+
+describe('a block’s two streams, each settling the other (decision 685)', () => {
+  it('starts what is printed after a line on the error stream on a line of its own', () => {
+    const ends: ['out' | 'err', string][] = [['err', `\n${NONCE}\n`], ['out', `\n${NONCE} 0\n`]]
+    const shown = readPair([['err', 'bash err\n'], ['out', 'bash out\n'], ...ends])
+    expect(shown).toEqual([['err', 'bash err'], ['err', '\n'], ['out', 'bash out'], ['out', '\n']])
+  })
+
+  it('keeps the newline that ends what a stream shows after it, when showing it settles the other stream', () => {
+    const shown = readPair([['out', 'one\n'], ['err', 'warn\n'], ['out', 'two\n'], ['out', `\n${NONCE} 0\n`]])
+    expect(shown.map(([, text]) => text).join('')).toBe('one\nwarn\ntwo\n')
+  })
+})
+
+describe('a block’s two streams, for any lines written to either in any order (decision 685)', () => {
+  const line = fc.string({ maxLength: 12 }).filter((text) => !text.includes('\n') && !text.includes(NONCE.slice(0, 3)))
+  const write = fc.tuple(fc.constantFrom<'out' | 'err'>('out', 'err'), line)
+
+  it('shows every line whole, in the order written, each ending its own line', () => {
+    fc.assert(
+      fc.property(fc.array(write, { maxLength: 8 }), (lines) => {
+        const writes: ['out' | 'err', string][] = lines.map(([stream, text]) => [stream, `${text}\n`])
+        const shown = readPair([...writes, ['err', `\n${NONCE}\n`], ['out', `\n${NONCE} 0\n`]])
+        expect(shown.map(([, text]) => text).join('')).toBe(writes.map(([, text]) => text).join(''))
       })
     )
   })
