@@ -9,11 +9,15 @@ afterAll(() => endAllSessions())
 
 let seq = 0
 
-async function block(notePath: string, code: string): Promise<{ code: number | null; count: number | null; printed: string }> {
+async function block(
+  notePath: string,
+  code: string,
+  lang = 'python'
+): Promise<{ code: number | null; count: number | null; printed: string }> {
   let printed = ''
   const result = await runInSession({
     id: `traceback-${++seq}`,
-    lang: 'python',
+    lang,
     code,
     notePath,
     cwd: null,
@@ -51,5 +55,30 @@ describe('a Python notebook block that fails', () => {
     expect(broken.printed).toMatch(/File "<block 1>", line \d/)
     expect(broken.printed).toContain('SyntaxError')
     expect(broken.printed).not.toContain('stone-session')
+  }, 30_000)
+})
+
+describe('a Node notebook block that fails (the fourth audit’s figures-outputs 17, decision 686)', () => {
+  it('names the block by the number its chip shows, the session’s start not counted', async () => {
+    const first = await block('Tracebacks/NodeCount.md', 'const x = 1', 'javascript')
+    expect(first.count).toBe(1)
+    const second = await block('Tracebacks/NodeCount.md', 'throw new Error("stop here")', 'javascript')
+    expect(second.count).toBe(2)
+    expect(second.printed).toMatch(/^<block 2>:1\nthrow new Error\("stop here"\)\n {6}\^/)
+    expect(second.printed).toContain('at <block 2>:1:7')
+    expect(second.printed).not.toContain('<block 3>')
+  }, 30_000)
+
+  it('names a block that will not compile by its chip’s number too', async () => {
+    const broken = await block('Tracebacks/NodeSyntax.md', 'const z = 1 +* 2', 'javascript')
+    expect(broken.count).toBe(1)
+    expect(broken.printed).toMatch(/^<block 1>:1\nconst z = 1 \+\* 2\n {13}\^/)
+    expect(broken.printed).toContain('SyntaxError')
+  }, 30_000)
+
+  it('points past the end of the block’s last line when it ends too soon, not at a line it lacks', async () => {
+    const short = await block('Tracebacks/NodeShort.md', 'const y = [1,\n  2,', 'javascript')
+    expect(short.printed).toMatch(/^<block 1>:2\n  2,\n {4}\^/)
+    expect(short.printed).toContain('SyntaxError: Unexpected end of input')
   }, 30_000)
 })

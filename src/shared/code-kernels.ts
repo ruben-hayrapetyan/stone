@@ -225,6 +225,9 @@ import { inspect } from 'node:util'
 
 const nonce = process.argv[2]
 const end = nonce + ':END'
+// A block ends at its marker line, which carries the block's number, with a newline in front whether or not the
+// block ended with one.
+const closing = new RegExp('\\n' + end + ' ([^\\n]*)\\n')
 const require = createRequire(process.cwd() + '/block.mjs')
 
 const scope = { require, console, process, Buffer, URL, TextEncoder, TextDecoder, fetch, setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, structuredClone }
@@ -233,7 +236,8 @@ scope.globalThis = scope
 const context = vm.createContext(scope, { name: 'stone-notebook' })
 
 let buf = ''
-let n = 0
+// The block's number as its chip shows it, from its marker.
+let n = ''
 
 // Blocks run as Chrome's console runs what is typed into it, in V8's REPL mode, so a block that declares a const,
 // a let or a class can be run again and await works at its top (decision 157). Node offers that mode only through
@@ -317,14 +321,17 @@ function shown(err, src) {
   // the place the inspector gives.
   const frame = new RegExp('<block ' + n + '>:(\\\\d+):(\\\\d+)').exec(kept.split('\\n').find((line) => /^\\s+at /.test(line)) ?? '')
   const compiled = Boolean(thrown) && thrown.name === 'SyntaxError' && !/^\\s+at /m.test(kept)
-  const line = frame ? Number(frame[1]) - 1 : compiled ? details.lineNumber : null
-  const column = frame ? Number(frame[2]) - 1 : compiled ? details.columnNumber : null
-  if (line === null) return kept
-  return '<block ' + n + '>:' + (line + 1) + '\\n' + (src.split('\\n')[line] ?? '') + '\\n' + ' '.repeat(column) + '^\\n\\n' + kept
+  const found = frame ? Number(frame[1]) - 1 : compiled ? details.lineNumber : null
+  if (found === null) return kept
+  // A block that ends too soon fails on the line after it, which names it for the inspector: point past its end.
+  const written = src.split('\\n')
+  const line = Math.min(found, written.length - 1)
+  const column = found > line ? written[line].length : frame ? Number(frame[2]) - 1 : details.columnNumber
+  return '<block ' + n + '>:' + (line + 1) + '\\n' + written[line] + '\\n' + ' '.repeat(column) + '^\\n\\n' + kept
 }
 
-async function finish(src) {
-  n += 1
+async function finish(src, label) {
+  n = label
   let status = '0'
   try {
     await run(src)
@@ -342,12 +349,11 @@ process.stdin.setEncoding('utf8')
 let queue = Promise.resolve()
 process.stdin.on('data', (chunk) => {
   buf += chunk
-  let at = buf.indexOf('\\n' + end + '\\n')
-  while (at !== -1) {
-    const src = buf.slice(0, at)
-    buf = buf.slice(at + end.length + 2)
-    queue = queue.then(() => finish(src))
-    at = buf.indexOf('\\n' + end + '\\n')
+  for (let found = closing.exec(buf); found; found = closing.exec(buf)) {
+    const src = buf.slice(0, found.index)
+    const label = found[1]
+    buf = buf.slice(found.index + found[0].length)
+    queue = queue.then(() => finish(src, label))
   }
 })
 `
@@ -405,8 +411,12 @@ function driverCell(code: string, nonce: string): string {
   return `${code}\n${nonce}:END\n`
 }
 
-/** Python's marker carries the block's number, which its tracebacks name the block by (decision 169). */
-function pythonCell(code: string, nonce: string, label: string): string {
+/**
+ * A marker carrying the block's number, which its tracebacks name the block by: Python's (decision 169) and Node's,
+ * which counted blocks itself, the session's start among them, and named the block its chip calls [2] `<block 3>`
+ * (decision 686).
+ */
+function numberedCell(code: string, nonce: string, label: string): string {
   return `${code}\n${nonce}:END ${label}\n`
 }
 
@@ -442,15 +452,13 @@ export const CODE_KERNELS: CodeKernel[] = [
   {
     id: 'python',
     driver: { name: 'stone-session.py', source: PYTHON_DRIVER },
-    wire: pythonCell,
+    wire: numberedCell,
     interruptible: true
   },
   {
     id: 'javascript',
     driver: { name: 'stone-session.mjs', source: NODE_DRIVER },
-    // The driver frames on a bare marker line, so the block needs a newline in
-    // front of the terminator whether or not it ends with one.
-    wire: (code, nonce) => `${code}\n${nonce}:END\n`,
+    wire: numberedCell,
     // A synchronous loop never yields, so the signal handler would never run.
     interruptible: false
   },

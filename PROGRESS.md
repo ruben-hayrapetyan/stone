@@ -589,6 +589,7 @@
 | A Mermaid diagram follows the theme (683) | Done 2026-12-15 |
 | A Mermaid diagram that will not draw says why, shows its source and offers the manual (684) | Done 2026-12-15 |
 | A line on the error stream and the next line printed stay lines of their own (685) | Done 2026-12-15 |
+| A Node block's error names it by its chip's number, and points inside the block (686) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10252,6 +10253,19 @@
     line shown whole and in order; failing first; 100%); tests/ui/stream-lines.test.ts (real Node and Bash, seen failing
     as the audit says); 18 code-running scenarios, 18 session unit files.
     Gates: GATES685
+
+686. **A Node block's error names it by its chip's number, and points inside the block** (2026-12-15, the fourth audit's
+    figures-outputs 17, low; the second audit's run 18, fixed for Python in decision 169). Node's driver counted blocks
+    itself, the session's start among them, so the block its chip calls [2] failed as `<block 3>:1`. Its marker now
+    carries the chip's number, as Python's does, and the driver names the block by it. Found on the way: a block that
+    ends too soon, as `const y = [1,` and `  2,`, was said to fail on line 3 with an empty line and a caret under
+    nothing, the line after the block where Stone names it for the inspector; it now points just past the end of the
+    block's last line.
+    Tests: tests/unit/session-tracebacks.test.ts (a throw in a session's second block is `<block 2>:1` with its line and
+    caret, never `<block 3>`; a block that will not compile is named by its number; one that ends too soon points past
+    its last line; real Node; the first two failing first with `<block 3>`, the third with line 3); 18 session unit
+    files; 11 Node scenarios.
+    Gates: GATES686
 
 ## Friction log
 
