@@ -1,69 +1,54 @@
 /**
- * A note keeps every block's output, however many blocks it has, and running a long note does not wipe another's
- * (PROGRESS.md decision 641, the fourth audit's figures-outputs 2). The cap counted blocks, 60 in all: running a note
- * of 65 blocks lost the first ones' output and status, and Split.md's two outputs from before.
+ * A block's output stays with it when its deletion is undone and when another block is moved past it, as Jupyter
+ * and VS Code keep outputs through undo and cell moves (PROGRESS.md decision 691, the fourth audit's figures-outputs
+ * 22). Block two came back from ⌘Z without its output, and a block moved past another with ⌥↓ took that one's away.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ctl, newSession, ok, until, writeVault } from './ctl'
 
 const { dir, vault } = newSession()
-const BLOCKS = 65
-/** A Python block that prints `text`. */
-const printing = (text: string): string => `\`\`\`python\nprint("${text}")\n\`\`\`\n`
-const notebook = (title: string, blocks: string[]): string =>
-  `---\nnotebook: true\n---\n\n# ${title}\n\n${blocks.join('\n')}`
-const MANY = notebook('Many', Array.from({ length: BLOCKS }, (_, i) => printing(`block ${i}`)))
-const SPLIT = notebook('Split', [printing('first output'), printing('second output')])
+const NOTE = [
+  '# Edit', '', 'One:', '', '```bash', 'echo one', '```', '',
+  'Two:', '', '```bash', 'echo two', '```', '',
+  'Three:', '', '```bash', 'echo three', '```', ''
+].join('\n')
+const PANE = '.panes__pane[data-active="true"]'
 
-beforeAll(() => {
-  writeVault(vault, { 'Many.md': MANY, 'Split.md': SPLIT })
+/** Each block's output as shown, in the note's order, `''` for one showing none. */
+const outputs = (): string[] =>
+  ok(dir, 'eval', `[...document.querySelectorAll('${PANE} .cm-run')].map((run) => {
+    const out = run.querySelector('.cm-run__out')
+    return out && !out.hidden ? out.textContent : ''
+  })`).value as string[]
+const offsetOf = (text: string): number => (ok(dir, 'doc').content as string).indexOf(text)
+
+beforeAll(async () => {
+  writeVault(vault, { 'Edit.md': NOTE })
   ok(dir, 'launch', '--vault', vault, '--settings', JSON.stringify({ codeRunConfirmed: true }))
+  ok(dir, 'call', 'openNote', '"Edit.md"', JSON.stringify({ keep: true }))
+  ok(dir, 'run', 'focus-note')
+  ok(dir, 'run', 'run-code-all')
+  await until(outputs, (shown) => shown.join('|') === 'one\n|two\n|three\n', 30_000)
 }, 120_000)
 
 afterAll(() => {
   ctl(dir, 'quit')
 })
 
-const evalIn = <T>(js: string): T => ok(dir, 'eval', js).value as T
-/** Each drawn block's output, top to bottom. */
-const outputs = (): string[] => {
-  const runs = "document.querySelectorAll('.panes__pane[data-active=\"true\"] .cm-run')"
-  return evalIn<string[]>(`[...${runs}].map((run) => (run.querySelector('.cm-run__out')?.innerText ?? '').trim())`)
-}
-/** Each drawn block's run count and output, as `[3] block 0`, or the output alone when the count is gone. */
-const counted = (): string[] => {
-  const runs = "document.querySelectorAll('.panes__pane[data-active=\"true\"] .cm-run')"
-  const part = (selector: string): string => `(run.querySelector('${selector}')?.innerText ?? '').trim()`
-  const shown = `[${part('.cm-run__count')}, ${part('.cm-run__out')}].join(' ').trim()`
-  return evalIn<string[]>(`[...${runs}].map((run) => ${shown})`)
-}
-const lineOf = (text: string, line: string): number => text.split('\n').indexOf(line) + 1
+describe('a block’s output (decision 691)', () => {
+  it('comes back with the block when its deletion is undone', async () => {
+    ok(dir, 'select', String(offsetOf('Two:')), String(offsetOf('Three:')))
+    ok(dir, 'press', 'Backspace')
+    expect(outputs()).toEqual(['one\n', 'three\n'])
+    ok(dir, 'press', 'Mod+z')
+    expect(await until(outputs, (shown) => shown.length === 3).catch(outputs)).toEqual(['one\n', 'two\n', 'three\n'])
+  })
 
-async function openAt(note: string, line: number): Promise<void> {
-  ok(dir, 'call', 'openNote', JSON.stringify(note), JSON.stringify({ keep: true, line }))
-  await until(() => ok(dir, 'doc').relPath as string, (rel) => rel === note)
-}
-
-describe('outputs kept (decision 641)', () => {
-  it('keeps the first blocks’ output after a note of 65 blocks runs, and another note’s from before', async () => {
-    await openAt('Split.md', 1)
-    ok(dir, 'run', 'run-code-all')
-    await until(outputs, (shown) => shown.includes('second output'), 30_000)
-
-    await openAt('Many.md', 1)
-    ok(dir, 'run', 'run-code-all')
-    await openAt('Many.md', lineOf(MANY, `print("block ${BLOCKS - 1}")`))
-    await until(outputs, (shown) => shown.includes(`block ${BLOCKS - 1}`), 60_000)
-
-    // Each note opened again, so its blocks' outputs are drawn afresh from what was kept.
-    await openAt('Split.md', 1)
-    expect.soft(await until(outputs, (shown) => shown.includes('first output'), 3000).catch(outputs)).toEqual([
-      'first output',
-      'second output'
-    ])
-    await openAt('Many.md', lineOf(MANY, 'print("block 0")'))
-    // The count too: a block dropped and drawn again from output still held kept the text alone.
-    const first = await until(counted, (shown) => shown.some((s) => /^\[\d+\] block 0$/.test(s)), 3000).catch(counted)
-    expect.soft(first.find((s) => s.endsWith('block 0'))).toMatch(/^\[\d+\] block 0$/)
-  }, 120_000)
+  it('stays with a block another is moved past a line at a time', async () => {
+    const start = offsetOf('```bash\necho one')
+    ok(dir, 'select', String(start), String(offsetOf('echo one') + 'echo one\n```'.length))
+    for (let step = 0; step < 6; step++) ok(dir, 'press', 'Alt+ArrowDown')
+    expect((ok(dir, 'doc').content as string).indexOf('echo two')).toBeLessThan(offsetOf('echo one'))
+    expect(await until(outputs, (shown) => shown[0] === 'two\n').catch(outputs)).toEqual(['two\n', 'one\n', 'three\n'])
+  })
 })

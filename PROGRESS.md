@@ -594,6 +594,7 @@
 | A picture a block drew can be copied and saved, and a table it showed copied (688) | Done 2026-12-15 |
 | A command clears the output of every code block in the note (689) | Done 2026-12-15 |
 | Diagram writes its figure though the pane moved on, and its errors read as sentences (690) | Done 2026-12-15 |
+| A block's output stays with it through an undo and a move past it (691) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10334,6 +10335,23 @@
     user's or one never closed; found by its code when moved; nothing when its code changed; 100%); 6 Java and run
     scenarios, 38 code unit files.
     Gates: GATES690
+
+691. **A block's output stays with it through an undo and a move past it** (2026-12-15, the fourth audit's
+    figures-outputs 22, low). A block's output is filed under the id of its opening line, and an id went with its line's
+    characters (decision 154), so two edits that write a line back lost it: undo, which writes back what was deleted, so
+    a section deleted and undone came back without its block's output; and ⌥↓, which moves a line by deleting the line
+    below and writing it above, so a block moved past another took that one's output away. Jupyter and VS Code keep
+    outputs through both. Now an edit that only moves lines, deleting and writing the same lines, gives each fence line
+    it deleted its id back where it wrote it; and the last 32 blocks deleted are remembered with their text, so one
+    written back where it was, as it was, takes its id again. A block pasted over another, or a different one written
+    where one was deleted, starts with none, as before.
+    Tests: tests/unit/fence-ids.test.ts (a block moved past another with the real ⌥↓ a line at a time keeps both ids; a
+    deleted block undone, and one left open at the note's end, keeps its id; a block pasted over another, or a different
+    block written where one was deleted, gets a new one, and the same block written there its old one; for any block
+    moved past any others, every block keeps its id; failing first; 100%); tests/ui/outputs-kept.test.ts (Two: deleted
+    and ⌘Z brings back `two`; block one moved past block two with ⌥↓ six times leaves `two` with block two; each seen
+    failing alone); 18 fence unit files, 23 run, undo and move scenarios.
+    Gates: GATES691
 
 ## Friction log
 
