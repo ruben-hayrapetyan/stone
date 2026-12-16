@@ -8,6 +8,7 @@ import { reachable } from '../lib/key-sequence'
 import { idWords } from '../lib/palette-rank'
 import { useStone } from '../store'
 import { IconPlus, IconX } from '../ui/icons'
+import { listedOnce, withBinding } from '../lib/binding-list'
 
 const GROUPS: CommandGroup[] = ['Navigation', 'Create', 'Note', 'Editor', 'App']
 
@@ -60,9 +61,11 @@ export function KeybindingSettings() {
    */
   const shownKeys = useCallback(
     (command: CommandDef): string[] =>
-      overrides[command.id] !== undefined
-        ? keysFor(command, overrides)
-        : keysFor({ ...command, defaultKeys: [...command.defaultKeys, ...ownKeysOf(command.id)] }, overrides),
+      listedOnce(
+        overrides[command.id] !== undefined
+          ? keysFor(command, overrides)
+          : keysFor({ ...command, defaultKeys: [...command.defaultKeys, ...ownKeysOf(command.id)] }, overrides)
+      ),
     [overrides]
   )
 
@@ -110,7 +113,7 @@ export function KeybindingSettings() {
     }
     const command = COMMANDS.find((c) => c.id === id)
     if (!command) return
-    setKeys(id, [...shownKeys(command), chord === 'Enter' ? first : `${first} ${chord}`])
+    setKeys(id, withBinding(shownKeys(command), chord === 'Enter' ? first : `${first} ${chord}`))
     stopRecording()
   }
 

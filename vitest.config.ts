@@ -180,6 +180,7 @@ export const FULLY_COVERED = [
   'src/shared/escape-html.ts',
   'src/shared/window-title.ts',
   'src/main/window-place.ts',
+  'src/renderer/src/lib/binding-list.ts',
   'src/shared/data-pictures.ts',
   'src/shared/markdown-link.ts',
   'src/shared/file-stamp.ts',

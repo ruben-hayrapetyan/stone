@@ -582,6 +582,7 @@
 | "Week starts on Monday" moves a task's "next week", and `accentHue` is gone (676) | Done 2026-12-15 |
 | Escape closes the one-line dialog wherever its focus is (677) | Done 2026-12-15 |
 | Dismissing a toast from the keyboard hands the keyboard on (678) | Done 2026-12-15 |
+| A shortcut is listed once against a command (679) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10167,6 +10168,18 @@
     Tests: tests/ui/toast-dismiss-focus.test.ts (two toasts, the editor in front: Enter on the first's Dismiss puts the
     keyboard on the second's, and Enter there puts it back in the editor; seen failing, the body); 5 toast scenarios.
     Gates: GATES678
+
+679. **A shortcut is listed once against a command** (2026-12-15, the fourth audit's settings-keys 19, low). "Add a
+    shortcut for Go to a file", ⌘P, Enter gave two "⌘P" chips and `"go-to-file": ["Mod+P", "Mod+P"]`; the chips remove
+    by key, so clicking either removed both and ⌘P did nothing until Reset. Adding a key a command already has now
+    leaves its list as it is (`withBinding`), and Settings lists each key once (`listedOnce`), so a settings file that
+    holds one twice shows one chip, which removes it, and is written back with each key once. Both are in
+    `lib/binding-list.ts`.
+    Tests: tests/unit/binding-list.test.ts (a new key added after the others, one the command has left as it is, a key
+    held twice listed once; for any keys added, none twice and every one held; failing first; 100%);
+    tests/ui/shortcut-twice.test.ts (⌘P added again to Go to a file saves one ⌘P and one chip; a file holding ⌘P twice
+    and F2 shows two chips, and the ⌘P chip leaves F2; seen failing); 4 shortcut scenarios.
+    Gates: GATES679
 
 ## Friction log
 
