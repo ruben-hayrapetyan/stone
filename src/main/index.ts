@@ -16,9 +16,9 @@ import {
   vaultOpening
 } from './ipc'
 import { rememberOpenProblem, vaultProblem } from './vault/check'
-import { activeWindow, allVaults, windowCount } from './windows'
+import { activeWindow, allVaultPaths, allVaults, windowCount } from './windows'
 import { loadSettings, peekSettings } from './settings'
-import { settingsFor } from './vault-settings'
+import { settingsFor, watchOnly } from './vault-settings'
 import { CHROME_BG, OVERLAY, applyThemeChrome, nativeSource, resolveTheme } from './window-chrome'
 import { STONE_PROTOCOL, registerProtocolHandler, registerProtocolScheme } from './protocol'
 import { freeWindowSlot } from './window-slots'
@@ -240,6 +240,8 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
     // A session outlives its window, and the next window given this slot registers its own vault's handler.
     windowSession.protocol.unhandle(STONE_PROTOCOL)
     openWindowSlots.delete(slot)
+    // Its vault has left the list by now: the list's own listener was added first, as the window was registered.
+    watchOnly(allVaultPaths())
   })
 
   // The page loads while the vault is read, and says so: the window had shown nothing until every note was read, 4.5 s

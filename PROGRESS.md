@@ -598,6 +598,7 @@
 | A link in a block's output opens in the system browser (692) | Done 2026-12-15 |
 | The start page keeps time while it is open (693) | Done 2026-12-15 |
 | A note closed is let go of (694) | Done 2026-12-15 |
+| A vault no window has open is no longer watched (695) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10401,6 +10402,20 @@
     (three notes opened and two closed leave one held, and none once all are closed; a note typed in and closed at once
     is saved with the typing, then let go of; each seen failing);
     Gates: GATES694
+
+695. **A vault no window has open is no longer watched** (2026-12-15, the fourth audit's long-sessions 15, low). Each
+    vault opened had a watcher put on its folder for its `.stone` settings and comments (decision 472), and nothing
+    closed one: every vault opened in a session was watched until Stone quit, and a write to the settings of one
+    switched away from still had each window read them again. Now, once a vault has opened and once a window has closed,
+    main stops watching every vault no window has open (`watchOnly` in `vault-settings.ts`), and a vault opened again is
+    watched afresh. The second look a new `.stone` folder is given a second after it appears (decision 140) is not taken
+    for a vault let go of in that second.
+    Tests: tests/unit/vault-settings.test.ts (a vault no window has open stops being watched and one opened again is
+    watched afresh; no second look for a vault let go of before it; failing first); tests/ui/vault-unwatched.test.ts (a
+    window switched to another vault hears nothing of the first one's settings and still hears its own; a new window
+    opening the first vault hears its settings again, and once it closes the window left hears nothing of it; each seen
+    failing, the second without the hook on a window's close);
+    Gates: GATES695
 
 ## Friction log
 

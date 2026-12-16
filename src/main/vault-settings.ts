@@ -136,11 +136,24 @@ export function watchStoneFiles(vaultPath: string, heard: StoneFileListeners): v
     // made for snapshots has none, and a read for nothing would drop a first key waiting for its second (143).
     if (event === 'addDir' && at === stoneFolder) {
       setTimeout(() => {
+        if (watchers.get(vaultPath) !== watcher) return
         for (const [file, listener] of files) if (existsSync(file)) listener(vaultPath)
       }, SECOND_LOOK_MS)
     }
   })
   watchers.set(vaultPath, watcher)
+}
+
+/**
+ * Stops watching every vault but `vaultPaths`, the ones a window has open. A vault switched away from was watched
+ * until Stone quit, and a write to its settings still had each window read them again (decision 695).
+ */
+export function watchOnly(vaultPaths: string[]): void {
+  for (const [vaultPath, watcher] of watchers) {
+    if (vaultPaths.includes(vaultPath)) continue
+    watchers.delete(vaultPath)
+    void watcher.close()
+  }
 }
 
 export async function rememberOpenedVault(vaultPath: string): Promise<void> {

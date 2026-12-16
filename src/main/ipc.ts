@@ -45,6 +45,7 @@ import {
   saveSettingsFor,
   settingsFor,
   vaultSettingsFile,
+  watchOnly,
   watchStoneFiles
 } from './vault-settings'
 import { listVaultFiles, readTextFile, writeTextFile } from './text-files'
@@ -118,7 +119,15 @@ import {
   type ClipperHooks
 } from './clipper'
 import { htmlToMarkdown } from './html-markdown'
-import { activeVault, activeWindow, allVaults, otherWindowsOn, registerWindow, vaultForWindow } from './windows'
+import {
+  activeVault,
+  activeWindow,
+  allVaultPaths,
+  allVaults,
+  otherWindowsOn,
+  registerWindow,
+  vaultForWindow
+} from './windows'
 import { flushRendererSaves } from './window-flush'
 import { takeCrashNotice } from './crash-recovery'
 import { createLayoutKeeper, readLayout } from './layouts'
@@ -206,6 +215,7 @@ export async function vaultOpened(vaultPath: string): Promise<void> {
     },
     comments: (changed) => broadcast('comments:changed', { vaultPath: changed })
   })
+  watchOnly(allVaultPaths())
 }
 
 function broadcast(channel: string, payload: unknown): void {

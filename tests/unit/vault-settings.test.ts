@@ -12,6 +12,8 @@ interface FakeWatcher {
   options: { ignored: (candidate: string) => boolean }
   handlers: Map<string, (...args: unknown[]) => void>
   on: (event: string, handler: (...args: unknown[]) => void) => FakeWatcher
+  closed: boolean
+  close: () => Promise<void>
 }
 const fake = vi.hoisted(() => ({ watchers: [] as FakeWatcher[] }))
 vi.mock('chokidar', () => ({
@@ -24,6 +26,11 @@ vi.mock('chokidar', () => ({
         on(event, handler) {
           watcher.handlers.set(event, handler)
           return watcher
+        },
+        closed: false,
+        close() {
+          watcher.closed = true
+          return Promise.resolve()
         }
       }
       fake.watchers.push(watcher)
@@ -197,6 +204,30 @@ describe('watchStoneFiles', () => {
     listen()
     listen()
     expect(fake.watchers.map((watcher) => watcher.root)).toEqual([vault])
+  })
+
+  it('stops watching a vault no window has open, and watches it afresh when one opens it again (decision 695)', () => {
+    listen()
+    const other = path.join(folder, 'other')
+    vaultSettings.watchStoneFiles(other, { settings: vi.fn(), comments: vi.fn() })
+    vaultSettings.watchOnly([other])
+    expect(fake.watchers.map((watcher) => watcher.closed)).toEqual([true, false])
+    listen()
+    expect(fake.watchers.map((watcher) => [watcher.root, watcher.closed])).toEqual([
+      [vault, true],
+      [other, false],
+      [vault, false]
+    ])
+  })
+
+  it('takes no second look at a vault let go of before the second came (decision 695)', () => {
+    const heard = listen()
+    fs.mkdirSync(path.join(vault, '.stone'))
+    report('addDir', path.join(vault, '.stone'))
+    fs.writeFileSync(vaultSettings.vaultSettingsFile(vault), '{}')
+    vaultSettings.watchOnly([])
+    vi.advanceTimersByTime(1000)
+    expect(heard.settings).not.toHaveBeenCalled()
   })
 })
 
