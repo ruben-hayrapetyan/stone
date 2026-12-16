@@ -181,6 +181,7 @@ export const FULLY_COVERED = [
   'src/shared/window-title.ts',
   'src/main/window-place.ts',
   'src/renderer/src/lib/binding-list.ts',
+  'src/renderer/src/lib/page-clock.ts',
   'src/renderer/src/editor/diagram-place.ts',
   'src/shared/data-pictures.ts',
   'src/shared/markdown-link.ts',

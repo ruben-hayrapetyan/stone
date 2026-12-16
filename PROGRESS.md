@@ -596,6 +596,7 @@
 | Diagram writes its figure though the pane moved on, and its errors read as sentences (690) | Done 2026-12-15 |
 | A block's output stays with it through an undo and a move past it (691) | Done 2026-12-15 |
 | A link in a block's output opens in the system browser (692) | Done 2026-12-15 |
+| The start page keeps time while it is open (693) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10365,6 +10366,23 @@
     outside and the table stays; clicking a `#t` link opens nothing and the table stays; each seen failing); the 4 HTML
     output scenarios.
     Gates: GATES692
+
+693. **The start page keeps time while it is open** (2026-12-15, the fourth audit's long-sessions 13, low). The start
+    page worked out its "1 min ago" and its "Today" when the vault changed and at no other time, and a task row read
+    today's date only when it was drawn, so a window left with no tab open said "1 min ago" for as long as nothing
+    changed and kept the day before past midnight, the overdue mark included. The user's windows stay open for days. Now
+    a clock both read (`lib/page-clock.ts`, through the hooks in `lib/use-clock.ts`) gives the time to ten seconds and
+    calls them again every ten seconds, with one timer for all, gone when nothing reads it; the start page's times
+    follow it, and a task row is drawn again only when the day changes. A minute was tried first and dropped: "2 min
+    ago" showed up to a minute late, the audit's own complaint. The window coming to the front reads the clock too,
+    because a window in the background has its timers slowed to one a minute and a computer that slept fires them late.
+    Tests: tests/unit/page-clock.test.ts (the time is the start of its ten seconds, the same for every read in them; a
+    listener is called as each ten seconds start and not before; one timer serves every listener and none is left once
+    the last has gone, and one starts again for a later listener; failing first; 100%, and on FULLY_COVERED);
+    tests/ui/start-clock.test.ts (the page's clock moved to ten and a half minutes after Plans was written says "10 min
+    ago" where it said "just now"; a day on, a task due today says "Yesterday" and is marked overdue; each seen
+    failing); 13 start page and task scenarios.
+    Gates: GATES693
 
 ## Friction log
 

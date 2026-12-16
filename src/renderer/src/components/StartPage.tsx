@@ -4,7 +4,7 @@ import { useStone } from '../store'
 import { COMMANDS, commandLabel } from '../commands'
 import { keysShown } from '../shown-keys'
 import { formatChord } from '../lib/keys'
-import { today } from '../lib/dates'
+import { useNow, useToday } from '../lib/use-clock'
 import { recentNotes } from '../recents'
 import { treeLabel } from '../lib/tree-label'
 import { TaskRow } from './TaskRow'
@@ -54,8 +54,9 @@ export function StartPage() {
 
   // Notes and tasks change whenever the vault does, which also covers the
   // moment a note is closed and this page comes back with it at the top.
-  const recent = useMemo(() => recentForStart(recentNotes(), notes, Date.now()), [notes])
-  const day = today()
+  const now = useNow()
+  const recent = useMemo(() => recentForStart(recentNotes(), notes, now), [notes, now])
+  const day = useToday()
   const waiting = useMemo(() => todayForStart(tasks, notes, day), [tasks, notes, day])
   const starred = useMemo(() => starredForStart(favorites ?? [], notes), [favorites, notes])
   const show = startSections({

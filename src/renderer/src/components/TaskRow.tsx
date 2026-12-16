@@ -2,7 +2,8 @@ import type { Task } from '@shared/types'
 import { dueDay, isOverdue } from '@shared/task-syntax'
 import { noteStem } from '@shared/file-names'
 import { useStone } from '../store'
-import { relativeDay, today } from '../lib/dates'
+import { relativeDay } from '../lib/dates'
+import { useToday } from '../lib/use-clock'
 import { IconCheck, IconCopy, IconNote } from '../ui/icons'
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu'
 
@@ -13,7 +14,9 @@ export function TaskRow({ task, showSource = true }: { task: Task; showSource?: 
   const { menu, open: openMenu, close: closeMenu } = useContextMenu()
 
   const due = dueDay(task.due)
-  const overdue = isOverdue(task, today())
+  // Read as a hook, so a row left on screen past midnight is marked overdue (decision 693).
+  const day = useToday()
+  const overdue = isOverdue(task, day)
 
   const items = (): MenuItem[] => [
     {
