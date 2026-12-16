@@ -113,6 +113,7 @@ export function ClaudeSettings() {
           </div>
           <input
             type="checkbox"
+            aria-label={tool.title}
             checked={settings.claudeTools[tool.key]}
             onChange={(e) =>
               void updateSettings({

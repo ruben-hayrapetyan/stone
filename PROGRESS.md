@@ -583,6 +583,7 @@
 | Escape closes the one-line dialog wherever its focus is (677) | Done 2026-12-15 |
 | Dismissing a toast from the keyboard hands the keyboard on (678) | Done 2026-12-15 |
 | A shortcut is listed once against a command (679) | Done 2026-12-15 |
+| Every control in Settings has a name (680) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10180,6 +10181,15 @@
     tests/ui/shortcut-twice.test.ts (⌘P added again to Go to a file saves one ⌘P and one chip; a file holding ⌘P twice
     and F2 shows two chips, and the ⌘P chip leaves F2; seen failing); 4 shortcut scenarios.
     Gates: GATES679
+
+680. **Every control in Settings has a name** (2026-12-15, the fourth audit's settings-keys 20, low). The "Vault theme"
+    list was a combobox with no name. A sweep of the whole Settings page found three more the audit had not: the Claude
+    agent's "Write notes", "Search the web" and "Run commands" were checkboxes with no name, their words beside them but
+    not tied to them. All four are named now, and the scenario sweeps every control on the page, so one added without a
+    name fails it.
+    Tests: tests/ui/settings-names.test.ts (no combobox, field, checkbox, switch, slider, list, radio or button in
+    Settings' accessibility tree without a name; seen failing on the four).
+    Gates: GATES680
 
 ## Friction log
 

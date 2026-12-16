@@ -62,6 +62,7 @@ export function ExtensionSettings() {
         <select
           className="field"
           style={{ width: 200 }}
+          aria-label="Vault theme"
           value={settings.activeTheme ?? ''}
           onChange={(e) => void updateSettings({ activeTheme: e.target.value || null })}
         >
