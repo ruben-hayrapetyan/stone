@@ -10,7 +10,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { addNotes as addNotesTo, ctl, newSession, ok, until } from './ctl'
 
 const { dir, vault } = newSession()
-const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+// A picture big enough to be clicked: one a pixel high had its middle under the text beside it on Linux.
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAJUlEQVR42mM4EaDxn5aYYdSCUQtGLRi1YNSCUQtGLRi1YGhYAABaLQ4MxmD6JgAAAABJRU5ErkJggg=='
 const TABLE_HTML = '<table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>'
 const TABLE = Buffer.from(TABLE_HTML).toString('base64')
 const shows = (mime: string, base64: string): string => `printf '\\033]5379;stone;${mime};${base64}\\007'`
@@ -51,7 +53,7 @@ describe('a picture a block drew (decision 688)', () => {
   it('copies it as a picture', () => {
     ok(dir, 'click', '--right', `css=${block} .cm-run__figure`)
     const { events } = ok(dir, 'popup', '--click', 'Copy Picture')
-    expect(events.external).toEqual([{ kind: 'clipboard.writeImage', target: '1×1' }])
+    expect(events.external).toEqual([{ kind: 'clipboard.writeImage', target: '24×24' }])
   })
 
   it('saves it where the dialog says, as the file it was', async () => {
