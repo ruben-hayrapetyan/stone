@@ -23,6 +23,7 @@ const ON_THE_NOTE = new Set([
   'run-code-block',
   'run-code-above',
   'run-code-all',
+  'clear-code-outputs',
   'restart-code-session',
   'format-code-block',
   'edit-with-claude',

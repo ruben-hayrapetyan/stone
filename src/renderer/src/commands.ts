@@ -24,6 +24,7 @@ import { makeLink } from './editor/format'
 import { blockDocsAt } from './editor/block-complete'
 import { insertPickedFiles } from './editor/slash'
 import { noteSessions, notePathFacet, restartSession, runFenceAtCursor, runFences } from './editor/run-code'
+import { clearOutputs } from './editor/clear-outputs'
 import { boundKeys, chordOnPlatform } from '@shared/chords'
 import { IS_MAC, normaliseChord } from './lib/keys'
 import { bindingsOf, type Bindings } from './lib/key-sequence'
@@ -347,6 +348,18 @@ export const COMMANDS: CommandDef[] = [
       if (!view) return
       const ran = runFences(view, 'all')
       if (ran === 0) s().toast('This note has no code blocks Stone can run.', 'info')
+    }
+  },
+  {
+    id: 'clear-code-outputs',
+    label: 'Clear the output of every code block in the note',
+    group: 'Editor',
+    icon: IconPlay,
+    defaultKeys: [],
+    run: () => {
+      const view = activeEditor()
+      if (!view) return
+      if (clearOutputs(view) === 0) s().toast('No code block in this note has output to clear.', 'info')
     }
   },
   {

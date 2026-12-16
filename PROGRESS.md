@@ -592,6 +592,7 @@
 | A Node block's error names it by its chip's number, and points inside the block (686) | Done 2026-12-15 |
 | A Python traceback shows the block's lines, and a block run on its own names no scratch folder (687) | Done 2026-12-15 |
 | A picture a block drew can be copied and saved, and a table it showed copied (688) | Done 2026-12-15 |
+| A command clears the output of every code block in the note (689) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10301,6 +10302,17 @@
     picture; Save Picture As… writes the PNG's bytes where the dialog says; a block that only showed a table offers
     Copy, which copies `a\tb\n1\t2`; seen failing); 9 output, menu and clipboard scenarios.
     Gates: GATES688
+
+689. **A command clears the output of every code block in the note** (2026-12-15, the fourth audit's figures-outputs 20,
+    low). Clear was a button on each block, and the palette had nothing like Jupyter's and VS Code's Clear All Outputs,
+    so a long notebook was emptied block by block or by a restart. "Clear the output of every code block in the note"
+    (`clear-code-outputs`) is in the palette and the Note menu, after Run every code block, and greyed with it when no
+    note is in front. A block still running keeps what it has printed, as its own Clear waits for it to finish; with
+    nothing to clear it says so. The logic is `editor/clear-outputs.ts`, beside the run code rather than in it.
+    Tests: tests/ui/clear-outputs.test.ts (the command is listed under "clear"; run all, then cleared while the second
+    block sleeps: the first is empty and the second keeps `two`, and cleared again once it is done both are empty; with
+    nothing to clear a toast says so; seen failing); 6 command and menu unit files; 18 menu and run scenarios.
+    Gates: GATES689
 
 ## Friction log
 
