@@ -250,8 +250,9 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
 
   if (state.maximized) win.maximize()
   // The zoom View › Zoom In left, which opened at actual size again (decision 681). Set once the page has loaded,
-  // since a zoom set before belongs to no page yet.
-  if (state.zoomLevel) win.webContents.once('did-finish-load', () => win.webContents.setZoomLevel(state.zoomLevel ?? 0))
+  // since a zoom set before belongs to no page yet. Set at actual size too: Electron keeps a zoom of its own for the
+  // page and writes it when it gets to it, and one not written as Stone quit came back over this one (decision 697).
+  win.webContents.once('did-finish-load', () => win.webContents.setZoomLevel(state.zoomLevel ?? 0))
   if (state.fullScreen) win.setFullScreen(true)
 
   // Show on first paint, but never let a renderer problem leave the user with

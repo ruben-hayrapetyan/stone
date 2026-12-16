@@ -600,6 +600,7 @@
 | A note closed is let go of (694) | Done 2026-12-15 |
 | A vault no window has open is no longer watched (695) | Done 2026-12-15 |
 | The vault's index is kept between launches (696) | Done 2026-12-15 |
+| Stone's own zoom wins over the one Electron kept (697) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10495,6 +10496,18 @@
     each seen failing without main's wiring); the 69 unit files that use the vault, and 31 scenarios that relaunch,
     switch vaults or search, of which one, decision 681's zoom, failed for a cause of its own, fixed in decision 697.
     Gates: GATES696
+
+697. **Stone's own zoom wins over the one Electron kept** (2026-12-15, a flake of decision 681's scenario, seen in a run
+    of 31 scenarios beside a gate). After View › Actual Size and a relaunch the window opened at 120%. Electron keeps a
+    zoom of its own for the page, in each window's session (`Partitions/*/Preferences`), and writes it when it gets to
+    it; Stone keeps its own in the window's state, written as the window closes, and set it again at launch only when it
+    was not actual size. So when Electron's last write was lost as Stone quit, its 120% from before came back over
+    Stone's 100%. Now the zoom Stone kept is set at every launch, actual size included, and Electron's is always
+    overruled.
+    Tests: tests/ui/zoom-kept.test.ts (the session's file as Electron wrote it while zoomed is put back after Actual
+    Size and a quit, as a write lost at quit leaves it, and the window still opens at actual size; it waits for Electron
+    to have written its zoom first; seen failing at 120% every time, then passing three times).
+    Gates: GATES697
 
 ## Friction log
 
