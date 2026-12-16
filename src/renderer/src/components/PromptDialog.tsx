@@ -43,13 +43,7 @@ export function PromptDialog() {
     placeholder: request.placeholder,
     'aria-label': request.title,
     'aria-invalid': request.error ? true : undefined,
-    'aria-describedby': request.error ? 'prompt-error' : undefined,
-    onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape' && !composing(e.nativeEvent)) {
-        e.preventDefault()
-        resolveText(null)
-      }
-    }
+    'aria-describedby': request.error ? 'prompt-error' : undefined
   }
 
   const submit = (): void => {
@@ -71,6 +65,14 @@ export function PromptDialog() {
         aria-modal="true"
         aria-label={request.title}
         onMouseDown={(e) => e.stopPropagation()}
+        // On the dialog rather than the field: with Cancel or Create focused, Escape left it open (decision 677).
+        // A suggestion list open in the field takes its own Escape first.
+        onKeyDown={(e: KeyboardEvent<HTMLFormElement>) => {
+          if (e.key === 'Escape' && !composing(e.nativeEvent)) {
+            e.preventDefault()
+            resolveText(null)
+          }
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           submit()

@@ -580,6 +580,7 @@
 | Tango's focus ring is at 3:1 or more on every ground (674) | Done 2026-12-15 |
 | A key given to another command is shown against that command only (675) | Done 2026-12-15 |
 | "Week starts on Monday" moves a task's "next week", and `accentHue` is gone (676) | Done 2026-12-15 |
+| Escape closes the one-line dialog wherever its focus is (677) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10146,6 +10147,16 @@
     coming Sunday, and the coming Monday once it starts on Monday; seen failing, Monday both times); the typecheck for
     `accentHue`, which nothing read; the settings unit tests and 28 settings scenarios.
     Gates: GATES676
+
+677. **Escape closes the one-line dialog wherever its focus is** (2026-12-15, the fourth audit's settings-keys 17, low).
+    The dialog that names a new note, a folder or a tag and renames them closed on Escape only in its field: ⌘N, Tab to
+    Cancel, Escape, and it stayed. Escape is now taken on the dialog, so it closes from its buttons as from its field. A
+    suggestion list open in the field still takes the first Escape for itself and stops it there, so the dialog closes
+    on the second.
+    Tests: tests/ui/prompt-escape.test.ts (Escape with a button focused closes New note, and from the field as before;
+    Move to…'s folder list closes on the first Escape and the dialog on the second; seen failing, the dialog stayed); 20
+    scenarios that use the dialog.
+    Gates: GATES677
 
 ## Friction log
 
