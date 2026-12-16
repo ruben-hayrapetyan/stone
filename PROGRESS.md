@@ -599,6 +599,7 @@
 | The start page keeps time while it is open (693) | Done 2026-12-15 |
 | A note closed is let go of (694) | Done 2026-12-15 |
 | A vault no window has open is no longer watched (695) | Done 2026-12-15 |
+| The vault's index is kept between launches (696) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10462,6 +10463,39 @@
     failing, the second without the hook on a window's close); the 21 vault-settings unit tests.
     Gates: GATES695
 
+696. **The vault's index is kept between launches** (2026-12-15, the fourth audit's long-sessions 9, the rest of it,
+    answered "yes, cache it"). Each launch and each vault opened parsed every note and built the search index again.
+    Measured on the audit's 5,003 notes: walking the folders took 85 ms, reading every file 49 ms and hashing them 10
+    ms, while parsing took 853 ms and the search index 633 ms. So every file is still read and hashed, as before, and
+    each note's parse (its listing, tasks and links) and the search index are kept in one file per vault under the
+    settings folder, `index-cache/`. A note whose hash is the one kept takes its parse from the file, with where it is,
+    its times and its size from the file now; the kept search index has the notes changed or gone taken out and the
+    changed or new put in. The text decides, not the file's time, so the kept index cannot disagree with the files: what
+    an open finds with it is what an open without it finds. A note kept on an earlier day whose tasks say `@today`,
+    `@tomorrow` or `@yesterday` is parsed again, since the day it names has moved. Each file names the build of Stone
+    that wrote it (`index-build.ts`, a hash of the version and of every file of main's code), and another build reads
+    every note again, as does a file cut short or not Stone's. The file is written 30 s after the index last changed,
+    when the vault closes, and as Stone quits, after the windows' last saves; the folder keeps the files of the eight
+    vaults written last and lets the others go. Launching on the 5,003 notes went from 3.44 s to 1.57 s (measured beside
+    a running test suite), and the file is 14 MB.
+    Tests: tests/unit/index-cache.test.ts (a note kept is given back as a fresh parse gives it, with the file's place,
+    times and size now; none for a note not kept or changed; one kept on an earlier day with @today, @Tomorrow or
+    @yesterday is parsed again, one with a fixed date is not; the search entries to drop and the notes to add; for any
+    notes kept and now, the kept index ends up holding exactly the notes now; 100%, and on FULLY_COVERED);
+    tests/unit/index-cache-file.test.ts (read back for the vault and build; nothing for another build, another vault, a
+    file cut short or not an index; a file replaced whole; the eight vaults written last kept);
+    tests/unit/index-build.test.ts (the same for the same code; another for a changed chunk or version; maps and folders
+    not read; 100%, and on FULLY_COVERED); tests/unit/vault-index-cache.test.ts (opened again, the vault parses only the
+    notes changed or added and finds what a fresh open finds, notes, tasks, backlinks and search; nothing parsed when
+    nothing changed; everything for another build; a task due @today kept from yesterday is due today; a broken file is
+    read past and a good one written again; for any notes before and after, the open with the kept index finds what one
+    without finds, which a search entry left in and a file time not taken from the file each broke when planted);
+    tests/ui/kept-index.test.ts (Stone quitting leaves the file in its settings folder; a title planted in it shows at
+    relaunch, and the notes changed, added and deleted while Stone was closed are read afresh in the list and in search;
+    each seen failing without main's wiring); the 69 unit files that use the vault, and 31 scenarios that relaunch,
+    switch vaults or search, of which one, decision 681's zoom, failed for a cause of its own, fixed in decision 697.
+    Gates: GATES696
+
 ## Friction log
 
 What is clunky in Stone compared with VS Code. Each entry becomes a failing test before it is fixed.
@@ -10877,7 +10911,7 @@ and a tab shown again coming back 40 to 85 px off its place (found in decision 6
   whose time or size changed; the search index would be built behind the open window. The cost is a cache that must
   never disagree with the files, and a file the size of the index (some MB for 5,000 notes). Recommended: yes, as its
   own decision, after the fourth audit's other mediums. Answered 2026-12-15: yes, cache it; built as its own decision
-  after the fourth audit's lows.
+  after the fourth audit's lows, as decision 696.
 
 - **Where else does "Stop showing Git for this vault" go?** (2026-12-13, decision 513) The answer to the question
   before put it in the palette and "the Source Control panel's menu", and Stone has no Source Control panel: Git

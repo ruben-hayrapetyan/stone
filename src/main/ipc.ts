@@ -119,6 +119,7 @@ import {
   type ClipperHooks
 } from './clipper'
 import { htmlToMarkdown } from './html-markdown'
+import { buildOf } from './index-build'
 import {
   activeVault,
   activeWindow,
@@ -272,8 +273,13 @@ async function movedForAll(
 const layoutsFile = (): string => path.join(app.getPath('userData'), 'layouts.json')
 const layouts = createLayoutKeeper(layoutsFile)
 
+/** This build of Stone, named by its version and main's code, which a kept index must match (decision 696). */
+let thisBuild: string | null = null
+
 export function createWindowVault(win: BrowserWindow): Vault {
   const winVault = new Vault()
+  thisBuild ??= buildOf(__dirname, app.getVersion())
+  winVault.keepIndexIn(path.join(app.getPath('userData'), 'index-cache'), thisBuild)
   const windowId = win.id
   win.on('closed', () => layouts.closed(windowId, winVault.vaultPath))
   winVault.snapshotsEnabled = peekSettings().snapshotsEnabled

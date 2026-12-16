@@ -466,7 +466,10 @@ app.on('before-quit', (event) => {
   if (!flushed && windows.length > 0) {
     event.preventDefault()
     flushed = true
-    void flushRendererSaves(windows).then(() => app.quit())
+    // Then the vaults' kept indexes, which the saves may have changed, so the next launch has them (decision 696).
+    void flushRendererSaves(windows)
+      .then(() => Promise.all(allVaults().map((v) => v.flushKeptIndex())))
+      .then(() => app.quit())
     return
   }
 

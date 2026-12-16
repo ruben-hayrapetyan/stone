@@ -97,6 +97,8 @@ import { noteStem } from '@shared/file-names'
 import { carryComments } from '../comments'
 import { extractOperators, holdsNoneOf, inSearchScope, searchPattern } from './search-pattern'
 import { folded } from '@shared/folded'
+import { keptParse, searchChanges, type CachedNote, type IndexCache } from './index-cache'
+import { readIndexCache, writeIndexCache } from './index-cache-file'
 import { compareNames } from '@shared/name-order'
 import { oneAtATime } from '@shared/one-at-a-time'
 
@@ -106,11 +108,23 @@ const SECOND_LOOK_MS = 1000
 /** How many notes are read at once while the vault is read: enough to keep the disk busy while each is parsed. */
 const READS_AT_ONCE = 16
 
+/** How long after the index last changed it is kept on disk: writing it holds this process a tenth of a second. */
+const KEEP_AFTER_MS = 30_000
+
 interface IndexedDoc {
   id: string
   title: string
   body: string
   tags: string
+}
+
+// Words in one Unicode form, so `niño` typed finds a note that writes it with a combining tilde (third audit,
+// files-search 4).
+const SEARCH_OPTIONS = {
+  fields: ['title', 'body', 'tags'],
+  storeFields: ['title'],
+  processTerm: folded,
+  searchOptions: { boost: { title: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: folded }
 }
 
 /**
@@ -126,6 +140,11 @@ export class Vault extends EventEmitter {
   private hashes = new Map<string, string>()
   /** Each note's text as last read, so the Problems panel can check links against the index as it is now. */
   private contents = new Map<string, string>()
+  /** The day each note was parsed, which `@today` in its tasks was read against; kept with the index. */
+  private parsedOn = new Map<string, string>()
+  /** Where the index is kept between launches, and the build that reads it (decision 696); unkept unless asked. */
+  private keeping: { folder: string; build: string } | null = null
+  private keepTimer: NodeJS.Timeout | null = null
   private backlinkMap = new Map<string, Set<string>>()
   /** Resolved frontmatter links: which note names which, under which key. */
   private relationEdges: RelationEdge[] = []
@@ -150,26 +169,30 @@ export class Vault extends EventEmitter {
   /** Keeps a copy of every save under `.stone/snapshots` when enabled. */
   snapshotsEnabled = true
 
-  // Words in one Unicode form, so `niño` typed finds a note that writes it with a combining tilde (third audit,
-  // files-search 4).
-  private search_ = new MiniSearch<IndexedDoc>({
-    fields: ['title', 'body', 'tags'],
-    storeFields: ['title'],
-    processTerm: folded,
-    searchOptions: { boost: { title: 3, tags: 2 }, prefix: true, fuzzy: 0.2, processTerm: folded }
-  })
+  private search_ = new MiniSearch<IndexedDoc>(SEARCH_OPTIONS)
+
+  /** Keep the index in `folder` between launches, read back only by the same `build` (decision 696). */
+  keepIndexIn(folder: string, build: string): void {
+    this.keeping = { folder, build }
+  }
 
   async open(vaultPath: string): Promise<void> {
     await this.close()
     this.files.forget()
     this.vaultPath = vaultPath
     await ensureDir(vaultPath)
-    await this.reindex()
+    await this.reindex(true)
     await this.refreshFolders()
     this.startWatching()
   }
 
+  /** Writes the kept index now if a write is waiting, as Stone quits or the vault closes (decision 696). */
+  async flushKeptIndex(): Promise<void> {
+    if (this.keepTimer) await this.keepNow()
+  }
+
   async close(): Promise<void> {
+    await this.flushKeptIndex()
     for (const timer of this.pending.values()) clearTimeout(timer)
     this.pending.clear()
     await this.watcher?.close()
@@ -179,6 +202,7 @@ export class Vault extends EventEmitter {
     this.tasks.clear()
     this.hashes.clear()
     this.contents.clear()
+    this.parsedOn.clear()
     this.backlinkMap.clear()
     this.search_.removeAll()
   }
@@ -196,35 +220,38 @@ export class Vault extends EventEmitter {
    * duplicate and left a folder move half done. A reindex overtaken by a newer one
    * read a vault that has since changed, so it waits for that one instead.
    */
-  reindex(): Promise<void> {
-    const run = this.readAndSwap(++this.reindexRuns)
+  reindex(fromKept = false): Promise<void> {
+    const run = this.readAndSwap(++this.reindexRuns, fromKept)
     this.latestReindex = run
     return run
   }
 
-  private async readAndSwap(run: number): Promise<void> {
+  private async readAndSwap(run: number, fromKept: boolean): Promise<void> {
     this.reindexesReading++
     try {
-      await this.readAndSwapNow(run)
+      await this.readAndSwapNow(run, fromKept)
     } finally {
       this.reindexesReading--
     }
   }
 
-  private async readAndSwapNow(run: number): Promise<void> {
+  private async readAndSwapNow(run: number, fromKept: boolean): Promise<void> {
     if (!this.vaultPath) return
+    const keeping = fromKept ? this.keeping : null
+    const kept = keeping ? await readIndexCache(keeping.folder, this.vaultPath, keeping.build) : null
     const files = await walkMarkdown(this.vaultPath)
+    const today = toISODateLocal(new Date())
 
     const read = (
       await fewAtATime(files, READS_AT_ONCE, async (file) => {
         try {
           const raw = await readNote(file.absPath)
-          const parsed = parseNote(file.relPath, file.absPath, withLf(raw), {
-            mtimeMs: file.mtimeMs,
-            birthtimeMs: file.birthtimeMs,
-            size: file.size
-          })
-          return [{ parsed, raw }]
+          const text = withLf(raw)
+          const hash = hashContent(raw)
+          const entry = kept?.notes[file.relPath]
+          const fromEntry = keptParse(entry, hash, text, today, file)
+          const parsed = fromEntry ?? parseNote(file.relPath, file.absPath, text, file)
+          return [{ parsed, raw, hash, day: fromEntry && entry ? entry.day : today }]
         } catch {
           // Unreadable file (permissions, eviction). Leave it out of the index.
           return []
@@ -242,11 +269,60 @@ export class Vault extends EventEmitter {
     this.tasks.clear()
     this.hashes.clear()
     this.contents.clear()
-    this.search_.removeAll()
-    for (const { parsed, raw } of read) this.absorb(parsed, raw)
-    this.search_.addAll(read.map(({ parsed, raw }) => this.toDoc(parsed, raw)))
+    this.parsedOn.clear()
+    for (const { parsed, raw, day } of read) this.absorb(parsed, raw, day)
+    const changed = this.searchOf(read, kept)
     this.rebuildBacklinks()
     this.emitEvent({ type: 'reindexed', count: this.notes.size })
+    if (changed) this.keepLater()
+  }
+
+  /**
+   * The search index of the notes read: the one kept, with the notes changed since taken out and put in again, or one
+   * built afresh. Says whether it differs from the one kept.
+   */
+  private searchOf(read: { parsed: ParsedNote; raw: string; hash: string }[], kept: IndexCache | null): boolean {
+    const loaded = kept ? loadedSearch(kept.search) : null
+    if (!kept || !loaded) {
+      this.search_.removeAll()
+      this.search_.addAll(read.map(({ parsed, raw }) => this.toDoc(parsed, raw)))
+      return true
+    }
+    const keptHashes = Object.fromEntries(Object.entries(kept.notes).map(([relPath, note]) => [relPath, note.hash]))
+    const hashesNow = new Map(read.map(({ parsed, hash }) => [parsed.meta.relPath, hash]))
+    const { drop, add } = searchChanges(keptHashes, hashesNow)
+    for (const relPath of drop) loaded.discard(relPath)
+    const adding = new Set(add)
+    const added = read.filter(({ parsed }) => adding.has(parsed.meta.relPath))
+    loaded.addAll(added.map(({ parsed, raw }) => this.toDoc(parsed, raw)))
+    this.search_ = loaded
+    return drop.length > 0 || add.length > 0
+  }
+
+  /** Writes the index to disk once it has been still a while; see `keepNow`. */
+  private keepLater(): void {
+    if (!this.keeping) return
+    if (this.keepTimer) clearTimeout(this.keepTimer)
+    this.keepTimer = setTimeout(() => void this.keepNow(), KEEP_AFTER_MS)
+    this.keepTimer.unref()
+  }
+
+  /**
+   * The index as it is now, written for the next launch. Taken in one step, so the notes and the search index kept
+   * are of the same moment; a write that fails leaves the next launch to parse what it cannot trust.
+   */
+  private async keepNow(): Promise<void> {
+    if (this.keepTimer) clearTimeout(this.keepTimer)
+    this.keepTimer = null
+    if (!this.keeping || !this.vaultPath) return
+    const notes: Record<string, CachedNote> = {}
+    for (const [relPath, meta] of this.notes) {
+      const hash = this.hashes.get(relPath)
+      const day = this.parsedOn.get(relPath)
+      if (hash && day) notes[relPath] = { hash, meta, tasks: this.tasks.get(relPath) ?? [], day }
+    }
+    const cache = { build: this.keeping.build, vaultPath: this.vaultPath, notes, search: JSON.stringify(this.search_) }
+    await writeIndexCache(this.keeping.folder, cache).catch(() => undefined)
   }
 
   private toDoc(parsed: ParsedNote, raw: string): IndexedDoc {
@@ -263,13 +339,14 @@ export class Vault extends EventEmitter {
    * with plain line breaks, as the editor holds it. A line ending in `\r` matched no task and opened no code
    * block, so a note written on Windows lost its tasks from the index (decision 271).
    */
-  private absorb(parsed: ParsedNote, raw: string): void {
+  private absorb(parsed: ParsedNote, raw: string, day = toISODateLocal(new Date())): void {
     const text = withLf(raw)
     this.changes.noteChanged(parsed.meta.relPath)
     this.notes.set(parsed.meta.relPath, parsed.meta)
     this.tasks.set(parsed.meta.relPath, parsed.tasks)
     this.hashes.set(parsed.meta.relPath, hashContent(raw))
     this.contents.set(parsed.meta.relPath, text)
+    this.parsedOn.set(parsed.meta.relPath, day)
   }
 
   /** A note's text to read, with plain line breaks whatever the file holds (decision 271). */
@@ -283,7 +360,9 @@ export class Vault extends EventEmitter {
     this.tasks.delete(relPath)
     this.hashes.delete(relPath)
     this.contents.delete(relPath)
+    this.parsedOn.delete(relPath)
     if (this.search_.has(relPath)) this.search_.discard(relPath)
+    this.keepLater()
   }
 
   /**
@@ -475,6 +554,7 @@ export class Vault extends EventEmitter {
     if (this.search_.has(relPath)) this.search_.replace(doc)
     else this.search_.add(doc)
     this.linksStale = true
+    this.keepLater()
     return parsed.meta
   }
 
@@ -1761,6 +1841,15 @@ function shiftDay(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number)
   const next = new Date(y, m - 1, d + days)
   return toISODateLocal(next)
+}
+
+/** The search index as kept, or null when the file holds something MiniSearch cannot read back. */
+function loadedSearch(json: string): MiniSearch<IndexedDoc> | null {
+  try {
+    return MiniSearch.loadJSON<IndexedDoc>(json, SEARCH_OPTIONS)
+  } catch {
+    return null
+  }
 }
 
 function toISODateLocal(d: Date): string {

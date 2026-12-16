@@ -183,6 +183,8 @@ export const FULLY_COVERED = [
   'src/renderer/src/lib/binding-list.ts',
   'src/renderer/src/lib/page-clock.ts',
   'src/renderer/src/lib/closed-docs.ts',
+  'src/main/vault/index-cache.ts',
+  'src/main/index-build.ts',
   'src/renderer/src/editor/diagram-place.ts',
   'src/shared/data-pictures.ts',
   'src/shared/markdown-link.ts',
