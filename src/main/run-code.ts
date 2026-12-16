@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { notFoundHint } from '@shared/not-found'
 import { remoteScript, sshArgs } from '@shared/remote-run'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { commandFor, languageFor } from '@shared/code-langs'
@@ -11,6 +11,7 @@ import { displayEnv, pythonRunnerFor } from './python-display'
 import { lineHelpers } from './line-helpers'
 import { lineByLineEnv } from '@shared/line-by-line'
 import { HELD_BACK, OutputCap, skippedLine } from '@shared/output-cap'
+import { withoutScratchFolder } from '@shared/scratch-folder'
 
 /**
  * Running a fenced code block.
@@ -175,6 +176,8 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
   const text = plan?.text ?? request.code
 
   let dir: string | null = null
+  /** The scratch folder as the block's programs may name it, taken out of what they print (decision 687). */
+  let scratch: string[] = []
   let program: string
   let args: string[]
   if (host) {
@@ -182,6 +185,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
     args = sshArgs(host, remoteScript(command, language.ext, name))
   } else {
     dir = await mkdtemp(path.join(os.tmpdir(), 'stone-run-'))
+    scratch = [dir, await realpath(dir)]
     const file = path.join(dir, `${name}.${language.ext}`)
     await writeFile(file, text, 'utf8')
     const runs = language.id === 'python' ? await pythonRunnerFor(file) : file
@@ -225,7 +229,7 @@ export async function runCode(request: RunCodeRequest): Promise<CodeRunResult> {
 
       const sendText = (stream: 'out' | 'err', raw: string): void => {
         if (!raw) return
-        const { now, passed } = cap.take(stream, raw.replace(ANSI_RE, ''))
+        const { now, passed } = cap.take(stream, withoutScratchFolder(raw.replace(ANSI_RE, ''), scratch, path.sep))
         if (now) request.onChunk(stream, now)
         if (passed) request.onChunk('err', HELD_BACK)
       }

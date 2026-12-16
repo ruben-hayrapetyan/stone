@@ -195,6 +195,7 @@ export const FULLY_COVERED = [
   'src/shared/settings-layers.ts',
   'src/shared/jshell-places.ts',
   'src/shared/session-scanner.ts',
+  'src/shared/scratch-folder.ts',
   'src/shared/terminal-text.ts',
   'src/shared/not-found.ts',
   'src/shared/path-move.ts',

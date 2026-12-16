@@ -98,7 +98,7 @@ export interface CodeKernel {
  * string, or null for the end of input, so a block's `input()` can never eat
  * the next block off the pipe.
  */
-const PYTHON_DRIVER = `import ast, io, json, sys, traceback
+const PYTHON_DRIVER = `import ast, io, json, linecache, sys, traceback
 
 NONCE = sys.argv[1]
 END = NONCE + ":END"
@@ -146,6 +146,9 @@ n = 0
 
 
 def run(src, where):
+    # Kept where a traceback looks for a file's lines, so it shows the block's line under each of its frames, as
+    # Jupyter does (decision 687); the block has no file to read them from.
+    linecache.cache[where] = (len(src), None, src.splitlines(True), where)
     block = ast.parse(src, where)
     if block.body and isinstance(block.body[-1], ast.Expr):
         head = ast.Module(body=block.body[:-1], type_ignores=[])

@@ -590,6 +590,7 @@
 | A Mermaid diagram that will not draw says why, shows its source and offers the manual (684) | Done 2026-12-15 |
 | A line on the error stream and the next line printed stay lines of their own (685) | Done 2026-12-15 |
 | A Node block's error names it by its chip's number, and points inside the block (686) | Done 2026-12-15 |
+| A Python traceback shows the block's lines, and a block run on its own names no scratch folder (687) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10266,6 +10267,23 @@
     its last line; real Node; the first two failing first with `<block 3>`, the third with line 3); 18 session unit
     files; 11 Node scenarios.
     Gates: GATES686
+
+687. **A Python traceback shows the block's lines, and a block run on its own names no scratch folder** (2026-12-15, the
+    fourth audit's figures-outputs 18, low). In a notebook a traceback read `File "<block 2>", line 5, in <module>` with
+    no line of code under it, where Jupyter shows the line: the block has no file to read it from. The driver now keeps
+    each block's lines where a traceback looks for a file's (`linecache`), so every frame in a block, this one's or an
+    earlier one's, shows its line. Run on its own, a block's traceback named `/var/folders/…/stone-run-gtjsYd/main.py`,
+    a file removed when the run ends; the scratch folder is now taken out of what a block run on its own prints, in
+    every language, leaving `main.py` or `main.c:3:5`, the folder as the system resolves it too (`/private/var/…`),
+    longest first (`src/shared/scratch-folder.ts`). The audit also asked for the line to be clicked to; that is new
+    behaviour, so it is in features.md, not planned.
+    Tests: tests/unit/scratch-folder.test.ts (a traceback's path left as the file's name; every mention in compiler
+    errors; the resolved folder before the one it holds; a folder that only starts the same left alone; Windows
+    separators; for any text without the folder unchanged, and for any text the folder never left in front of a file;
+    failing first; 100%); tests/unit/session-tracebacks.test.ts (a notebook traceback shows `half(y)` under block 2's
+    frame and `return x / 0` under block 1's; a block run on its own names `main.py` and no `stone-run-`; real Python,
+    both failing first); 17 code-running scenarios, 21 code unit files.
+    Gates: GATES687
 
 ## Friction log
 

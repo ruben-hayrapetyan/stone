@@ -151,6 +151,10 @@ order they will be done, the riskiest first:
 - [x] The status bar's branch item has a right-click menu holding "Stop showing Git for this vault" (answered
   2026-12-14).
 
+**Not yet planned, from the fourth audit (2026-12-15)**
+- [ ] A line of a traceback or a compiler error that names a block and a line (`<block 2>`, line 5; `main.c:3:5`)
+  moves the caret there when clicked, as VS Code's notebooks do (figures-outputs 18; decision 687 did the rest).
+
 ## Left out on purpose
 
 Remote containers, test runners, port forwarding, Emmet and run
