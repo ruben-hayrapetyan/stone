@@ -1,5 +1,6 @@
 import { WidgetType, type EditorView } from '@codemirror/view'
 import { blockShell } from './block-shell'
+import { manualButton } from './manual-button'
 import { EditorSelection } from '@codemirror/state'
 import katex from 'katex'
 import { sanitizeSvg } from '../lib/svg'
@@ -7,7 +8,6 @@ import { IS_MAC } from '../lib/keys'
 import { holdDraft, type Draft } from '../lib/drafts'
 import { renderViz, type Rendered, type VizKind } from '../viz'
 import { datatypeFor } from './datatypes'
-import { useStone } from '../store'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { TaskStatus } from '@shared/types'
@@ -862,28 +862,15 @@ export class VizWidget extends WidgetType {
     this.figure = renderViz(this.kind, this.source, this.pending)
     wrap.appendChild(this.figure.element)
 
-    // A figure that will not parse comes back as a dashed box naming the line
-    // it could not read. What is wanted immediately after reading that sentence
-    // is the grammar, every time, so the box carries the way to it — the
-    // manual, opened at this fence's own section rather than at the top of a
-    // long topic about figures in general.
+    // A figure that will not parse comes back as a dashed box naming the line it could not read, with the way to
+    // its grammar under it. Plural, so no article has to agree with the fence: "How a algo block" read wrong
+    // (decision 237).
     const type = this.figure.element.classList.contains('viz--broken')
       ? datatypeFor(this.kind)
       : null
     if (type) {
-      const help = document.createElement('button')
-      help.type = 'button'
-      help.className = 'viz__help'
-      // Plural, so no article has to agree with the fence: "How a algo block" read wrong (decision 237).
-      help.textContent = `How ${type.fence} blocks are written`
-      help.addEventListener('mousedown', (event) => {
-        // On mousedown, and swallowed: a click that first moved the caret into
-        // the fence would replace this box with the source it is explaining.
-        event.preventDefault()
-        event.stopPropagation()
-        useStone.getState().openDocs(type.docs.topic, type.docs.section ?? null)
-      })
-      this.figure.element.appendChild(help)
+      const label = `How ${type.fence} blocks are written`
+      this.figure.element.appendChild(manualButton(label, type.docs.topic, type.docs.section ?? null))
     }
 
     return blockShell(wrap, 'wide')

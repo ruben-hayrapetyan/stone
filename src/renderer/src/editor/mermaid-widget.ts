@@ -2,6 +2,7 @@ import { WidgetType } from '@codemirror/view'
 import { isDarkTheme } from '@shared/themes'
 import { drawMermaid } from '../lib/mermaid-draw'
 import { blockShell } from './block-shell'
+import { manualButton } from './manual-button'
 
 /**
  * Mermaid diagrams.
@@ -79,8 +80,25 @@ function paint(wrap: HTMLElement, source: string): void {
     .catch((err: Error) => {
       if (latestDraw.get(wrap) !== draw) return
       wrap.classList.add('cm-embed--missing')
-      wrap.textContent = err.message.split('\n')[0] || 'That diagram could not be drawn.'
+      wrap.replaceChildren(...troubleParts(source, err.message))
     })
+}
+
+/**
+ * Why a diagram would not draw, its source, and the way to the manual, as a broken program figure shows them. The
+ * box showed the first line of Mermaid's message, "Parse error on line 3:", which ends at its colon (decision 684).
+ * The message is shown whole and in the code font, where its caret lines up under the place it means.
+ */
+function troubleParts(source: string, message: string): HTMLElement[] {
+  const said = document.createElement('pre')
+  said.className = 'cm-embed__trouble'
+  said.textContent = message.trim() || 'That diagram could not be drawn.'
+  const shown = document.createElement('pre')
+  shown.className = 'viz__source'
+  const code = document.createElement('code')
+  code.textContent = `\`\`\`mermaid\n${source}\n\`\`\``
+  shown.appendChild(code)
+  return [said, shown, manualButton('How mermaid blocks are written', 'writing', 'Diagrams and drawings')]
 }
 
 export class MermaidWidget extends WidgetType {

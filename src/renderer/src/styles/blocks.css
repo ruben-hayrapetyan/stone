@@ -116,6 +116,16 @@
   background: var(--bg-surface);
 }
 
+/* Mermaid's message keeps its own layout: a caret under the place it means (decision 684). */
+.cm-embed__trouble {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  color: var(--red);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .cm-embed__media {
   display: block;
   width: 100%;
@@ -308,6 +318,13 @@
 .cm-embed--mermaid svg {
   max-width: 100%;
   height: auto;
+}
+
+/* One that would not draw reads down the box, as a broken figure does: why, its source, the manual (decision 684). */
+.cm-embed--mermaid.cm-embed--missing {
+  flex-direction: column;
+  align-items: flex-start;
+  border-style: dashed;
 }
 
 /* ------------------------------------------------------- embedded query */

@@ -587,6 +587,7 @@
 | View › Zoom In is kept at relaunch (681) | Done 2026-12-15 |
 | The tree is one Tab stop (682) | Done 2026-12-15 |
 | A Mermaid diagram follows the theme (683) | Done 2026-12-15 |
+| A Mermaid diagram that will not draw says why, shows its source and offers the manual (684) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10223,6 +10224,19 @@
     and dark again after a switch back; seen failing, its box 32 of 255 on the light page); 14 diagram and embed
     scenarios; 5 widget and live preview unit files.
     Gates: GATES683
+
+684. **A Mermaid diagram that will not draw says why, shows its source and offers the manual** (2026-12-15, the fourth
+    audit's figures-outputs 15, low). The box showed the first line of Mermaid's message, "Parse error on line 3:",
+    which ends at its colon; what was expected, the source and the way to the manual were left out, where a broken
+    program figure shows all three. The box now reads down: Mermaid's message whole, in the code font so its caret lines
+    up under the place it means, then the fence's source, then "How mermaid blocks are written", which opens Writing at
+    "Diagrams and drawings". The button is shared with program figures (`editor/manual-button.ts`). Mermaid counts the
+    line after the last when a diagram ends too soon, so a diagram of three lines that stops short says line 4; that is
+    Mermaid's own wording, left as it is, and the caret shows the place.
+    Tests: tests/ui/mermaid-broken.test.ts (the message names the line, marks the place with a caret under an excerpt
+    and says what was expected; the source shown with its fence; the button opens Writing at Diagrams and drawings; seen
+    failing, the box held "Parse error on line 4:" alone); 15 Mermaid, figure and embed scenarios; 5 widget unit files.
+    Gates: GATES684
 
 ## Friction log
 
