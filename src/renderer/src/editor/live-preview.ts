@@ -59,7 +59,6 @@ import {
   FootnoteWidget,
   ListMarkerWidget,
   MathWidget,
-  MermaidWidget,
   VizWidget,
   PropsWidget,
   QueryWidget,
@@ -71,6 +70,7 @@ import {
   embedWidget,
   focusCell
 } from './widgets'
+import { MermaidWidget } from './mermaid-widget'
 import { scanTokens, webAddresses } from './token-scan'
 import { titleFold } from './title-fold'
 import { repeatedTitle } from './title-line'

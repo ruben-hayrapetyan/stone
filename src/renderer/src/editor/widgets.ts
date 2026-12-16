@@ -1,5 +1,5 @@
 import { WidgetType, type EditorView } from '@codemirror/view'
-import { isDarkTheme } from '@shared/themes'
+import { blockShell } from './block-shell'
 import { EditorSelection } from '@codemirror/state'
 import katex from 'katex'
 import { sanitizeSvg } from '../lib/svg'
@@ -39,7 +39,6 @@ import {
   type TableModel
 } from './table'
 import { CELL_MARKERS, enterTableCell, TABLE_CELL_ACTIONS, wrapInCell } from './table-cell-commands'
-import { drawMermaid } from '../lib/mermaid-draw'
 import { frameClasses, type QuoteFrame } from './quote-frame'
 
 /**
@@ -53,25 +52,6 @@ import { frameClasses, type QuoteFrame } from './quote-frame'
  * `TableWidget` is the deliberate exception on all three counts — it is edited
  * in place, so it holds the caret and writes the document itself.
  */
-
-/**
- * The spacer element every block widget hands to CodeMirror.
- *
- * CodeMirror measures a block widget with `getBoundingClientRect()`, and that
- * does not include margins. A `margin: 12px 0` on a table is 24px of layout the
- * height map never learns about, and the error compounds down the page: every
- * click below the table lands lower than it was aimed, and Up shoots to the top
- * of the note because the coordinate it scans back to is one the editor has no
- * block for. So the gap between a block and the prose around it is padding on
- * this shell, and everything with a border, a background or a radius stays on
- * the element inside it.
- */
-function blockShell(inner: HTMLElement, gap: 'tight' | 'wide' = 'tight'): HTMLElement {
-  const root = document.createElement('div')
-  root.className = gap === 'wide' ? 'cm-block cm-block--wide' : 'cm-block'
-  root.appendChild(inner)
-  return root
-}
 
 export class CheckboxWidget extends WidgetType {
   constructor(readonly status: TaskStatus) {
@@ -790,68 +770,6 @@ export class MathWidget extends WidgetType {
       el.textContent = this.source
     }
     return this.block ? blockShell(el, 'wide') : el
-  }
-
-  ignoreEvent(): boolean {
-    return false
-  }
-}
-
-/**
- * Mermaid diagrams.
- *
- * Mermaid is several megabytes, so it is imported on first use rather than
- * bundled into the main renderer chunk — a vault with no diagrams in it should
- * never pay for the library.
- */
-let mermaidReady: Promise<typeof import('mermaid').default> | null = null
-let mermaidSeq = 0
-
-function loadMermaid(): Promise<typeof import('mermaid').default> {
-  if (!mermaidReady) {
-    mermaidReady = import('mermaid').then((module) => {
-      const dark = isDarkTheme(document.documentElement.dataset.theme)
-      module.default.initialize({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: dark ? 'dark' : 'neutral',
-        fontFamily: 'var(--font-ui)'
-      })
-      return module.default
-    })
-  }
-  return mermaidReady
-}
-
-export class MermaidWidget extends WidgetType {
-  constructor(readonly source: string) {
-    super()
-  }
-
-  eq(other: MermaidWidget): boolean {
-    return other.source === this.source
-  }
-
-  get estimatedHeight(): number {
-    return 240
-  }
-
-  toDOM(): HTMLElement {
-    const wrap = document.createElement('div')
-    wrap.className = 'cm-embed cm-embed--mermaid'
-    wrap.textContent = 'Rendering diagram…'
-
-    void loadMermaid()
-      .then((mermaid) => drawMermaid(mermaid, `stone-mermaid-${++mermaidSeq}`, this.source))
-      .then((svg) => {
-        wrap.innerHTML = svg
-      })
-      .catch((err: Error) => {
-        wrap.classList.add('cm-embed--missing')
-        wrap.textContent = err.message.split('\n')[0] || 'That diagram could not be drawn.'
-      })
-
-    return blockShell(wrap)
   }
 
   ignoreEvent(): boolean {

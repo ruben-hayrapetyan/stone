@@ -586,6 +586,7 @@
 | Every control in Settings has a name (680) | Done 2026-12-15 |
 | View › Zoom In is kept at relaunch (681) | Done 2026-12-15 |
 | The tree is one Tab stop (682) | Done 2026-12-15 |
+| A Mermaid diagram follows the theme (683) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10210,6 +10211,18 @@
     Tests: tests/ui/tree-one-stop.test.ts (from the last of six folders one Shift+Tab reaches the search field, and from
     there one Tab enters the tree and the next leaves it; seen failing, both still in the tree); 44 tree scenarios.
     Gates: GATES682
+
+683. **A Mermaid diagram follows the theme** (2026-12-15, the fourth audit's figures-outputs 14, low). Mermaid holds one
+    theme for every diagram, and it was set once, with the theme of the moment the first diagram appeared: after a
+    switch from Basalt to Limestone the boxes stayed black on the white page, in every note, until Stone restarted,
+    while program figures and `svg` blocks followed. Each draw now asks for the page's theme, and a change between dark
+    and light draws every diagram on screen again, keeping the old drawing until the new one is ready; a draw that
+    finishes after a later one is dropped. The widget moved out of `widgets.ts` into `editor/mermaid-widget.ts`, and the
+    shell every block widget shares into `editor/block-shell.ts`.
+    Tests: tests/ui/mermaid-theme.test.ts (a diagram drawn dark in Basalt is drawn light after a switch to Limestone,
+    and dark again after a switch back; seen failing, its box 32 of 255 on the light page); 14 diagram and embed
+    scenarios; 5 widget and live preview unit files.
+    Gates: GATES683
 
 ## Friction log
 
