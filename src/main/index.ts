@@ -112,10 +112,18 @@ async function readWindowState(): Promise<WindowState> {
   }
 }
 
+function currentPlace(win: BrowserWindow): WindowState {
+  return {
+    ...win.getNormalBounds(),
+    maximized: win.isMaximized(),
+    fullScreen: win.isFullScreen(),
+    zoomLevel: win.webContents.getZoomLevel()
+  }
+}
+
 async function persistWindowState(win: BrowserWindow): Promise<void> {
   if (win.isDestroyed()) return
-  const bounds = win.getNormalBounds()
-  const state: WindowState = { ...bounds, maximized: win.isMaximized(), fullScreen: win.isFullScreen() }
+  const state = currentPlace(win)
   try {
     await fs.mkdir(path.dirname(stateFile()), { recursive: true })
     await fs.writeFile(stateFile(), JSON.stringify(state), 'utf8')
@@ -134,7 +142,7 @@ async function persistWindowState(win: BrowserWindow): Promise<void> {
  */
 function persistWindowStateSync(win: BrowserWindow): void {
   if (win.isDestroyed()) return
-  const state: WindowState = { ...win.getNormalBounds(), maximized: win.isMaximized(), fullScreen: win.isFullScreen() }
+  const state = currentPlace(win)
   try {
     fsSync.mkdirSync(path.dirname(stateFile()), { recursive: true })
     fsSync.writeFileSync(stateFile(), JSON.stringify(state), 'utf8')
@@ -239,6 +247,9 @@ async function createWindow(vaultPath?: string | null): Promise<BrowserWindow> {
   if (vaultPath) vaultOpening(winVault, openInWindow(winVault, vaultPath, settings.enabledPlugins))
 
   if (state.maximized) win.maximize()
+  // The zoom View › Zoom In left, which opened at actual size again (decision 681). Set once the page has loaded,
+  // since a zoom set before belongs to no page yet.
+  if (state.zoomLevel) win.webContents.once('did-finish-load', () => win.webContents.setZoomLevel(state.zoomLevel ?? 0))
   if (state.fullScreen) win.setFullScreen(true)
 
   // Show on first paint, but never let a renderer problem leave the user with

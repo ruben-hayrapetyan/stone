@@ -584,6 +584,7 @@
 | Dismissing a toast from the keyboard hands the keyboard on (678) | Done 2026-12-15 |
 | A shortcut is listed once against a command (679) | Done 2026-12-15 |
 | Every control in Settings has a name (680) | Done 2026-12-15 |
+| View › Zoom In is kept at relaunch (681) | Done 2026-12-15 |
 | A board's toolbar adds pictures, PDFs, boards and web pages, not only notes (610) | Done 2026-12-14 |
 | The Links panel lists the notes a note links to (606) | Done 2026-12-14 |
 
@@ -10190,6 +10191,14 @@
     Tests: tests/ui/settings-names.test.ts (no combobox, field, checkbox, switch, slider, list, radio or button in
     Settings' accessibility tree without a name; seen failing on the four).
     Gates: GATES680
+
+681. **View › Zoom In is kept at relaunch** (2026-12-15, the fourth audit's settings-keys 21, low). Two Zoom Ins took
+    the window to 120%, and it opened at 100% again; only the editor's text size was kept. VS Code keeps its window zoom
+    and Obsidian its zoom. The zoom level is now saved with the window's place, as it closes or moves, and set again
+    once its page has loaded. A new window opens at the zoom the last was saved with.
+    Tests: tests/ui/zoom-kept.test.ts (two Zoom Ins kept through a quit and a relaunch, and Actual Size kept the same
+    way; seen failing, 120% before and 100% after); 10 scenarios that relaunch or open windows.
+    Gates: GATES681
 
 ## Friction log
 

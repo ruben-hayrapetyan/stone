@@ -1,4 +1,4 @@
-/** A window's place and size, as saved when it last moved, and whether it filled the screen. */
+/** A window's place and size, as saved when it last moved or closed, whether it filled the screen, and its zoom. */
 export interface WindowPlace {
   width: number
   height: number
@@ -6,6 +6,8 @@ export interface WindowPlace {
   y?: number
   maximized?: boolean
   fullScreen?: boolean
+  /** View › Zoom In and Zoom Out's level, forgotten at relaunch before decision 681. */
+  zoomLevel?: number
 }
 
 /** How far down and right a new window opens from the one already open, about a title bar's height. */
